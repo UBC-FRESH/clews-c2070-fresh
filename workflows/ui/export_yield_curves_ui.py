@@ -24,6 +24,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from datetime import UTC, datetime
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 SCHEMA_VERSION = "yield-curves/1"
@@ -32,6 +33,7 @@ OUTPUT_DIR = Path("ui/public/data/yield_curves")
 INDEX_FILE = "index.json"
 MANIFEST_FILE = "manifest.json"
 PROVINCE_DIR = "province"
+PSP_FILE = "psp_bc.json"
 
 RAW_LIBRARY = Path(
     "data/derived/national/assortments/rsyc_tile_production/rsyc_tile_production_library.csv"
@@ -40,6 +42,7 @@ TRANSFORM_DIR = Path("data/derived/national/rsyc_transform_natural_v1")
 CURVE_METADATA = TRANSFORM_DIR / "curve_metadata.csv"
 TRANSFORMED_CURVES = TRANSFORM_DIR / "transformed_curves.csv"
 TRANSFORM_MANIFEST = TRANSFORM_DIR / "manifest.json"
+PSP_OBSERVATIONS = Path("tmp/psp_plot_observations.csv")
 
 AGES = tuple(range(1, 201))
 EXPECTED_CURVES = 3948
@@ -48,6 +51,23 @@ EXPECTED_PROVINCES = 13
 EXPECTED_SPECIES = 12
 EXPECTED_RAW_AGE50_TOLERANCE = 0.01
 EXPECTED_TRANSFORMED_TOLERANCE = 1e-4
+
+PSP_PROVINCE = "BC"
+PSP_SOURCE_ROWS = 23956
+PSP_ELIGIBLE_ROWS = 20419
+PSP_TILES = 50
+PSP_AGE_MIN = 1
+PSP_AGE_MAX = 250
+PSP_MATURE_AGE_MIN = 120
+PSP_MATURE_AGE_MAX = 200
+PSP_FALLBACK_MIN_POINTS = 5
+PSP_ENVELOPE_RATIO = 1.5
+PSP_BASIS = "PSP whole-stem live total (7.5 cm+)"
+PSP_BASIS_NOTE = (
+    "PSP = whole-stem live total (7.5 cm+), not VDYP merchantable. "
+    "Raw RSYC total is the comparable curve."
+)
+PSP_GROUPS = {"conifer_mixed", "deciduous", "fir", "larch", "pine", "spruce"}
 
 PROVINCE_LABELS = {
     "BC": "British Columbia",
@@ -176,6 +196,204 @@ def _round_volume(value: float) -> float:
     rounded = round(value, 1)
     _require(math.isfinite(rounded) and rounded >= 0.0, f"invalid rounded volume {value}")
     return rounded
+
+
+def _psp_source_path(root: Path, source: Path | None) -> tuple[Path, str]:
+    candidate = Path(source) if source is not None else PSP_OBSERVATIONS
+    path = (candidate if candidate.is_absolute() else root / candidate).resolve()
+    _require(path.is_file(), f"missing PSP observation CSV: {path}")
+    try:
+        key = path.relative_to(root.resolve()).as_posix()
+    except ValueError as error:
+        raise YieldCurveExportError(
+            "export_yield_curves_ui: the PSP observation CSV must live inside the repository root"
+        ) from error
+    return path, key
+
+
+def _psp_bec(row: dict[str, str], context: str) -> str:
+    zone = (row.get("bec_zone") or "").strip()
+    subzone = (row.get("bec_sbz") or "").strip()
+    _require(zone and subzone, f"missing BEC zone/subzone in {context}")
+    variant = (row.get("bec_var") or "").strip()
+    variant_text = f"{_number(variant, 'bec_var', context):.1f}" if variant else ""
+    label = f"{zone}{subzone}{variant_text}"
+    source_label = (row.get("bec_label") or "").strip()
+    _require(label == source_label, f"BEC label mismatch in {context}: {label!r} != {source_label!r}")
+    return label
+
+
+def _psp_tsa(row: dict[str, str], context: str) -> str:
+    value = _number(row.get("tsa"), "tsa", context)
+    return str(int(value)) if value.is_integer() else f"{value:g}"
+
+
+def _psp_optional_volume(row: dict[str, str], field: str, context: str) -> float | None:
+    raw = (row.get(field) or "").strip()
+    if not raw:
+        return None
+    value = _number(raw, field, context)
+    _require(value >= 0.0, f"negative {field} in {context}")
+    return float(_round_volume(value))
+
+
+def _build_psp_payload(
+    root: Path, source: Path | None = None
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    root = root.resolve()
+    path, source_key = _psp_source_path(root, source)
+    rows = _read_csv(path)
+    _require(len(rows) == PSP_SOURCE_ROWS, f"PSP source must carry {PSP_SOURCE_ROWS} visits")
+
+    bc_tiles = {
+        row["tile_id"]
+        for row in _read_csv(root / CURVE_METADATA)
+        if row["province"] == PSP_PROVINCE
+    }
+    _require(len(bc_tiles) > 0, "BC curve metadata is missing tile identifiers")
+
+    points: list[dict[str, Any]] = []
+    seen_visits: set[tuple[str, int]] = set()
+    source_labels: set[str] = set()
+    skipped = 0
+
+    for line_number, row in enumerate(rows, start=2):
+        context = f"PSP row {line_number}"
+        if not _boolean(row.get("analysis_eligible"), "analysis_eligible", context):
+            skipped += 1
+            continue
+        _require(
+            _boolean(row.get("in_bc_tile"), "in_bc_tile", context),
+            f"analysis-eligible {context} is not in a BC tile",
+        )
+        _require(
+            _boolean(row.get("has_age"), "has_age", context)
+            and _boolean(row.get("has_volume"), "has_volume", context),
+            f"analysis-eligible {context} is missing age or volume",
+        )
+        basis_text = (row.get("volume_basis") or "").strip()
+        _require(
+            "VHA_WSV_LIV" in basis_text and "7.5 cm" in basis_text,
+            f"unexpected volume basis in {context}: {basis_text!r}",
+        )
+
+        plot_id = (row.get("plot_id") or "").strip()
+        _require(plot_id, f"missing plot_id in {context}")
+        visit = _integer(row.get("visit"), "visit", context)
+        _require(visit >= 1, f"invalid visit in {context}")
+        visit_key = (plot_id, visit)
+        _require(visit_key not in seen_visits, f"duplicate PSP visit {visit_key}")
+        seen_visits.add(visit_key)
+
+        tile_id = (row.get("tile_id") or "").strip()
+        _require(tile_id in bc_tiles, f"PSP tile {tile_id!r} has no BC yield curve")
+        age = _integer(row.get("age"), "age", context)
+        _require(PSP_AGE_MIN <= age <= PSP_AGE_MAX, f"age outside {PSP_AGE_MIN}-{PSP_AGE_MAX} in {context}")
+
+        volume = _number(row.get("volume_m3ha"), "volume_m3ha", context)
+        _require(volume >= 0.0, f"negative volume_m3ha in {context}")
+        whole_stem = _number(row.get("volume_wsv_liv"), "volume_wsv_liv", context)
+        _require(
+            abs(volume - whole_stem) <= 1e-6,
+            f"volume_m3ha does not match VHA_WSV_LIV in {context}",
+        )
+
+        species = (row.get("leading_species") or "").strip()
+        group = (row.get("species_group") or "").strip()
+        _require(species, f"missing leading_species in {context}")
+        _require(group in PSP_GROUPS, f"unexpected species_group in {context}: {group!r}")
+        n_trees = _integer(row.get("n_trees"), "n_trees", context)
+        _require(n_trees >= 0, f"negative n_trees in {context}")
+        label = (row.get("source") or "").strip()
+        _require(label, f"missing source label in {context}")
+        source_labels.add(label)
+
+        points.append(
+            {
+                "plot_id": plot_id,
+                "visit": visit,
+                "tile_id": tile_id,
+                "tsa": _psp_tsa(row, context),
+                "bec": _psp_bec(row, context),
+                "species": species,
+                "group": group,
+                "age": age,
+                "volume_wsV": float(_round_volume(volume)),
+                "volume_mer": _psp_optional_volume(row, "volume_mer_liv", context),
+                "volume_dwb": _psp_optional_volume(row, "volume_dwb_liv", context),
+                "n_trees": n_trees,
+            }
+        )
+
+    _require(len(points) == PSP_ELIGIBLE_ROWS, f"PSP eligible rows changed: {len(points)}")
+    _require(skipped == PSP_SOURCE_ROWS - PSP_ELIGIBLE_ROWS, "PSP exclusion count changed")
+    _require(len(source_labels) == 1, f"PSP source label is not unique: {sorted(source_labels)}")
+
+    points_by_tile: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for point in points:
+        points_by_tile[point["tile_id"]].append(point)
+    _require(len(points_by_tile) == PSP_TILES, f"PSP tile count changed: {len(points_by_tile)}")
+
+    tiles: list[dict[str, Any]] = []
+    for tile_id in sorted(points_by_tile):
+        tile_points = points_by_tile[tile_id]
+        groups: dict[str, int] = defaultdict(int)
+        for point in tile_points:
+            groups[point["group"]] += 1
+        mature_volumes = [
+            point["volume_wsV"]
+            for point in tile_points
+            if PSP_MATURE_AGE_MIN <= point["age"] <= PSP_MATURE_AGE_MAX
+        ]
+        mature_median = round(float(median(mature_volumes)), 1) if mature_volumes else None
+        if mature_median is not None:
+            _require(math.isfinite(mature_median) and mature_median >= 0.0, f"invalid mature median for tile {tile_id}")
+        tiles.append(
+            {
+                "tile_id": tile_id,
+                "count": len(tile_points),
+                "groups": dict(sorted(groups.items())),
+                "mature_count": len(mature_volumes),
+                "mature_median_m3ha": mature_median,
+            }
+        )
+
+    points.sort(key=lambda point: (point["tile_id"], point["age"], point["plot_id"], point["visit"]))
+    source_record = {
+        "path": source_key,
+        "sha256": _sha256_file(path),
+        "bytes": path.stat().st_size,
+    }
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "artifact": ARTIFACT,
+        "province": PSP_PROVINCE,
+        "province_label": PROVINCE_LABELS[PSP_PROVINCE],
+        "labels": {
+            "observed": True,
+            "model_estimate": False,
+            "policy_grade": False,
+            "national_claim": False,
+        },
+        "basis": PSP_BASIS,
+        "basis_note": PSP_BASIS_NOTE,
+        "source": next(iter(source_labels)),
+        "source_csv": source_key,
+        "source_sha256": source_record["sha256"],
+        "source_bytes": source_record["bytes"],
+        "source_rows": len(rows),
+        "eligible_rows": len(points),
+        "excluded_rows": skipped,
+        "count": len(points),
+        "tile_count": len(tiles),
+        "ages": [PSP_AGE_MIN, PSP_AGE_MAX],
+        "mature_ages": [PSP_MATURE_AGE_MIN, PSP_MATURE_AGE_MAX],
+        "fallback_min_points": PSP_FALLBACK_MIN_POINTS,
+        "envelope_ratio": PSP_ENVELOPE_RATIO,
+        "tiles": tiles,
+        "points": points,
+    }
+    return payload, source_record
 
 
 def _load_raw_rows(root: Path) -> dict[tuple[str, str, str], dict[str, str]]:
@@ -363,7 +581,9 @@ def _build_curve(
     }
 
 
-def _build_payload(root: Path) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+def _build_payload(
+    root: Path, psp_source: Path | None = None
+) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, Any]]:
     root = root.resolve()
     manifest = _load_json(root / TRANSFORM_MANIFEST)
     _require(
@@ -446,6 +666,10 @@ def _build_payload(root: Path) -> tuple[dict[str, Any], dict[str, dict[str, Any]
             }
         )
 
+    psp_payload, psp_source_record = _build_psp_payload(root, psp_source)
+    psp_text = _dump_json(psp_payload)
+    psp_sha256 = _sha256_bytes(psp_text.encode("utf-8"))
+
     source_paths = (RAW_LIBRARY, CURVE_METADATA, TRANSFORMED_CURVES, TRANSFORM_MANIFEST)
     source_hashes = {
         path.as_posix(): {
@@ -453,6 +677,14 @@ def _build_payload(root: Path) -> tuple[dict[str, Any], dict[str, dict[str, Any]
             "bytes": (root / path).stat().st_size,
         }
         for path in source_paths
+    }
+    _require(
+        psp_source_record["path"] not in source_hashes,
+        f"PSP source collides with a curve source: {psp_source_record['path']}",
+    )
+    source_hashes[psp_source_record["path"]] = {
+        "sha256": psp_source_record["sha256"],
+        "bytes": psp_source_record["bytes"],
     }
 
     generated_utc = datetime.now(UTC).replace(microsecond=0).isoformat()
@@ -465,6 +697,26 @@ def _build_payload(root: Path) -> tuple[dict[str, Any], dict[str, dict[str, Any]
         "labels": LABELS,
         "caveats": CAVEATS,
         "source_hashes": source_hashes,
+        "psp": {
+            "province": PSP_PROVINCE,
+            "observed": True,
+            "path": f"yield_curves/{PSP_FILE}",
+            "count": psp_payload["count"],
+            "tile_count": psp_payload["tile_count"],
+            "mature_tile_count": sum(
+                1 for tile in psp_payload["tiles"] if tile["mature_median_m3ha"] is not None
+            ),
+            "basis": psp_payload["basis"],
+            "basis_note": psp_payload["basis_note"],
+            "source": psp_payload["source"],
+            "source_csv": psp_payload["source_csv"],
+            "source_sha256": psp_payload["source_sha256"],
+            "ages": psp_payload["ages"],
+            "mature_ages": psp_payload["mature_ages"],
+            "fallback_min_points": psp_payload["fallback_min_points"],
+            "envelope_ratio": psp_payload["envelope_ratio"],
+            "sha256": psp_sha256,
+        },
         "provinces": provinces,
         "curves": curves,
     }
@@ -479,16 +731,17 @@ def _build_payload(root: Path) -> tuple[dict[str, Any], dict[str, dict[str, Any]
         }
         for code in sorted(province_curves)
     }
-    return index, province_payloads
+    return index, province_payloads, psp_payload
 
 
 def _dump_json(payload: dict[str, Any]) -> str:
     return json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
 
 
-def _validation_checks(index: dict[str, Any]) -> list[dict[str, Any]]:
+def _validation_checks(index: dict[str, Any], psp: dict[str, Any]) -> list[dict[str, Any]]:
     curves = index["curves"]
     uids = [curve["curve_uid"] for curve in curves]
+    mature_tiles = sum(tile["mature_median_m3ha"] is not None for tile in psp["tiles"])
     return [
         {
             "name": "curve_count",
@@ -534,14 +787,45 @@ def _validation_checks(index: dict[str, Any]) -> list[dict[str, Any]]:
             ),
             "detail": len(curves),
         },
+        {
+            "name": "psp_count",
+            "ok": psp["count"] == len(psp["points"]) == PSP_ELIGIBLE_ROWS
+            and psp["tile_count"] == len(psp["tiles"]) == PSP_TILES,
+            "detail": {"points": len(psp["points"]), "tiles": len(psp["tiles"])},
+        },
+        {
+            "name": "psp_basis",
+            "ok": psp["basis"] == PSP_BASIS
+            and psp["basis_note"] == PSP_BASIS_NOTE
+            and len(psp["source_sha256"]) == 64,
+            "detail": psp["basis"],
+        },
+        {
+            "name": "psp_observations",
+            "ok": all(
+                PSP_AGE_MIN <= point["age"] <= PSP_AGE_MAX
+                and math.isfinite(point["volume_wsV"])
+                and point["volume_wsV"] >= 0.0
+                and point["n_trees"] >= 0
+                for point in psp["points"]
+            ),
+            "detail": len(psp["points"]),
+        },
+        {
+            "name": "psp_mature_medians",
+            "ok": mature_tiles >= 40,
+            "detail": mature_tiles,
+        },
     ]
 
 
-def build_bundle(root: Path, out_dir: Path) -> tuple[dict[str, Any], dict[str, Any]]:
+def build_bundle(
+    root: Path, out_dir: Path, psp_source: Path | None = None
+) -> tuple[dict[str, Any], dict[str, Any]]:
     root = root.resolve()
     out_dir = out_dir.resolve()
-    index, province_payloads = _build_payload(root)
-    checks = _validation_checks(index)
+    index, province_payloads, psp_payload = _build_payload(root, psp_source)
+    checks = _validation_checks(index, psp_payload)
     index["validation"] = {"ok": all(check["ok"] for check in checks), "checks": checks}
     _require(index["validation"]["ok"], "yield-curve export validation failed")
 
@@ -574,6 +858,22 @@ def build_bundle(root: Path, out_dir: Path) -> tuple[dict[str, Any], dict[str, A
             }
         )
 
+    psp_text = _dump_json(psp_payload)
+    psp_bytes = psp_text.encode("utf-8")
+    (out_dir / PSP_FILE).write_text(psp_text, encoding="utf-8")
+    _require(
+        _sha256_bytes(psp_bytes) == index["psp"]["sha256"],
+        "PSP payload hash does not match the index",
+    )
+    generated.append(
+        {
+            "path": f"yield_curves/{PSP_FILE}",
+            "bytes": len(psp_bytes),
+            "sha256": _sha256_bytes(psp_bytes),
+            "points": psp_payload["count"],
+        }
+    )
+
     manifest = {
         "schema_version": SCHEMA_VERSION,
         "artifact": ARTIFACT,
@@ -585,13 +885,16 @@ def build_bundle(root: Path, out_dir: Path) -> tuple[dict[str, Any], dict[str, A
             for path, record in index["source_hashes"].items()
         ],
         "labels": LABELS,
+        "psp": index["psp"],
         "validation": index["validation"],
     }
     (out_dir / MANIFEST_FILE).write_text(_dump_json(manifest), encoding="utf-8")
     return index, manifest
 
 
-def check_bundle(root: Path, out_dir: Path) -> dict[str, Any]:
+def check_bundle(
+    root: Path, out_dir: Path, psp_source: Path | None = None
+) -> dict[str, Any]:
     root = root.resolve()
     out_dir = out_dir.resolve()
     index_path = out_dir / INDEX_FILE
@@ -600,7 +903,7 @@ def check_bundle(root: Path, out_dir: Path) -> dict[str, Any]:
     _require(manifest_path.is_file(), f"missing export manifest: {manifest_path}")
     committed = json.loads(index_path.read_text(encoding="utf-8"))
     committed_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    fresh, province_payloads = _build_payload(root)
+    fresh, province_payloads, fresh_psp = _build_payload(root, psp_source)
     committed_core = {key: value for key, value in committed.items() if key != "validation"}
     fresh_core = {key: value for key, value in fresh.items() if key != "validation"}
     committed_core.pop("generated_utc", None)
@@ -612,9 +915,13 @@ def check_bundle(root: Path, out_dir: Path) -> dict[str, Any]:
         _require(path.is_file(), f"missing exported province payload: {path}")
         committed_payload = json.loads(path.read_text(encoding="utf-8"))
         _require(committed_payload == payload, f"exported province payload is stale: {code}")
+    psp_path = out_dir / PSP_FILE
+    _require(psp_path.is_file(), f"missing exported PSP payload: {psp_path}")
+    committed_psp = json.loads(psp_path.read_text(encoding="utf-8"))
+    _require(committed_psp == fresh_psp, "exported PSP payload is stale versus its source CSV")
 
     generated = {item["path"]: item for item in committed_manifest.get("generated", [])}
-    _require(len(generated) == EXPECTED_PROVINCES + 1, "manifest generated file count changed")
+    _require(len(generated) == EXPECTED_PROVINCES + 2, "manifest generated file count changed")
     for path, item in generated.items():
         target = out_dir.parent / path
         _require(target.is_file(), f"manifest generated file is missing: {path}")
@@ -630,6 +937,8 @@ def check_bundle(root: Path, out_dir: Path) -> dict[str, Any]:
         "ok": True,
         "curves": committed["count"],
         "provinces": len(province_payloads),
+        "psp_points": committed_psp["count"],
+        "psp_tiles": committed_psp["tile_count"],
         "index_sha256": generated[f"yield_curves/{INDEX_FILE}"]["sha256"],
     }
 
@@ -644,6 +953,12 @@ def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
         default=repo_root / OUTPUT_DIR,
         help="Yield-curve export directory",
     )
+    parser.add_argument(
+        "--psp-source",
+        type=Path,
+        default=None,
+        help=f"PSP observation CSV inside the repository root (default: {PSP_OBSERVATIONS})",
+    )
     parser.add_argument("--check", action="store_true", help="Verify the committed export against sources")
     return parser.parse_args(argv)
 
@@ -651,15 +966,17 @@ def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
 def main(argv: Iterable[str] | None = None) -> int:
     args = parse_args(argv)
     if args.check:
-        result = check_bundle(args.root, args.out)
+        result = check_bundle(args.root, args.out, args.psp_source)
         print(json.dumps(result, indent=2))
         return 0
-    index, manifest = build_bundle(args.root, args.out)
+    index, manifest = build_bundle(args.root, args.out, args.psp_source)
     print(
         json.dumps(
             {
                 "curves": index["count"],
                 "provinces": len(index["provinces"]),
+                "psp_points": index["psp"]["count"],
+                "psp_tiles": index["psp"]["tile_count"],
                 "generated_files": len(manifest["generated"]),
                 "bytes": sum(item["bytes"] for item in manifest["generated"]),
                 "out": str(args.out),

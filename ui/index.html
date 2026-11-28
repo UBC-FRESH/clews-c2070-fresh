@@ -469,11 +469,20 @@
             <label><input type="checkbox" id="yield-show-raw" checked><span>Raw RSYC</span></label>
             <label><input type="checkbox" id="yield-show-transformed" checked><span>Transformed natural</span></label>
           </fieldset>
+          <fieldset class="segmented yield-psp-toggle">
+            <legend>Observations</legend>
+            <label><input type="checkbox" id="yield-show-psp" checked><span>PSP points</span></label>
+          </fieldset>
           <p class="yield-control-note" id="yield-control-note" aria-live="polite">Yield curves load when this tab opens.</p>
         </div>
 
+        <div class="yield-psp-notes" id="yield-psp-notes" hidden>
+          <p class="yield-psp-basis" id="yield-psp-basis">PSP = whole-stem live total (7.5 cm+), not VDYP merchantable. Raw RSYC total is the comparable curve.</p>
+          <p class="yield-psp-status" id="yield-psp-status" aria-live="polite"></p>
+        </div>
+
         <div class="chart-frame chart-frame--yield">
-          <div class="chart" id="yield-chart" role="img" aria-label="Line chart of raw and transformed RSYC volume by age, with CMAI markers on a secondary axis"></div>
+          <div class="chart" id="yield-chart" role="img" aria-label="Line chart of raw and transformed RSYC volume by age, with PSP observation points and CMAI markers on a secondary axis"></div>
           <div class="chart-loading" id="yield-loading">Loading yield curves…</div>
           <div class="empty-state" id="yield-state" hidden>Choose a province, species, and curve.</div>
         </div>
@@ -522,7 +531,7 @@
           </div>
         </div>
 
-        <p class="method-note yield-foot" id="yield-foot">Left axis: volume m³/ha. Right axis: MAI m³/ha/yr. Raw is dashed grey; transformed is solid rust. Diamonds and circles mark raw and transformed CMAI. The raw RSYC catalogue is operational to age 150; 151–200 is the same equation shown for comparison.</p>
+        <p class="method-note yield-foot" id="yield-foot">Left axis: volume m³/ha. Right axis: MAI m³/ha/yr. Raw is dashed grey; transformed is solid rust; grey dots are PSP visits in the selected tile. Diamonds and circles mark raw and transformed CMAI. The raw RSYC catalogue is operational to age 150; 151–200 is the same equation shown for comparison.</p>
       </section>
 
       <section class="panel" id="panel-zones" role="tabpanel" aria-labelledby="tab-zones" tabindex="0" hidden>

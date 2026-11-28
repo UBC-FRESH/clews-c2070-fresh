@@ -6,6 +6,7 @@ import csv
 import hashlib
 import json
 import math
+import statistics
 import sys
 from pathlib import Path
 
@@ -46,6 +47,11 @@ def provinces(index: dict) -> dict[str, dict]:
     }
 
 
+@pytest.fixture(scope="module")
+def psp() -> dict:
+    return json.loads((BUNDLE / "psp_bc.json").read_text(encoding="utf-8"))
+
+
 def _read_csv(path: Path) -> list[dict[str, str]]:
     with path.open(newline="", encoding="utf-8") as handle:
         return list(csv.DictReader(handle))
@@ -78,6 +84,7 @@ def test_export_has_3948_curves_and_all_13_provinces(index: dict) -> None:
         exporter.CURVE_METADATA.as_posix(),
         exporter.TRANSFORMED_CURVES.as_posix(),
         exporter.TRANSFORM_MANIFEST.as_posix(),
+        exporter.PSP_OBSERVATIONS.as_posix(),
     }
 
     uids = [curve["curve_uid"] for curve in index["curves"]]
@@ -260,23 +267,35 @@ def test_manifest_hashes_cover_payload_and_sources(
     assert manifest["count"] == 3948
     assert manifest["validation"]["ok"] is True
     assert manifest["labels"] == index["labels"]
-    assert len(manifest["generated"]) == 14
+    assert manifest["psp"] == index["psp"]
+    assert len(manifest["generated"]) == 15
     paths = {item["path"] for item in manifest["generated"]}
     assert "yield_curves/index.json" in paths
+    assert "yield_curves/psp_bc.json" in paths
     assert {f"yield_curves/province/{province['code']}.json" for province in index["provinces"]} <= paths
     for item in manifest["generated"]:
         path = ROOT / "ui/public/data" / item["path"]
         assert path.is_file()
         assert item["bytes"] == path.stat().st_size
         assert item["sha256"] == _sha256(path)
-    assert len(manifest["sources"]) == 4
+    assert len(manifest["sources"]) == 5
+    source_csv = ROOT / exporter.PSP_OBSERVATIONS
     for source in manifest["sources"]:
         path = ROOT / source["path"]
+        if path == source_csv and not path.is_file():
+            continue
         assert path.is_file()
         assert source["bytes"] == path.stat().st_size
         assert source["sha256"] == _sha256(path)
     for path, record in index["source_hashes"].items():
-        assert record["sha256"] == _sha256(ROOT / path)
+        target = ROOT / path
+        if target == source_csv and not target.is_file():
+            continue
+        assert record["sha256"] == _sha256(target)
+    psp_path = ROOT / "ui/public/data/yield_curves/psp_bc.json"
+    assert index["psp"]["sha256"] == _sha256(psp_path)
+    if source_csv.is_file():
+        assert index["psp"]["source_sha256"] == _sha256(source_csv)
 
 
 def test_managed_basis_is_quarantined_not_published_as_normal(index: dict) -> None:
@@ -315,11 +334,16 @@ def test_ui_is_lazy_static_and_wired_after_facilities() -> None:
         'id="yield-curve"',
         'id="yield-show-raw"',
         'id="yield-show-transformed"',
+        'id="yield-show-psp"',
+        'id="yield-psp-basis"',
+        'id="yield-psp-status"',
         'id="yield-chart"',
         'id="yield-meta"',
     ):
         assert control in panel
-    for numeric in ("3948", "3,948", "4.28408", "147.342", "1.48095", "2.91", "151.2"):
+    assert "PSP points" in panel
+    assert exporter.PSP_BASIS_NOTE in panel
+    for numeric in ("3948", "3,948", "20419", "20,419", "4.28408", "147.342", "1.48095", "2.91", "151.2"):
         assert numeric not in panel
     assert "YIELD_INDEX_PATH = 'yield_curves/index.json'" in app
     assert "YIELD_PROVINCE_ROOT = 'yield_curves/province/'" in app
@@ -341,6 +365,7 @@ def test_mobile_css_stacks_controls_and_chart() -> None:
     assert "grid-template-columns: repeat(2, minmax(0, 1fr));" in css
     block = css[css.index(".chart-frame--yield"):]
     assert ".yield-controls .select-field" in block
+    assert ".yield-controls .yield-psp-toggle" in block
     assert "flex: 1 1 100%;" in block
     assert "chart-frame--yield .chart" in block
     assert "height: 360px" in block
@@ -348,9 +373,160 @@ def test_mobile_css_stacks_controls_and_chart() -> None:
     assert "overflow-x" not in block
 
 
-def test_export_is_not_stale_against_sources(index: dict, provinces: dict) -> None:
-    fresh_index, fresh_provinces = exporter._build_payload(ROOT)
+def test_psp_payload_counts_ages_tiles_and_no_nan(index: dict, psp: dict) -> None:
+    assert psp["schema_version"] == "yield-curves/1"
+    assert psp["artifact"] == "ui_yield_curves_v1"
+    assert psp["province"] == "BC"
+    assert psp["labels"]["observed"] is True
+    assert psp["labels"]["model_estimate"] is False
+    assert psp["basis"] == exporter.PSP_BASIS
+    assert psp["basis_note"] == exporter.PSP_BASIS_NOTE
+    assert psp["count"] == psp["eligible_rows"] == len(psp["points"]) == 20419
+    assert psp["source_rows"] == 23956
+    assert psp["excluded_rows"] == 3537
+    assert psp["tile_count"] == len(psp["tiles"]) == 50
+    assert psp["ages"] == [1, 250]
+    assert psp["mature_ages"] == [120, 200]
+    assert psp["fallback_min_points"] == 5
+    assert psp["envelope_ratio"] == 1.5
+    assert len(psp["source_sha256"]) == 64
+    assert psp["source_csv"] == exporter.PSP_OBSERVATIONS.as_posix()
+
+    bc_tiles = {
+        curve["tile_id"] for curve in index["curves"] if curve["province"] == "BC"
+    }
+    tile_ids = {tile["tile_id"] for tile in psp["tiles"]}
+    assert tile_ids <= bc_tiles
+    assert sum(tile["count"] for tile in psp["tiles"]) == psp["count"]
+    assert sum(tile["mature_count"] for tile in psp["tiles"]) == 2532
+
+    visits: set[tuple[str, int]] = set()
+    points_by_tile: dict[str, list[dict]] = {}
+    for point in psp["points"]:
+        assert set(point) == {
+            "plot_id",
+            "visit",
+            "tile_id",
+            "tsa",
+            "bec",
+            "species",
+            "group",
+            "age",
+            "volume_wsV",
+            "volume_mer",
+            "volume_dwb",
+            "n_trees",
+        }
+        assert point["tile_id"] in tile_ids
+        assert 1 <= point["age"] <= 250
+        assert isinstance(point["age"], int)
+        assert math.isfinite(point["volume_wsV"]) and point["volume_wsV"] >= 0
+        assert round(point["volume_wsV"], 1) == point["volume_wsV"]
+        for field in ("volume_mer", "volume_dwb"):
+            assert point[field] is None or (
+                math.isfinite(point[field]) and point[field] >= 0
+            )
+        assert isinstance(point["n_trees"], int) and point["n_trees"] >= 0
+        key = (point["plot_id"], point["visit"])
+        assert key not in visits
+        visits.add(key)
+        points_by_tile.setdefault(point["tile_id"], []).append(point)
+
+    for tile in psp["tiles"]:
+        points = points_by_tile[tile["tile_id"]]
+        assert len(points) == tile["count"]
+        assert sum(tile["groups"].values()) == tile["count"]
+        mature = [
+            point["volume_wsV"] for point in points if 120 <= point["age"] <= 200
+        ]
+        assert len(mature) == tile["mature_count"]
+        if mature:
+            assert tile["mature_median_m3ha"] == pytest.approx(
+                round(float(statistics.median(mature)), 1)
+            )
+        else:
+            assert tile["mature_median_m3ha"] is None
+
+    source = ROOT / exporter.PSP_OBSERVATIONS
+    if source.is_file():
+        assert psp["source_sha256"] == _sha256(source)
+        assert psp["source_bytes"] == source.stat().st_size
+
+
+def test_psp_basis_and_envelope_metadata(index: dict, psp: dict, provinces: dict) -> None:
+    summary = index["psp"]
+    assert summary["province"] == "BC"
+    assert summary["observed"] is True
+    assert summary["path"] == "yield_curves/psp_bc.json"
+    assert summary["count"] == psp["count"]
+    assert summary["tile_count"] == psp["tile_count"]
+    assert summary["mature_tile_count"] == sum(
+        tile["mature_median_m3ha"] is not None for tile in psp["tiles"]
+    )
+    assert summary["basis"] == exporter.PSP_BASIS
+    assert summary["basis_note"] == exporter.PSP_BASIS_NOTE
+    assert summary["envelope_ratio"] == 1.5
+    assert summary["mature_ages"] == [120, 200]
+    assert summary["fallback_min_points"] == 5
+    assert summary["sha256"] == _sha256(BUNDLE / "psp_bc.json")
+
+    medians = {
+        tile["tile_id"]: tile["mature_median_m3ha"]
+        for tile in psp["tiles"]
+        if tile["mature_median_m3ha"] is not None
+    }
+    warnings = []
+    for curve in index["curves"]:
+        if curve["province"] != "BC":
+            continue
+        mature_median = medians.get(curve["tile_id"])
+        if mature_median is None:
+            continue
+        points = provinces["BC"]["curves"][str(curve["curve_uid"])]["transformed"]
+        peak = max(volume for _, volume in points)
+        ratio = peak / mature_median
+        if ratio > psp["envelope_ratio"]:
+            warnings.append((curve["tile_id"], curve["species"], ratio))
+    assert len(warnings) > 0
+    assert any(tile == "H4" and ratio > 1.5 for tile, _, ratio in warnings)
+    assert all(ratio > 1.5 for _, _, ratio in warnings)
+
+
+def test_psp_toggle_basis_and_warning_are_wired() -> None:
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    app = APP_JS.read_text(encoding="utf-8")
+    css = STYLES_CSS.read_text(encoding="utf-8")
+    assert 'id="yield-show-psp"' in html
+    assert "PSP points" in html
+    assert 'id="yield-psp-notes"' in html
+    assert 'id="yield-psp-basis"' in html
+    assert exporter.PSP_BASIS_NOTE in html
+    assert "showPsp: true" in app
+    assert "yield-show-psp" in app
+    assert "loadJSON(yc.index.psp.path)" in app
+    assert "function validateYieldPsp(data)" in app
+    assert "function yieldPspSelection(meta, curvePoints)" in app
+    assert "function yieldPspEnvelopeWarning(bucket, curvePoints)" in app
+    assert "bucket.meta.mature_median_m3ha" in app
+    assert "curvePoints.transformed" in app
+    assert "transform above PSP envelope" in app
+    assert "PSP observations" in app
+    assert "yield-psp-toggle" in css
+    assert "badge--yield-envelope" in css
+    assert "chart-tip-psp" in css
+    assert "yield_curves/psp_bc.json" not in app
+    assert "20419" not in app and "20,419" not in app
+    assert "20419" not in html and "20,419" not in html
+
+
+def test_export_is_not_stale_against_sources(
+    index: dict, provinces: dict, psp: dict
+) -> None:
+    if not (ROOT / exporter.PSP_OBSERVATIONS).is_file():
+        pytest.skip("PSP observation CSV is not materialized")
+    fresh_index, fresh_provinces, fresh_psp = exporter._build_payload(ROOT)
     committed_core = {key: value for key, value in index.items() if key not in {"validation", "generated_utc"}}
     fresh_core = {key: value for key, value in fresh_index.items() if key not in {"validation", "generated_utc"}}
     assert committed_core == fresh_core
     assert provinces == fresh_provinces
+    assert psp == fresh_psp
