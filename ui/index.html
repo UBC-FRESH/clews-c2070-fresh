@@ -7,12 +7,12 @@
   <meta name="description" content="Static, provisional FRESH-side explorer for CLEWS/C2070 forest-biomass scenarios. Iteration 0 with an optional live screening runner.">
   <link rel="stylesheet" href="vendor/fonts.css">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
-  <link rel="stylesheet" href="styles.css?v=3128ff6e0c05">
+  <link rel="stylesheet" href="styles.css?v=54fffa4688e8">
   <script defer src="vendor/echarts.min.js"></script>
   <script defer src="vendor/maplibre-gl.js"></script>
   <script defer src="publication-mode.js?v=7c6ba3951b75"></script>
   <script defer src="api.js"></script>
-  <script defer src="app.js?v=59b57456cb67"></script>
+  <script defer src="app.js?v=cf95e160e9a9"></script>
 </head>
 <body>
   <a class="skip-link" href="#scenario-navigator">Skip to scenario navigator</a>
@@ -86,6 +86,7 @@
           <button class="tab" id="tab-explore" role="tab" aria-selected="false" aria-controls="panel-explore" data-tab="explore" tabindex="-1" type="button">Explore</button>
           <button class="tab" id="tab-map" role="tab" aria-selected="false" aria-controls="panel-map" data-tab="map" tabindex="-1" type="button">Map</button>
           <button class="tab" id="tab-facilities" role="tab" aria-selected="false" aria-controls="panel-facilities" data-tab="facilities" tabindex="-1" type="button">Facilities</button>
+          <button class="tab" id="tab-yield-curves" role="tab" aria-selected="false" aria-controls="panel-yield-curves" data-tab="yield-curves" tabindex="-1" type="button">Yield curves</button>
           <button class="tab" id="tab-zones" role="tab" aria-selected="false" aria-controls="panel-zones" data-tab="zones" tabindex="-1" type="button">Zones</button>
           <button class="tab" id="tab-economics" role="tab" aria-selected="false" aria-controls="panel-economics" data-tab="economics" tabindex="-1" type="button">Economics</button>
           <button class="tab" id="tab-osecan" role="tab" aria-selected="false" aria-controls="panel-osecan" data-tab="osecan" tabindex="-1" type="button">OSeCAN Links</button>
@@ -442,6 +443,86 @@
           </div>
           <p class="method-note facility-export-note" id="facility-export-note"></p>
         </section>
+      </section>
+
+      <section class="panel" id="panel-yield-curves" role="tabpanel" aria-labelledby="tab-yield-curves" tabindex="0" hidden>
+        <div class="panel-heading">
+          <div>
+            <p class="kicker">RSYC volume curves · natural 5-parameter transform</p>
+            <h2>Yield curve explorer</h2>
+          </div>
+          <p class="panel-deck">One RSYC tile × province × species curve at a time. Raw Chapman-Richards volume and the natural-only transformed curve share the same V100. Managed-basis source cells are rebuilt with natural donors and flagged; they are never presented as managed AAC curves. Read-only, static payload.</p>
+        </div>
+
+        <div class="control-deck yield-controls" role="group" aria-label="Yield curve selection">
+          <label class="select-field">Province
+            <select id="yield-province"></select>
+          </label>
+          <label class="select-field">Species
+            <select id="yield-species"></select>
+          </label>
+          <label class="select-field select-field--wide">Curve
+            <select id="yield-curve"></select>
+          </label>
+          <fieldset class="segmented yield-source-toggle">
+            <legend>Source</legend>
+            <label><input type="checkbox" id="yield-show-raw" checked><span>Raw RSYC</span></label>
+            <label><input type="checkbox" id="yield-show-transformed" checked><span>Transformed natural</span></label>
+          </fieldset>
+          <p class="yield-control-note" id="yield-control-note" aria-live="polite">Yield curves load when this tab opens.</p>
+        </div>
+
+        <div class="chart-frame chart-frame--yield">
+          <div class="chart" id="yield-chart" role="img" aria-label="Line chart of raw and transformed RSYC volume by age, with CMAI markers on a secondary axis"></div>
+          <div class="chart-loading" id="yield-loading">Loading yield curves…</div>
+          <div class="empty-state" id="yield-state" hidden>Choose a province, species, and curve.</div>
+        </div>
+
+        <div class="yield-meta" id="yield-meta" aria-live="polite">
+          <div class="yield-meta-item yield-meta-item--identity">
+            <span>Province · species · tile</span>
+            <strong id="yield-meta-identity">—</strong>
+            <small id="yield-meta-model">—</small>
+            <div class="yield-meta-badges" id="yield-meta-badges" hidden></div>
+          </div>
+          <div class="yield-meta-item">
+            <span>Raw CMAI</span>
+            <strong id="yield-meta-raw-cmai">—</strong>
+            <small id="yield-meta-raw-cmai-sub">—</small>
+          </div>
+          <div class="yield-meta-item">
+            <span>Transformed CMAI</span>
+            <strong id="yield-meta-transformed-cmai">—</strong>
+            <small id="yield-meta-transformed-cmai-sub">—</small>
+          </div>
+          <div class="yield-meta-item">
+            <span>V100</span>
+            <strong id="yield-meta-v100">—</strong>
+            <small id="yield-meta-v100-sub">—</small>
+          </div>
+          <div class="yield-meta-item">
+            <span>Transform class</span>
+            <strong id="yield-meta-transform">—</strong>
+            <small id="yield-meta-transform-sub">—</small>
+          </div>
+          <div class="yield-meta-item">
+            <span>Donor</span>
+            <strong id="yield-meta-donor">—</strong>
+            <small id="yield-meta-donor-sub">—</small>
+          </div>
+          <div class="yield-meta-item">
+            <span>QC status</span>
+            <strong id="yield-meta-qc">—</strong>
+            <small id="yield-meta-qc-sub">—</small>
+          </div>
+          <div class="yield-meta-item">
+            <span>Basis</span>
+            <strong id="yield-meta-basis">—</strong>
+            <small id="yield-meta-basis-sub">—</small>
+          </div>
+        </div>
+
+        <p class="method-note yield-foot" id="yield-foot">Left axis: volume m³/ha. Right axis: MAI m³/ha/yr. Raw is dashed grey; transformed is solid rust. Diamonds and circles mark raw and transformed CMAI. The raw RSYC catalogue is operational to age 150; 151–200 is the same equation shown for comparison.</p>
       </section>
 
       <section class="panel" id="panel-zones" role="tabpanel" aria-labelledby="tab-zones" tabindex="0" hidden>

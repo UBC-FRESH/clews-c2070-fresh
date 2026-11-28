@@ -35,6 +35,9 @@
   var TEMPORAL_DEFAULT = 2050;
   var FACILITY_DATA_PATH = 'facilities/facilities.json';
   var FACILITY_MANIFEST_PATH = 'facilities/manifest.json';
+  var YIELD_INDEX_PATH = 'yield_curves/index.json';
+  var YIELD_PROVINCE_ROOT = 'yield_curves/province/';
+  var YIELD_DEFAULT_PROVINCE = 'BC';
   var FACILITY_CLASS_ORDER = ['SAW', 'PULP', 'PANEL', 'PELLET', 'BIO', 'OTHER'];
   var FACILITY_DEFAULT_SCENARIO = '119m';
   var PROVINCE_ALIAS = { QC: 'CA-QB' };
@@ -259,6 +262,24 @@
       features: [],
       controlsBound: false,
       filters: { scenario: FACILITY_DEFAULT_SCENARIO, province: 'all', facilityClass: 'all' }
+    },
+    yieldCurves: {
+      initialized: false,
+      loading: false,
+      error: false,
+      index: null,
+      byUid: null,
+      provinceData: {},
+      loadToken: 0,
+      province: YIELD_DEFAULT_PROVINCE,
+      species: 'all',
+      curveUid: null,
+      showRaw: true,
+      showTransformed: true,
+      ageMin: 1,
+      ageMax: 200,
+      chart: null,
+      controlsBound: false
     },
     spatial: {
       selection: null,
@@ -1132,7 +1153,7 @@
   }
 
   function validTab(tab) {
-    return ['overview', 'dispatch', 'tradeoff', 'explore', 'map', 'facilities', 'zones', 'economics', 'osecan', 'run', 'inputs'].indexOf(tab) !== -1 ? tab : 'overview';
+    return ['overview', 'dispatch', 'tradeoff', 'explore', 'map', 'facilities', 'yield-curves', 'zones', 'economics', 'osecan', 'run', 'inputs'].indexOf(tab) !== -1 ? tab : 'overview';
   }
 
   function validEconomicsView(view) {
@@ -1181,6 +1202,7 @@
     if (state.tab === 'explore') renderExplore();
     if (state.tab === 'map') { initMap(); renderBreadcrumb(); renderSelectionPanel(); }
     if (state.tab === 'facilities') initFacilities();
+    if (state.tab === 'yield-curves') initYieldCurves();
     if (state.tab === 'zones') renderZones();
     if (state.tab === 'economics') {
       renderEconomics();
@@ -1203,6 +1225,7 @@
       }
       if (state.tab === 'map' && state.mapState.map) state.mapState.map.resize();
       if (state.tab === 'facilities' && state.facilities.map) state.facilities.map.resize();
+      if (state.tab === 'yield-curves' && state.yieldCurves.chart) state.yieldCurves.chart.resize();
     });
     if (!opts.silent) {
       updateHash();
@@ -8327,6 +8350,497 @@
     );
   }
 
+  /* ---------------- Yield curves ---------------- */
+
+  function validateYieldIndex(index) {
+    requireTrue(index && typeof index === 'object', 'yield-curve index is missing');
+    requireTrue(index.schema_version === 'yield-curves/1', 'unexpected yield-curve schema');
+    requireTrue(index.artifact === 'ui_yield_curves_v1', 'unexpected yield-curve artifact');
+    requireTrue(Array.isArray(index.ages) && index.ages.length === 2, 'yield-curve age span is missing');
+    requireTrue(Number.isInteger(index.ages[0]) && Number.isInteger(index.ages[1]), 'yield-curve age span is not integral');
+    requireTrue(index.ages[0] >= 0 && index.ages[1] > index.ages[0], 'yield-curve age span is invalid');
+    requireTrue(Array.isArray(index.curves) && Number.isInteger(index.count) && index.count === index.curves.length, 'yield-curve count does not match the curve array');
+    requireTrue(Array.isArray(index.provinces) && index.provinces.length > 0, 'yield-curve province summary is missing');
+    requireTrue(index.provinces.reduce(function (sum, province) { return sum + province.curve_count; }, 0) === index.count, 'yield-curve province counts do not conserve');
+    requireTrue(index.labels && index.labels.natural_5param_only === true, 'yield-curve natural-only label is missing');
+    requireTrue(index.labels.managed_basis_quarantined === true, 'yield-curve managed quarantine label is missing');
+    requireTrue(index.source_hashes && typeof index.source_hashes === 'object', 'yield-curve source hashes are missing');
+
+    var uids = new Set();
+    var provinces = new Set(index.provinces.map(function (province) { return province.code; }));
+    index.curves.forEach(function (curve) {
+      requireTrue(curve && Number.isInteger(curve.curve_uid), 'yield curve has no integral curve_uid');
+      requireTrue(!uids.has(curve.curve_uid), 'duplicate yield curve_uid ' + curve.curve_uid);
+      uids.add(curve.curve_uid);
+      requireTrue(curve.province && provinces.has(curve.province), 'yield curve has an unknown province');
+      requireTrue(curve.tile_id && curve.species && curve.model_id, 'yield curve identity is incomplete');
+      requireTrue(curve.transform_style === 'natural_5param', 'yield curve is not natural_5param');
+      requireTrue(curve.qc_status === 'pass' || curve.qc_status === 'flag', 'yield curve has an unknown QC status');
+      requireTrue(typeof curve.usable === 'boolean', 'yield curve usable flag is not boolean');
+      requireTrue(typeof curve.basis_mismatch === 'boolean', 'yield curve basis_mismatch flag is not boolean');
+      requireTrue(typeof curve.source_managed_rebuilt === 'boolean', 'yield curve managed-source flag is not boolean');
+      requireTrue(typeof curve.source_basis_mismatch === 'boolean', 'yield curve source basis_mismatch flag is not boolean');
+      ['raw_cmai', 'raw_cmai_age', 'transformed_cmai', 'transformed_cmai_age', 'peak_age', 'v100', 'donor_distance', 'b1', 'b2', 'b3', 'b4'].forEach(function (field) {
+        requireTrue(Number.isFinite(Number(curve[field])), 'yield curve ' + curve.curve_uid + ' has a non-finite ' + field);
+      });
+      requireTrue(curve.raw_cmai_age >= index.ages[0] && curve.raw_cmai_age <= index.ages[1], 'raw CMAI age is outside the age span');
+      requireTrue(curve.transformed_cmai_age >= index.ages[0] && curve.transformed_cmai_age <= index.ages[1], 'transformed CMAI age is outside the age span');
+      requireTrue(curve.peak_age >= index.ages[0] && curve.peak_age <= index.ages[1], 'peak age is outside the age span');
+      requireTrue(curve.b1 > 0 && curve.b2 > 0 && curve.b3 > 0, 'yield curve has non-positive RSYC coefficients');
+    });
+  }
+
+  function validateYieldProvince(data, code) {
+    var yc = state.yieldCurves;
+    var province = yc.index.provinces.filter(function (item) { return item.code === code; })[0];
+    requireTrue(province, 'yield-curve province ' + code + ' is not in the index');
+    requireTrue(data && data.schema_version === 'yield-curves/1', 'yield province schema mismatch');
+    requireTrue(data.artifact === 'ui_yield_curves_v1', 'yield province artifact mismatch');
+    requireTrue(data.province === code, 'yield province code mismatch');
+    requireTrue(Number.isInteger(data.count) && data.count === province.curve_count, 'yield province count mismatch');
+    requireTrue(data.curves && typeof data.curves === 'object', 'yield province curves are missing');
+    var keys = Object.keys(data.curves);
+    requireTrue(keys.length === data.count, 'yield province curve object does not match its count');
+    var expectedAges = yc.ageMax - yc.ageMin + 1;
+    keys.forEach(function (uid) {
+      var meta = yc.byUid.get(uid);
+      requireTrue(meta && meta.province === code, 'yield province carries an unknown curve ' + uid);
+      var curve = data.curves[uid];
+      requireTrue(curve && Array.isArray(curve.raw) && Array.isArray(curve.transformed), 'yield curve ' + uid + ' is missing a basis');
+      ['raw', 'transformed'].forEach(function (basis) {
+        var points = curve[basis];
+        requireTrue(points.length === expectedAges, 'yield curve ' + uid + ' ' + basis + ' does not cover the age span');
+        for (var i = 0; i < points.length; i += 1) {
+          var point = points[i];
+          requireTrue(Array.isArray(point) && point.length === 2, 'yield curve ' + uid + ' has a malformed point');
+          requireTrue(point[0] === yc.ageMin + i, 'yield curve ' + uid + ' has a non-sequential age');
+          requireTrue(Number.isFinite(point[1]) && point[1] >= 0, 'yield curve ' + uid + ' has an invalid volume');
+          requireTrue(Math.abs(point[1] * 10 - Math.round(point[1] * 10)) < 1e-6, 'yield curve ' + uid + ' is not rounded to 0.1');
+        }
+      });
+    });
+  }
+
+  function yieldProvinceSummary(code) {
+    if (!state.yieldCurves.index) return null;
+    return state.yieldCurves.index.provinces.filter(function (item) { return item.code === code; })[0] || null;
+  }
+
+  function yieldSelectedMeta() {
+    var yc = state.yieldCurves;
+    if (!yc.byUid || yc.curveUid === null) return null;
+    return yc.byUid.get(String(yc.curveUid)) || null;
+  }
+
+  function yieldCurveOptions() {
+    var yc = state.yieldCurves;
+    if (!yc.index) return [];
+    return yc.index.curves.filter(function (curve) {
+      if (curve.province !== yc.province) return false;
+      if (yc.species !== 'all' && curve.species !== yc.species) return false;
+      return true;
+    }).sort(function (a, b) {
+      return String(a.model_id).localeCompare(String(b.model_id)) ||
+        String(a.tile_id).localeCompare(String(b.tile_id)) ||
+        String(a.species).localeCompare(String(b.species)) ||
+        a.curve_uid - b.curve_uid;
+    });
+  }
+
+  function populateYieldProvinces() {
+    var yc = state.yieldCurves;
+    var select = $('yield-province');
+    if (!select || !yc.index) return;
+    select.innerHTML = yc.index.provinces.map(function (province) {
+      return '<option value="' + esc(province.code) + '">' + esc(province.label) + ' (' + esc(province.code) + ')</option>';
+    }).join('');
+    select.value = yc.province;
+  }
+
+  function populateYieldSpecies() {
+    var yc = state.yieldCurves;
+    var select = $('yield-species');
+    var province = yieldProvinceSummary(yc.province);
+    if (!select || !province) return;
+    var options = ['<option value="all">All species &amp; groups</option>'];
+    province.species.slice().sort(function (a, b) { return a.code.localeCompare(b.code); }).forEach(function (species) {
+      options.push(
+        '<option value="' + esc(species.code) + '">' + esc(species.code) + ' · ' + esc(species.group) +
+        ' (' + fmt(species.count, 0) + ')</option>'
+      );
+    });
+    select.innerHTML = options.join('');
+    if (select.querySelector('option[value="' + yc.species + '"]')) {
+      select.value = yc.species;
+    } else {
+      yc.species = 'all';
+      select.value = 'all';
+    }
+  }
+
+  function populateYieldCurves() {
+    var yc = state.yieldCurves;
+    var select = $('yield-curve');
+    if (!select) return;
+    var curves = yieldCurveOptions();
+    select.innerHTML = curves.map(function (curve) {
+      var label = curve.tile_id + ' · ' + curve.species + ' · ' + curve.model_id;
+      return '<option value="' + esc(curve.curve_uid) + '">' + esc(label) + '</option>';
+    }).join('');
+    select.disabled = curves.length === 0;
+    var available = curves.some(function (curve) { return String(curve.curve_uid) === String(yc.curveUid); });
+    if (!available) {
+      yc.curveUid = curves.length ? curves[0].curve_uid : null;
+    }
+    if (yc.curveUid !== null) select.value = String(yc.curveUid);
+    var note = $('yield-control-note');
+    if (note) {
+      if (!curves.length) {
+        note.textContent = 'No curves match ' + yc.province + ' · ' + (yc.species === 'all' ? 'all species' : yc.species) + '.';
+      } else {
+        note.textContent = fmt(curves.length, 0) + ' curves · ' + yc.province + ' · ' +
+          (yc.species === 'all' ? 'all species & groups' : yc.species) + ' · ' +
+          (yc.provinceData[yc.province] ? 'province points loaded' : 'loading province points');
+      }
+    }
+  }
+
+  function showYieldLoading(message) {
+    var loading = $('yield-loading');
+    var stateEl = $('yield-state');
+    if (loading) {
+      loading.textContent = message;
+      loading.hidden = false;
+    }
+    if (stateEl) {
+      stateEl.hidden = true;
+      stateEl.classList.remove('is-error');
+    }
+  }
+
+  function hideYieldLoading() {
+    var loading = $('yield-loading');
+    if (loading) loading.hidden = true;
+  }
+
+  function showYieldEmpty(message) {
+    hideYieldLoading();
+    var stateEl = $('yield-state');
+    if (stateEl) {
+      stateEl.textContent = message;
+      stateEl.classList.remove('is-error');
+      stateEl.hidden = false;
+    }
+    if (state.yieldCurves.chart) state.yieldCurves.chart.clear();
+  }
+
+  function showYieldError(message) {
+    hideYieldLoading();
+    var stateEl = $('yield-state');
+    if (stateEl) {
+      stateEl.textContent = message;
+      stateEl.classList.add('is-error');
+      stateEl.hidden = false;
+    }
+    if (state.yieldCurves.chart) state.yieldCurves.chart.clear();
+  }
+
+  async function loadYieldProvince(code) {
+    var yc = state.yieldCurves;
+    if (yc.provinceData[code]) return yc.provinceData[code];
+    var data = await loadJSON(YIELD_PROVINCE_ROOT + encodeURIComponent(code) + '.json');
+    validateYieldProvince(data, code);
+    yc.provinceData[code] = data;
+    return data;
+  }
+
+  async function changeYieldProvince(code) {
+    var yc = state.yieldCurves;
+    yc.province = code;
+    yc.species = 'all';
+    yc.curveUid = null;
+    yc.error = false;
+    populateYieldSpecies();
+    populateYieldCurves();
+    showYieldLoading('Loading ' + code + ' yield curves…');
+    var token = ++yc.loadToken;
+    try {
+      await loadYieldProvince(code);
+      if (token !== yc.loadToken || yc.province !== code) return true;
+      populateYieldCurves();
+      renderYieldCurves();
+      return true;
+    } catch (error) {
+      if (token !== yc.loadToken) return true;
+      yc.error = true;
+      showYieldError('Yield curves for ' + code + ' failed their guard: ' + error.message);
+      return false;
+    }
+  }
+
+  async function initYieldCurves() {
+    var yc = state.yieldCurves;
+    if (yc.initialized) {
+      renderYieldCurves();
+      window.requestAnimationFrame(function () {
+        if (state.tab === 'yield-curves' && yc.chart) yc.chart.resize();
+      });
+      return;
+    }
+    if (yc.loading || yc.error) return;
+    yc.loading = true;
+    showYieldLoading('Loading yield-curve index…');
+    try {
+      var index = await loadJSON(YIELD_INDEX_PATH);
+      validateYieldIndex(index);
+      yc.index = index;
+      yc.byUid = new Map(index.curves.map(function (curve) { return [String(curve.curve_uid), curve]; }));
+      yc.ageMin = index.ages[0];
+      yc.ageMax = index.ages[1];
+      yc.province = YIELD_DEFAULT_PROVINCE;
+      populateYieldProvinces();
+      bindYieldControls();
+      var ok = await changeYieldProvince(YIELD_DEFAULT_PROVINCE);
+      yc.loading = false;
+      yc.initialized = ok;
+    } catch (error) {
+      yc.loading = false;
+      yc.error = true;
+      showYieldError('Yield-curve index failed its guard: ' + error.message);
+    }
+  }
+
+  function bindYieldControls() {
+    var yc = state.yieldCurves;
+    if (yc.controlsBound) return;
+    yc.controlsBound = true;
+    $('yield-province').addEventListener('change', function (event) {
+      changeYieldProvince(event.target.value);
+    });
+    $('yield-species').addEventListener('change', function (event) {
+      yc.species = event.target.value;
+      populateYieldCurves();
+      renderYieldCurves();
+    });
+    $('yield-curve').addEventListener('change', function (event) {
+      yc.curveUid = Number(event.target.value);
+      renderYieldCurves();
+    });
+    $('yield-show-raw').addEventListener('change', function (event) {
+      yc.showRaw = event.target.checked;
+      renderYieldCurves();
+    });
+    $('yield-show-transformed').addEventListener('change', function (event) {
+      yc.showTransformed = event.target.checked;
+      renderYieldCurves();
+    });
+  }
+
+  function updateYieldMeta(meta) {
+    function text(id, value) {
+      var el = $(id);
+      if (el) el.textContent = value;
+    }
+    function longText(id, value) {
+      var el = $(id);
+      if (!el) return;
+      el.title = value;
+      el.innerHTML = esc(value).replace(/_/g, '_<wbr>');
+    }
+    text('yield-meta-identity', meta.province + ' · ' + meta.species + ' · ' + meta.tile_id);
+    longText('yield-meta-model', meta.model_id);
+    text('yield-meta-raw-cmai', fmt(meta.raw_cmai, 2) + ' m³/ha/yr');
+    text('yield-meta-raw-cmai-sub', 'age ' + fmt(meta.raw_cmai_age, 0) + ' · raw RSYC');
+    text('yield-meta-transformed-cmai', fmt(meta.transformed_cmai, 2) + ' m³/ha/yr');
+    text('yield-meta-transformed-cmai-sub', 'age ' + fmt(meta.transformed_cmai_age, 0) + ' · volume peak age ' + fmt(meta.peak_age, 0));
+    text('yield-meta-v100', fmt(meta.v100, 1) + ' m³/ha');
+    text('yield-meta-v100-sub', 'raw volume at age 100');
+    longText('yield-meta-transform', meta.transform_class);
+    longText('yield-meta-transform-sub', meta.transform_style + ' · source ' + meta.source_transform_style);
+    longText('yield-meta-donor', meta.donor_class);
+    text('yield-meta-donor-sub', 'donor distance ' + fmt(meta.donor_distance, 0) + ' · natural donor');
+    text('yield-meta-qc', meta.qc_status + ' · ' + (meta.usable ? 'usable' : 'not usable'));
+    text('yield-meta-qc-sub', 'basis_mismatch=' + String(meta.basis_mismatch));
+    text('yield-meta-basis', meta.basis_mismatch ? 'basis mismatch' : (meta.source_managed_rebuilt ? 'managed source · natural rebuild' : 'natural source'));
+    longText('yield-meta-basis-sub', meta.source_transform_class);
+
+    var badges = $('yield-meta-badges');
+    if (badges) {
+      var items = [];
+      if (meta.basis_mismatch) items.push('<span class="badge badge--yield-danger">basis mismatch</span>');
+      if (!meta.usable) items.push('<span class="badge badge--yield-danger">not usable</span>');
+      if (meta.source_managed_rebuilt || meta.source_basis_mismatch) items.push('<span class="badge badge--yield-warning">managed source rebuilt</span>');
+      badges.innerHTML = items.join('');
+      badges.hidden = items.length === 0;
+    }
+  }
+
+  function yieldChartSeries(meta, points) {
+    var yc = state.yieldCurves;
+    var series = [];
+    if (yc.showRaw) {
+      series.push({
+        name: 'Raw RSYC',
+        type: 'line',
+        yAxisIndex: 0,
+        data: points.raw,
+        showSymbol: false,
+        lineStyle: { color: '#7d837c', width: 1.8, type: 'dashed' },
+        itemStyle: { color: '#7d837c' },
+        emphasis: { focus: 'series' },
+        z: 2
+      });
+    }
+    if (yc.showTransformed) {
+      series.push({
+        name: 'Transformed',
+        type: 'line',
+        yAxisIndex: 0,
+        data: points.transformed,
+        showSymbol: false,
+        lineStyle: { color: '#a94f31', width: 2.6 },
+        itemStyle: { color: '#a94f31' },
+        emphasis: { focus: 'series' },
+        z: 3
+      });
+    }
+    if (yc.showRaw) {
+      series.push({
+        name: 'Raw CMAI',
+        type: 'scatter',
+        yAxisIndex: 1,
+        data: [[meta.raw_cmai_age, meta.raw_cmai]],
+        symbol: 'diamond',
+        symbolSize: 13,
+        itemStyle: { color: '#5c665d', borderColor: '#fbf6e9', borderWidth: 1 },
+        z: 9
+      });
+    }
+    if (yc.showTransformed) {
+      series.push({
+        name: 'Transf. CMAI',
+        type: 'scatter',
+        yAxisIndex: 1,
+        data: [[meta.transformed_cmai_age, meta.transformed_cmai]],
+        symbol: 'circle',
+        symbolSize: 12,
+        itemStyle: { color: '#d98a2b', borderColor: '#17251d', borderWidth: 1.5 },
+        z: 10
+      });
+    }
+    return series;
+  }
+
+  function renderYieldChart(meta, points) {
+    var yc = state.yieldCurves;
+    var chartEl = $('yield-chart');
+    if (!window.echarts) {
+      showYieldError('ECharts failed to load. Check vendor/echarts.min.js.');
+      return;
+    }
+    if (!yc.showRaw && !yc.showTransformed) {
+      showYieldEmpty('Both sources are hidden. Turn on Raw RSYC or Transformed natural.');
+      return;
+    }
+    var series = yieldChartSeries(meta, points);
+    if (!series.length) {
+      showYieldEmpty('Choose a source to draw the curve.');
+      return;
+    }
+    if (!yc.chart) yc.chart = window.echarts.init(chartEl, null, { renderer: 'canvas' });
+    hideYieldLoading();
+    var stateEl = $('yield-state');
+    if (stateEl) stateEl.hidden = true;
+    yc.chart.setOption({
+      animationDuration: 350,
+      textStyle: { fontFamily: 'IBM Plex Sans, Segoe UI, sans-serif', color: '#435347' },
+      color: ['#7d837c', '#a94f31', '#5c665d', '#d98a2b'],
+      grid: { left: 12, right: 12, top: 44, bottom: 42, containLabel: true },
+      legend: {
+        type: 'scroll',
+        top: 2,
+        left: 'center',
+        width: '96%',
+        itemWidth: 12,
+        itemHeight: 8,
+        itemGap: 10,
+        textStyle: { fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, color: '#435347' },
+        pageIconColor: '#a94f31'
+      },
+      tooltip: {
+        trigger: 'axis',
+        confine: true,
+        axisPointer: { type: 'line', lineStyle: { color: '#b8a57e', type: 'dashed' } },
+        backgroundColor: '#0c1f19',
+        borderColor: '#d98a2b',
+        borderWidth: 1,
+        padding: 0,
+        textStyle: { color: '#f3ead7', fontFamily: 'IBM Plex Sans, sans-serif', fontSize: 12 },
+        formatter: function (params) {
+          if (!params || !params.length) return '';
+          var rows = params.map(function (param) {
+            var value = Array.isArray(param.value) ? param.value[1] : param.value;
+            var unit = String(param.seriesName).indexOf('CMAI') !== -1 ? ' m³/ha/yr' : ' m³/ha';
+            return '<div class="chart-tip-kv"><span>' + esc(param.seriesName) + '</span><b>' + fmt(value, 1) + unit + '</b></div>';
+          }).join('');
+          return '<div class="chart-tip"><div class="chart-tip-head">Age ' + esc(params[0].axisValue) + ' years</div>' + rows + '</div>';
+        }
+      },
+      xAxis: {
+        type: 'value',
+        min: 0,
+        max: yc.ageMax,
+        splitNumber: 8,
+        name: 'Age (years)',
+        nameLocation: 'middle',
+        nameGap: 27,
+        nameTextStyle: { fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, color: '#435347' },
+        axisLabel: { fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, color: '#6c786c', hideOverlap: true },
+        splitLine: { lineStyle: { color: 'rgba(184,165,126,0.3)', type: 'dashed' } },
+        axisLine: { lineStyle: { color: '#b8a57e' } }
+      },
+      yAxis: [
+        {
+          type: 'value',
+          min: 0,
+          name: 'Volume (m³/ha)',
+          nameLocation: 'end',
+          nameGap: 8,
+          nameTextStyle: { fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, color: '#435347', align: 'left' },
+          axisLabel: { fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, color: '#6c786c', formatter: fmtAxis },
+          splitLine: { lineStyle: { color: 'rgba(184,165,126,0.35)', type: 'dashed' } },
+          axisLine: { show: false }
+        },
+        {
+          type: 'value',
+          min: 0,
+          name: 'MAI (m³/ha/yr)',
+          nameLocation: 'end',
+          nameGap: 8,
+          nameTextStyle: { fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, color: '#8a5a22', align: 'right' },
+          axisLabel: { fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, color: '#8a5a22', formatter: function (value) { return fmt(value, 1); } },
+          splitLine: { show: false },
+          axisLine: { show: false }
+        }
+      ],
+      series: series
+    }, true);
+  }
+
+  function renderYieldCurves() {
+    var yc = state.yieldCurves;
+    if (!yc.index) return;
+    var meta = yieldSelectedMeta();
+    var province = yc.provinceData[yc.province];
+    var points = meta && province ? province.curves[String(meta.curve_uid)] : null;
+    if (!meta || !points) {
+      if (!yc.error) showYieldEmpty('Choose a province, species, and curve.');
+      return;
+    }
+    updateYieldMeta(meta);
+    renderYieldChart(meta, points);
+  }
+
   /* ---------------- Boot ---------------- */
 
   async function init() {
@@ -8377,6 +8891,7 @@
     if (state.nationalNetValueChart) state.nationalNetValueChart.resize();
     if (state.mapState.map) state.mapState.map.resize();
     if (state.facilities.map) state.facilities.map.resize();
+    if (state.yieldCurves.chart) state.yieldCurves.chart.resize();
     if (state.tab === 'explore') {
       if (state.paretoChart) state.paretoChart.resize();
       if (state.compareChart) state.compareChart.resize();
