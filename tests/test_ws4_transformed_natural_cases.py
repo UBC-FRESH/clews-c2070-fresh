@@ -245,14 +245,27 @@ def test_operable_mask_and_shortfalls() -> None:
         assert selected["rotation_years"].between(40, 200).all()
         case_summary = _case_summary(spec)
         max_level = case_summary["max_sustainable"]
-        assert max_level["max_nominal_control_m3"] >= 0.0
-        assert max_level["max_operable_harvest_m3"] >= 0.0
-        assert max_level["max_operable_harvest_m3"] <= max_level[
-            "max_nominal_control_m3"
-        ]
-        if max_level["max_nominal_control_m3"] == 0.0:
-            assert max_level["nominal_sustained_on_covered"] is False
-            assert case_summary["schedule"]["period_shortfall_m3"] > 0.0
+        assert max_level["max_nominal_control_m3"] > 0.0
+        assert max_level["max_operable_harvest_m3"] > 0.0
+        assert max_level["nominal_sustained_on_covered"] is False
+        assert case_summary["schedule"]["period_shortfall_m3"] > 0.0
+        assert set(max_level["covered_provinces"]) == set(
+            natural.operable.PROVINCES
+        ) - {"PE", "NU"}
+        assert {
+            item["province"] for item in max_level["no_operable_coverage"]
+        } == {"PE", "NU"}
+        assert {
+            item["province"] for item in max_level["pre_eligibility_gap"]
+        } == {"NS"}
+        diagnostics = {
+            row["province"]: row for row in max_level["province_diagnostics"]
+        }
+        assert diagnostics["PE"]["operable_blocks"] == 0
+        assert diagnostics["NU"]["operable_blocks"] == 0
+        assert diagnostics["NS"]["eligible_period_0_blocks"] == 0
+        assert diagnostics["NS"]["eligible_period_0_volume_m3"] == 0.0
+        assert diagnostics["NS"]["first_eligible_period"] == 2
         assert summary["operable"][spec.key]["schedule"]["period_shortfall_m3"] == (
             case_summary["schedule"]["period_shortfall_m3"]
         )

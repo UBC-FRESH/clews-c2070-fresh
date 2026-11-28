@@ -2,14 +2,10 @@
 
 **Artifact:** `ws4_transformed_natural_cases` **Version:** 1.0.0
 
-**Release tag:** `national-natural-transformed-supply-ws4-v1` (annotated)
-
-**Status:** pass. This is the corrected interim natural-only feed, tagged
-`national-natural-transformed-supply-ws4-v1`. The managed-basis
+**Status:** pass. The managed-basis
 `national-transformed-supply-ws4-v1` release is superseded and quarantined for
-total-volume use; its tag and artifacts are retained for provenance. The
-100/119/150 Mm3/yr sustainable and operable cases were rerun on a natural-only
-dataset. All outputs are model estimates, not AACs,
+total-volume use. The 100/119/150 Mm3/yr sustainable and operable cases were
+rerun on a natural-only dataset. All outputs are model estimates, not AACs,
 policy supply, tenure plans, legal THLB determinations, official OSeCAN changes,
 or national claims.
 
@@ -41,8 +37,7 @@ schedules, and old OSeCAN tables are retained and labelled superseded.
 
 ## 2. Corrected natural-only dataset
 
-- Dataset root: `data/derived/ws4/scanfi-national-990m-transformed-natural/`
-  (WS4 tables in `dataset/`).
+- Dataset: `data/derived/ws4/scanfi-national-990m-transformed-natural/dataset`.
 - Curve library: `data/derived/national/rsyc_transform_natural_v1/`.
 - The natural library rebuilds all 3,948 RSYC cells with BC
   `natural_5param` donors and preserves raw V100. The
@@ -103,46 +98,63 @@ volume-aware, never split, never scaled, and never harvested below rotation.
 The 100/150 primary basis is the first-period annual average; the 119 primary
 basis is the 100-year achieved average scaled to the frozen 118,977,339.1
 m3/yr control, matching the prior 119 Mm3 comparison. The achieved basis is
-the unscaled 100-year average. For the 119 Mm3 case the headline primary /
-achieved deltas are harvest 0.0000% / +1.3408%,
-solid product +0.4000% / +1.7462%, pulp product −0.4903% / +0.8439%,
-and total residue −0.0033% / +1.3375%. Full 22-metric tables are in
+the unscaled 100-year average. Full 22-metric tables are in
 `comparison_sustainable_vs_v51.csv` and each case `chain` directory.
 
 ## 5. Operable 100/119/150 Mm3/yr
 
 | Case | Target | Annual min | Annual max | Annual mean | Period shortfall | Province shortfall | Sustained | Covered sustained | Blocks | Area Mha | Max nominal | Max operable | Shortfall provinces |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 100m | 100.000000 | 73.0999 | 99.4616 | 86.9061 | 1,309.3890 | 1,418.8131 | False | False | 172,210 | 38.957 | 0.0000 | 0.0000 | QC, NB, SK, NS, NL, PE |
-| 119m | 118.977339 | 80.5863 | 125.4384 | 100.5362 | 1,844.1182 | 2,056.0731 | False | False | 198,844 | 44.636 | 0.0000 | 0.0000 | QC, NB, SK, NS, NL, AB, PE, MB |
-| 150m | 150.000000 | 88.1912 | 128.7428 | 111.2426 | 3,875.7402 | 3,957.6383 | False | False | 221,091 | 49.773 | 0.0000 | 0.0000 | QC, AB, SK, NB, NS, NL, ON, PE, MB |
+| 100m | 100.000000 | 73.0999 | 99.4616 | 86.9061 | 1,309.3890 | 1,418.8131 | False | False | 172,210 | 38.957 | 0.0269 | 0.0713 | QC, NB, SK, NS, NL, PE |
+| 119m | 118.977339 | 80.5863 | 125.4384 | 100.5362 | 1,844.1182 | 2,056.0731 | False | False | 198,844 | 44.636 | 0.0321 | 0.0755 | QC, NB, SK, NS, NL, AB, PE, MB |
+| 150m | 150.000000 | 88.1912 | 128.7428 | 111.2426 | 3,875.7402 | 3,957.6383 | False | False | 221,091 | 49.773 | 0.0404 | 0.0826 | QC, AB, SK, NB, NS, NL, ON, PE, MB |
 
 The operable landbase is the unchanged `screen_core30` province-share mask:
 370,752 blocks,
 75.374 Mha. It is
 an area-share proxy, not a legal THLB, slope screen, or spatial road overlay.
 None of the three operable cases is sustained; provincial shortfalls are
-retained, the cross-province fallback is disabled, and no target is forced. The
-strict all-covered-province schedule-only maximum is **0** for all three cases:
-at least one covered province has no eligible natural-rotation block in period
-0, so no positive common control satisfies the unchanged per-province even-flow
-rule. This is a finding from the long natural rotation, not a forced target.
-The nominal cases still harvest 86.9061 / 100.5362 / 111.2426 Mm3/yr mean with
-the shortfalls shown above.
+retained, the cross-province fallback is disabled, and no target is forced.
+
+| Case | Max nominal Mm3/yr | Max operable Mm3/yr | No operable coverage | Initial eligibility gap | Nominal adequacy shortfalls |
+|---|---|---|---|---|---|
+| 100m | 0.0269 | 0.0713 | PE, NU | NS P0-1 (first P2, eligible P0 0.0000) | QC, NB, SK, NL, NS |
+| 119m | 0.0321 | 0.0755 | PE, NU | NS P0-1 (first P2, eligible P0 0.0000) | QC, NB, SK, NL, AB, NS, MB |
+| 150m | 0.0404 | 0.0826 | PE, NU | NS P0-1 (first P2, eligible P0 0.0000) | QC, AB, SK, NB, NL, NS, ON, MB |
+
+The max-sustainable rule has three parts. First, PE and NU have no operable
+tenure/mask coverage and are excluded from the common-control requirement; they
+are reported as `no_operable_coverage`, not as zero harvest. Second, a covered
+province whose first operable block reaches rotation after period 0 is tested
+from its first eligible period; earlier periods are reported as an initial
+eligibility gap and do not collapse the maximum. Third, from the first eligible
+period onward the unchanged per-period even-flow target remains binding,
+including positive-but-insufficient volume and zero volume caused by earlier
+harvest. Rotation is never relaxed.
+
+NS is the zero-period-0 province: its operable blocks first reach rotation in
+period 2, so its periods 0-1 gap is 23.88 Mm3 per period at the 119 Mm3
+control and is reported rather than used to force the maximum to zero. The
+remaining cap is real, not a search artifact: NB has one eligible operable
+block at period 0 with 0.016 Mm3 of eligible volume against a 62.35 Mm3 period
+target at the 119 Mm3 control. That single block limits the strict common
+control to roughly 0.03 Mm3/yr. Treating NB's one block as zero eligibility or
+relaxing its fixed share would be a different, unapproved policy change.
+Per-province evidence for every case is in
+`max_sustainable_by_province.csv` under each case directory and in
+`operable_eligibility_by_province.csv`.
 
 ## 6. OSeCAN handoff
 
 - Sustainable: frozen v5.1 21/21 (`frozen_21_of_21=true`); 100m primary 7/7, achieved 7/7; 119m primary 7/7, achieved 7/7; 150m primary 7/7, achieved 7/7.
-- Operable: frozen v5.1 21/21 (`frozen_21_of_21=true`); 100m primary 4/7, achieved 5/7 (4/7+5/7); 119m primary 3/7, achieved 3/7 (3/7+3/7); 150m primary 5/7, achieved 5/7 (5/7+5/7).
+- Operable: frozen v5.1 21/21 (`frozen_21_of_21=true`); 100m primary 4/7, achieved 5/7; 119m primary 3/7, achieved 3/7; 150m primary 5/7, achieved 5/7.
 
 The official OSeCAN tree is unchanged in both builds:
 `sustainable=True`,
 `operable=True`. The 21/21 checks are the
-frozen v5.1 reference positions evaluated with the frozen handoff inputs. The
-sustainable cases match all seven tier positions in both bases. The operable
-cases do not: their positions fall to 4/7 and 5/7 (100m), 3/7 and 3/7 (119m),
-and 5/7 and 5/7 (150m). Changed positions are findings from the natural harvest
-totals, not an official OSeCAN change.
+frozen v5.1 reference positions evaluated with the frozen handoff inputs; the
+7/7 checks are each case's tier positions. Changed positions are findings from
+the natural harvest totals, not an official OSeCAN change.
 
 ## 7. CMAI diagnostics for the corrected natural curves
 
@@ -174,10 +186,8 @@ The overall medians are low because northern low-productivity curves dominate
 the curve count. Area weighting raises the conifer median to
 1.084
 m3/ha/yr and the deciduous median to
-1.761;
-the WS4 model area-weighted median is
-1.217
-m3/ha/yr (1.217/1.761, WS4 model-all / area-weighted deciduous). BC medians are
+1.761.
+BC medians are
 2.309
 (conifer) and
 2.357
@@ -223,7 +233,7 @@ Artifacts:
   `data/derived/national/facilities/ws4_transformed_natural_cases/`.
 - OSeCAN handoffs:
   `data/derived/national/facilities/ws4_transformed_natural_cases/osecan/`.
-- Data submodule commit: `46b5dd18c3f0f876db29d1258c9ff1552c889747`.
+- Data submodule commit: `(recorded in the data submodule)`.
 
 ## 10. Reproduce
 

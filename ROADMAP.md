@@ -52,9 +52,16 @@ labelled; frozen chain v5.1 and official OSeCAN are unchanged.
   (mean 120.6), 149.9-162.6 (mean 153.4) Mm3/yr; zero period shortfall; all
   sustained; 46.8/55.1/72.4 Mha; mean rotation 109.85/110.03/110.32 years.
 - [x] Operable 100/119/150: not sustained; annual mean 86.9/100.5/111.2
-  Mm3/yr; period shortfall 1,309.4/1,844.1/3,875.7 Mm3; strict
-  all-covered-province max nominal/operable is 0 (long natural rotation leaves
-  no eligible block in period 0 in at least one covered province).
+  Mm3/yr; period shortfall 1,309.4/1,844.1/3,875.7 Mm3. The max-sustainable
+  search now excludes PE/NU (`no_operable_coverage`) from the common-control
+  requirement and starts each covered province's adequacy window at its first
+  eligible period. That removes the zero-period-0 artefact for NS (first
+  eligible period 2). The strict all-covered-province max nominal/operable is
+  0.0269/0.0713, 0.0321/0.0755, and 0.0404/0.0826 Mm3/yr. The remaining cap is
+  real, not a search bug: NB has one eligible period-0 operable block
+  (0.0160 Mm3) against a 62.35 Mm3 period target at 119 Mm3. Rotation and
+  per-period even-flow are unchanged from each province's first eligible
+  period onward.
 - [x] Chain/OSeCAN: sustainable 21/21 reference and 7/7 primary and achieved
   for every case; operable 21/21 reference but 4/5, 3/3, and 5/5 positions;
   official 146-file tree `80caa91c...` unchanged; chain v5.1 unchanged.

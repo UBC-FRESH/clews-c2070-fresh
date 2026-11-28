@@ -26,7 +26,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -83,7 +83,7 @@ PERIOD_LENGTH = base.PERIOD_LENGTH
 HORIZON = base.HORIZON
 PROVINCES = base.PROVINCES
 SECONDARY_BASIS = "sustainable_achieved"
-MAX_SEARCH_ITERATIONS = 12
+MAX_SEARCH_ITERATIONS = 24
 
 ARTIFACT = "ws4_operable_cases"
 ARTIFACT_VERSION = "1.0.0"
@@ -1546,14 +1546,85 @@ def _write_case_report(
         if schedule["sustained"]
         else "not sustained on the operable mask"
     )
-    max_text = (
-        f"The same provincial shares and mask reach a schedule-only maximum of "
-        f"{float(max_level['max_nominal_control_m3']) / 1e6:.4f} Mm3/yr nominal "
-        f"control ({float(max_level['max_operable_harvest_m3']) / 1e6:.4f} "
-        f"Mm3/yr operable harvest) when jurisdictions without operable coverage "
-        f"are excluded from the adequacy test."
-        if max_level.get("nominal_sustained_on_covered") is False
-        else "The nominal target is sustained on every covered province."
+    no_coverage = max_level.get("no_operable_coverage", [])
+    pre_gap = max_level.get("pre_eligibility_gap", [])
+    if max_level.get("nominal_sustained_on_covered") is True:
+        max_text = (
+            "The nominal target is sustained on every province with operable "
+            "coverage from its first eligible period onward."
+        )
+    else:
+        max_text = (
+            f"The same provincial shares and mask reach a schedule-only maximum "
+            f"of {float(max_level['max_nominal_control_m3']) / 1e6:.4f} Mm3/yr "
+            f"nominal control "
+            f"({float(max_level['max_operable_harvest_m3']) / 1e6:.4f} Mm3/yr "
+            f"operable harvest) on the "
+            f"{len(max_level.get('covered_provinces', []))} covered provinces."
+        )
+    if no_coverage:
+        names = ", ".join(
+            f"{item['province']} (share {float(item['share']) * 100:.4f}%, "
+            f"target {float(item['target_annual_m3']) / 1e6:.4f} Mm3/yr)"
+            for item in no_coverage
+        )
+        max_text += (
+            f" {names} have no operable tenure/mask coverage; they are reported "
+            "separately as `no_operable_coverage` and excluded from the "
+            "common-control adequacy requirement."
+        )
+    if pre_gap:
+        names = "; ".join(
+            f"{item['province']} periods {item['periods'][0]}-"
+            f"{item['periods'][-1]} (first eligible period "
+            f"{item['first_eligible_period']}, period-0 eligible volume "
+            f"{float(item['eligible_period_0_volume_m3']) / 1e6:.4f} Mm3)"
+            for item in pre_gap
+        )
+        max_text += (
+            f" {names}: no operable block is at or above rotation before the "
+            "first eligible period. Those initial periods are reported as an "
+            "eligibility gap, not used to collapse the maximum; the unchanged "
+            "per-period even-flow target binds from the first eligible period "
+            "onward."
+        )
+    status_labels = {
+        "eligible_period_0": "eligible at period 0",
+        "no_eligible_period_0": "no eligible period-0 block",
+        "no_operable_coverage": "no operable coverage",
+    }
+    max_table = _md_table(
+        [
+            "Province",
+            "Status",
+            "Operable Mha",
+            "Operable blocks",
+            "Eligible P0 blocks",
+            "Eligible P0 Mm3",
+            "First eligible period",
+            "Target Mm3/yr",
+            "P0 shortfall Mm3",
+            "Province shortfall Mm3",
+        ],
+        [
+            [
+                str(row["province"]),
+                status_labels[str(row["status"])],
+                f"{float(row['operable_area_ha']) / 1e6:.3f}",
+                f"{int(row['operable_blocks']):,}",
+                f"{int(row['eligible_period_0_blocks']):,}",
+                f"{float(row['eligible_period_0_volume_m3']) / 1e6:.4f}",
+                (
+                    str(int(row["first_eligible_period"]))
+                    if row["first_eligible_period"] is not None
+                    else "n/a"
+                ),
+                f"{float(row['target_annual_m3']) / 1e6:.4f}",
+                f"{float(row['period_0_shortfall_m3']) / 1e6:.4f}",
+                f"{float(row['province_shortfall_m3']) / 1e6:.4f}",
+            ]
+            for row in max_level["province_diagnostics"]
+        ],
     )
     shortfall_rows = [
         f"{row['province']}: {float(row['shortfall_m3']) / HORIZON / 1e6:.4f} Mm3/yr"
@@ -1618,6 +1689,10 @@ Province shortfalls: {", ".join(shortfall_rows) if shortfall_rows else "none"}.
 
 {max_text}
 
+**Province eligibility and shortfall at the nominal control:**
+
+{max_table}
+
 ## 4. Harvest by province
 
 {province_table}
@@ -1651,6 +1726,121 @@ official changes.
 # ---------------------------------------------------------------------------
 
 
+def _province_period_eligibility(
+    estate: base.Estate,
+    mask: np.ndarray,
+) -> pd.DataFrame:
+    """Return eligible operable blocks, area, and volume by province and period.
+
+    The estate must be in its initial state; callers reset it before calling.
+    A period is eligible for a province when at least one operable block is at
+    or above its MAI rotation at the period start.  Periods before the first
+    eligible period are physical pre-eligibility gaps, not even-flow failures.
+    """
+    if mask.shape != estate.block_ids.shape:
+        raise Ws4OperableCasesError(
+            "operable mask shape does not match the WS4 block estate"
+        )
+    if mask.dtype != bool:
+        raise Ws4OperableCasesError("operable mask must be boolean")
+    province_count = len(PROVINCES)
+    records: list[dict[str, Any]] = []
+    for period in range(PERIODS):
+        period_start = period * PERIOD_LENGTH
+        age = estate.block_age_at(period_start)
+        volume = estate.block_volumes_at(period_start)
+        eligible = (age >= estate.rotation) & mask
+        blocks = np.bincount(
+            estate.province_code[eligible], minlength=province_count
+        )
+        areas = np.bincount(
+            estate.province_code[eligible],
+            weights=estate.area_ha[eligible],
+            minlength=province_count,
+        )
+        volumes = np.bincount(
+            estate.province_code[eligible],
+            weights=volume[eligible],
+            minlength=province_count,
+        )
+        for code, province in enumerate(PROVINCES):
+            records.append(
+                {
+                    "period": period,
+                    "province": province,
+                    "eligible_blocks": int(blocks[code]),
+                    "eligible_area_ha": float(areas[code]),
+                    "eligible_volume_m3": float(volumes[code]),
+                }
+            )
+    return pd.DataFrame.from_records(records)
+
+
+def _adequacy_periods(
+    eligibility: pd.DataFrame, covered: set[str]
+) -> dict[str, tuple[int, ...]]:
+    """Return the periods used by the common-control adequacy test.
+
+    A province's window starts at its first period with at least one eligible
+    operable block.  Initial periods before that window are reported as
+    pre-eligibility gaps and do not collapse the national maximum.  From that
+    first period onward every period is binding; positive-but-insufficient
+    volume and zero volume caused by earlier harvest remain real shortfalls.
+    """
+    periods: dict[str, tuple[int, ...]] = {}
+    for province in PROVINCES:
+        if province not in covered:
+            continue
+        eligible = eligibility[
+            (eligibility["province"] == province)
+            & (eligibility["eligible_blocks"] > 0)
+        ]
+        if eligible.empty:
+            raise Ws4OperableCasesError(
+                f"covered province {province} has no operable block at or above "
+                "rotation in any period"
+            )
+        first = int(eligible["period"].min())
+        periods[province] = tuple(range(first, PERIODS))
+    return periods
+
+
+def _covered_adequacy_failures(
+    rows: pd.DataFrame,
+    covered: set[str],
+    adequacy_periods: Mapping[str, tuple[int, ...]],
+) -> pd.DataFrame:
+    """Return covered province-period rows that miss their target."""
+    covered_rows = rows[rows["province"].isin(covered)].copy()
+    if covered_rows.empty:
+        raise Ws4OperableCasesError(
+            "schedule has no province-period rows for covered provinces"
+        )
+    missing = set(covered_rows["province"]) - set(adequacy_periods)
+    if missing:
+        raise Ws4OperableCasesError(
+            "covered provinces lack an adequacy window: "
+            + ", ".join(sorted(missing))
+        )
+    keep = np.array(
+        [
+            int(period) in adequacy_periods[province]
+            for province, period in zip(
+                covered_rows["province"], covered_rows["period"], strict=True
+            )
+        ],
+        dtype=bool,
+    )
+    checked = covered_rows[keep]
+    checked = checked.assign(
+        shortfall_m3=(checked["target_m3"] - checked["achieved_m3"]).clip(lower=0.0)
+    )
+    return checked[
+        checked["achieved_m3"] + base.PROVINCE_TARGET_TOLERANCE_M3
+        < checked["target_m3"]
+    ]
+
+
 def _covered_schedule_ok(
     spec: OperableCaseSpec,
     estate: base.Estate,
@@ -1658,6 +1848,7 @@ def _covered_schedule_ok(
     shares: dict[str, float],
     total_m3: float,
     covered: set[str],
+    adequacy_periods: Mapping[str, tuple[int, ...]],
 ) -> tuple[bool, base.SelectionResult]:
     result = base.build_schedule(
         estate,
@@ -1668,10 +1859,150 @@ def _covered_schedule_ok(
         eligibility_mask=mask,
         national_fallback=False,
     )
-    rows = result.province_period_rows
-    rows = rows[rows["province"].isin(covered)]
-    ok = bool((rows["achieved_m3"] + 1e-6 >= rows["target_m3"]).all())
-    return ok, result
+    failures = _covered_adequacy_failures(
+        result.province_period_rows, covered, adequacy_periods
+    )
+    return failures.empty, result
+
+
+def _binary_search_max_sustainable(
+    nominal_total: float,
+    evaluate: Callable[[float], bool],
+    *,
+    iterations: int = MAX_SEARCH_ITERATIONS,
+) -> tuple[float, float]:
+    """Return the feasible/infeasible bracket around the maximum control."""
+    if nominal_total <= 0.0:
+        raise Ws4OperableCasesError("nominal control must be positive")
+    lo = 0.0
+    hi = nominal_total
+    for _ in range(iterations):
+        mid = 0.5 * (lo + hi)
+        if evaluate(mid):
+            lo = mid
+        else:
+            hi = mid
+    return lo, hi
+
+
+def _province_max_diagnostics(
+    estate: base.Estate,
+    mask: np.ndarray,
+    eligibility: pd.DataFrame,
+    nominal_result: base.SelectionResult,
+    shares: Mapping[str, float],
+    nominal_total: float,
+    mask_summary: Mapping[str, Any],
+    covered: set[str],
+    adequacy_periods: Mapping[str, tuple[int, ...]],
+) -> list[dict[str, Any]]:
+    """Return the per-province evidence rows behind the maximum search."""
+    coverage = {
+        row["province"]: bool(row["coverage_available"])
+        for row in mask_summary["by_province"]
+    }
+    mask_status = {
+        row["province"]: str(row["mask_status"])
+        for row in mask_summary["by_province"]
+    }
+    province_count = len(PROVINCES)
+    operable_area = np.bincount(
+        estate.province_code[mask],
+        weights=estate.area_ha[mask],
+        minlength=province_count,
+    )
+    operable_blocks = np.bincount(
+        estate.province_code[mask], minlength=province_count
+    )
+    period_zero = eligibility[eligibility["period"] == 0].set_index("province")
+    nominal_period_zero = nominal_result.province_period_rows[
+        nominal_result.province_period_rows["period"] == 0
+    ].set_index("province")
+    province_shortfall = (
+        nominal_result.shortfalls[
+            nominal_result.shortfalls["province"] != "CAN"
+        ]
+        .groupby("province")["shortfall_m3"]
+        .sum()
+        .to_dict()
+    )
+    rows: list[dict[str, Any]] = []
+    for code, province in enumerate(PROVINCES):
+        annual_target = float(shares[province]) * nominal_total
+        period_target = annual_target * PERIOD_LENGTH
+        achieved = float(nominal_period_zero.loc[province, "achieved_m3"])
+        first = (
+            int(min(adequacy_periods[province]))
+            if province in adequacy_periods
+            else None
+        )
+        if province not in covered:
+            status = "no_operable_coverage"
+        elif int(period_zero.loc[province, "eligible_blocks"]) == 0:
+            status = "no_eligible_period_0"
+        else:
+            status = "eligible_period_0"
+        rows.append(
+            {
+                "province": province,
+                "coverage_available": coverage[province],
+                "mask_status": mask_status[province],
+                "share": float(shares[province]),
+                "operable_area_ha": float(operable_area[code]),
+                "operable_blocks": int(operable_blocks[code]),
+                "eligible_period_0_blocks": int(
+                    period_zero.loc[province, "eligible_blocks"]
+                ),
+                "eligible_period_0_volume_m3": float(
+                    period_zero.loc[province, "eligible_volume_m3"]
+                ),
+                "first_eligible_period": first,
+                "pre_eligibility_periods": (
+                    list(range(first)) if first is not None else []
+                ),
+                "adequacy_periods": list(adequacy_periods.get(province, ())),
+                "target_annual_m3": annual_target,
+                "target_period_0_m3": period_target,
+                "achieved_period_0_m3": achieved,
+                "period_0_shortfall_m3": max(0.0, period_target - achieved),
+                "province_shortfall_m3": float(
+                    province_shortfall.get(province, 0.0)
+                ),
+                "status": status,
+            }
+        )
+    return rows
+
+
+def _max_diagnostic_summary(
+    diagnostics: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Split diagnostics into zero-coverage and pre-eligibility reports."""
+    no_coverage = [
+        {
+            "province": row["province"],
+            "share": row["share"],
+            "target_annual_m3": row["target_annual_m3"],
+            "period_0_shortfall_m3": row["period_0_shortfall_m3"],
+        }
+        for row in diagnostics
+        if row["status"] == "no_operable_coverage"
+    ]
+    pre_eligibility = [
+        {
+            "province": row["province"],
+            "periods": row["pre_eligibility_periods"],
+            "first_eligible_period": row["first_eligible_period"],
+            "target_annual_m3": row["target_annual_m3"],
+            "target_period_0_m3": row["target_period_0_m3"],
+            "eligible_period_0_blocks": row["eligible_period_0_blocks"],
+            "eligible_period_0_volume_m3": row["eligible_period_0_volume_m3"],
+            "period_0_shortfall_m3": row["period_0_shortfall_m3"],
+        }
+        for row in diagnostics
+        if row["pre_eligibility_periods"]
+    ]
+    return no_coverage, pre_eligibility
 
 
 def find_max_sustainable_level(
@@ -1683,12 +2014,43 @@ def find_max_sustainable_level(
     nominal_total: float,
     nominal_result: base.SelectionResult,
 ) -> dict[str, Any]:
-    """Binary-search the largest nominal control sustained on covered provinces."""
+    """Binary-search the largest nominal control sustained on covered provinces.
+
+    Provinces without operable coverage are excluded from the common-control
+    requirement and reported under ``no_operable_coverage``.  A covered
+    province whose first operable block reaches rotation after period 0 is
+    tested from its first eligible period; earlier periods are reported as
+    ``pre_eligibility_gap`` and do not collapse the maximum.  From the first
+    eligible period onward the unchanged per-period even-flow target binds.
+    """
+    estate.reset()
+    eligibility = _province_period_eligibility(estate, mask)
     covered = set(_covered_provinces(mask_summary))
+    adequacy_periods = _adequacy_periods(eligibility, covered)
     uncovered = [province for province in PROVINCES if province not in covered]
     uncovered_share = math.fsum(shares[province] for province in uncovered)
-    nominal_ok, _ = _covered_schedule_ok(
-        spec, estate, mask, shares, nominal_total, covered
+    diagnostics = _province_max_diagnostics(
+        estate,
+        mask,
+        eligibility,
+        nominal_result,
+        shares,
+        nominal_total,
+        mask_summary,
+        covered,
+        adequacy_periods,
+    )
+    no_operable_coverage, pre_eligibility_gap = _max_diagnostic_summary(diagnostics)
+    nominal_ok, nominal_checked = _covered_schedule_ok(
+        spec, estate, mask, shares, nominal_total, covered, adequacy_periods
+    )
+    nominal_failures = _covered_adequacy_failures(
+        nominal_checked.province_period_rows, covered, adequacy_periods
+    )
+    nominal_failure_by_province = (
+        nominal_failures.groupby("province", as_index=False)["shortfall_m3"]
+        .sum()
+        .sort_values("shortfall_m3", ascending=False)
     )
     shortfall_by_province = (
         nominal_result.shortfalls[
@@ -1699,6 +2061,29 @@ def find_max_sustainable_level(
         .sum()
         .sort_values("shortfall_m3", ascending=False)
     )
+    common = {
+        "covered_provinces": sorted(covered),
+        "uncovered_provinces": uncovered,
+        "uncovered_share": uncovered_share,
+        "no_operable_coverage": no_operable_coverage,
+        "pre_eligibility_gap": pre_eligibility_gap,
+        "province_diagnostics": diagnostics,
+        "shortfall_by_province": [
+            {
+                "province": row.province,
+                "shortfall_m3": float(row.shortfall_m3),
+            }
+            for row in shortfall_by_province.itertuples(index=False)
+        ],
+        "adequacy_shortfall_by_province": [
+            {
+                "province": row.province,
+                "shortfall_m3": float(row.shortfall_m3),
+            }
+            for row in nominal_failure_by_province.itertuples(index=False)
+        ],
+        "label": "schedule_only_diagnostic",
+    }
     if nominal_ok:
         return {
             "nominal_sustained_on_covered": True,
@@ -1706,52 +2091,49 @@ def find_max_sustainable_level(
             "max_operable_harvest_m3": float(
                 nominal_total * (1.0 - uncovered_share)
             ),
-            "uncovered_provinces": uncovered,
-            "uncovered_share": uncovered_share,
             "iterations": 0,
             "search_tolerance_m3": 0.0,
             "binding_provinces": [],
-            "shortfall_by_province": [],
+            **common,
             "method": (
                 "nominal target sustained on every province with operable "
-                "coverage; no upward search was needed"
+                "coverage and at least one eligible period; no upward search "
+                "was needed"
             ),
-            "label": "schedule_only_diagnostic",
         }
-    lo = 0.0
-    hi = nominal_total
-    for _ in range(MAX_SEARCH_ITERATIONS):
-        mid = 0.5 * (lo + hi)
-        ok, _ = _covered_schedule_ok(spec, estate, mask, shares, mid, covered)
-        if ok:
-            lo = mid
-        else:
-            hi = mid
+    lo, hi = _binary_search_max_sustainable(
+        nominal_total,
+        lambda total: _covered_schedule_ok(
+            spec,
+            estate,
+            mask,
+            shares,
+            total,
+            covered,
+            adequacy_periods,
+        )[0],
+    )
     if lo <= 0.0:
         return {
             "nominal_sustained_on_covered": False,
             "max_nominal_control_m3": 0.0,
             "max_operable_harvest_m3": 0.0,
-            "uncovered_provinces": uncovered,
-            "uncovered_share": uncovered_share,
             "iterations": MAX_SEARCH_ITERATIONS,
             "search_tolerance_m3": float(hi - lo),
-            "binding_provinces": shortfall_by_province["province"].tolist(),
-            "shortfall_by_province": [
-                {
-                    "province": row.province,
-                    "shortfall_m3": float(row.shortfall_m3),
-                }
-                for row in shortfall_by_province.itertuples(index=False)
-            ],
+            "binding_provinces": nominal_failure_by_province[
+                "province"
+            ].tolist(),
+            **common,
             "method": (
                 "no positive nominal control was sustainable on the covered "
-                "provinces; the maximum is reported as zero and no target is "
-                "forced"
+                "provinces in their eligible periods; the maximum is reported "
+                "as zero with the binding provincial gaps above, and no target "
+                "is forced"
             ),
-            "label": "schedule_only_diagnostic",
         }
-    _, max_result = _covered_schedule_ok(spec, estate, mask, shares, lo, covered)
+    _, max_result = _covered_schedule_ok(
+        spec, estate, mask, shares, lo, covered, adequacy_periods
+    )
     max_operable_harvest = float(
         max_result.province_period_rows[
             max_result.province_period_rows["province"].isin(covered)
@@ -1762,25 +2144,18 @@ def find_max_sustainable_level(
         "nominal_sustained_on_covered": False,
         "max_nominal_control_m3": float(lo),
         "max_operable_harvest_m3": max_operable_harvest,
-        "uncovered_provinces": uncovered,
-        "uncovered_share": uncovered_share,
         "iterations": MAX_SEARCH_ITERATIONS,
         "search_tolerance_m3": float(hi - lo),
-        "binding_provinces": shortfall_by_province["province"].tolist(),
-        "shortfall_by_province": [
-            {
-                "province": row.province,
-                "shortfall_m3": float(row.shortfall_m3),
-            }
-            for row in shortfall_by_province.itertuples(index=False)
-        ],
+        "binding_provinces": nominal_failure_by_province["province"].tolist(),
+        **common,
         "method": (
             "binary search on the nominal control total with the case's frozen "
-            "provincial shares and the operable mask; adequacy is tested on the "
-            "provinces with operable coverage; schedule volumes are exact and "
-            "no WS4 run is used in the search"
+            "provincial shares and the operable mask; adequacy is tested on "
+            "covered provinces from each province's first period with an "
+            "eligible operable block; zero-coverage provinces are excluded and "
+            "reported separately; schedule volumes are exact and no WS4 run is "
+            "used in the search"
         ),
-        "label": "schedule_only_diagnostic",
     }
 
 
@@ -1847,6 +2222,13 @@ def _run_case(
         target_annual,
         schedule_result,
     )
+    diagnostic_fields = list(max_level["province_diagnostics"][0].keys())
+    for destination in (spec.output_dir, spec.chain_dir):
+        _write_csv(
+            destination / "max_sustainable_by_province.csv",
+            diagnostic_fields,
+            max_level["province_diagnostics"],
+        )
     summary = build_case_chain(
         spec,
         harvest_province=harvest_province,
@@ -1873,6 +2255,7 @@ def _run_case(
             "rotation_distribution.csv",
             "shortfalls.csv",
             "age_class_harvest.csv",
+            "max_sustainable_by_province.csv",
             "validate.txt",
         )
     }
@@ -1882,6 +2265,7 @@ def _run_case(
             "sustainable_harvest_by_province.csv",
             "sustainable_product_chain.csv",
             "comparison_vs_v51.csv",
+            "max_sustainable_by_province.csv",
         )
     }
     _write_json(spec.chain_dir / "summary.json", summary)
@@ -2126,6 +2510,42 @@ def _write_combined_report(summary: Mapping[str, Any]) -> None:
         ]
     )
     osecan = summary["osecan"]
+    max_rule_lines = []
+    for spec in CASES:
+        max_level = summary["cases"][spec.key]["max_sustainable"]
+        no_coverage = (
+            ", ".join(
+                item["province"]
+                for item in max_level.get("no_operable_coverage", [])
+            )
+            or "none"
+        )
+        pre_gap = (
+            "; ".join(
+                f"{item['province']} periods {item['periods'][0]}-"
+                f"{item['periods'][-1]} (first eligible period "
+                f"{item['first_eligible_period']})"
+                for item in max_level.get("pre_eligibility_gap", [])
+            )
+            or "none"
+        )
+        binding = (
+            ", ".join(
+                item["province"]
+                for item in max_level.get("adequacy_shortfall_by_province", [])
+            )
+            or "none"
+        )
+        max_rule_lines.append(
+            f"- **{spec.key}**: "
+            f"{float(max_level['max_nominal_control_m3']) / 1e6:.4f} Mm3/yr "
+            f"nominal control / "
+            f"{float(max_level['max_operable_harvest_m3']) / 1e6:.4f} Mm3/yr "
+            f"operable harvest. No operable coverage: {no_coverage}. Initial "
+            f"eligibility gaps: {pre_gap}. Nominal adequacy shortfalls: "
+            f"{binding}."
+        )
+    max_rule_text = "\n".join(max_rule_lines)
     report = f"""# Sustainable WS4 cases on the share-based operable landbase
 
 **Artifact:** `{ARTIFACT}` **Version:** {ARTIFACT_VERSION}
@@ -2173,9 +2593,13 @@ blocks.
 The full-forest cases are the existing sustainable 100/119/150 Mm3 artifacts.
 The operable cases restrict eligibility to the mask and disable the
 cross-province fallback; provincial targets are otherwise the frozen case
-shares. The operable cases fail because QC, NB, NS, SK, NL, and PE cannot meet
-their allocated targets on the screened area; the binding province sets the
-maximum sustainable level.
+shares. The max-sustainable diagnostic excludes provinces with no operable
+coverage and starts each covered province's adequacy window at its first period
+with an operable block at or above rotation. Initial pre-eligibility periods
+are reported as gaps, not used to force the maximum to zero. From that first
+eligible period onward the unchanged per-period even-flow target binds.
+
+{max_rule_text}
 
 ## 4. Chain comparison against frozen v5.1 full-forest totals
 
@@ -2281,6 +2705,18 @@ def build() -> dict[str, Any]:
         )
         for spec in CASES
     }
+    max_province_rows = [
+        {"case": spec.key, **row}
+        for spec in CASES
+        for row in case_summaries[spec.key]["max_sustainable"][
+            "province_diagnostics"
+        ]
+    ]
+    _write_csv(
+        CASES_ROOT / "max_sustainable_by_province.csv",
+        list(max_province_rows[0].keys()),
+        max_province_rows,
+    )
     comparison_rows = _combined_comparison(case_summaries)
     _write_csv(
         CASES_ROOT / "full_forest_vs_operable.csv",

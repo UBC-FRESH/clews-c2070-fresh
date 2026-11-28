@@ -52,6 +52,101 @@ def _combined() -> dict:
     )
 
 
+def _eligibility_frame(
+    zero_periods_by_province: dict[str, set[int]],
+) -> pd.DataFrame:
+    rows = []
+    for province in ("BC", "NS"):
+        zero_periods = zero_periods_by_province.get(province, set())
+        for period in range(operable.PERIODS):
+            blocks = 0 if period in zero_periods else 1
+            rows.append(
+                {
+                    "period": period,
+                    "province": province,
+                    "eligible_blocks": blocks,
+                    "eligible_area_ha": float(blocks) * 10.0,
+                    "eligible_volume_m3": float(blocks) * 100.0,
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def test_adequacy_window_starts_at_first_eligible_period() -> None:
+    eligibility = _eligibility_frame({"NS": {0, 1}})
+    periods = operable._adequacy_periods(eligibility, {"BC", "NS"})
+    assert periods["BC"] == tuple(range(operable.PERIODS))
+    assert periods["NS"] == tuple(range(2, operable.PERIODS))
+
+
+def test_zero_coverage_province_is_not_required() -> None:
+    mask_summary = {
+        "by_province": [
+            {"province": "BC", "coverage_available": True},
+            {"province": "PE", "coverage_available": False},
+            {"province": "NU", "coverage_available": False},
+        ]
+    }
+    assert operable._covered_provinces(mask_summary) == ("BC",)
+    eligibility = _eligibility_frame({})
+    eligibility = eligibility[eligibility["province"] == "BC"]
+    assert operable._adequacy_periods(eligibility, {"BC"}) == {
+        "BC": tuple(range(operable.PERIODS))
+    }
+
+
+def test_zero_period_0_eligibility_is_a_gap_not_a_failure() -> None:
+    rows = pd.DataFrame(
+        [
+            {
+                "province": "NS",
+                "period": period,
+                "target_m3": 100.0,
+                "achieved_m3": 0.0 if period < 2 else 100.0,
+            }
+            for period in range(operable.PERIODS)
+        ]
+        + [
+            {
+                "province": "BC",
+                "period": period,
+                "target_m3": 100.0,
+                "achieved_m3": 100.0,
+            }
+            for period in range(operable.PERIODS)
+        ]
+    )
+    windows = {
+        "NS": tuple(range(2, operable.PERIODS)),
+        "BC": tuple(range(operable.PERIODS)),
+    }
+    assert operable._covered_adequacy_failures(rows, {"NS", "BC"}, windows).empty
+
+    strict_windows = {
+        "NS": tuple(range(operable.PERIODS)),
+        "BC": tuple(range(operable.PERIODS)),
+    }
+    failures = operable._covered_adequacy_failures(
+        rows, {"NS", "BC"}, strict_windows
+    )
+    assert set(failures["province"]) == {"NS"}
+    assert failures["shortfall_m3"].sum() == pytest.approx(200.0)
+
+
+def test_covered_province_with_no_eligible_period_fails_loud() -> None:
+    eligibility = _eligibility_frame({"NS": set(range(operable.PERIODS))})
+    with pytest.raises(operable.Ws4OperableCasesError, match="no operable block"):
+        operable._adequacy_periods(eligibility, {"NS"})
+
+
+def test_binary_search_returns_non_zero_max_when_feasible() -> None:
+    lo, hi = operable._binary_search_max_sustainable(
+        100_000_000.0, lambda total: total <= 80_000_000.0
+    )
+    assert 0.0 < lo <= 80_000_000.0 < hi
+    assert hi - lo <= 100_000_000.0 / 2**operable.MAX_SEARCH_ITERATIONS + 1e-6
+
+
 @requires_artifacts
 def test_mask_area_share_and_uniqueness() -> None:
     summary = pd.read_csv(operable.MASK_DIR / "operable_mask_summary.csv")
@@ -387,6 +482,7 @@ def test_levels_and_labels() -> None:
         assert math.isfinite(float(max_level["max_nominal_control_m3"]))
         assert math.isfinite(float(max_level["max_operable_harvest_m3"]))
         assert 0.0 < float(max_level["max_nominal_control_m3"]) < summary["target"]["annual_m3"]
+        assert 0.0 < float(max_level["max_operable_harvest_m3"])
     comparison = pd.read_csv(
         operable.CASES_ROOT / "full_forest_vs_operable.csv"
     )

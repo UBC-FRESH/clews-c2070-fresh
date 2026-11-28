@@ -175,6 +175,47 @@ def _operable_table(summary: dict[str, Any]) -> str:
     )
 
 
+def _max_sustainability_table(summary: dict[str, Any]) -> str:
+    rows = []
+    for spec in ("100m", "119m", "150m"):
+        max_level = summary["operable"][spec]["max_sustainable"]
+        no_coverage = ", ".join(
+            item["province"]
+            for item in max_level.get("no_operable_coverage", [])
+        ) or "none"
+        pre_gap = "; ".join(
+            f"{item['province']} P{item['periods'][0]}-{item['periods'][-1]} "
+            f"(first P{item['first_eligible_period']}, "
+            f"eligible P0 {_mm3(item['eligible_period_0_volume_m3'])})"
+            for item in max_level.get("pre_eligibility_gap", [])
+        ) or "none"
+        binding = ", ".join(
+            item["province"]
+            for item in max_level.get("adequacy_shortfall_by_province", [])
+        ) or "none"
+        rows.append(
+            [
+                spec,
+                _mm3(max_level["max_nominal_control_m3"]),
+                _mm3(max_level["max_operable_harvest_m3"]),
+                no_coverage,
+                pre_gap,
+                binding,
+            ]
+        )
+    return _table(
+        [
+            "Case",
+            "Max nominal Mm3/yr",
+            "Max operable Mm3/yr",
+            "No operable coverage",
+            "Initial eligibility gap",
+            "Nominal adequacy shortfalls",
+        ],
+        rows,
+    )
+
+
 def _osecan_text(summary: dict[str, Any]) -> str:
     parts = []
     for section in ("sustainable", "operable"):
@@ -349,8 +390,31 @@ The operable landbase is the unchanged `screen_core30` province-share mask:
 {_mha(summary["operable_screen"]["national"]["selected_area_ha"])} Mha. It is
 an area-share proxy, not a legal THLB, slope screen, or spatial road overlay.
 None of the three operable cases is sustained; provincial shortfalls are
-retained, the cross-province fallback is disabled, and no target is forced. The
-schedule-only maximum sustainable level is reported for each case.
+retained, the cross-province fallback is disabled, and no target is forced.
+
+{_max_sustainability_table(summary)}
+
+The max-sustainable rule has three parts. First, PE and NU have no operable
+tenure/mask coverage and are excluded from the common-control requirement; they
+are reported as `no_operable_coverage`, not as zero harvest. Second, a covered
+province whose first operable block reaches rotation after period 0 is tested
+from its first eligible period; earlier periods are reported as an initial
+eligibility gap and do not collapse the maximum. Third, from the first eligible
+period onward the unchanged per-period even-flow target remains binding,
+including positive-but-insufficient volume and zero volume caused by earlier
+harvest. Rotation is never relaxed.
+
+NS is the zero-period-0 province: its operable blocks first reach rotation in
+period 2, so its periods 0-1 gap is 23.88 Mm3 per period at the 119 Mm3
+control and is reported rather than used to force the maximum to zero. The
+remaining cap is real, not a search artifact: NB has one eligible operable
+block at period 0 with 0.016 Mm3 of eligible volume against a 62.35 Mm3 period
+target at the 119 Mm3 control. That single block limits the strict common
+control to roughly 0.03 Mm3/yr. Treating NB's one block as zero eligibility or
+relaxing its fixed share would be a different, unapproved policy change.
+Per-province evidence for every case is in
+`max_sustainable_by_province.csv` under each case directory and in
+`operable_eligibility_by_province.csv`.
 
 ## 6. OSeCAN handoff
 

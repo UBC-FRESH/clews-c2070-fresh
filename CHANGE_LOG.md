@@ -2,6 +2,36 @@
 
 ## 2026-11-28
 
+- **Fixed the zero/zero operable natural-transformed max-sustainable level
+  (strict even-flow diagnostic).** Diagnosed the reported 0/0 as a search
+  artefact, not a zero supply result. PE and NU have no operable tenure/mask
+  coverage (`no_operable_coverage`); PE has a positive 100/119/150 target
+  (0.2513/0.3022/0.4494 Mm3/yr) and NU has zero. NS is covered and has
+  3,311/0.850 Mha of operable blocks, but zero eligible period-0 blocks: its
+  first operable block reaches rotation in period 2, so its periods 0-1 gap is
+  23.88 Mm3 per period at the 119 Mm3 control. The old search required every
+  covered province to meet its target in every period, so NS made every
+  positive common control infeasible and the binary search returned exactly
+  zero. Fix in `workflows/national/facilities/ws4_operable_cases.py`: exclude
+  zero-coverage provinces from the common-control requirement and report them
+  under `no_operable_coverage`; start each covered province's adequacy window
+  at its first period with an eligible operable block, report earlier periods
+  under `pre_eligibility_gap`, and keep the unchanged per-period even-flow and
+  rotation constraints binding from that period onward. Added
+  `province_diagnostics`, `max_sustainable_by_province.csv`, and a 24-iteration
+  search for the small maxima. Recomputed 100/119/150 max nominal/operable
+  0.0269/0.0713, 0.0321/0.0755, and 0.0404/0.0826 Mm3/yr. The remaining tiny
+  cap is NB's single eligible period-0 block (0.0160 Mm3) versus a 62.35 Mm3
+  period target at 119 Mm3; that is a real provincial gap and was not relaxed.
+  Operable schedule/chain/OSeCAN volumes are unchanged; only the max diagnostic
+  and its eligibility evidence changed. Tests cover zero-coverage exclusion,
+  zero period-0 eligibility as a reported gap, fail-loud no-eligible coverage,
+  non-zero binary-search maxima, and the regenerated artifact fields.
+  Artifacts under
+  `data/derived/national/facilities/ws4_transformed_natural_cases/` and
+  `data/derived/ws4/scanfi-national-990m-transformed-natural/operable-*`.
+  No UI, official OSeCAN, chain v5.1, or dataset change; no unexpected `D`.
+
 - **Tagged the corrected natural-only transformed supply release.** Added
   annotated tag `national-natural-transformed-supply-ws4-v1` at the
   documentation-only commit that records the natural-only dataset, sustainable
