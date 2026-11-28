@@ -2,6 +2,17 @@
 
 ## 2026-11-28
 
+- **Tagged the corrected natural-only transformed supply release.** Added
+  annotated tag `national-natural-transformed-supply-ws4-v1` at the
+  documentation-only commit that records the natural-only dataset, sustainable
+  and operable results, OSeCAN handoff, and CMAI diagnostics in
+  `docs/ws4-transformed-natural-cases.md`. The managed-basis
+  `national-transformed-supply-ws4-v1` release remains superseded/quarantined
+  with all 1,926 `managed_extended` curves at `basis_mismatch=true`; the 2,022
+  `natural_5param` curves are the usable basis. Only `docs/`, `ROADMAP.md`, and
+  `CHANGE_LOG.md` changed; the data gitlink stays at `46b5dd1...`; official
+  OSeCAN, frozen chain v5.1, model, and UI are unchanged; no unexpected `D`.
+
 - **Corrected the transformed-curve WS4 feed to a natural-only basis and
   quarantined the managed-basis artifacts (P7.59).** Diagnosed all 1,926
   `managed_extended` curves as QC BFEC managed-AAC (net merchantable) basis

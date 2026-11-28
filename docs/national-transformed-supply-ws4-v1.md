@@ -6,10 +6,12 @@
 > managed curves are quarantined (`basis_mismatch=true`,
 > `usable_total_volume=false`, `comparable_total_volume=false`). The corrected
 > feed is [`docs/ws4-transformed-natural-cases.md`](ws4-transformed-natural-cases.md),
-> built only from `natural_5param` curves. The tag and artifacts are retained
-> for provenance; this document is not a current supply result.
+> built only from `natural_5param` curves and tagged
+> `national-natural-transformed-supply-ws4-v1`. The tag and artifacts here are
+> retained for provenance; this document is not a current supply result.
 
-**Release tag:** `national-transformed-supply-ws4-v1` (annotated)
+**Release tag:** `national-transformed-supply-ws4-v1` (annotated; superseded by
+`national-natural-transformed-supply-ws4-v1`)
 **Status:** superseded/quarantined (was: candidate transformed-curve
 sustainable supply release)
 **Evidence labels:** `model_estimate=true`, `observed=false`,
@@ -32,6 +34,39 @@ raw curve shape with documented BC natural and QC managed donor shapes. The
 full-forest sustainable cases test volume arithmetic on the whole national
 estate; the operable cases apply the existing share-based landbase proxy. None
 of these results is an official OSeCAN or CLEWS-C2070 supply claim.
+
+## Corrected natural-only successor
+
+The corrected interim feed is tagged `national-natural-transformed-supply-ws4-v1`
+and documented in
+[`docs/ws4-transformed-natural-cases.md`](ws4-transformed-natural-cases.md). It
+uses the natural-only dataset
+`data/derived/ws4/scanfi-national-990m-transformed-natural/`; all 1,926
+managed-basis curves remain quarantined as `basis_mismatch=true` and are never
+used as total volume.
+
+| Corrected result | Value |
+|---|---|
+| Sustainable annual range, 100 / 119 / 150 Mm3/yr | 99.7850–106.7019 / 118.8756–124.6452 / 149.9350–162.5736 |
+| Sustainable annual mean, 100 / 119 / 150 Mm3/yr | 101.6670 / 120.5726 / 153.4328 |
+| Sustainable period shortfall | 0 for all three cases |
+| Mean rotation, 100 / 119 / 150 yr | 109.85 / 110.03 / 110.32 |
+| 119 harvest delta, primary / achieved | 0.0000% / +1.3408% |
+| 119 solid product delta, primary / achieved | +0.4000% / +1.7462% |
+| 119 pulp product delta, primary / achieved | −0.4903% / +0.8439% |
+| 119 total residue delta, primary / achieved | −0.0033% / +1.3375% |
+| OSeCAN sustainable | 21/21 reference; 7/7 primary and 7/7 achieved per case |
+| OSeCAN operable | 21/21 reference; 100m 4/7+5/7, 119m 3/7+3/7, 150m 5/7+5/7 |
+| Operable annual mean, 100 / 119 / 150 Mm3/yr | 86.9061 / 100.5362 / 111.2426 |
+| Operable period shortfall, 100 / 119 / 150 Mm3 | 1,309.389 / 1,844.118 / 3,875.740 |
+| Operable strict schedule-only maximum | 0 / 0; none of the three cases is sustained |
+| CMAI median overall, conifer / deciduous | 0.950 / 1.114 |
+| CMAI area-weighted, conifer / deciduous | 1.084 / 1.761 |
+| CMAI BC, conifer / deciduous | 2.309 / 2.357 |
+| CMAI productive upper-quartile V100, conifer / deciduous | 2.048 / 2.136 |
+| CMAI WS4 model area-weighted, all / area-weighted deciduous | 1.217 / 1.761 |
+| Official OSeCAN tree | unchanged (146 files); no official change |
+| Frozen chain v5.1 | unchanged; `national-facility-chain-v5.1` stays at `546a3d5` |
 
 ## 1. Status and adoption boundary
 

@@ -30,7 +30,8 @@ transformed operable screen under annotated tag
 OSeCAN; it does not move frozen `national-facility-chain-v5.1` and changes no
 model, data, UI, chain v5.1, or official OSeCAN artifact.
 
-**Corrected natural-only feed (2026-11-28):**
+**Corrected natural-only feed (2026-11-28, tag
+`national-natural-transformed-supply-ws4-v1`):**
 [`docs/ws4-transformed-natural-cases.md`](docs/ws4-transformed-natural-cases.md)
 supersedes `national-transformed-supply-ws4-v1` for total-volume use. All 1,926
 `managed_extended` curves are quarantined as QC BFEC managed-AAC (net
@@ -57,6 +58,9 @@ labelled; frozen chain v5.1 and official OSeCAN are unchanged.
 - [x] Chain/OSeCAN: sustainable 21/21 reference and 7/7 primary and achieved
   for every case; operable 21/21 reference but 4/5, 3/3, and 5/5 positions;
   official 146-file tree `80caa91c...` unchanged; chain v5.1 unchanged.
+- [x] Tagged the natural-only release
+  `national-natural-transformed-supply-ws4-v1` (annotated; documentation-only
+  commit); the managed-basis release remains superseded/quarantined.
 
 - [x] v2a source review — no public QC mill-settlement ledger; BMMB/MRNF, BC
   log-market, MRDEM, and THLB limits recorded.

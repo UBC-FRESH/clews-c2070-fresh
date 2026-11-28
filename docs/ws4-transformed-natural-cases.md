@@ -2,10 +2,14 @@
 
 **Artifact:** `ws4_transformed_natural_cases` **Version:** 1.0.0
 
-**Status:** pass. The managed-basis
+**Release tag:** `national-natural-transformed-supply-ws4-v1` (annotated)
+
+**Status:** pass. This is the corrected interim natural-only feed, tagged
+`national-natural-transformed-supply-ws4-v1`. The managed-basis
 `national-transformed-supply-ws4-v1` release is superseded and quarantined for
-total-volume use. The 100/119/150 Mm3/yr sustainable and operable cases were
-rerun on a natural-only dataset. All outputs are model estimates, not AACs,
+total-volume use; its tag and artifacts are retained for provenance. The
+100/119/150 Mm3/yr sustainable and operable cases were rerun on a natural-only
+dataset. All outputs are model estimates, not AACs,
 policy supply, tenure plans, legal THLB determinations, official OSeCAN changes,
 or national claims.
 
@@ -37,7 +41,8 @@ schedules, and old OSeCAN tables are retained and labelled superseded.
 
 ## 2. Corrected natural-only dataset
 
-- Dataset: `data/derived/ws4/scanfi-national-990m-transformed-natural/dataset`.
+- Dataset root: `data/derived/ws4/scanfi-national-990m-transformed-natural/`
+  (WS4 tables in `dataset/`).
 - Curve library: `data/derived/national/rsyc_transform_natural_v1/`.
 - The natural library rebuilds all 3,948 RSYC cells with BC
   `natural_5param` donors and preserves raw V100. The
@@ -98,7 +103,10 @@ volume-aware, never split, never scaled, and never harvested below rotation.
 The 100/150 primary basis is the first-period annual average; the 119 primary
 basis is the 100-year achieved average scaled to the frozen 118,977,339.1
 m3/yr control, matching the prior 119 Mm3 comparison. The achieved basis is
-the unscaled 100-year average. Full 22-metric tables are in
+the unscaled 100-year average. For the 119 Mm3 case the headline primary /
+achieved deltas are harvest 0.0000% / +1.3408%,
+solid product +0.4000% / +1.7462%, pulp product −0.4903% / +0.8439%,
+and total residue −0.0033% / +1.3375%. Full 22-metric tables are in
 `comparison_sustainable_vs_v51.csv` and each case `chain` directory.
 
 ## 5. Operable 100/119/150 Mm3/yr
@@ -125,7 +133,7 @@ the shortfalls shown above.
 ## 6. OSeCAN handoff
 
 - Sustainable: frozen v5.1 21/21 (`frozen_21_of_21=true`); 100m primary 7/7, achieved 7/7; 119m primary 7/7, achieved 7/7; 150m primary 7/7, achieved 7/7.
-- Operable: frozen v5.1 21/21 (`frozen_21_of_21=true`); 100m primary 4/7, achieved 5/7; 119m primary 3/7, achieved 3/7; 150m primary 5/7, achieved 5/7.
+- Operable: frozen v5.1 21/21 (`frozen_21_of_21=true`); 100m primary 4/7, achieved 5/7 (4/7+5/7); 119m primary 3/7, achieved 3/7 (3/7+3/7); 150m primary 5/7, achieved 5/7 (5/7+5/7).
 
 The official OSeCAN tree is unchanged in both builds:
 `sustainable=True`,
@@ -166,8 +174,10 @@ The overall medians are low because northern low-productivity curves dominate
 the curve count. Area weighting raises the conifer median to
 1.084
 m3/ha/yr and the deciduous median to
-1.761.
-BC medians are
+1.761;
+the WS4 model area-weighted median is
+1.217
+m3/ha/yr (1.217/1.761, WS4 model-all / area-weighted deciduous). BC medians are
 2.309
 (conifer) and
 2.357
