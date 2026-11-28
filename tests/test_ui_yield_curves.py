@@ -358,6 +358,21 @@ def test_ui_is_lazy_static_and_wired_after_facilities() -> None:
     assert ".solve" not in app[app.index("/* ---------------- Yield curves ---------------- */") : app.index("/* ---------------- Boot ---------------- */")]
 
 
+def test_footer_release_badge_is_publication_driven() -> None:
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    app = APP_JS.read_text(encoding="utf-8")
+    css = STYLES_CSS.read_text(encoding="utf-8")
+    assert 'id="footer-release"' in html
+    assert 'data-release=""' in html
+    assert "Release: loading…" in html
+    assert "window.CLEWS_PUBLICATION" in app
+    assert "function renderReleaseBadge()" in app
+    assert "Development build · no static release" in app
+    assert "footer-release" in app
+    assert "v3.4" not in app
+    assert ".release-badge" in css
+
+
 def test_mobile_css_stacks_controls_and_chart() -> None:
     css = STYLES_CSS.read_text(encoding="utf-8")
     assert ".chart-frame--yield" in css

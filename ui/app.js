@@ -9212,6 +9212,31 @@
     renderYieldChart(meta, points, psp);
   }
 
+  /* ---------------- Release badge ---------------- */
+
+  function renderReleaseBadge() {
+    var badge = $('footer-release');
+    if (!badge) return;
+
+    var publication = window.CLEWS_PUBLICATION;
+    if (!publication || typeof publication !== 'object' || (!publication.release && !publication.tag)) {
+      badge.textContent = 'Development build · no static release';
+      badge.setAttribute('data-release', 'development');
+      return;
+    }
+
+    var release = typeof publication.release === 'string' ? publication.release : '';
+    var tag = typeof publication.tag === 'string' ? publication.tag : '';
+    var commit = typeof publication.commit === 'string' ? publication.commit.slice(0, 7) : '';
+    var version = (release.match(/\bv\d+(?:\.\d+)*\b/) || tag.match(/\bv\d+(?:\.\d+)*\b/) || [''])[0];
+    var label = version ? 'Release ' + version : release || tag || 'Static release';
+    var parts = [label];
+    if (tag) parts.push(tag);
+    if (commit) parts.push(commit);
+    badge.textContent = parts.join(' · ');
+    badge.setAttribute('data-release', tag || release);
+  }
+
   /* ---------------- Boot ---------------- */
 
   async function init() {
@@ -9273,5 +9298,6 @@
     }
   });
 
+  renderReleaseBadge();
   init();
 })();

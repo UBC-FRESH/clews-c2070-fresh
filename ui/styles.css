@@ -2252,6 +2252,18 @@ details.family-row > summary:hover { background: var(--card-warm); }
 }
 .footer-mark { display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--amber); transform: rotate(45deg); }
 .site-footer .mono { font-size: 0.61rem; }
+.release-badge {
+  flex: 0 1 auto;
+  align-self: center;
+  max-width: 100%;
+  padding: 2px 9px;
+  border: 1px solid rgba(184, 165, 126, 0.65);
+  border-radius: 999px;
+  background: rgba(217, 138, 43, 0.1);
+  color: var(--pine-700);
+  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+}
 
 .live-region {
   position: fixed;
