@@ -21,11 +21,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Callable
 
 import numpy as np
 import pandas as pd
@@ -107,6 +106,11 @@ NATURAL_PROVINCES = {"YT", "NT", "NU"}
 MANAGED_PROVINCES = {"ON", "NB", "NS", "PE", "NL"}
 MIXED_PROVINCES = {"AB", "SK", "MB"}
 MANAGED_ECOZONES = {"Boreal Plains", "Boreal Shield West", "Boreal Shield East"}
+MANAGED_BASIS_QUARANTINE_REASON = (
+    "BFEC managed AAC donor is a net merchantable basis, not a total-volume "
+    "basis: flat by age 45-50, alpha ~0.15 maps stand age 13 to raw age ~42, "
+    "and same-age volume is 2.6-3.2x raw RSYC; excluded from total-volume use"
+)
 
 
 def utc_now() -> str:
@@ -604,7 +608,7 @@ def fit_bc_tile(task: tuple[str, int, str], library: pd.DataFrame) -> dict:
         "dominant_tsa": str(dominant_tsa).zfill(2),
         "dominant_species": dominant_species,
         "dominant_species_group": SPECIES_GROUP.get(dominant_species, "unknown"),
-        "n_library_rows": int(len(rows)),
+        "n_library_rows": len(rows),
         "rsyc_area_ha": float(rows["area_ha"].sum()),
         **metadata,
         "status": "ok",
@@ -720,7 +724,7 @@ def fit_qc_target(
         "mix": mix,
         "peak_age": peak_age,
         "flat_age": float(flat_age),
-        "n_points": int(len(age)),
+        "n_points": len(age),
         "base_s": float(base_params[1]),
         "base_T": float(base_params[2]),
         "base_alpha": float(base_params[3]),
@@ -1177,6 +1181,8 @@ def make_transform_row(
     row: pd.Series,
     tile: pd.Series,
     registry: DonorRegistry,
+    *,
+    policy_override: tuple[str, str] | None = None,
 ) -> dict:
     species_group = row["species_group"]
     broad = row["broad_group"]
@@ -1184,7 +1190,12 @@ def make_transform_row(
     province = str(row["province"]).upper()
     ecozone = str(tile["tile_ecozone"])
     ecoprovince = str(tile["tile_ecoprovince"])
-    policy, policy_reason = select_transform_policy(province, ecozone)
+    if policy_override is None:
+        policy, policy_reason = select_transform_policy(province, ecozone)
+    else:
+        policy, policy_reason = policy_override
+        if policy not in {"BC", "QC"}:
+            raise ValueError(f"unknown transform policy override: {policy!r}")
     if policy == "BC":
         donor, distance, reason = registry.select_bc(ecoprovince, ecozone, species_group, broad)
     else:
@@ -1439,6 +1450,8 @@ def write_curve_metadata(records: list[dict], path: Path) -> None:
     rows = []
     for record in records:
         transformed = record["transformed"]
+        basis_mismatch = record["transform_style"] == "managed_extended"
+        usable_total_volume = bool(record["usable"]) and not basis_mismatch
         rows.append({
             "curve_uid": record["curve_uid"],
             "model_id": record["model_id"],
@@ -1483,6 +1496,12 @@ def write_curve_metadata(records: list[dict], path: Path) -> None:
             "qc_status": record["qc_status"],
             "usable": bool(record["usable"]),
             "qc_reasons": record["qc_reasons"],
+            "basis_mismatch": basis_mismatch,
+            "usable_total_volume": usable_total_volume,
+            "comparable_total_volume": usable_total_volume,
+            "basis_mismatch_reason": (
+                MANAGED_BASIS_QUARANTINE_REASON if basis_mismatch else ""
+            ),
         })
     pd.DataFrame(rows).to_csv(path, index=False, float_format="%.6g")
 
@@ -1496,7 +1515,7 @@ def distribution_table(records: list[dict], value: str, keys: list[str]) -> pd.D
         row = dict(zip(keys, key_values))
         row.update(
             {
-                "n": int(len(values)),
+                "n": len(values),
                 "mean": float(np.mean(values)),
                 "median": float(np.median(values)),
                 "p05": float(np.percentile(values, 5)),
@@ -1567,7 +1586,7 @@ def build_cmai_distribution(records: list[dict]) -> pd.DataFrame:
                 "province": province,
                 "species_group": group,
                 "broad_group": part["broad_group"].iloc[0],
-                "n": int(len(values)),
+                "n": len(values),
                 "cmai_mean": float(np.mean(values)),
                 "cmai_median": float(np.median(values)),
                 "cmai_p05": float(np.percentile(values, 5)),
@@ -1717,10 +1736,31 @@ def write_report(
     for reason, count in sorted(summary["qc_gate"]["reason_counts"].items(), key=lambda item: -item[1])[:10]:
         lines.append(f"- `{reason}`: {count:,}")
     lines.append("")
+    quarantine = summary["basis_quarantine"]
+    lines.append("## Basis quarantine for managed curves")
+    lines.append("")
+    lines.append(
+        f"All {quarantine['managed_curves']:,} `managed_extended` curves are quarantined "
+        "as basis artifacts: the QC BFEC donor is a managed/AAC-like net merchantable "
+        "volume, not a VDYP/RSYC total volume. The donor plateaus by age 45-50, its "
+        "alpha (~0.15) maps stand age 13 to raw age ~42, and same-age volume is "
+        "2.6-3.2x the raw RSYC curve. In `curve_metadata.csv`, these rows carry "
+        "`basis_mismatch=true`, `usable_total_volume=false`, and "
+        "`comparable_total_volume=false`; provenance columns are retained. All "
+        f"{quarantine['natural_curves']:,} `natural_5param` curves remain usable."
+    )
+    lines.append("")
     lines.append("### Step 4 consumption contract")
     lines.append("")
     lines.append(
-        f"Use `usable=true` rows: **{summary['qc_gate']['usable_count']:,} of {summary['counts']['curves']:,} curves** "
+        f"Use `usable_total_volume=true` rows for total-volume work: "
+        f"**{quarantine['natural_curves']:,} of {summary['counts']['curves']:,} curves**. "
+        "Do not use `managed_extended` rows as total volume even where `usable=true`; "
+        "that flag records structural curve usability, not basis comparability."
+    )
+    lines.append("")
+    lines.append(
+        f"`usable=true` rows: **{summary['qc_gate']['usable_count']:,} of {summary['counts']['curves']:,} curves** "
         f"({100.0 * summary['qc_gate']['usable_count'] / summary['counts']['curves']:.1f}%). "
         "`pass` and `flag` are both usable; `flag` records provenance (chiefly distant donor) and does not "
         "mean the curve is rejected. `fail` rows are not usable; this build has "
@@ -1843,6 +1883,34 @@ def main() -> None:
     cmai_table = build_cmai_distribution(records)
     status_counts = pd.Series([r["qc_status"] for r in records]).value_counts().to_dict()
     usable_count = int(sum(1 for r in records if r.get("usable", False)))
+    managed_records = [
+        r for r in records if r["transform_style"] == "managed_extended"
+    ]
+    natural_records = [
+        r for r in records if r["transform_style"] == "natural_5param"
+    ]
+    basis_quarantine = {
+        "applied": True,
+        "managed_style": "managed_extended",
+        "managed_curves": len(managed_records),
+        "natural_curves": len(natural_records),
+        "managed_basis_mismatch": len(managed_records),
+        "managed_usable_total_volume": 0,
+        "managed_comparable_total_volume": 0,
+        "reason": MANAGED_BASIS_QUARANTINE_REASON,
+        "diagnosis": {
+            "cmai_age_managed_conifer": 13,
+            "cmai_age_managed_deciduous": 18,
+            "same_age_volume_ratio_range": [2.6, 3.2],
+            "donor_flat_age_range": [45, 50],
+            "alpha_approx": 0.15,
+            "stand_age_13_maps_to_raw_age": 42,
+        },
+        "contract": (
+            "basis_mismatch=true and usable_total_volume=false for every "
+            "managed_extended curve; natural_5param curves remain usable"
+        ),
+    }
     reason_counter: dict[str, int] = {}
     for r in records:
         for reason in [x for x in r["qc_reasons"].split(";") if x]:
@@ -1936,11 +2004,11 @@ def main() -> None:
             "qc": [c.as_row() for c in qc_classes],
         },
         "counts": {
-            "curves": int(len(records)),
+            "curves": len(records),
             "rows": int(len(records) * len(AGES_LONG)),
             "provinces": int(library["province"].nunique()),
             "species": int(library["species"].nunique()),
-            "transform_classes_used": int(len({r["transform_class"] for r in records})),
+            "transform_classes_used": len({r["transform_class"] for r in records}),
             "usable_curves": usable_count,
         },
         "qc_gate": {
@@ -1968,6 +2036,7 @@ def main() -> None:
                 ]).groupby("province")
             },
         },
+        "basis_quarantine": basis_quarantine,
         "artifacts": {
             "raw_cmai_age_2": int(raw_age_counts.get(2, 0)),
             "raw_cmai_age_24": int(raw_age_counts.get(24, 0)),
@@ -2103,6 +2172,7 @@ def main() -> None:
         },
         "record_counts": summary["counts"],
         "qc_status_counts": summary["qc_gate"]["status_counts"],
+        "basis_quarantine": summary["basis_quarantine"],
         "software": {
             "python": "3.12",
             "numpy": np.__version__,

@@ -1,7 +1,17 @@
 # National transformed-curve sustainable supply WS4 v1 — candidate release
 
+> **SUPERSEDED / QUARANTINED for total-volume use (2026-11-28).** The
+> `managed_extended` curves used in this release are a QC BFEC managed-AAC
+> (net merchantable) basis, not an RSYC/VDYP total-volume basis. All 1,926
+> managed curves are quarantined (`basis_mismatch=true`,
+> `usable_total_volume=false`, `comparable_total_volume=false`). The corrected
+> feed is [`docs/ws4-transformed-natural-cases.md`](ws4-transformed-natural-cases.md),
+> built only from `natural_5param` curves. The tag and artifacts are retained
+> for provenance; this document is not a current supply result.
+
 **Release tag:** `national-transformed-supply-ws4-v1` (annotated)
-**Status:** candidate transformed-curve sustainable supply release
+**Status:** superseded/quarantined (was: candidate transformed-curve
+sustainable supply release)
 **Evidence labels:** `model_estimate=true`, `observed=false`,
 `policy_grade=false`, `national_claim=false`
 **Boundary:** not official OSeCAN; frozen chain v5.1 unchanged; no model,

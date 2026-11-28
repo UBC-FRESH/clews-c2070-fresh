@@ -1,10 +1,16 @@
 # Transformed RSYC Curves in the National 990 m WS4 119 Mm3 Case
 
+> **SUPERSEDED / QUARANTINED for total-volume use (2026-11-28).** This case
+> used the `managed_extended` BFEC managed-AAC (net merchantable) basis for the
+> eastern provinces. Those curves are quarantined. The corrected natural-only
+> case is in
+> [`docs/ws4-transformed-natural-cases.md`](ws4-transformed-natural-cases.md).
+
 **Artifact:** `ws4_transformed_119m` **Version:** 1.0.0
 
-**Status:** pass. The 118,977,339.1 m3/yr (119 Mm3/yr) sustainable target is
-met for 100 years with zero period shortfall on the transformed national RSYC
-curve library.
+**Status:** superseded/quarantined (was: pass). The 118,977,339.1 m3/yr
+(119 Mm3/yr) sustainable target is met for 100 years with zero period
+shortfall on the old mixed-basis transformed curve library.
 
 **Labels:** `model_estimate=true`, `observed=false`, `policy_grade=false`,
 `national_claim=false`, `ws4_derived=true`, `sustainable_schedule=true`,

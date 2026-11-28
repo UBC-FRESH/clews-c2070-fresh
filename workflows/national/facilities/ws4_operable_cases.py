@@ -1727,6 +1727,30 @@ def find_max_sustainable_level(
             lo = mid
         else:
             hi = mid
+    if lo <= 0.0:
+        return {
+            "nominal_sustained_on_covered": False,
+            "max_nominal_control_m3": 0.0,
+            "max_operable_harvest_m3": 0.0,
+            "uncovered_provinces": uncovered,
+            "uncovered_share": uncovered_share,
+            "iterations": MAX_SEARCH_ITERATIONS,
+            "search_tolerance_m3": float(hi - lo),
+            "binding_provinces": shortfall_by_province["province"].tolist(),
+            "shortfall_by_province": [
+                {
+                    "province": row.province,
+                    "shortfall_m3": float(row.shortfall_m3),
+                }
+                for row in shortfall_by_province.itertuples(index=False)
+            ],
+            "method": (
+                "no positive nominal control was sustainable on the covered "
+                "provinces; the maximum is reported as zero and no target is "
+                "forced"
+            ),
+            "label": "schedule_only_diagnostic",
+        }
     _, max_result = _covered_schedule_ok(spec, estate, mask, shares, lo, covered)
     max_operable_harvest = float(
         max_result.province_period_rows[

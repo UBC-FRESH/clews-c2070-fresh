@@ -163,12 +163,21 @@ def _reconcile_case_chain(
                 f"{spec.key}/{basis}: expected one scale factor, got {sorted(factors)}"
             )
         factor = factors.pop()
-        if not math.isclose(factor, 1.0, rel_tol=0.0, abs_tol=1e-12):
+        if basis == SECONDARY_BASIS and not math.isclose(
+            factor, 1.0, rel_tol=0.0, abs_tol=1e-12
+        ):
             raise Ws4SustainableCasesOsecanError(
-                f"{spec.key}/{basis}: sustainable case basis must be unscaled"
+                f"{spec.key}/{basis}: achieved basis must be unscaled"
             )
         for province in PROVINCES:
-            expected = float(schedule[province][column]) * factor
+            if math.isclose(factor, 1.0, rel_tol=0.0, abs_tol=1e-12):
+                expected = float(schedule[province][column])
+            else:
+                # A fixed-volume primary basis (the 119 Mm3 case) scales the
+                # achieved 100-year harvest to its frozen control total.  The
+                # product chain records that factor instead of pre-scaling the
+                # schedule column.
+                expected = float(schedule[province]["achieved_m3"]) * factor
             handoff._require_close(
                 by_basis[basis][province].harvest_m3,
                 expected,

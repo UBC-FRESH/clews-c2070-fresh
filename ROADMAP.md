@@ -30,6 +30,34 @@ transformed operable screen under annotated tag
 OSeCAN; it does not move frozen `national-facility-chain-v5.1` and changes no
 model, data, UI, chain v5.1, or official OSeCAN artifact.
 
+**Corrected natural-only feed (2026-11-28):**
+[`docs/ws4-transformed-natural-cases.md`](docs/ws4-transformed-natural-cases.md)
+supersedes `national-transformed-supply-ws4-v1` for total-volume use. All 1,926
+`managed_extended` curves are quarantined as QC BFEC managed-AAC (net
+merchantable) basis artifacts: `basis_mismatch=true`,
+`usable_total_volume=false`, `comparable_total_volume=false`. The corrected
+dataset and 100/119/150 Mm3/yr sustainable and operable cases use
+`natural_5param` curves only; managed tracks share the natural curve (no
+planting response). The old curves, dataset, and artifacts are retained and
+labelled; frozen chain v5.1 and official OSeCAN are unchanged.
+
+- [x] Quarantined 1,926 `managed_extended` curves (`basis_mismatch=true`,
+  `usable_total_volume=false`, `comparable_total_volume=false`); 2,022
+  `natural_5param` curves remain usable.
+- [x] Built `national_rsyc_transform_natural_v1` (3,948 natural curves,
+  V100 max error 5.7e-14) and the corrected 990 m dataset (718/718 WS4 curves,
+  2,799 tracks, V100 max error 0.000500 m3/ha, `ws4 validate` passes).
+- [x] Sustainable 100/119/150: 100.0-106.7 (mean 101.7), 118.9-124.6
+  (mean 120.6), 149.9-162.6 (mean 153.4) Mm3/yr; zero period shortfall; all
+  sustained; 46.8/55.1/72.4 Mha; mean rotation 109.85/110.03/110.32 years.
+- [x] Operable 100/119/150: not sustained; annual mean 86.9/100.5/111.2
+  Mm3/yr; period shortfall 1,309.4/1,844.1/3,875.7 Mm3; strict
+  all-covered-province max nominal/operable is 0 (long natural rotation leaves
+  no eligible block in period 0 in at least one covered province).
+- [x] Chain/OSeCAN: sustainable 21/21 reference and 7/7 primary and achieved
+  for every case; operable 21/21 reference but 4/5, 3/3, and 5/5 positions;
+  official 146-file tree `80caa91c...` unchanged; chain v5.1 unchanged.
+
 - [x] v2a source review — no public QC mill-settlement ledger; BMMB/MRNF, BC
   log-market, MRDEM, and THLB limits recorded.
 - [x] v2b cost/revenue ledger — 2,888 rows (200 observed BC + 2,688 QC model

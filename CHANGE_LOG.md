@@ -2,6 +2,52 @@
 
 ## 2026-11-28
 
+- **Corrected the transformed-curve WS4 feed to a natural-only basis and
+  quarantined the managed-basis artifacts (P7.59).** Diagnosed all 1,926
+  `managed_extended` curves as QC BFEC managed-AAC (net merchantable) basis
+  artifacts: CMAI age 13 (conifer) / 18 (deciduous), donor flat by 45-50,
+  alpha ~0.15 maps stand age 13 to raw age ~42, and same-age volume is
+  2.6-3.2x raw RSYC. Added `basis_mismatch=true`,
+  `usable_total_volume=false`, and `comparable_total_volume=false` to every
+  managed row while retaining provenance; all 2,022 `natural_5param` rows
+  remain usable. Built `national_rsyc_transform_natural_v1` (3,948 natural
+  curves, V100 max error 5.7e-14) and the corrected
+  `scanfi-national-990m-transformed-natural` dataset (718/718 WS4 curves,
+  2,799 tracks, 3,948 natural cell curves, V100 max error 0.000500 m3/ha,
+  `ws4 validate` passes). Managed tracks share the natural curve; no planting
+  response. Sustainable 100/119/150 Mm3/yr cases are all sustained with zero
+  period shortfall: annual 99.7850-106.7019 (mean 101.6670),
+  118.8756-124.6452 (mean 120.5726), and 149.9350-162.5736 (mean 153.4328)
+  Mm3/yr; 164,139/204,771/245,380 blocks and 46.813/55.071/72.380 Mha; mean
+  rotations 109.85/110.03/110.32 years; no reharvest. Chain deltas versus
+  frozen v5.1 (primary/achieved): 100 harvest +0.0060%/+1.6670%, solid
+  +3.5651%/+1.9919%, pulp -3.6186%/+1.1493%, total residue -0.6791%/+1.7565%;
+  119 harvest 0.0000%/+1.3408%, solid +0.4000%/+1.7462%, pulp
+  -0.4903%/+0.8439%, total residue -0.0033%/+1.3375%; 150 harvest
+  +0.0017%/+2.2886%, solid +3.8434%/+2.7837%, pulp -3.4335%/+1.7598%, total
+  residue -1.0723%/+2.1654%. OSeCAN sustainable: frozen v5.1 21/21 and 7/7
+  primary plus 7/7 achieved for every case; official 146-file tree
+  `80caa91c...` unchanged; chain v5.1 unchanged. Operable 100/119/150 are not
+  sustained: annual means 86.9061/100.5362/111.2426 Mm3/yr; period shortfalls
+  1,309.3890/1,844.1182/3,875.7402 Mm3; province shortfalls
+  1,418.8131/2,056.0731/3,957.6383 Mm3; the strict all-covered-province
+  schedule-only maximum is 0 for all three because the long natural rotation
+  leaves at least one covered province with no eligible period-0 block.
+  Operable OSeCAN keeps the 21/21 reference but positions fall to 4/7+5/7,
+  3/7+3/7, and 5/7+5/7. Corrected CMAI medians: overall conifer 0.950 at age
+  111, deciduous 1.114 at age 119; area-weighted 1.084/1.761; BC 2.309/2.357;
+  upper-quartile-V100 productive subsets 2.048/2.136, inside the expected
+  natural floors (conifer 1.25, deciduous 1.75). Documentation in
+  `docs/ws4-transformed-natural-cases.md`; the old
+  `national-transformed-supply-ws4-v1` release and its case docs are marked
+  superseded/quarantined. Artifacts under
+  `data/derived/national/facilities/ws4_transformed_natural_cases/` and the
+  corrected dataset/library. Tests in
+  `tests/test_ws4_transformed_natural_cases.py` (8 passed). No deletion of
+  managed curves or old artifacts; no donor-k merchantable conversion; no
+  forced targets; no official OSeCAN, chain v5.1, original-dataset, or UI
+  change; no unexpected `D`.
+
 - **Consolidated and tagged the transformed-curve sustainable supply release
   (P7.58).** Added `docs/national-transformed-supply-ws4-v1.md` and annotated
   tag `national-transformed-supply-ws4-v1`. The release records the national

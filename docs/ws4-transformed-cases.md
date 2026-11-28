@@ -1,9 +1,16 @@
 # WS4 sustainable and operable cases on transformed RSYC curves
 
+> **SUPERSEDED / QUARANTINED for total-volume use (2026-11-28).** These cases
+> used the `managed_extended` BFEC managed-AAC (net merchantable) basis for the
+> eastern provinces. Those curves are quarantined. The corrected natural-only
+> cases are in
+> [`docs/ws4-transformed-natural-cases.md`](ws4-transformed-natural-cases.md).
+
 **Artifact:** `ws4_transformed_cases` **Version:** 1.0.0
 
-**Status:** pass. The 100 and 150 Mm3/yr sustainable cases and the 100, 119, and
-150 Mm3/yr operable cases were rerun on the transformed national RSYC curves.
+**Status:** superseded/quarantined (was: pass). The 100 and 150 Mm3/yr
+sustainable cases and the 100, 119, and 150 Mm3/yr operable cases were rerun on
+the old mixed-basis transformed national RSYC curves.
 The two full-forest cases are sustained with zero period shortfall. The three
 operable cases keep their provincial shortfalls visible and report the
 schedule-only maximum sustainable levels. This is a model estimate, not an
