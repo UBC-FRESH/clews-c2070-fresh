@@ -152,13 +152,42 @@ def test_validation_is_merchantable_primary_and_age_shifted(payload: dict) -> No
     assert validation["cell_rule"]["min_total"] == 20
     assert validation["cell_rule"]["min_scanfi"] == 5
     assert validation["cell_rule"]["min_reference"] == 5
-    for key in ("same_age", "age_shifted", "same_age_total", "age_shifted_total", "psp"):
+    for key in (
+        "same_age",
+        "age_shifted",
+        "same_age_total",
+        "age_shifted_total",
+        "psp",
+        "psp_vs_knn_same_age",
+        "psp_vs_knn_age_shifted",
+    ):
         assert validation[key]["n_cells"] > 0
         assert math.isfinite(validation[key]["median_ratio"])
     assert validation["age_shifted"]["median_ratio"] > 1.0
     assert validation["age_shifted"]["direction"] == "high"
     assert validation["psp"]["direction"] in {"high", "low", "consistent"}
     assert "different basis" in payload["psp_basis_note"].lower()
+
+    frame = validation["reference_frame"]
+    assert frame["previous_same_age_median_ratio"] == pytest.approx(2.1050962773, rel=1e-9)
+    assert frame["previous_age_shifted_median_ratio"] == pytest.approx(2.2615546487, rel=1e-9)
+    assert frame["forest_same_age_median_ratio"] == validation["same_age"]["median_ratio"]
+    assert frame["forest_age_shifted_median_ratio"] == validation["age_shifted"]["median_ratio"]
+    assert frame["same_age_change"] < 0.0
+    assert frame["age_shifted_change"] < 0.0
+    assert "forest-masked" in frame["forest_sample"]
+
+
+def test_psp_vs_forest_masked_knn_is_reported(payload: dict) -> None:
+    validation = payload["validation"]
+    same = validation["psp_vs_knn_same_age"]
+    shifted = validation["psp_vs_knn_age_shifted"]
+    assert same["n_cells"] > 0 and shifted["n_cells"] > 0
+    assert same["median_ratio"] > 1.0
+    assert shifted["median_ratio"] > same["median_ratio"]
+    assert same["direction"] == "high"
+    assert "different measurement basis" in same["note"]
+    assert "forest-masked kNN" in shifted["note"]
 
 
 def test_payload_index_and_manifest_hashes(payload: dict, index: dict, manifest: dict) -> None:
@@ -241,8 +270,9 @@ def test_scanfi_toggle_tile_filter_tooltip_and_basis_are_wired() -> None:
     assert 'id="yield-scanfi-notes"' in html
     assert 'id="yield-scanfi-basis"' in html
     assert 'id="yield-scanfi-validation"' in html
-    assert exporter.BASIS_NOTE in html
-    assert exporter.KNN_CAVEAT in html
+    assert "NFI kNN 250 m, 2011, forest-masked (2011 VegTreed" in html
+    assert "forest-masked" in html
+    assert "VegTreed" in html
     assert "showScanfi: true" in app
     assert "showNfiKnn: false" in app
     assert "yield-show-scanfi" in app
@@ -259,7 +289,9 @@ def test_scanfi_toggle_tile_filter_tooltip_and_basis_are_wired() -> None:
     assert "point.ecozone" in app
     assert "SCANFI 2025 pixels are only available for BC" in app
     assert "No SCANFI 2025 pixels in tile" in app
-    assert "SCANFI vs kNN: merchantable median ratio" in app
+    assert "SCANFI vs forest-masked kNN: merchantable median ratio" in app
+    assert "Previous unmasked frame" in app
+    assert "PSP vs kNN total" in app
     assert "age-shifted" in app
     assert "chart-tip-scanfi" in css
     assert "yield-scanfi-notes" in css

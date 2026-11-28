@@ -8431,6 +8431,11 @@
     requireTrue(Number.isInteger(index.nfi_knn.tile_count) && index.nfi_knn.tile_count > 0, 'yield-curve NFI kNN tile count is invalid');
     requireTrue(Number.isInteger(index.nfi_knn.bc_tile_count) && index.nfi_knn.bc_tile_count >= index.nfi_knn.tile_count, 'yield-curve NFI kNN BC tile count is invalid');
     requireTrue(Number.isInteger(index.nfi_knn.valid_pixel_count) && index.nfi_knn.valid_pixel_count >= index.nfi_knn.count, 'yield-curve NFI kNN valid pixel count is invalid');
+    requireTrue(Number.isInteger(index.nfi_knn.unmasked_valid_pixel_count) && index.nfi_knn.unmasked_valid_pixel_count >= index.nfi_knn.valid_pixel_count, 'yield-curve NFI kNN unmasked pixel count is invalid');
+    requireTrue(Number.isInteger(index.nfi_knn.excluded_nonforest_pixel_count) && index.nfi_knn.excluded_nonforest_pixel_count >= 0, 'yield-curve NFI kNN non-forest exclusion count is invalid');
+    requireTrue(index.nfi_knn.landcover && index.nfi_knn.landcover.threshold_pct === 25, 'yield-curve NFI kNN forest mask is missing');
+    requireTrue(typeof index.nfi_knn.landcover.mask === 'string' && index.nfi_knn.landcover.mask.length > 0, 'yield-curve NFI kNN forest mask description is missing');
+    requireTrue(index.nfi_knn.landcover.forest_valid_pixel_count === index.nfi_knn.valid_pixel_count, 'yield-curve NFI kNN forest pixel count mismatch');
     requireTrue(
       Array.isArray(index.nfi_knn.ages) && index.nfi_knn.ages.length === 2 &&
       Number.isFinite(index.nfi_knn.ages[0]) && Number.isFinite(index.nfi_knn.ages[1]) &&
@@ -8469,6 +8474,9 @@
     requireTrue(index.scanfi_2025.validation.primary_comparison === 'age_shifted', 'yield-curve SCANFI 2025 validation comparison is invalid');
     requireTrue(Number.isInteger(index.scanfi_2025.validation.age_shifted.n_cells) && index.scanfi_2025.validation.age_shifted.n_cells > 0, 'yield-curve SCANFI 2025 age-shifted validation is missing');
     requireTrue(Number.isFinite(index.scanfi_2025.validation.age_shifted.median_ratio), 'yield-curve SCANFI 2025 validation ratio is invalid');
+    requireTrue(index.scanfi_2025.validation.reference_frame && Number.isFinite(index.scanfi_2025.validation.reference_frame.previous_age_shifted_median_ratio), 'yield-curve SCANFI 2025 previous-frame comparison is missing');
+    requireTrue(index.scanfi_2025.validation.psp_vs_knn_same_age && Number.isFinite(index.scanfi_2025.validation.psp_vs_knn_same_age.median_ratio), 'yield-curve SCANFI 2025 PSP vs kNN same-age comparison is missing');
+    requireTrue(index.scanfi_2025.validation.psp_vs_knn_age_shifted && Number.isFinite(index.scanfi_2025.validation.psp_vs_knn_age_shifted.median_ratio), 'yield-curve SCANFI 2025 PSP vs kNN age-shifted comparison is missing');
     requireTrue(/^[0-9a-f]{64}$/.test(String(index.scanfi_2025.sha256)), 'yield-curve SCANFI 2025 payload hash is invalid');
 
     var uids = new Set();
@@ -8655,6 +8663,9 @@
     requireTrue(Array.isArray(data.tiles) && data.tiles.length === data.tile_count, 'NFI kNN tile payload is incomplete');
     requireTrue(Array.isArray(data.strata) && data.strata.length > 0, 'NFI kNN stratum payload is missing');
     requireTrue(Array.isArray(data.points) && data.points.length === data.count, 'NFI kNN point count does not match its payload');
+    requireTrue(data.landcover && data.landcover.threshold_pct === 25 && typeof data.landcover.mask === 'string', 'NFI kNN forest-mask metadata is missing');
+    requireTrue(Number.isInteger(data.unmasked_valid_pixel_count) && data.unmasked_valid_pixel_count >= data.valid_pixel_count, 'NFI kNN unmasked pixel count is invalid');
+    requireTrue(Number.isInteger(data.excluded_nonforest_pixel_count) && data.excluded_nonforest_pixel_count >= 0, 'NFI kNN non-forest exclusion count is invalid');
 
     var tileById = new Map();
     data.tiles.forEach(function (tile) {
@@ -8673,6 +8684,8 @@
       requireTrue(Number.isFinite(point.vol_total) && point.vol_total >= 0, context + ' has an invalid total volume');
       requireTrue(Number.isFinite(point.vol_merch) && point.vol_merch >= 0, context + ' has an invalid merchantable volume');
       requireTrue(typeof point.vol_total === 'number' && typeof point.vol_merch === 'number', context + ' does not keep total and merchantable volume separate');
+      requireTrue(point.forest === true, context + ' is not flagged as forest');
+      requireTrue(Number.isFinite(point.treed_pct) && point.treed_pct >= 25 && point.treed_pct <= 100, context + ' has an invalid treed percentage');
       requireTrue(Number.isFinite(point.x) && Number.isFinite(point.y), context + ' has invalid coordinates');
       requireTrue(Number.isInteger(point.row) && point.row >= 0, context + ' has an invalid source row');
       requireTrue(Number.isInteger(point.col) && point.col >= 0, context + ' has an invalid source column');
@@ -8730,6 +8743,9 @@
     requireTrue(data.validation && data.validation.primary_basis === 'merchantable', 'SCANFI 2025 validation basis is invalid');
     requireTrue(data.validation.primary_comparison === 'age_shifted', 'SCANFI 2025 validation comparison is invalid');
     requireTrue(Number.isFinite(data.validation.age_shifted.median_ratio), 'SCANFI 2025 validation ratio is invalid');
+    requireTrue(data.validation.reference_frame && Number.isFinite(data.validation.reference_frame.previous_age_shifted_median_ratio), 'SCANFI 2025 previous-frame comparison is missing');
+    requireTrue(data.validation.psp_vs_knn_same_age && Number.isFinite(data.validation.psp_vs_knn_same_age.median_ratio), 'SCANFI 2025 PSP vs kNN same-age comparison is missing');
+    requireTrue(data.validation.psp_vs_knn_age_shifted && Number.isFinite(data.validation.psp_vs_knn_age_shifted.median_ratio), 'SCANFI 2025 PSP vs kNN age-shifted comparison is missing');
     requireTrue(data.species_mapping && data.species_mapping.broadleaf && data.species_mapping.otherConiferous, 'SCANFI 2025 generic species mappings are missing');
     requireTrue(data.ecozone_mapping && data.ecozone_mapping.by_name, 'SCANFI 2025 ecozone mapping is missing');
     requireTrue(data.source_hashes && data.source_hashes.sample_csv && /^[0-9a-f]{64}$/.test(String(data.source_hashes.sample_csv.sha256)), 'SCANFI 2025 sample hash is invalid');
@@ -9077,13 +9093,22 @@
     if (validation && summary && summary.validation) {
       var shifted = summary.validation.age_shifted || {};
       var same = summary.validation.same_age || {};
+      var frame = summary.validation.reference_frame || {};
+      var pspSame = summary.validation.psp_vs_knn_same_age || {};
+      var pspShifted = summary.validation.psp_vs_knn_age_shifted || {};
       validation.textContent =
-        'SCANFI vs kNN: merchantable median ratio ' + fmt(shifted.median_ratio, 2) +
+        'SCANFI vs forest-masked kNN: merchantable median ratio ' + fmt(shifted.median_ratio, 2) +
         ' (age-shifted, n=' + fmt(shifted.n_cells, 0) + ' cells); same-age ' +
-        fmt(same.median_ratio, 2) + ' (n=' + fmt(same.n_cells, 0) + ' cells).';
+        fmt(same.median_ratio, 2) + ' (n=' + fmt(same.n_cells, 0) + ' cells). ' +
+        'Previous unmasked frame ' + fmt(frame.previous_age_shifted_median_ratio, 2) +
+        '/' + fmt(frame.previous_same_age_median_ratio, 2) + '. ' +
+        'PSP vs kNN total ' + fmt(pspShifted.median_ratio, 2) + ' (age+14) / ' +
+        fmt(pspSame.median_ratio, 2) + ' (same age), different basis.';
       validation.title =
-        'Primary comparison: SCANFI 2025 age vs kNN 2011 age + ' +
-        summary.validation.age_shift_years + ' years. Merchantable volume only.';
+        'Primary comparison: SCANFI 2025 age vs forest-masked kNN 2011 age + ' +
+        summary.validation.age_shift_years + ' years. Merchantable volume only. ' +
+        'The forest mask uses 2011 VegTreed >= 25%; the remaining gap is basis ' +
+        'and age-definition, not the sample frame. PSP is whole-stem live total.';
     }
   }
 

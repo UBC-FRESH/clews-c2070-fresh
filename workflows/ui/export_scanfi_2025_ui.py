@@ -52,11 +52,11 @@ from workflows.national.biomass.scanfi_inversion import (
     InversionRow,
     build_inversion_rows,
     load_ecozone_lookup,
+    parameter_hashes,
     read_sample_rows,
     summarise_inversions,
     validate_species_ecozone_support,
 )
-from workflows.national.biomass.scanfi_inversion import parameter_hashes
 
 SCHEMA_VERSION = "yield-curves/1"
 ARTIFACT = "ui_yield_curves_scanfi_2025_bc_v1"
@@ -75,6 +75,20 @@ CELL_MIN_REFERENCE = 5
 PSP_MIN_SCANFI = 5
 AGE_SHIFT_YEARS = 14
 
+# Published v3.7 validation used the unmasked random 250 m kNN sample.  Keep
+# those ratios as an explicit before/after reference; do not recompute them
+# from the current payload (which is forest-masked by construction).
+PREVIOUS_FRAME_RATIOS = {
+    "same_age": 2.1050962773188076,
+    "age_shifted": 2.261554648730527,
+}
+PREVIOUS_FRAME_LABEL = (
+    "random 250 m kNN sample including non-forest/low-volume pixels"
+)
+FOREST_FRAME_LABEL = (
+    "forest-masked kNN sample (2011 VegTreed >= 25%, same strata and seed)"
+)
+
 SAMPLE_FILE = Path("tmp/scanfi_2025/scanfi_2025_bc_sample.csv")
 VALIDATION_FILE = Path("tmp/scanfi_2025/validation_vs_knn.csv")
 PLOT_FILE = Path("tmp/scanfi_2025/scanfi_vs_knn.png")
@@ -87,7 +101,8 @@ BASIS_NOTE = (
     "with Boudewyn et al. (2007) v2b (caps=True). Not a measured volume."
 )
 KNN_CAVEAT = (
-    "NFI kNN 2011 age is leading-species age; total includes dead/decayed wood."
+    "NFI kNN 2011 is forest-masked (2011 VegTreed >= 25%); age is "
+    "leading-species age; total includes dead/decayed wood."
 )
 PSP_BASIS_NOTE = (
     "PSP = whole-stem live total (7.5 cm+), a measured different basis; not "
@@ -156,8 +171,8 @@ def _percentile(values: Sequence[float], fraction: float) -> float:
         return math.nan
     ordered = sorted(values)
     position = (len(ordered) - 1) * fraction
-    lower = int(math.floor(position))
-    upper = int(math.ceil(position))
+    lower = math.floor(position)
+    upper = math.ceil(position)
     if lower == upper:
         return ordered[lower]
     weight = position - lower
@@ -409,6 +424,7 @@ def _metric_summary(cells: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "scanfi_higher_cells": sum(1 for value in biases if value > 0.0),
         "direction": direction,
         "systematic": direction in {"high", "low"},
+        "note": str(included[0].get("note", "")),
     }
 
 
@@ -436,6 +452,10 @@ def build_validation(
     )
     knn_points = knn_payload.get("points")
     _require(isinstance(knn_points, list) and knn_points, "kNN points are missing")
+    _require(
+        all(point.get("forest") is True for point in knn_points),
+        "kNN payload is not uniformly forest-masked",
+    )
     knn_merch = _aggregate_cells(knn_points, age_key="age", value_key="vol_merch")
     knn_total = _aggregate_cells(knn_points, age_key="age", value_key="vol_total")
     knn_merch_shift = _aggregate_cells(
@@ -498,6 +518,38 @@ def build_validation(
             note=PSP_BASIS_NOTE,
         )
     )
+    # PSP is a measured whole-stem total; compare it directly with the
+    # forest-masked kNN total at the same age and at kNN age + 14.
+    cells.extend(
+        _compare_cell_sets(
+            psp_total,
+            knn_total,
+            comparison="psp_same_age_knn",
+            basis="psp_whole_stem_total",
+            min_total=CELL_MIN_TOTAL,
+            min_scanfi=PSP_MIN_SCANFI,
+            min_reference=CELL_MIN_REFERENCE,
+            note=(
+                "PSP whole-stem live total vs forest-masked kNN 2011 total; "
+                "different measurement basis, same-age only as a level check"
+            ),
+        )
+    )
+    cells.extend(
+        _compare_cell_sets(
+            psp_total,
+            knn_total_shift,
+            comparison="psp_age_shifted_knn",
+            basis="psp_whole_stem_total",
+            min_total=CELL_MIN_TOTAL,
+            min_scanfi=PSP_MIN_SCANFI,
+            min_reference=CELL_MIN_REFERENCE,
+            note=(
+                "PSP whole-stem live total vs forest-masked kNN 2011 total "
+                f"with kNN age + {AGE_SHIFT_YEARS}; different measurement basis"
+            ),
+        )
+    )
 
     by_key: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     for cell in cells:
@@ -506,10 +558,35 @@ def build_validation(
         f"{comparison}_{basis}": _metric_summary(group)
         for (comparison, basis), group in sorted(by_key.items())
     }
+    forest_same_age = metrics.get("same_age_merchantable", {}).get(
+        "median_ratio", math.nan
+    )
+    forest_age_shifted = metrics.get("age_shifted_merchantable", {}).get(
+        "median_ratio", math.nan
+    )
     summary = {
         "primary_basis": "merchantable",
         "primary_comparison": "age_shifted",
         "age_shift_years": AGE_SHIFT_YEARS,
+        "reference_frame": {
+            "previous_sample": PREVIOUS_FRAME_LABEL,
+            "forest_sample": FOREST_FRAME_LABEL,
+            "previous_same_age_median_ratio": PREVIOUS_FRAME_RATIOS["same_age"],
+            "previous_age_shifted_median_ratio": PREVIOUS_FRAME_RATIOS[
+                "age_shifted"
+            ],
+            "forest_same_age_median_ratio": forest_same_age,
+            "forest_age_shifted_median_ratio": forest_age_shifted,
+            "same_age_change": forest_same_age
+            - PREVIOUS_FRAME_RATIOS["same_age"],
+            "age_shifted_change": forest_age_shifted
+            - PREVIOUS_FRAME_RATIOS["age_shifted"],
+            "note": (
+                "The forest mask removes non-forest/low-volume pixels; the "
+                "remaining ratio is the basis and age-definition difference, "
+                "not the frame."
+            ),
+        },
         "cell_rule": {
             "tile_x_age_bin": "tile_id x 10-year age bin",
             "min_total": CELL_MIN_TOTAL,
@@ -526,6 +603,12 @@ def build_validation(
         "same_age_total": metrics.get("same_age_total", {}),
         "age_shifted_total": metrics.get("age_shifted_total", {}),
         "psp": metrics.get("psp_same_age_psp_whole_stem_total", {}),
+        "psp_vs_knn_same_age": metrics.get(
+            "psp_same_age_knn_psp_whole_stem_total", {}
+        ),
+        "psp_vs_knn_age_shifted": metrics.get(
+            "psp_age_shifted_knn_psp_whole_stem_total", {}
+        ),
         "flags": [
             flag
             for flag in (
@@ -894,6 +977,11 @@ def _scanfi_summary(payload: Mapping[str, Any], digest: str) -> dict[str, Any]:
             "age_shift_years": payload["validation"]["age_shift_years"],
             "same_age": payload["validation"]["same_age"],
             "age_shifted": payload["validation"]["age_shifted"],
+            "psp_vs_knn_same_age": payload["validation"]["psp_vs_knn_same_age"],
+            "psp_vs_knn_age_shifted": payload["validation"][
+                "psp_vs_knn_age_shifted"
+            ],
+            "reference_frame": payload["validation"]["reference_frame"],
             "cell_rule": payload["validation"]["cell_rule"],
         },
         "sha256": digest,

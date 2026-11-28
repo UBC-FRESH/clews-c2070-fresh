@@ -598,6 +598,11 @@ def _load_optional_nfi(out_dir: Path) -> dict[str, Any] | None:
     _require(isinstance(payload.get("tile_count"), int) and payload["tile_count"] > 0, "NFI kNN tile count is invalid")
     _require(isinstance(payload.get("tiles"), list) and len(payload["tiles"]) == payload["tile_count"], "NFI kNN tile list mismatch")
     _require(payload.get("basis_note"), "NFI kNN basis note is missing")
+    _require(payload.get("landcover", {}).get("threshold_pct") == 25, "NFI kNN forest mask is missing")
+    _require(
+        all(point.get("forest") is True for point in payload["points"]),
+        "NFI kNN payload is not uniformly forest-masked",
+    )
     return payload
 
 
@@ -609,6 +614,9 @@ def _nfi_summary(payload: dict[str, Any], digest: str) -> dict[str, Any]:
         "tile_count": payload["tile_count"],
         "bc_tile_count": payload["bc_tile_count"],
         "valid_pixel_count": payload["valid_pixel_count"],
+        "unmasked_valid_pixel_count": payload["unmasked_valid_pixel_count"],
+        "excluded_nonforest_pixel_count": payload["excluded_nonforest_pixel_count"],
+        "landcover": payload["landcover"],
         "ages": payload["ages"],
         "basis": payload["basis"],
         "basis_note": payload["basis_note"],
@@ -660,6 +668,11 @@ def _scanfi_summary(payload: dict[str, Any], digest: str) -> dict[str, Any]:
             "age_shift_years": payload["validation"]["age_shift_years"],
             "same_age": payload["validation"]["same_age"],
             "age_shifted": payload["validation"]["age_shifted"],
+            "psp_vs_knn_same_age": payload["validation"]["psp_vs_knn_same_age"],
+            "psp_vs_knn_age_shifted": payload["validation"][
+                "psp_vs_knn_age_shifted"
+            ],
+            "reference_frame": payload["validation"]["reference_frame"],
             "cell_rule": payload["validation"]["cell_rule"],
         },
         "sha256": digest,
@@ -928,8 +941,25 @@ def _validation_checks(
                 "name": "nfi_knn_count",
                 "ok": nfi["count"] == len(nfi["points"])
                 and nfi["tile_count"] == len(nfi["tiles"])
-                and nfi["basis_note"],
+                and bool(nfi["basis_note"]),
                 "detail": {"points": nfi["count"], "tiles": nfi["tile_count"]},
+            }
+        )
+        checks.append(
+            {
+                "name": "nfi_knn_forest_mask",
+                "ok": nfi.get("landcover", {}).get("threshold_pct") == 25
+                and all(point.get("forest") is True for point in nfi["points"])
+                and nfi.get("unmasked_valid_pixel_count", 0)
+                == nfi.get("valid_pixel_count", 0)
+                + nfi.get("excluded_nonforest_pixel_count", 0),
+                "detail": {
+                    "threshold_pct": nfi.get("landcover", {}).get("threshold_pct"),
+                    "forest_pixels": nfi.get("valid_pixel_count"),
+                    "excluded_nonforest_pixels": nfi.get(
+                        "excluded_nonforest_pixel_count"
+                    ),
+                },
             }
         )
     if scanfi is not None:
