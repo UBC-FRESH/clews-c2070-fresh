@@ -268,10 +268,12 @@ def test_manifest_hashes_cover_payload_and_sources(
     assert manifest["validation"]["ok"] is True
     assert manifest["labels"] == index["labels"]
     assert manifest["psp"] == index["psp"]
-    assert len(manifest["generated"]) == 15
+    assert len(manifest["generated"]) == 16
     paths = {item["path"] for item in manifest["generated"]}
     assert "yield_curves/index.json" in paths
     assert "yield_curves/psp_bc.json" in paths
+    assert "yield_curves/nfi_knn_bc.json" in paths
+    assert manifest["nfi_knn"] == index["nfi_knn"]
     assert {f"yield_curves/province/{province['code']}.json" for province in index["provinces"]} <= paths
     for item in manifest["generated"]:
         path = ROOT / "ui/public/data" / item["path"]
@@ -524,7 +526,10 @@ def test_psp_toggle_basis_and_warning_are_wired() -> None:
     assert "function yieldPspEnvelopeWarning(bucket, curvePoints)" in app
     assert "bucket.meta.mature_median_m3ha" in app
     assert "curvePoints.transformed" in app
-    assert "transform above PSP envelope" in app
+    assert "TRANSFORM PEAK ABOVE PSP CROSS-SECTION" in app
+    assert "PSP mature points are a chronosequence, not a growth trajectory" in app
+    assert "repeat visits show +2–4 m3/ha/yr after age 100 in IDF/ICH" in app
+    assert "transform above PSP envelope" not in app
     assert "PSP observations" in app
     assert "yield-psp-toggle" in css
     assert "badge--yield-envelope" in css
@@ -539,7 +544,10 @@ def test_export_is_not_stale_against_sources(
 ) -> None:
     if not (ROOT / exporter.PSP_OBSERVATIONS).is_file():
         pytest.skip("PSP observation CSV is not materialized")
-    fresh_index, fresh_provinces, fresh_psp = exporter._build_payload(ROOT)
+    nfi = exporter._load_optional_nfi(BUNDLE)
+    fresh_index, fresh_provinces, fresh_psp = exporter._build_payload(
+        ROOT, nfi_payload=nfi
+    )
     committed_core = {key: value for key, value in index.items() if key not in {"validation", "generated_utc"}}
     fresh_core = {key: value for key, value in fresh_index.items() if key not in {"validation", "generated_utc"}}
     assert committed_core == fresh_core

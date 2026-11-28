@@ -277,10 +277,15 @@
       showRaw: true,
       showTransformed: true,
       showPsp: true,
+      showNfiKnn: true,
       pspData: null,
       pspByTile: null,
       pspPromise: null,
       pspError: null,
+      nfiData: null,
+      nfiByTile: null,
+      nfiPromise: null,
+      nfiError: null,
       ageMin: 1,
       ageMax: 200,
       chart: null,
@@ -8408,6 +8413,31 @@
     requireTrue(Number.isFinite(Number(index.psp.envelope_ratio)) && Number(index.psp.envelope_ratio) > 1, 'yield-curve PSP envelope ratio is invalid');
     requireTrue(/^[0-9a-f]{64}$/.test(String(index.psp.sha256)), 'yield-curve PSP payload hash is invalid');
     requireTrue(/^[0-9a-f]{64}$/.test(String(index.psp.source_sha256)), 'yield-curve PSP source hash is invalid');
+    requireTrue(index.nfi_knn && typeof index.nfi_knn === 'object', 'yield-curve NFI kNN summary is missing');
+    requireTrue(index.nfi_knn.province === 'BC', 'yield-curve NFI kNN summary must be BC-only');
+    requireTrue(
+      typeof index.nfi_knn.path === 'string' &&
+      index.nfi_knn.path.indexOf('yield_curves/') === 0 &&
+      /\.json$/.test(index.nfi_knn.path),
+      'yield-curve NFI kNN payload path is invalid'
+    );
+    requireTrue(Number.isInteger(index.nfi_knn.count) && index.nfi_knn.count > 0, 'yield-curve NFI kNN count is invalid');
+    requireTrue(Number.isInteger(index.nfi_knn.tile_count) && index.nfi_knn.tile_count > 0, 'yield-curve NFI kNN tile count is invalid');
+    requireTrue(Number.isInteger(index.nfi_knn.bc_tile_count) && index.nfi_knn.bc_tile_count >= index.nfi_knn.tile_count, 'yield-curve NFI kNN BC tile count is invalid');
+    requireTrue(Number.isInteger(index.nfi_knn.valid_pixel_count) && index.nfi_knn.valid_pixel_count >= index.nfi_knn.count, 'yield-curve NFI kNN valid pixel count is invalid');
+    requireTrue(
+      Array.isArray(index.nfi_knn.ages) && index.nfi_knn.ages.length === 2 &&
+      Number.isFinite(index.nfi_knn.ages[0]) && Number.isFinite(index.nfi_knn.ages[1]) &&
+      index.nfi_knn.ages[0] >= 1 && index.nfi_knn.ages[1] <= 250 && index.nfi_knn.ages[1] > index.nfi_knn.ages[0],
+      'yield-curve NFI kNN age span is invalid'
+    );
+    requireTrue(index.nfi_knn.basis && index.nfi_knn.basis.plotted === 'total', 'yield-curve NFI kNN plotted basis must be total');
+    requireTrue(typeof index.nfi_knn.basis_note === 'string' && index.nfi_knn.basis_note.length > 0, 'yield-curve NFI kNN basis note is missing');
+    requireTrue(index.nfi_knn.vintage === 2011, 'yield-curve NFI kNN vintage must be 2011');
+    requireTrue(index.nfi_knn.resolution_m === 250, 'yield-curve NFI kNN resolution must be 250 m');
+    requireTrue(Number.isInteger(index.nfi_knn.sample && index.nfi_knn.sample.seed), 'yield-curve NFI kNN sample seed is missing');
+    requireTrue(index.nfi_knn.sample.per_stratum > 0, 'yield-curve NFI kNN sample cap is missing');
+    requireTrue(/^[0-9a-f]{64}$/.test(String(index.nfi_knn.sha256)), 'yield-curve NFI kNN payload hash is invalid');
 
     var uids = new Set();
     var provinces = new Set(index.provinces.map(function (province) { return province.code; }));
@@ -8568,6 +8598,73 @@
     requireTrue(total === data.count, 'PSP tile totals do not sum to the payload count');
   }
 
+  function validateYieldNfi(data) {
+    var yc = state.yieldCurves;
+    var summary = yc.index.nfi_knn;
+    requireTrue(data && typeof data === 'object', 'NFI kNN payload is missing');
+    requireTrue(data.schema_version === yc.index.schema_version, 'NFI kNN payload schema mismatch');
+    requireTrue(data.artifact === 'ui_yield_curves_nfi_knn_bc_v1', 'NFI kNN payload artifact mismatch');
+    requireTrue(data.province === summary.province, 'NFI kNN payload province mismatch');
+    requireTrue(data.species === 'all species', 'NFI kNN payload must be all species');
+    requireTrue(data.basis && data.basis.plotted === 'total', 'NFI kNN plotted basis must be total');
+    requireTrue(data.basis_note === summary.basis_note, 'NFI kNN basis note mismatch');
+    requireTrue(data.vintage === summary.vintage, 'NFI kNN vintage mismatch');
+    requireTrue(data.resolution_m === summary.resolution_m, 'NFI kNN resolution mismatch');
+    requireTrue(Number.isInteger(data.count) && data.count === summary.count, 'NFI kNN count mismatch');
+    requireTrue(Number.isInteger(data.tile_count) && data.tile_count === summary.tile_count, 'NFI kNN tile count mismatch');
+    requireTrue(Number.isInteger(data.bc_tile_count) && data.bc_tile_count === summary.bc_tile_count, 'NFI kNN BC tile count mismatch');
+    requireTrue(Number.isInteger(data.valid_pixel_count) && data.valid_pixel_count === summary.valid_pixel_count, 'NFI kNN valid pixel count mismatch');
+    requireTrue(
+      Array.isArray(data.ages) && data.ages[0] === summary.ages[0] && data.ages[1] === summary.ages[1],
+      'NFI kNN age span mismatch'
+    );
+    requireTrue(data.sample && data.sample.seed === summary.sample.seed, 'NFI kNN sample seed mismatch');
+    requireTrue(data.sample.per_stratum === summary.sample.per_stratum, 'NFI kNN sample cap mismatch');
+    requireTrue(Array.isArray(data.tiles) && data.tiles.length === data.tile_count, 'NFI kNN tile payload is incomplete');
+    requireTrue(Array.isArray(data.strata) && data.strata.length > 0, 'NFI kNN stratum payload is missing');
+    requireTrue(Array.isArray(data.points) && data.points.length === data.count, 'NFI kNN point count does not match its payload');
+
+    var tileById = new Map();
+    data.tiles.forEach(function (tile) {
+      requireTrue(tile && typeof tile.tile_id === 'string' && tile.tile_id.length > 0, 'NFI kNN tile row has no tile_id');
+      requireTrue(!tileById.has(tile.tile_id), 'duplicate NFI kNN tile ' + tile.tile_id);
+      requireTrue(Number.isInteger(tile.count) && tile.count >= 0, 'NFI kNN tile ' + tile.tile_id + ' count is invalid');
+      requireTrue(Number.isInteger(tile.valid_pixels) && tile.valid_pixels >= tile.count, 'NFI kNN tile ' + tile.tile_id + ' valid pixel count is invalid');
+      tileById.set(tile.tile_id, { meta: tile, count: 0 });
+    });
+
+    data.points.forEach(function (point, index) {
+      var context = 'NFI kNN point ' + index;
+      requireTrue(point && typeof point === 'object', context + ' is malformed');
+      requireTrue(typeof point.tile_id === 'string' && tileById.has(point.tile_id), context + ' has an unknown tile');
+      requireTrue(Number.isFinite(point.age) && point.age >= 1 && point.age <= 250, context + ' has an age outside 1-250');
+      requireTrue(Number.isFinite(point.vol_total) && point.vol_total >= 0, context + ' has an invalid total volume');
+      requireTrue(Number.isFinite(point.vol_merch) && point.vol_merch >= 0, context + ' has an invalid merchantable volume');
+      requireTrue(typeof point.vol_total === 'number' && typeof point.vol_merch === 'number', context + ' does not keep total and merchantable volume separate');
+      requireTrue(Number.isFinite(point.x) && Number.isFinite(point.y), context + ' has invalid coordinates');
+      requireTrue(Number.isInteger(point.row) && point.row >= 0, context + ' has an invalid source row');
+      requireTrue(Number.isInteger(point.col) && point.col >= 0, context + ' has an invalid source column');
+      tileById.get(point.tile_id).count += 1;
+    });
+
+    var total = 0;
+    tileById.forEach(function (bucket) {
+      requireTrue(bucket.count === bucket.meta.count, 'NFI kNN tile ' + bucket.meta.tile_id + ' point count does not conserve');
+      total += bucket.count;
+    });
+    requireTrue(total === data.count, 'NFI kNN tile totals do not sum to the payload count');
+
+    var strataTotal = 0;
+    data.strata.forEach(function (stratum) {
+      requireTrue(typeof stratum.tile_id === 'string' && tileById.has(stratum.tile_id), 'NFI kNN stratum has an unknown tile');
+      requireTrue(Number.isInteger(stratum.sampled_points) && stratum.sampled_points >= 0, 'NFI kNN stratum sample count is invalid');
+      requireTrue(stratum.sampled_points <= data.sample.per_stratum, 'NFI kNN stratum exceeds the sample cap');
+      requireTrue(stratum.sampled_points <= stratum.available_pixels, 'NFI kNN stratum sample exceeds available pixels');
+      strataTotal += stratum.sampled_points;
+    });
+    requireTrue(strataTotal === data.count, 'NFI kNN stratum counts do not sum to the payload count');
+  }
+
   function yieldProvinceSummary(code) {
     if (!state.yieldCurves.index) return null;
     return state.yieldCurves.index.provinces.filter(function (item) { return item.code === code; })[0] || null;
@@ -8720,6 +8817,102 @@
     status.textContent = parts.join(' ');
   }
 
+  function indexNfiPoints(data) {
+    var byTile = new Map();
+    data.tiles.forEach(function (tile) {
+      byTile.set(tile.tile_id, { meta: tile, points: [] });
+    });
+    data.points.forEach(function (point) {
+      var bucket = byTile.get(point.tile_id);
+      if (bucket) bucket.points.push(point);
+    });
+    return byTile;
+  }
+
+  async function loadYieldNfi() {
+    var yc = state.yieldCurves;
+    if (yc.nfiData) return yc.nfiData;
+    if (yc.nfiPromise) return yc.nfiPromise;
+    yc.nfiPromise = (async function () {
+      try {
+        var data = await loadJSON(yc.index.nfi_knn.path);
+        validateYieldNfi(data);
+        yc.nfiData = data;
+        yc.nfiByTile = indexNfiPoints(data);
+        yc.nfiError = null;
+        return data;
+      } catch (error) {
+        yc.nfiError = error && error.message ? error.message : String(error);
+        throw error;
+      } finally {
+        yc.nfiPromise = null;
+      }
+    })();
+    return yc.nfiPromise;
+  }
+
+  function updateYieldNfiControls(meta) {
+    var yc = state.yieldCurves;
+    var input = $('yield-show-nfi');
+    if (!input) return;
+    var summary = yc.index && yc.index.nfi_knn;
+    var isBc = !!(summary && yc.province === summary.province);
+    var hasTile = !meta || !yc.nfiByTile || yc.nfiByTile.has(meta.tile_id);
+    var available = isBc && hasTile;
+    input.disabled = !available;
+    input.checked = available && !!yc.showNfiKnn;
+    var field = input.closest ? input.closest('fieldset') : null;
+    if (field) {
+      field.classList.toggle('is-disabled', !available);
+      field.title = available
+        ? ''
+        : (!isBc ? 'NFI kNN 2011 pixels are only available for BC.' : 'No NFI kNN pixels in this tile.');
+    }
+    var notes = $('yield-nfi-notes');
+    if (notes) notes.hidden = !isBc;
+    var basis = $('yield-nfi-basis');
+    if (basis && summary) basis.textContent = summary.basis_note;
+  }
+
+  function yieldNfiSelection(meta) {
+    var yc = state.yieldCurves;
+    var empty = { points: [], note: '', mode: 'empty' };
+    if (!meta || !yc.index || !yc.index.nfi_knn || yc.province !== yc.index.nfi_knn.province) {
+      return empty;
+    }
+    if (!yc.nfiByTile) {
+      return {
+        points: [],
+        note: yc.nfiError ? 'NFI kNN overlay unavailable: ' + yc.nfiError : 'Loading NFI kNN pixels…',
+        mode: 'loading'
+      };
+    }
+    var bucket = yc.nfiByTile.get(meta.tile_id);
+    if (!bucket) {
+      return { points: [], note: 'No NFI kNN pixels in tile ' + meta.tile_id + '.', mode: 'missing' };
+    }
+    if (!yc.showNfiKnn) {
+      return { points: [], note: 'NFI kNN pixels hidden.', mode: 'hidden' };
+    }
+    return {
+      points: bucket.points,
+      note: 'NFI kNN 2011: ' + fmt(bucket.points.length, 0) + ' sampled 250 m pixels in tile ' + meta.tile_id +
+        ' (all species, plotted on total volume; merchantable volume in the tooltip).',
+      mode: 'shown'
+    };
+  }
+
+  function updateYieldNfiNotes(nfi) {
+    var status = $('yield-nfi-status');
+    if (!status) return;
+    var yc = state.yieldCurves;
+    if (!yc.index || !yc.index.nfi_knn || yc.province !== yc.index.nfi_knn.province) {
+      status.textContent = '';
+      return;
+    }
+    status.textContent = nfi.note || '';
+  }
+
   function yieldCurveOptions() {
     var yc = state.yieldCurves;
     if (!yc.index) return [];
@@ -8849,20 +9042,31 @@
     yc.curveUid = null;
     yc.error = false;
     yc.pspError = null;
+    yc.nfiError = null;
     populateYieldSpecies();
     populateYieldCurves();
     updateYieldPspControls();
-    showYieldLoading('Loading ' + code + ' yield curves' + (code === yc.index.psp.province ? ' and PSP points' : '') + '…');
+    updateYieldNfiControls();
+    var overlays = [];
+    if (code === yc.index.psp.province) overlays.push('PSP points');
+    if (code === yc.index.nfi_knn.province) overlays.push('NFI kNN 2011 pixels');
+    showYieldLoading('Loading ' + code + ' yield curves' + (overlays.length ? ' and ' + overlays.join(' and ') : '') + '…');
     var token = ++yc.loadToken;
     var pspRequest = null;
+    var nfiRequest = null;
     if (code === yc.index.psp.province) {
       pspRequest = loadYieldPsp().catch(function () { return null; });
+    }
+    if (code === yc.index.nfi_knn.province) {
+      nfiRequest = loadYieldNfi().catch(function () { return null; });
     }
     try {
       await loadYieldProvince(code);
       if (pspRequest) await pspRequest;
+      if (nfiRequest) await nfiRequest;
       if (token !== yc.loadToken || yc.province !== code) return true;
       updateYieldPspControls();
+      updateYieldNfiControls();
       populateYieldCurves();
       renderYieldCurves();
       return true;
@@ -8944,6 +9148,20 @@
       }
       renderYieldCurves();
     });
+    $('yield-show-nfi').addEventListener('change', function (event) {
+      yc.showNfiKnn = event.target.checked;
+      if (yc.showNfiKnn && !yc.nfiByTile && yc.province === yc.index.nfi_knn.province) {
+        showYieldLoading('Loading NFI kNN 2011 pixels…');
+        loadYieldNfi().then(function () {
+          updateYieldNfiControls();
+          renderYieldCurves();
+        }).catch(function () {
+          renderYieldCurves();
+        });
+        return;
+      }
+      renderYieldCurves();
+    });
   }
 
   function updateYieldMeta(meta, warning) {
@@ -8980,8 +9198,9 @@
       if (warning) {
         var title = 'Transformed peak ' + fmt(warning.peak, 1) + ' m³/ha is ' + fmt(warning.ratio, 2) +
           '× the PSP mature median (' + fmt(warning.median, 1) + ' m³/ha, age 120–200); threshold ' +
-          fmt(warning.threshold, 1) + '×.';
-        items.push('<span class="badge badge--yield-envelope" title="' + esc(title) + '">transform above PSP envelope</span>');
+          fmt(warning.threshold, 1) + '×. PSP mature points are a chronosequence, not a growth trajectory; ' +
+          'repeat visits show +2–4 m3/ha/yr after age 100 in IDF/ICH.';
+        items.push('<span class="badge badge--yield-envelope" title="' + esc(title) + '">TRANSFORM PEAK ABOVE PSP CROSS-SECTION</span>');
       }
       if (meta.basis_mismatch) items.push('<span class="badge badge--yield-danger">basis mismatch</span>');
       if (!meta.usable) items.push('<span class="badge badge--yield-danger">not usable</span>');
@@ -8991,7 +9210,7 @@
     }
   }
 
-  function yieldChartSeries(meta, points, pspPoints) {
+  function yieldChartSeries(meta, points, pspPoints, nfiPoints) {
     var yc = state.yieldCurves;
     var series = [];
     if (yc.showRaw) {
@@ -9035,6 +9254,34 @@
         z: 6
       });
     }
+    if (nfiPoints && nfiPoints.length) {
+      series.push({
+        id: 'nfi_knn',
+        name: 'NFI kNN 2011 pixels',
+        type: 'scatter',
+        yAxisIndex: 0,
+        data: nfiPoints.map(function (point) {
+          return { value: [point.age, point.vol_total], nfi: point };
+        }),
+        symbol: 'rect',
+        symbolSize: 5,
+        itemStyle: {
+          color: 'rgba(217, 138, 43, 0.08)',
+          borderColor: '#b56a1f',
+          borderWidth: 0.9,
+          opacity: 0.68
+        },
+        emphasis: {
+          itemStyle: {
+            color: 'rgba(217, 138, 43, 0.30)',
+            borderColor: '#6f3608',
+            borderWidth: 1.4,
+            opacity: 1
+          }
+        },
+        z: 5
+      });
+    }
     if (yc.showRaw) {
       series.push({
         name: 'Raw CMAI',
@@ -9062,10 +9309,11 @@
     return series;
   }
 
-  function renderYieldChart(meta, points, psp) {
+  function renderYieldChart(meta, points, psp, nfi) {
     var yc = state.yieldCurves;
     var chartEl = $('yield-chart');
     var pspPoints = psp ? psp.points : [];
+    var nfiPoints = nfi ? nfi.points : [];
     if (!window.echarts) {
       showYieldError('ECharts failed to load. Check vendor/echarts.min.js.');
       return;
@@ -9074,7 +9322,7 @@
       showYieldEmpty('Both sources are hidden. Turn on Raw RSYC or Transformed natural.');
       return;
     }
-    var series = yieldChartSeries(meta, points, pspPoints);
+    var series = yieldChartSeries(meta, points, pspPoints, nfiPoints);
     if (!series.length) {
       showYieldEmpty('Choose a source to draw the curve.');
       return;
@@ -9086,6 +9334,10 @@
     pspPoints.forEach(function (point) {
       if (point.age > xMax) xMax = point.age;
       if (Number(point.volume_wsV) > volumeMax) volumeMax = Number(point.volume_wsV);
+    });
+    nfiPoints.forEach(function (point) {
+      if (point.age > xMax) xMax = point.age;
+      if (Number(point.vol_total) > volumeMax) volumeMax = Number(point.vol_total);
     });
     xMax = Math.ceil(xMax / 10) * 10;
     var yMax = Math.max(10, Math.ceil(volumeMax / 50) * 50);
@@ -9125,7 +9377,10 @@
             return '<div class="chart-tip-kv"><span>' + esc(label) + '</span><b>' + esc(value) + '</b></div>';
           }
           var pspParams = params.filter(function (param) { return param.seriesId === 'psp'; });
-          var curveRows = params.filter(function (param) { return param.seriesId !== 'psp'; }).map(function (param) {
+          var nfiParams = params.filter(function (param) { return param.seriesId === 'nfi_knn'; });
+          var curveRows = params.filter(function (param) {
+            return param.seriesId !== 'psp' && param.seriesId !== 'nfi_knn';
+          }).map(function (param) {
             var value = Array.isArray(param.value) ? param.value[1] : param.value;
             var unit = String(param.seriesName).indexOf('CMAI') !== -1 ? ' m³/ha/yr' : ' m³/ha';
             return kv(param.seriesName, fmt(value, 1) + unit);
@@ -9150,8 +9405,24 @@
           if (pspParams.length > 6) {
             pspRows += '<div class="chart-tip-note">+' + fmt(pspParams.length - 6, 0) + ' more PSP visits at this age</div>';
           }
+          var nfiRows = nfiParams.slice(0, 5).map(function (param) {
+            var point = param.data && param.data.nfi;
+            if (!point) return '';
+            return [
+              '<div class="chart-tip-nfi">',
+              '<div class="chart-tip-nfi-head">NFI kNN 2011 · tile ' + esc(point.tile_id) + '</div>',
+              kv('Age', fmt(point.age, 1) + ' yr'),
+              kv('Total volume', fmt(point.vol_total, 1) + ' m³/ha'),
+              kv('Merchantable', fmt(point.vol_merch, 1) + ' m³/ha'),
+              kv('Pixel', 'row ' + fmt(point.row, 0) + ' · col ' + fmt(point.col, 0)),
+              '</div>'
+            ].join('');
+          }).join('');
+          if (nfiParams.length > 5) {
+            nfiRows += '<div class="chart-tip-note">+' + fmt(nfiParams.length - 5, 0) + ' more NFI kNN pixels at this age</div>';
+          }
           return '<div class="chart-tip"><div class="chart-tip-head">Age ' + esc(params[0].axisValue) +
-            ' years</div>' + curveRows + pspRows + '</div>';
+            ' years</div>' + curveRows + pspRows + nfiRows + '</div>';
         }
       },
       xAxis: {
@@ -9207,9 +9478,12 @@
       return;
     }
     var psp = yieldPspSelection(meta, points);
+    var nfi = yieldNfiSelection(meta);
     updateYieldMeta(meta, psp.warning);
     updateYieldPspNotes(psp);
-    renderYieldChart(meta, points, psp);
+    updateYieldNfiNotes(nfi);
+    updateYieldNfiControls(meta);
+    renderYieldChart(meta, points, psp, nfi);
   }
 
   /* ---------------- Release badge ---------------- */

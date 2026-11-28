@@ -34,6 +34,8 @@ INDEX_FILE = "index.json"
 MANIFEST_FILE = "manifest.json"
 PROVINCE_DIR = "province"
 PSP_FILE = "psp_bc.json"
+NFI_FILE = "nfi_knn_bc.json"
+NFI_ARTIFACT = "ui_yield_curves_nfi_knn_bc_v1"
 
 RAW_LIBRARY = Path(
     "data/derived/national/assortments/rsyc_tile_production/rsyc_tile_production_library.csv"
@@ -581,8 +583,48 @@ def _build_curve(
     }
 
 
+def _load_optional_nfi(out_dir: Path) -> dict[str, Any] | None:
+    path = out_dir / NFI_FILE
+    if not path.is_file():
+        return None
+    payload = _load_json(path)
+    _require(payload.get("schema_version") == SCHEMA_VERSION, "NFI kNN payload schema mismatch")
+    _require(payload.get("artifact") == NFI_ARTIFACT, "NFI kNN payload artifact mismatch")
+    _require(payload.get("province") == PSP_PROVINCE, "NFI kNN payload province mismatch")
+    _require(isinstance(payload.get("count"), int) and payload["count"] > 0, "NFI kNN payload count is invalid")
+    _require(isinstance(payload.get("points"), list) and len(payload["points"]) == payload["count"], "NFI kNN point count mismatch")
+    _require(isinstance(payload.get("tile_count"), int) and payload["tile_count"] > 0, "NFI kNN tile count is invalid")
+    _require(isinstance(payload.get("tiles"), list) and len(payload["tiles"]) == payload["tile_count"], "NFI kNN tile list mismatch")
+    _require(payload.get("basis_note"), "NFI kNN basis note is missing")
+    return payload
+
+
+def _nfi_summary(payload: dict[str, Any], digest: str) -> dict[str, Any]:
+    return {
+        "province": payload["province"],
+        "path": f"yield_curves/{NFI_FILE}",
+        "count": payload["count"],
+        "tile_count": payload["tile_count"],
+        "bc_tile_count": payload["bc_tile_count"],
+        "valid_pixel_count": payload["valid_pixel_count"],
+        "ages": payload["ages"],
+        "basis": payload["basis"],
+        "basis_note": payload["basis_note"],
+        "source": payload["source"],
+        "product": payload["product"],
+        "vintage": payload["vintage"],
+        "resolution_m": payload["resolution_m"],
+        "crs": payload["crs"],
+        "sample": payload["sample"],
+        "metadata_quotes": payload["metadata_quotes"],
+        "sha256": digest,
+    }
+
+
 def _build_payload(
-    root: Path, psp_source: Path | None = None
+    root: Path,
+    psp_source: Path | None = None,
+    nfi_payload: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, Any]]:
     root = root.resolve()
     manifest = _load_json(root / TRANSFORM_MANIFEST)
@@ -669,6 +711,10 @@ def _build_payload(
     psp_payload, psp_source_record = _build_psp_payload(root, psp_source)
     psp_text = _dump_json(psp_payload)
     psp_sha256 = _sha256_bytes(psp_text.encode("utf-8"))
+    nfi_summary = None
+    if nfi_payload is not None:
+        nfi_sha256 = _sha256_bytes(_dump_json(nfi_payload).encode("utf-8"))
+        nfi_summary = _nfi_summary(nfi_payload, nfi_sha256)
 
     source_paths = (RAW_LIBRARY, CURVE_METADATA, TRANSFORMED_CURVES, TRANSFORM_MANIFEST)
     source_hashes = {
@@ -720,6 +766,8 @@ def _build_payload(
         "provinces": provinces,
         "curves": curves,
     }
+    if nfi_summary is not None:
+        index["nfi_knn"] = nfi_summary
     province_payloads = {
         code: {
             "schema_version": SCHEMA_VERSION,
@@ -738,11 +786,15 @@ def _dump_json(payload: dict[str, Any]) -> str:
     return json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
 
 
-def _validation_checks(index: dict[str, Any], psp: dict[str, Any]) -> list[dict[str, Any]]:
+def _validation_checks(
+    index: dict[str, Any],
+    psp: dict[str, Any],
+    nfi: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
     curves = index["curves"]
     uids = [curve["curve_uid"] for curve in curves]
     mature_tiles = sum(tile["mature_median_m3ha"] is not None for tile in psp["tiles"])
-    return [
+    checks = [
         {
             "name": "curve_count",
             "ok": index["count"] == len(curves) == EXPECTED_CURVES,
@@ -817,6 +869,17 @@ def _validation_checks(index: dict[str, Any], psp: dict[str, Any]) -> list[dict[
             "detail": mature_tiles,
         },
     ]
+    if nfi is not None:
+        checks.append(
+            {
+                "name": "nfi_knn_count",
+                "ok": nfi["count"] == len(nfi["points"])
+                and nfi["tile_count"] == len(nfi["tiles"])
+                and nfi["basis_note"],
+                "detail": {"points": nfi["count"], "tiles": nfi["tile_count"]},
+            }
+        )
+    return checks
 
 
 def build_bundle(
@@ -824,8 +887,9 @@ def build_bundle(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     root = root.resolve()
     out_dir = out_dir.resolve()
-    index, province_payloads, psp_payload = _build_payload(root, psp_source)
-    checks = _validation_checks(index, psp_payload)
+    nfi_payload = _load_optional_nfi(out_dir)
+    index, province_payloads, psp_payload = _build_payload(root, psp_source, nfi_payload)
+    checks = _validation_checks(index, psp_payload, nfi_payload)
     index["validation"] = {"ok": all(check["ok"] for check in checks), "checks": checks}
     _require(index["validation"]["ok"], "yield-curve export validation failed")
 
@@ -873,6 +937,21 @@ def build_bundle(
             "points": psp_payload["count"],
         }
     )
+    if nfi_payload is not None:
+        nfi_path = out_dir / NFI_FILE
+        nfi_bytes = nfi_path.read_bytes()
+        _require(
+            _sha256_bytes(nfi_bytes) == index["nfi_knn"]["sha256"],
+            "NFI kNN payload hash does not match the index",
+        )
+        generated.append(
+            {
+                "path": f"yield_curves/{NFI_FILE}",
+                "bytes": len(nfi_bytes),
+                "sha256": index["nfi_knn"]["sha256"],
+                "points": nfi_payload["count"],
+            }
+        )
 
     manifest = {
         "schema_version": SCHEMA_VERSION,
@@ -888,6 +967,8 @@ def build_bundle(
         "psp": index["psp"],
         "validation": index["validation"],
     }
+    if nfi_payload is not None:
+        manifest["nfi_knn"] = index["nfi_knn"]
     (out_dir / MANIFEST_FILE).write_text(_dump_json(manifest), encoding="utf-8")
     return index, manifest
 
@@ -903,7 +984,8 @@ def check_bundle(
     _require(manifest_path.is_file(), f"missing export manifest: {manifest_path}")
     committed = json.loads(index_path.read_text(encoding="utf-8"))
     committed_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    fresh, province_payloads, fresh_psp = _build_payload(root, psp_source)
+    nfi_payload = _load_optional_nfi(out_dir)
+    fresh, province_payloads, fresh_psp = _build_payload(root, psp_source, nfi_payload)
     committed_core = {key: value for key, value in committed.items() if key != "validation"}
     fresh_core = {key: value for key, value in fresh.items() if key != "validation"}
     committed_core.pop("generated_utc", None)
@@ -919,9 +1001,21 @@ def check_bundle(
     _require(psp_path.is_file(), f"missing exported PSP payload: {psp_path}")
     committed_psp = json.loads(psp_path.read_text(encoding="utf-8"))
     _require(committed_psp == fresh_psp, "exported PSP payload is stale versus its source CSV")
+    if nfi_payload is not None:
+        nfi_path = out_dir / NFI_FILE
+        nfi_bytes = nfi_path.read_bytes()
+        _require(
+            _sha256_bytes(nfi_bytes) == committed["nfi_knn"]["sha256"],
+            "NFI kNN payload hash does not match the index",
+        )
+        _require(
+            committed_manifest.get("nfi_knn") == committed["nfi_knn"],
+            "NFI kNN manifest summary does not match the index",
+        )
 
     generated = {item["path"]: item for item in committed_manifest.get("generated", [])}
-    _require(len(generated) == EXPECTED_PROVINCES + 2, "manifest generated file count changed")
+    expected_generated = EXPECTED_PROVINCES + 2 + (1 if nfi_payload is not None else 0)
+    _require(len(generated) == expected_generated, "manifest generated file count changed")
     for path, item in generated.items():
         target = out_dir.parent / path
         _require(target.is_file(), f"manifest generated file is missing: {path}")
@@ -939,6 +1033,8 @@ def check_bundle(
         "provinces": len(province_payloads),
         "psp_points": committed_psp["count"],
         "psp_tiles": committed_psp["tile_count"],
+        "nfi_knn_points": committed.get("nfi_knn", {}).get("count"),
+        "nfi_knn_tiles": committed.get("nfi_knn", {}).get("tile_count"),
         "index_sha256": generated[f"yield_curves/{INDEX_FILE}"]["sha256"],
     }
 
@@ -977,6 +1073,8 @@ def main(argv: Iterable[str] | None = None) -> int:
                 "provinces": len(index["provinces"]),
                 "psp_points": index["psp"]["count"],
                 "psp_tiles": index["psp"]["tile_count"],
+                "nfi_knn_points": index.get("nfi_knn", {}).get("count"),
+                "nfi_knn_tiles": index.get("nfi_knn", {}).get("tile_count"),
                 "generated_files": len(manifest["generated"]),
                 "bytes": sum(item["bytes"] for item in manifest["generated"]),
                 "out": str(args.out),
