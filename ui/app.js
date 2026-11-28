@@ -38,6 +38,7 @@
   var YIELD_INDEX_PATH = 'yield_curves/index.json';
   var YIELD_PROVINCE_ROOT = 'yield_curves/province/';
   var YIELD_DEFAULT_PROVINCE = 'BC';
+  var SCANFI_2025_ARTIFACT = 'ui_yield_curves_scanfi_2025_bc_v1';
   var FACILITY_CLASS_ORDER = ['SAW', 'PULP', 'PANEL', 'PELLET', 'BIO', 'OTHER'];
   var FACILITY_DEFAULT_SCENARIO = '119m';
   var PROVINCE_ALIAS = { QC: 'CA-QB' };
@@ -277,11 +278,16 @@
       showRaw: true,
       showTransformed: true,
       showPsp: true,
-      showNfiKnn: true,
+      showScanfi: true,
+      showNfiKnn: false,
       pspData: null,
       pspByTile: null,
       pspPromise: null,
       pspError: null,
+      scanfiData: null,
+      scanfiByTile: null,
+      scanfiPromise: null,
+      scanfiError: null,
       nfiData: null,
       nfiByTile: null,
       nfiPromise: null,
@@ -8438,6 +8444,32 @@
     requireTrue(Number.isInteger(index.nfi_knn.sample && index.nfi_knn.sample.seed), 'yield-curve NFI kNN sample seed is missing');
     requireTrue(index.nfi_knn.sample.per_stratum > 0, 'yield-curve NFI kNN sample cap is missing');
     requireTrue(/^[0-9a-f]{64}$/.test(String(index.nfi_knn.sha256)), 'yield-curve NFI kNN payload hash is invalid');
+    requireTrue(index.scanfi_2025 && typeof index.scanfi_2025 === 'object', 'yield-curve SCANFI 2025 summary is missing');
+    requireTrue(index.scanfi_2025.province === 'BC', 'yield-curve SCANFI 2025 summary must be BC-only');
+    requireTrue(
+      typeof index.scanfi_2025.path === 'string' &&
+      index.scanfi_2025.path.indexOf('yield_curves/') === 0 &&
+      /\.json$/.test(index.scanfi_2025.path),
+      'yield-curve SCANFI 2025 payload path is invalid'
+    );
+    requireTrue(Number.isInteger(index.scanfi_2025.count) && index.scanfi_2025.count > 0, 'yield-curve SCANFI 2025 count is invalid');
+    requireTrue(Number.isInteger(index.scanfi_2025.tile_count) && index.scanfi_2025.tile_count > 0, 'yield-curve SCANFI 2025 tile count is invalid');
+    requireTrue(
+      Array.isArray(index.scanfi_2025.ages) && index.scanfi_2025.ages.length === 2 &&
+      Number.isFinite(index.scanfi_2025.ages[0]) && Number.isFinite(index.scanfi_2025.ages[1]) &&
+      index.scanfi_2025.ages[0] >= 1 && index.scanfi_2025.ages[1] <= 250 &&
+      index.scanfi_2025.ages[1] > index.scanfi_2025.ages[0],
+      'yield-curve SCANFI 2025 age span is invalid'
+    );
+    requireTrue(index.scanfi_2025.vintage === 2025, 'yield-curve SCANFI 2025 vintage must be 2025');
+    requireTrue(index.scanfi_2025.resolution_m === 30, 'yield-curve SCANFI 2025 resolution must be 30 m');
+    requireTrue(index.scanfi_2025.caps === true, 'yield-curve SCANFI 2025 must use caps=True');
+    requireTrue(typeof index.scanfi_2025.basis_note === 'string' && index.scanfi_2025.basis_note.length > 0, 'yield-curve SCANFI 2025 basis note is missing');
+    requireTrue(index.scanfi_2025.validation && index.scanfi_2025.validation.primary_basis === 'merchantable', 'yield-curve SCANFI 2025 validation basis is invalid');
+    requireTrue(index.scanfi_2025.validation.primary_comparison === 'age_shifted', 'yield-curve SCANFI 2025 validation comparison is invalid');
+    requireTrue(Number.isInteger(index.scanfi_2025.validation.age_shifted.n_cells) && index.scanfi_2025.validation.age_shifted.n_cells > 0, 'yield-curve SCANFI 2025 age-shifted validation is missing');
+    requireTrue(Number.isFinite(index.scanfi_2025.validation.age_shifted.median_ratio), 'yield-curve SCANFI 2025 validation ratio is invalid');
+    requireTrue(/^[0-9a-f]{64}$/.test(String(index.scanfi_2025.sha256)), 'yield-curve SCANFI 2025 payload hash is invalid');
 
     var uids = new Set();
     var provinces = new Set(index.provinces.map(function (province) { return province.code; }));
@@ -8665,6 +8697,79 @@
     requireTrue(strataTotal === data.count, 'NFI kNN stratum counts do not sum to the payload count');
   }
 
+  function validateYieldScanfi(data) {
+    var yc = state.yieldCurves;
+    var summary = yc.index.scanfi_2025;
+    requireTrue(data && typeof data === 'object', 'SCANFI 2025 payload is missing');
+    requireTrue(data.schema_version === yc.index.schema_version, 'SCANFI 2025 payload schema mismatch');
+    requireTrue(data.artifact === SCANFI_2025_ARTIFACT, 'SCANFI 2025 payload artifact mismatch');
+    requireTrue(data.province === summary.province, 'SCANFI 2025 payload province mismatch');
+    requireTrue(data.model && data.model.caps === true, 'SCANFI 2025 payload must use caps=True');
+    requireTrue(data.model.bounds_m3ha && data.model.bounds_m3ha.length === 2, 'SCANFI 2025 inversion bounds are missing');
+    requireTrue(data.resolution_m === summary.resolution_m, 'SCANFI 2025 resolution mismatch');
+    requireTrue(data.vintage === summary.vintage, 'SCANFI 2025 vintage mismatch');
+    requireTrue(data.basis && data.basis.plotted === 'total', 'SCANFI 2025 plotted basis must be total');
+    requireTrue(data.basis_note === summary.basis_note, 'SCANFI 2025 basis note mismatch');
+    requireTrue(typeof data.knn_caveat === 'string' && data.knn_caveat.length > 0, 'SCANFI 2025 kNN caveat is missing');
+    requireTrue(Number.isInteger(data.count) && data.count === summary.count, 'SCANFI 2025 count mismatch');
+    requireTrue(Number.isInteger(data.tile_count) && data.tile_count === summary.tile_count, 'SCANFI 2025 tile count mismatch');
+    requireTrue(
+      Array.isArray(data.ages) && data.ages[0] === summary.ages[0] && data.ages[1] === summary.ages[1],
+      'SCANFI 2025 age span mismatch'
+    );
+    requireTrue(Array.isArray(data.tiles) && data.tiles.length === data.tile_count, 'SCANFI 2025 tile payload is incomplete');
+    requireTrue(Array.isArray(data.points) && data.points.length === data.count, 'SCANFI 2025 point count does not match its payload');
+    requireTrue(data.counts && Number.isInteger(data.counts.input_rows), 'SCANFI 2025 input-row count is missing');
+    requireTrue(Number.isInteger(data.counts.unknown_ecozone) && data.counts.unknown_ecozone >= 0, 'SCANFI 2025 unknown-ecozone count is invalid');
+    requireTrue(data.counts.converged === data.count, 'SCANFI 2025 converged count does not match the payload');
+    requireTrue(Number.isInteger(data.counts.non_converged) && data.counts.non_converged >= 0, 'SCANFI 2025 non-converged count is invalid');
+    requireTrue(data.counts.payload_rows === data.count, 'SCANFI 2025 payload-row count does not match');
+    requireTrue(data.round_trip_agb && Number.isFinite(data.round_trip_agb.max_abs_rel_error), 'SCANFI 2025 round-trip diagnostics are missing');
+    requireTrue(data.round_trip_agb.max_abs_rel_error <= data.round_trip_agb.tolerance, 'SCANFI 2025 round-trip error exceeds tolerance');
+    requireTrue(data.caps_sensitivity && data.caps_sensitivity.subset_size > 0, 'SCANFI 2025 caps sensitivity is missing');
+    requireTrue(data.validation && data.validation.primary_basis === 'merchantable', 'SCANFI 2025 validation basis is invalid');
+    requireTrue(data.validation.primary_comparison === 'age_shifted', 'SCANFI 2025 validation comparison is invalid');
+    requireTrue(Number.isFinite(data.validation.age_shifted.median_ratio), 'SCANFI 2025 validation ratio is invalid');
+    requireTrue(data.species_mapping && data.species_mapping.broadleaf && data.species_mapping.otherConiferous, 'SCANFI 2025 generic species mappings are missing');
+    requireTrue(data.ecozone_mapping && data.ecozone_mapping.by_name, 'SCANFI 2025 ecozone mapping is missing');
+    requireTrue(data.source_hashes && data.source_hashes.sample_csv && /^[0-9a-f]{64}$/.test(String(data.source_hashes.sample_csv.sha256)), 'SCANFI 2025 sample hash is invalid');
+    requireTrue(data.source_hashes.parameters && data.source_hashes.parameters.B3, 'SCANFI 2025 parameter hashes are missing');
+
+    var tileById = new Map();
+    data.tiles.forEach(function (tile) {
+      requireTrue(tile && typeof tile.tile_id === 'string' && tile.tile_id.length > 0, 'SCANFI 2025 tile row has no tile_id');
+      requireTrue(!tileById.has(tile.tile_id), 'duplicate SCANFI 2025 tile ' + tile.tile_id);
+      requireTrue(Number.isInteger(tile.count) && tile.count >= 0, 'SCANFI 2025 tile ' + tile.tile_id + ' count is invalid');
+      tileById.set(tile.tile_id, { meta: tile, count: 0 });
+    });
+    data.points.forEach(function (point, index) {
+      var context = 'SCANFI 2025 point ' + index;
+      requireTrue(point && typeof point === 'object', context + ' is malformed');
+      requireTrue(typeof point.tile_id === 'string' && tileById.has(point.tile_id), context + ' has an unknown tile');
+      requireTrue(Number.isInteger(point.age) && point.age >= 1 && point.age <= 250, context + ' has an age outside 1-250');
+      requireTrue(Number.isFinite(point.biomass_t_ha) && point.biomass_t_ha >= 0, context + ' has an invalid biomass');
+      requireTrue(Number.isFinite(point.vol_total) && point.vol_total >= 0, context + ' has an invalid total volume');
+      requireTrue(Number.isFinite(point.vol_merch) && point.vol_merch >= 0, context + ' has an invalid merchantable volume');
+      requireTrue(point.vol_total >= point.vol_merch, context + ' total volume is below merchantable volume');
+      requireTrue(typeof point.species_top === 'string' && point.species_top.length > 0, context + ' has no top species');
+      requireTrue(typeof point.species_code === 'string' && point.species_code.length > 0, context + ' has no NFI species code');
+      requireTrue(Number.isFinite(point.species_share) && point.species_share >= 0 && point.species_share <= 100, context + ' has an invalid species share');
+      requireTrue(typeof point.mixed === 'boolean', context + ' has no mixed flag');
+      requireTrue(typeof point.ecozone === 'string' && point.ecozone.length > 0, context + ' has no ecozone');
+      requireTrue(Number.isInteger(point.ecozone_code) && point.ecozone_code >= 1 && point.ecozone_code <= 15, context + ' has an invalid ecozone code');
+      requireTrue(Number.isFinite(point.x) && Number.isFinite(point.y), context + ' has invalid coordinates');
+      requireTrue(Number.isInteger(point.row) && point.row >= 0, context + ' has an invalid source row');
+      requireTrue(Number.isInteger(point.col) && point.col >= 0, context + ' has an invalid source column');
+      tileById.get(point.tile_id).count += 1;
+    });
+    var total = 0;
+    tileById.forEach(function (bucket) {
+      requireTrue(bucket.count === bucket.meta.count, 'SCANFI 2025 tile ' + bucket.meta.tile_id + ' point count does not conserve');
+      total += bucket.count;
+    });
+    requireTrue(total === data.count, 'SCANFI 2025 tile totals do not sum to the payload count');
+  }
+
   function yieldProvinceSummary(code) {
     if (!state.yieldCurves.index) return null;
     return state.yieldCurves.index.provinces.filter(function (item) { return item.code === code; })[0] || null;
@@ -8880,6 +8985,9 @@
     if (!meta || !yc.index || !yc.index.nfi_knn || yc.province !== yc.index.nfi_knn.province) {
       return empty;
     }
+    if (!yc.showNfiKnn) {
+      return { points: [], note: 'NFI kNN pixels hidden.', mode: 'hidden' };
+    }
     if (!yc.nfiByTile) {
       return {
         points: [],
@@ -8890,9 +8998,6 @@
     var bucket = yc.nfiByTile.get(meta.tile_id);
     if (!bucket) {
       return { points: [], note: 'No NFI kNN pixels in tile ' + meta.tile_id + '.', mode: 'missing' };
-    }
-    if (!yc.showNfiKnn) {
-      return { points: [], note: 'NFI kNN pixels hidden.', mode: 'hidden' };
     }
     return {
       points: bucket.points,
@@ -8911,6 +9016,114 @@
       return;
     }
     status.textContent = nfi.note || '';
+  }
+
+  function indexScanfiPoints(data) {
+    var byTile = new Map();
+    data.tiles.forEach(function (tile) {
+      byTile.set(tile.tile_id, { meta: tile, points: [] });
+    });
+    data.points.forEach(function (point) {
+      var bucket = byTile.get(point.tile_id);
+      if (bucket) bucket.points.push(point);
+    });
+    return byTile;
+  }
+
+  async function loadYieldScanfi() {
+    var yc = state.yieldCurves;
+    if (yc.scanfiData) return yc.scanfiData;
+    if (yc.scanfiPromise) return yc.scanfiPromise;
+    yc.scanfiPromise = (async function () {
+      try {
+        var data = await loadJSON(yc.index.scanfi_2025.path);
+        validateYieldScanfi(data);
+        yc.scanfiData = data;
+        yc.scanfiByTile = indexScanfiPoints(data);
+        yc.scanfiError = null;
+        return data;
+      } catch (error) {
+        yc.scanfiError = error && error.message ? error.message : String(error);
+        throw error;
+      } finally {
+        yc.scanfiPromise = null;
+      }
+    })();
+    return yc.scanfiPromise;
+  }
+
+  function updateYieldScanfiControls(meta) {
+    var yc = state.yieldCurves;
+    var input = $('yield-show-scanfi');
+    if (!input) return;
+    var summary = yc.index && yc.index.scanfi_2025;
+    var isBc = !!(summary && yc.province === summary.province);
+    var hasTile = !meta || !yc.scanfiByTile || yc.scanfiByTile.has(meta.tile_id);
+    var available = isBc && hasTile;
+    input.disabled = !available;
+    input.checked = available && !!yc.showScanfi;
+    var field = input.closest ? input.closest('fieldset') : null;
+    if (field) {
+      field.classList.toggle('is-disabled', !isBc);
+      field.title = isBc
+        ? (hasTile ? '' : 'No SCANFI 2025 pixels in this tile.')
+        : 'SCANFI 2025 pixels are only available for BC.';
+    }
+    var notes = $('yield-scanfi-notes');
+    if (notes) notes.hidden = !isBc;
+    var basis = $('yield-scanfi-basis');
+    if (basis && summary) basis.textContent = summary.basis_note;
+    var validation = $('yield-scanfi-validation');
+    if (validation && summary && summary.validation) {
+      var shifted = summary.validation.age_shifted || {};
+      var same = summary.validation.same_age || {};
+      validation.textContent =
+        'SCANFI vs kNN: merchantable median ratio ' + fmt(shifted.median_ratio, 2) +
+        ' (age-shifted, n=' + fmt(shifted.n_cells, 0) + ' cells); same-age ' +
+        fmt(same.median_ratio, 2) + ' (n=' + fmt(same.n_cells, 0) + ' cells).';
+      validation.title =
+        'Primary comparison: SCANFI 2025 age vs kNN 2011 age + ' +
+        summary.validation.age_shift_years + ' years. Merchantable volume only.';
+    }
+  }
+
+  function yieldScanfiSelection(meta) {
+    var yc = state.yieldCurves;
+    var empty = { points: [], note: '', mode: 'empty' };
+    if (!meta || !yc.index || !yc.index.scanfi_2025 || yc.province !== yc.index.scanfi_2025.province) {
+      return empty;
+    }
+    if (!yc.showScanfi) {
+      return { points: [], note: 'SCANFI 2025 pixels hidden.', mode: 'hidden' };
+    }
+    if (!yc.scanfiByTile) {
+      return {
+        points: [],
+        note: yc.scanfiError ? 'SCANFI 2025 overlay unavailable: ' + yc.scanfiError : 'Loading SCANFI 2025 pixels…',
+        mode: 'loading'
+      };
+    }
+    var bucket = yc.scanfiByTile.get(meta.tile_id);
+    if (!bucket) {
+      return { points: [], note: 'No SCANFI 2025 pixels in tile ' + meta.tile_id + '.', mode: 'missing' };
+    }
+    return {
+      points: bucket.points,
+      note: 'SCANFI 2025: ' + fmt(bucket.points.length, 0) + ' sampled 30 m pixels in tile ' + meta.tile_id +
+        ' (plotted on inverted total live-tree volume; merchantable and biomass in the tooltip).',
+      mode: 'shown'
+    };
+  }
+
+  function updateYieldScanfiNotes(scanfi) {
+    var status = $('yield-scanfi-status');
+    if (!status) return;
+    var yc = state.yieldCurves;
+    if (!yc.index || !yc.index.scanfi_2025 || yc.province !== yc.index.scanfi_2025.province) {
+      status.textContent = '';
+      return;
+    }
+    status.textContent = scanfi.note || '';
   }
 
   function yieldCurveOptions() {
@@ -9042,30 +9255,39 @@
     yc.curveUid = null;
     yc.error = false;
     yc.pspError = null;
+    yc.scanfiError = null;
     yc.nfiError = null;
     populateYieldSpecies();
     populateYieldCurves();
     updateYieldPspControls();
+    updateYieldScanfiControls();
     updateYieldNfiControls();
     var overlays = [];
     if (code === yc.index.psp.province) overlays.push('PSP points');
-    if (code === yc.index.nfi_knn.province) overlays.push('NFI kNN 2011 pixels');
+    if (code === yc.index.scanfi_2025.province) overlays.push('SCANFI 2025 pixels');
+    if (code === yc.index.nfi_knn.province && yc.showNfiKnn) overlays.push('NFI kNN 2011 pixels');
     showYieldLoading('Loading ' + code + ' yield curves' + (overlays.length ? ' and ' + overlays.join(' and ') : '') + '…');
     var token = ++yc.loadToken;
     var pspRequest = null;
+    var scanfiRequest = null;
     var nfiRequest = null;
     if (code === yc.index.psp.province) {
       pspRequest = loadYieldPsp().catch(function () { return null; });
     }
-    if (code === yc.index.nfi_knn.province) {
+    if (code === yc.index.scanfi_2025.province && yc.showScanfi) {
+      scanfiRequest = loadYieldScanfi().catch(function () { return null; });
+    }
+    if (code === yc.index.nfi_knn.province && yc.showNfiKnn) {
       nfiRequest = loadYieldNfi().catch(function () { return null; });
     }
     try {
       await loadYieldProvince(code);
       if (pspRequest) await pspRequest;
+      if (scanfiRequest) await scanfiRequest;
       if (nfiRequest) await nfiRequest;
       if (token !== yc.loadToken || yc.province !== code) return true;
       updateYieldPspControls();
+      updateYieldScanfiControls();
       updateYieldNfiControls();
       populateYieldCurves();
       renderYieldCurves();
@@ -9148,6 +9370,20 @@
       }
       renderYieldCurves();
     });
+    $('yield-show-scanfi').addEventListener('change', function (event) {
+      yc.showScanfi = event.target.checked;
+      if (yc.showScanfi && !yc.scanfiByTile && yc.province === yc.index.scanfi_2025.province) {
+        showYieldLoading('Loading SCANFI 2025 pixels…');
+        loadYieldScanfi().then(function () {
+          updateYieldScanfiControls();
+          renderYieldCurves();
+        }).catch(function () {
+          renderYieldCurves();
+        });
+        return;
+      }
+      renderYieldCurves();
+    });
     $('yield-show-nfi').addEventListener('change', function (event) {
       yc.showNfiKnn = event.target.checked;
       if (yc.showNfiKnn && !yc.nfiByTile && yc.province === yc.index.nfi_knn.province) {
@@ -9210,7 +9446,7 @@
     }
   }
 
-  function yieldChartSeries(meta, points, pspPoints, nfiPoints) {
+  function yieldChartSeries(meta, points, pspPoints, nfiPoints, scanfiPoints) {
     var yc = state.yieldCurves;
     var series = [];
     if (yc.showRaw) {
@@ -9252,6 +9488,34 @@
         itemStyle: { color: '#66746c', opacity: 0.72, borderColor: '#fbf6e9', borderWidth: 0.6 },
         emphasis: { itemStyle: { color: '#1f3128', opacity: 1, borderColor: '#fbf6e9', borderWidth: 1 } },
         z: 6
+      });
+    }
+    if (scanfiPoints && scanfiPoints.length) {
+      series.push({
+        id: 'scanfi_2025',
+        name: 'SCANFI 2025 pixels',
+        type: 'scatter',
+        yAxisIndex: 0,
+        data: scanfiPoints.map(function (point) {
+          return { value: [point.age, point.vol_total], scanfi: point };
+        }),
+        symbol: 'circle',
+        symbolSize: 5.8,
+        itemStyle: {
+          color: 'rgba(47, 107, 63, 0.58)',
+          borderColor: '#1f4d2c',
+          borderWidth: 0.8,
+          opacity: 0.82
+        },
+        emphasis: {
+          itemStyle: {
+            color: 'rgba(47, 107, 63, 0.95)',
+            borderColor: '#0c1f19',
+            borderWidth: 1.4,
+            opacity: 1
+          }
+        },
+        z: 7
       });
     }
     if (nfiPoints && nfiPoints.length) {
@@ -9309,11 +9573,12 @@
     return series;
   }
 
-  function renderYieldChart(meta, points, psp, nfi) {
+  function renderYieldChart(meta, points, psp, nfi, scanfi) {
     var yc = state.yieldCurves;
     var chartEl = $('yield-chart');
     var pspPoints = psp ? psp.points : [];
     var nfiPoints = nfi ? nfi.points : [];
+    var scanfiPoints = scanfi ? scanfi.points : [];
     if (!window.echarts) {
       showYieldError('ECharts failed to load. Check vendor/echarts.min.js.');
       return;
@@ -9322,7 +9587,7 @@
       showYieldEmpty('Both sources are hidden. Turn on Raw RSYC or Transformed natural.');
       return;
     }
-    var series = yieldChartSeries(meta, points, pspPoints, nfiPoints);
+    var series = yieldChartSeries(meta, points, pspPoints, nfiPoints, scanfiPoints);
     if (!series.length) {
       showYieldEmpty('Choose a source to draw the curve.');
       return;
@@ -9336,6 +9601,10 @@
       if (Number(point.volume_wsV) > volumeMax) volumeMax = Number(point.volume_wsV);
     });
     nfiPoints.forEach(function (point) {
+      if (point.age > xMax) xMax = point.age;
+      if (Number(point.vol_total) > volumeMax) volumeMax = Number(point.vol_total);
+    });
+    scanfiPoints.forEach(function (point) {
       if (point.age > xMax) xMax = point.age;
       if (Number(point.vol_total) > volumeMax) volumeMax = Number(point.vol_total);
     });
@@ -9378,8 +9647,9 @@
           }
           var pspParams = params.filter(function (param) { return param.seriesId === 'psp'; });
           var nfiParams = params.filter(function (param) { return param.seriesId === 'nfi_knn'; });
+          var scanfiParams = params.filter(function (param) { return param.seriesId === 'scanfi_2025'; });
           var curveRows = params.filter(function (param) {
-            return param.seriesId !== 'psp' && param.seriesId !== 'nfi_knn';
+            return param.seriesId !== 'psp' && param.seriesId !== 'nfi_knn' && param.seriesId !== 'scanfi_2025';
           }).map(function (param) {
             var value = Array.isArray(param.value) ? param.value[1] : param.value;
             var unit = String(param.seriesName).indexOf('CMAI') !== -1 ? ' m³/ha/yr' : ' m³/ha';
@@ -9421,8 +9691,28 @@
           if (nfiParams.length > 5) {
             nfiRows += '<div class="chart-tip-note">+' + fmt(nfiParams.length - 5, 0) + ' more NFI kNN pixels at this age</div>';
           }
+          var scanfiRows = scanfiParams.slice(0, 5).map(function (param) {
+            var point = param.data && param.data.scanfi;
+            if (!point) return '';
+            return [
+              '<div class="chart-tip-scanfi">',
+              '<div class="chart-tip-scanfi-head">SCANFI 2025 · tile ' + esc(point.tile_id) + '</div>',
+              kv('Age', fmt(point.age, 0) + ' yr'),
+              kv('Aboveground biomass', fmt(point.biomass_t_ha, 1) + ' t/ha'),
+              kv('Total volume', fmt(point.vol_total, 1) + ' m³/ha'),
+              kv('Merchantable', fmt(point.vol_merch, 1) + ' m³/ha'),
+              kv('Top species', point.species_top + ' · ' + fmt(point.species_share, 1) + '%'),
+              kv('Mixed (<50%)', point.mixed ? 'yes' : 'no'),
+              kv('Ecozone', point.ecozone + ' (' + fmt(point.ecozone_code, 0) + ')'),
+              kv('Tile', point.tile_id + ' · row ' + fmt(point.row, 0) + ' · col ' + fmt(point.col, 0)),
+              '</div>'
+            ].join('');
+          }).join('');
+          if (scanfiParams.length > 5) {
+            scanfiRows += '<div class="chart-tip-note">+' + fmt(scanfiParams.length - 5, 0) + ' more SCANFI 2025 pixels at this age</div>';
+          }
           return '<div class="chart-tip"><div class="chart-tip-head">Age ' + esc(params[0].axisValue) +
-            ' years</div>' + curveRows + pspRows + nfiRows + '</div>';
+            ' years</div>' + curveRows + pspRows + scanfiRows + nfiRows + '</div>';
         }
       },
       xAxis: {
@@ -9478,12 +9768,15 @@
       return;
     }
     var psp = yieldPspSelection(meta, points);
+    var scanfi = yieldScanfiSelection(meta);
     var nfi = yieldNfiSelection(meta);
     updateYieldMeta(meta, psp.warning);
     updateYieldPspNotes(psp);
+    updateYieldScanfiNotes(scanfi);
     updateYieldNfiNotes(nfi);
+    updateYieldScanfiControls(meta);
     updateYieldNfiControls(meta);
-    renderYieldChart(meta, points, psp, nfi);
+    renderYieldChart(meta, points, psp, nfi, scanfi);
   }
 
   /* ---------------- Release badge ---------------- */

@@ -171,7 +171,7 @@ def test_nfi_toggle_tile_filter_and_tooltip_are_wired() -> None:
     assert 'id="yield-nfi-notes"' in html
     assert 'id="yield-nfi-basis"' in html
     assert "NFI kNN 250 m, 2011" in html
-    assert "showNfiKnn: true" in app
+    assert "showNfiKnn: false" in app
     assert "yield-show-nfi" in app
     assert "loadJSON(yc.index.nfi_knn.path)" in app
     assert "function validateYieldNfi(data)" in app

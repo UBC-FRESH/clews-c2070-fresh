@@ -268,12 +268,14 @@ def test_manifest_hashes_cover_payload_and_sources(
     assert manifest["validation"]["ok"] is True
     assert manifest["labels"] == index["labels"]
     assert manifest["psp"] == index["psp"]
-    assert len(manifest["generated"]) == 16
+    assert len(manifest["generated"]) == 17
     paths = {item["path"] for item in manifest["generated"]}
     assert "yield_curves/index.json" in paths
     assert "yield_curves/psp_bc.json" in paths
     assert "yield_curves/nfi_knn_bc.json" in paths
+    assert "yield_curves/scanfi_2025_bc.json" in paths
     assert manifest["nfi_knn"] == index["nfi_knn"]
+    assert manifest["scanfi_2025"] == index["scanfi_2025"]
     assert {f"yield_curves/province/{province['code']}.json" for province in index["provinces"]} <= paths
     for item in manifest["generated"]:
         path = ROOT / "ui/public/data" / item["path"]
@@ -545,8 +547,9 @@ def test_export_is_not_stale_against_sources(
     if not (ROOT / exporter.PSP_OBSERVATIONS).is_file():
         pytest.skip("PSP observation CSV is not materialized")
     nfi = exporter._load_optional_nfi(BUNDLE)
+    scanfi = exporter._load_optional_scanfi(BUNDLE)
     fresh_index, fresh_provinces, fresh_psp = exporter._build_payload(
-        ROOT, nfi_payload=nfi
+        ROOT, nfi_payload=nfi, scanfi_payload=scanfi
     )
     committed_core = {key: value for key, value in index.items() if key not in {"validation", "generated_utc"}}
     fresh_core = {key: value for key, value in fresh_index.items() if key not in {"validation", "generated_utc"}}

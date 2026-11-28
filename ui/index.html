@@ -7,12 +7,12 @@
   <meta name="description" content="Static, provisional FRESH-side explorer for CLEWS/C2070 forest-biomass scenarios. Iteration 0 with an optional live screening runner.">
   <link rel="stylesheet" href="vendor/fonts.css">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
-  <link rel="stylesheet" href="styles.css?v=487dcbc7266c">
+  <link rel="stylesheet" href="styles.css?v=412111d3c2c2">
   <script defer src="vendor/echarts.min.js"></script>
   <script defer src="vendor/maplibre-gl.js"></script>
   <script defer src="publication-mode.js?v=7c6ba3951b75"></script>
   <script defer src="api.js"></script>
-  <script defer src="app.js?v=abf10479e6b1"></script>
+  <script defer src="app.js?v=63554f2b7ea3"></script>
 </head>
 <body>
   <a class="skip-link" href="#scenario-navigator">Skip to scenario navigator</a>
@@ -472,7 +472,8 @@
           <fieldset class="segmented yield-psp-toggle">
             <legend>Observations &amp; pixels</legend>
             <label><input type="checkbox" id="yield-show-psp" checked><span>PSP points</span></label>
-            <label><input type="checkbox" id="yield-show-nfi" checked><span>NFI kNN pixels</span></label>
+            <label><input type="checkbox" id="yield-show-scanfi" checked><span>SCANFI 2025 pixels</span></label>
+            <label><input type="checkbox" id="yield-show-nfi"><span>NFI kNN pixels</span></label>
           </fieldset>
           <p class="yield-control-note" id="yield-control-note" aria-live="polite">Yield curves load when this tab opens.</p>
         </div>
@@ -484,11 +485,18 @@
 
         <div class="yield-knn-notes" id="yield-nfi-notes" hidden>
           <p class="yield-knn-basis" id="yield-nfi-basis">NFI kNN 250 m, 2011; total and merchantable volume. Not SCANFI 2025 age and not PSP.</p>
+          <p class="yield-knn-caveat" id="yield-nfi-caveat">NFI kNN 2011 age is leading-species age; total includes dead/decayed wood.</p>
           <p class="yield-knn-status" id="yield-nfi-status" aria-live="polite"></p>
         </div>
 
+        <div class="yield-scanfi-notes" id="yield-scanfi-notes" hidden>
+          <p class="yield-scanfi-basis" id="yield-scanfi-basis">SCANFI 2025: 30 m age + aboveground biomass, inverted to stem volume with Boudewyn et al. (2007) v2b (caps=True). Not a measured volume.</p>
+          <p class="yield-scanfi-validation" id="yield-scanfi-validation"></p>
+          <p class="yield-scanfi-status" id="yield-scanfi-status" aria-live="polite"></p>
+        </div>
+
         <div class="chart-frame chart-frame--yield">
-          <div class="chart" id="yield-chart" role="img" aria-label="Line chart of raw and transformed RSYC volume by age, with PSP observations, NFI kNN 250 m pixel points, and CMAI markers on a secondary axis"></div>
+          <div class="chart" id="yield-chart" role="img" aria-label="Line chart of raw and transformed RSYC volume by age, with PSP observations, SCANFI 2025 inverted pixels, NFI kNN 250 m pixel points, and CMAI markers on a secondary axis"></div>
           <div class="chart-loading" id="yield-loading">Loading yield curves…</div>
           <div class="empty-state" id="yield-state" hidden>Choose a province, species, and curve.</div>
         </div>

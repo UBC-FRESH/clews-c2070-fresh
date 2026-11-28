@@ -2,6 +2,29 @@
 
 ## 2026-11-28
 
+- **Added the SCANFI 2025 BC inverted stem-volume cloud and published
+  national portal v3.7.** Applied the validated Boudewyn et al. (2007) v2b
+  inversion to the 30 m SCANFI v2 2025 age/biomass sample (18,178 rows; 18,162
+  payload rows). Species-top mapping uses the published NFI codes, with
+  `GENH.SPP` for broadleaf, `GENC.SPP` for other coniferous, and `PINU.ALB` for
+  white/red pine because `PINU.STR` and `PINU.RES` are absent from the BC
+  tables. Ecozone names map through the RSYC ecostrat GeoPackage; 15 unknown
+  ecozone rows are excluded and reported. One 976 t/ha `GENC.SPP` Pacific
+  Maritime pixel fails the inversion bracket and is reported, not imputed.
+  Total and merchantable volume remain separate; caps=True is primary and a
+  1,000-pixel caps=False sensitivity reports a median -24.7 m3/ha (-18.5%)
+  merchantable difference. Validation against the 2011 NFI kNN cloud uses
+  merchantable volume, tile x 10-year bins, pooled n>=20 (>=5 each), with the
+  kNN age shifted +14 years as primary; the inversion is systematically high
+  (median ratio 2.26, 1,257 cells; same-age 2.11, 1,446 cells). PSP tile/age
+  comparison is labelled as a different measured basis. Added the BC-only
+  SCANFI 2025 pixels toggle (default on; kNN default off), green filled-circle
+  scatter, tooltip, basis note, kNN caveat, and validation badge. Payload
+  `ui/public/data/yield_curves/scanfi_2025_bc.json`, exporter
+  `workflows/ui/export_scanfi_2025_ui.py --check`, validation CSV and plot
+  under `tmp/scanfi_2025/`. No official OSeCAN, chain v5.1, data-submodule, or
+  dataset change; no unexpected `D`.
+
 - **Fixed the zero/zero operable natural-transformed max-sustainable level
   (strict even-flow diagnostic).** Diagnosed the reported 0/0 as a search
   artefact, not a zero supply result. PE and NU have no operable tenure/mask

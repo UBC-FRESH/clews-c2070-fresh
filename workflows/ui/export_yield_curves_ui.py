@@ -36,6 +36,8 @@ PROVINCE_DIR = "province"
 PSP_FILE = "psp_bc.json"
 NFI_FILE = "nfi_knn_bc.json"
 NFI_ARTIFACT = "ui_yield_curves_nfi_knn_bc_v1"
+SCANFI_FILE = "scanfi_2025_bc.json"
+SCANFI_ARTIFACT = "ui_yield_curves_scanfi_2025_bc_v1"
 
 RAW_LIBRARY = Path(
     "data/derived/national/assortments/rsyc_tile_production/rsyc_tile_production_library.csv"
@@ -621,10 +623,54 @@ def _nfi_summary(payload: dict[str, Any], digest: str) -> dict[str, Any]:
     }
 
 
+def _load_optional_scanfi(out_dir: Path) -> dict[str, Any] | None:
+    path = out_dir / SCANFI_FILE
+    if not path.is_file():
+        return None
+    payload = _load_json(path)
+    _require(payload.get("schema_version") == SCHEMA_VERSION, "SCANFI payload schema mismatch")
+    _require(payload.get("artifact") == SCANFI_ARTIFACT, "SCANFI payload artifact mismatch")
+    _require(payload.get("province") == PSP_PROVINCE, "SCANFI payload province mismatch")
+    _require(isinstance(payload.get("count"), int) and payload["count"] > 0, "SCANFI payload count is invalid")
+    _require(isinstance(payload.get("points"), list) and len(payload["points"]) == payload["count"], "SCANFI point count mismatch")
+    _require(isinstance(payload.get("tile_count"), int) and payload["tile_count"] > 0, "SCANFI tile count is invalid")
+    _require(isinstance(payload.get("tiles"), list) and len(payload["tiles"]) == payload["tile_count"], "SCANFI tile list mismatch")
+    _require(payload.get("basis_note"), "SCANFI basis note is missing")
+    _require(payload.get("model", {}).get("caps") is True, "SCANFI payload must use caps=True")
+    return payload
+
+
+def _scanfi_summary(payload: dict[str, Any], digest: str) -> dict[str, Any]:
+    return {
+        "province": payload["province"],
+        "path": f"yield_curves/{SCANFI_FILE}",
+        "count": payload["count"],
+        "tile_count": payload["tile_count"],
+        "ages": payload["ages"],
+        "vintage": payload["vintage"],
+        "resolution_m": payload["resolution_m"],
+        "model": payload["model"]["name"],
+        "caps": payload["model"]["caps"],
+        "basis": payload["basis"],
+        "basis_note": payload["basis_note"],
+        "source": payload["source"],
+        "validation": {
+            "primary_basis": payload["validation"]["primary_basis"],
+            "primary_comparison": payload["validation"]["primary_comparison"],
+            "age_shift_years": payload["validation"]["age_shift_years"],
+            "same_age": payload["validation"]["same_age"],
+            "age_shifted": payload["validation"]["age_shifted"],
+            "cell_rule": payload["validation"]["cell_rule"],
+        },
+        "sha256": digest,
+    }
+
+
 def _build_payload(
     root: Path,
     psp_source: Path | None = None,
     nfi_payload: dict[str, Any] | None = None,
+    scanfi_payload: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, Any]]:
     root = root.resolve()
     manifest = _load_json(root / TRANSFORM_MANIFEST)
@@ -715,6 +761,10 @@ def _build_payload(
     if nfi_payload is not None:
         nfi_sha256 = _sha256_bytes(_dump_json(nfi_payload).encode("utf-8"))
         nfi_summary = _nfi_summary(nfi_payload, nfi_sha256)
+    scanfi_summary = None
+    if scanfi_payload is not None:
+        scanfi_sha256 = _sha256_bytes(_dump_json(scanfi_payload).encode("utf-8"))
+        scanfi_summary = _scanfi_summary(scanfi_payload, scanfi_sha256)
 
     source_paths = (RAW_LIBRARY, CURVE_METADATA, TRANSFORMED_CURVES, TRANSFORM_MANIFEST)
     source_hashes = {
@@ -768,6 +818,8 @@ def _build_payload(
     }
     if nfi_summary is not None:
         index["nfi_knn"] = nfi_summary
+    if scanfi_summary is not None:
+        index["scanfi_2025"] = scanfi_summary
     province_payloads = {
         code: {
             "schema_version": SCHEMA_VERSION,
@@ -790,6 +842,7 @@ def _validation_checks(
     index: dict[str, Any],
     psp: dict[str, Any],
     nfi: dict[str, Any] | None = None,
+    scanfi: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     curves = index["curves"]
     uids = [curve["curve_uid"] for curve in curves]
@@ -879,6 +932,30 @@ def _validation_checks(
                 "detail": {"points": nfi["count"], "tiles": nfi["tile_count"]},
             }
         )
+    if scanfi is not None:
+        checks.append(
+            {
+                "name": "scanfi_2025_count",
+                "ok": scanfi["count"] == len(scanfi["points"])
+                and scanfi["tile_count"] == len(scanfi["tiles"])
+                and scanfi["model"]["caps"] is True,
+                "detail": {"points": scanfi["count"], "tiles": scanfi["tile_count"]},
+            }
+        )
+        checks.append(
+            {
+                "name": "scanfi_2025_validation",
+                "ok": scanfi["validation"]["primary_basis"] == "merchantable"
+                and scanfi["validation"]["primary_comparison"] == "age_shifted"
+                and scanfi["validation"]["age_shifted"]["n_cells"] >= 1,
+                "detail": {
+                    "n_cells": scanfi["validation"]["age_shifted"]["n_cells"],
+                    "median_ratio": scanfi["validation"]["age_shifted"][
+                        "median_ratio"
+                    ],
+                },
+            }
+        )
     return checks
 
 
@@ -888,8 +965,11 @@ def build_bundle(
     root = root.resolve()
     out_dir = out_dir.resolve()
     nfi_payload = _load_optional_nfi(out_dir)
-    index, province_payloads, psp_payload = _build_payload(root, psp_source, nfi_payload)
-    checks = _validation_checks(index, psp_payload, nfi_payload)
+    scanfi_payload = _load_optional_scanfi(out_dir)
+    index, province_payloads, psp_payload = _build_payload(
+        root, psp_source, nfi_payload, scanfi_payload
+    )
+    checks = _validation_checks(index, psp_payload, nfi_payload, scanfi_payload)
     index["validation"] = {"ok": all(check["ok"] for check in checks), "checks": checks}
     _require(index["validation"]["ok"], "yield-curve export validation failed")
 
@@ -952,6 +1032,21 @@ def build_bundle(
                 "points": nfi_payload["count"],
             }
         )
+    if scanfi_payload is not None:
+        scanfi_path = out_dir / SCANFI_FILE
+        scanfi_bytes = scanfi_path.read_bytes()
+        _require(
+            _sha256_bytes(scanfi_bytes) == index["scanfi_2025"]["sha256"],
+            "SCANFI payload hash does not match the index",
+        )
+        generated.append(
+            {
+                "path": f"yield_curves/{SCANFI_FILE}",
+                "bytes": len(scanfi_bytes),
+                "sha256": index["scanfi_2025"]["sha256"],
+                "points": scanfi_payload["count"],
+            }
+        )
 
     manifest = {
         "schema_version": SCHEMA_VERSION,
@@ -969,6 +1064,8 @@ def build_bundle(
     }
     if nfi_payload is not None:
         manifest["nfi_knn"] = index["nfi_knn"]
+    if scanfi_payload is not None:
+        manifest["scanfi_2025"] = index["scanfi_2025"]
     (out_dir / MANIFEST_FILE).write_text(_dump_json(manifest), encoding="utf-8")
     return index, manifest
 
@@ -985,7 +1082,10 @@ def check_bundle(
     committed = json.loads(index_path.read_text(encoding="utf-8"))
     committed_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     nfi_payload = _load_optional_nfi(out_dir)
-    fresh, province_payloads, fresh_psp = _build_payload(root, psp_source, nfi_payload)
+    scanfi_payload = _load_optional_scanfi(out_dir)
+    fresh, province_payloads, fresh_psp = _build_payload(
+        root, psp_source, nfi_payload, scanfi_payload
+    )
     committed_core = {key: value for key, value in committed.items() if key != "validation"}
     fresh_core = {key: value for key, value in fresh.items() if key != "validation"}
     committed_core.pop("generated_utc", None)
@@ -1012,9 +1112,25 @@ def check_bundle(
             committed_manifest.get("nfi_knn") == committed["nfi_knn"],
             "NFI kNN manifest summary does not match the index",
         )
+    if scanfi_payload is not None:
+        scanfi_path = out_dir / SCANFI_FILE
+        scanfi_bytes = scanfi_path.read_bytes()
+        _require(
+            _sha256_bytes(scanfi_bytes) == committed["scanfi_2025"]["sha256"],
+            "SCANFI payload hash does not match the index",
+        )
+        _require(
+            committed_manifest.get("scanfi_2025") == committed["scanfi_2025"],
+            "SCANFI manifest summary does not match the index",
+        )
 
     generated = {item["path"]: item for item in committed_manifest.get("generated", [])}
-    expected_generated = EXPECTED_PROVINCES + 2 + (1 if nfi_payload is not None else 0)
+    expected_generated = (
+        EXPECTED_PROVINCES
+        + 2
+        + (1 if nfi_payload is not None else 0)
+        + (1 if scanfi_payload is not None else 0)
+    )
     _require(len(generated) == expected_generated, "manifest generated file count changed")
     for path, item in generated.items():
         target = out_dir.parent / path
@@ -1035,6 +1151,8 @@ def check_bundle(
         "psp_tiles": committed_psp["tile_count"],
         "nfi_knn_points": committed.get("nfi_knn", {}).get("count"),
         "nfi_knn_tiles": committed.get("nfi_knn", {}).get("tile_count"),
+        "scanfi_2025_points": committed.get("scanfi_2025", {}).get("count"),
+        "scanfi_2025_tiles": committed.get("scanfi_2025", {}).get("tile_count"),
         "index_sha256": generated[f"yield_curves/{INDEX_FILE}"]["sha256"],
     }
 
