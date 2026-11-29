@@ -1,0 +1,228 @@
+# BC yield-curve casebook
+
+Diagnostic analysis of all 485 BC curves. No national/WS4, OSeCAN, chain, or data-submodule state is changed.
+
+## Headline
+
+- Tiers before fixes: **works_well 3**, **fixable 62**, **broken 420** (total 485).
+- Current v2 status: local 72, donor 91, review 64, no_model 258.
+- After data-supported fixes: **operational 11** (3 already well-supported + 8 fixed: 8 exact-species, 0 group fallback), **fixable 54**, **broken 420**.
+- Of the 163 curves currently labelled operational, only **3 pass every gate**; 49 are fixable and **111 are broken** (83 still have a v2 payload, 28 have no payload).
+- Paired bias on the 6 fixed curves that had a v2/PSP bias before the fix: median |log| 0.240 -> 0.202; within ±20% 16.7% -> 50.0%.
+- Held-out older-half bias on fixed curves: median |log| 0.175, within ±20% 57.1%. This is the honest test; the all-points median is in-sample.
+
+## What works well
+
+Only the curves below clear every pre-registered gate: exact-species PSP n>=20, same-BEC share>=0.8, local/donor operational status, |median log bias|<=0.2, v2/raw V100 in 0.5-2.0, plausible CMAI, and no severe model flag.
+
+| curve_uid | tile_id | species | bec_curve | psp_exact_n | psp_match_bec_share | v2_status_label | v2_raw_ratio_v100 | psp_bias_log | v2_cmai | v2_cmai_age |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 771 | E5 | LARI.LAR | ICH | 90 | 0.82 | local | 1.14 | 0.03 | 4.30 | 63.00 |
+| 1117 | F5 | LARI.LAR | ICH | 126 | 0.97 | local | 1.14 | -0.04 | 4.16 | 62.00 |
+| 1125 | F6 | LARI.LAR | ICH | 44 | 0.86 | local | 1.14 | -0.06 | 4.09 | 62.00 |
+
+The working family is narrow: LARI.LAR in ICH, with 44-126 exact-species points, 0.82-0.97 same-BEC share, v2/raw V100 ~1.14, and median bias between -0.065 and +0.027. This is a real, checkable family, not a broad BC success.
+
+## What is fixable
+
+62 curves have at least n>=10 species/group points and BEC share>=0.5 but fail a level, donor, payload, group-pooling, or thin-anchor gate. The data-supported fixes move 8 of them to operational; 54 remain fixable because the local evidence is too thin or the test fails.
+
+| fix | applied | approved (operational) |
+|---|---|---|
+| (none) | 425 | 0 |
+| local_group_level | 32 | 0 |
+| local_species_bec_fit | 20 | 4 |
+| local_level | 8 | 4 |
+
+Fixable causes:
+
+| tier | cause | curves |
+|---|---|---|
+| fixable | missing_v2_payload | 23 |
+| fixable | group_pooling | 17 |
+| fixable | bec_mixing | 8 |
+| fixable | fit_bias_moderate | 5 |
+| fixable | thin_monotone_vsane | 5 |
+| fixable | sample_size | 3 |
+| fixable | review_gate | 1 |
+
+The largest fixable class is **missing v2 payload**: 51 operational curves in `v2_status.json` have no `v2_potential` curve in `v2_bc.json`; 23 of them pass the n>=10 gate and sit in the fixable tier. That is a status/payload mismatch, not a calibration success. The next class is **group pooling**: BROADLEAF and CONIFEROUS labels have no exact species, so they can only be explicit group anchors and are not promoted to exact-species operational status.
+
+## What is broken
+
+**420 of 485 curves (86.6%) are broken or unsupported.** The causes are dominated by missing evidence, not by a bad fit to a real cloud.
+
+**111 of the 163 operational curves are in the broken tier.** Those are the highest-priority defects because they are being presented as usable yield. 83 of them still carry a v2 payload.
+
+| tier | cause | curves |
+|---|---|---|
+| broken | no_exact_species | 101 |
+| broken | no_tile_psp | 101 |
+| broken | no_species_or_group | 84 |
+| broken | v2_level_extreme | 41 |
+| broken | insufficient_sample | 34 |
+| broken | bec_mixing | 33 |
+| broken | no_group | 20 |
+| broken | bias_extreme | 6 |
+
+PSP evidence classes across all 485 curves:
+
+| evidence class | curves |
+|---|---|
+| no_exact_species_group_present | 101 |
+| no_tile_psp | 101 |
+| no_species_or_group | 84 |
+| exact_20plus | 57 |
+| group_20plus | 47 |
+| thin_exact | 37 |
+| thin_group | 27 |
+| no_group | 20 |
+| exact_10_19 | 11 |
+
+The v2/raw V100 ratio is not random: it collapses to species/domain constants. That is the signature of a level/basis transfer, not a tile-level fit. The pre-registered 0.5-2.0 band therefore fails entire families.
+
+| species | domain | v2/raw V100 | curves |
+|---|---|---|---|
+| PICE.MAR | boreal_spruce_fir | 1.37 | 30 |
+| ABIE.BAL | boreal_spruce_fir | 1.37 | 29 |
+| PICE.GLA | boreal_spruce_fir | 1.37 | 23 |
+| PINU.CON | boreal_spruce_fir | 2.27 | 22 |
+| CONIFEROUS | coastal | 2.62 | 20 |
+| PSEU.MEN | coastal | 2.62 | 20 |
+| BROADLEAF | coastal | 1.16 | 20 |
+| PINU.BAN | boreal_spruce_fir | 2.27 | 16 |
+| PICE.MAR | coastal_spruce | 3.85 | 12 |
+| PINU.CON | boreal_spruce_fir | 2.28 | 8 |
+| CONIFEROUS | moist_interior | 1.38 | 8 |
+| LARI.LAR | moist_interior | 1.14 | 8 |
+| PINU.CON | moist_interior | 1.24 | 8 |
+| PICE.MAR | moist_interior | 1.33 | 8 |
+| PSEU.MEN | moist_interior | 1.38 | 8 |
+| ABIE.BAL | moist_interior | 1.33 | 7 |
+| PINU.BAN | boreal_spruce_fir | 2.28 | 7 |
+| PINU.PON | moist_interior | 1.24 | 6 |
+| PINU.PON | boreal_spruce_fir | 2.27 | 6 |
+| PINU.CON | dry_interior | 0.85 | 5 |
+
+Status/payload inconsistencies: **51** operational curves have no v2 payload; **137** no_model curves still carry a v2 payload; **16** review curves have no payload. Cloud-mismatch no-model cases: 0; cross-species anchors: 0; zero-volume curves: 0. Six v2 payloads exceed CMAI 15; all six already fail a higher-priority evidence or level gate.
+Donor gate: 141 curves are donor-calibrated; only 20 have complete per-curve donor comparison metrics, while 121 rely on BEC-level donor evidence. 10 per-curve metrics pass the gate, 8 of those curves are still broken on local evidence and 2 are fixable. 91 curves are labelled donor. A BEC-level donor gate pass is out-of-sample and is not used to override missing local evidence.
+
+## Worst 30 broken curves
+
+Ranked by the severity score (missing species/BEC evidence, extreme v2/raw level, bias, CMAI, cloud mismatch).
+
+| curve_uid | tile_id | species | bec_curve | domain | tier | cause | psp_evidence_class | psp_tile_n | psp_exact_n | psp_group_n | psp_match_bec_share | v2_status_label | v2_raw_ratio_v100 | psp_bias_log | v2_cmai | v2_cmai_age | extreme_flags | severity_score |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 3242 | N3 | PICE.GLA | BWBS | boreal_spruce_fir | broken | no_species_or_group | no_species_or_group | 6 | 0 | 0 | — | donor | 1.37 | — | 2.56 | 70.00 | invalid_zero_in_fitted_range;juvenile_ratio_extreme_harmful;invalid_zero_extrapolated_rounding;mature_level_low_review | 21.32 |
+| 3109 | M5 | PICE.GLA | BWBS | boreal_spruce_fir | broken | no_species_or_group | no_species_or_group | 6 | 0 | 0 | — | donor | 1.37 | — | 1.87 | 69.00 | invalid_zero_in_fitted_range;juvenile_ratio_extreme_harmful;invalid_zero_extrapolated_rounding;mature_level_low_review | 21.32 |
+| 3139 | M7 | PICE.GLA | BWBS | boreal_spruce_fir | broken | no_species_or_group | no_species_or_group | 4 | 0 | 0 | — | donor | 1.37 | — | 3.02 | 70.00 | invalid_zero_in_fitted_range;juvenile_ratio_extreme_harmful;invalid_zero_extrapolated_rounding;mature_level_low_review | 21.32 |
+| 1768 | H4 | PINU.PON | IDF | dry_interior | broken | no_exact_species | no_exact_species_group_present | 579 | 0 | 159 | — | donor | 0.85 | — | 3.32 | 42.00 | invalid_zero_in_fitted_range;juvenile_ratio_extreme_harmful;invalid_zero_extrapolated_rounding | 20.41 |
+| 2886 | L3 | PSEU.MEN | ICH | moist_interior | broken | no_exact_species | no_exact_species_group_present | 19 | 0 | 5 | — | donor | 1.38 | — | 3.63 | 68.00 | juvenile_ratio_extreme_harmful;ratio_at10_below_0p01 | 19.82 |
+| 1463 | G7 | PSEU.MEN | ICH | moist_interior | broken | no_species_or_group | no_species_or_group | 3 | 0 | 0 | — | donor | 1.38 | — | 4.41 | 68.00 | juvenile_ratio_extreme_harmful;ratio_at10_below_0p01 | 19.82 |
+| 2618 | K3 | PSEU.MEN | ICH | moist_interior | broken | no_exact_species | no_exact_species_group_present | 398 | 0 | 151 | — | donor | 1.38 | — | 3.94 | 68.00 | juvenile_ratio_extreme_harmful;ratio_at10_below_0p01 | 19.82 |
+| 2328 | J3 | PSEU.MEN | SBS | boreal_spruce_fir | broken | no_species_or_group | no_species_or_group | 178 | 0 | 0 | — | donor | — | — | — | — |  | 19.00 |
+| 1765 | H4 | LARI.LAR | IDF | dry_interior | broken | no_species_or_group | no_species_or_group | 579 | 0 | 0 | — | donor | — | — | — | — |  | 19.00 |
+| 1414 | G4 | LARI.LAR | IDF | dry_interior | broken | no_species_or_group | no_species_or_group | 376 | 0 | 0 | — | donor | — | — | — | — |  | 19.00 |
+| 2662 | K5 | PSEU.MEN | SBS | boreal_spruce_fir | broken | no_exact_species | no_exact_species_group_present | 460 | 0 | 7 | — | donor | — | — | — | — |  | 19.00 |
+| 2129 | I6 | PSEU.MEN | SBS | boreal_spruce_fir | broken | no_species_or_group | no_species_or_group | 10 | 0 | 0 | — | donor | — | — | — | — |  | 19.00 |
+| 1485 | H1 | PSEU.MEN | CWH | coastal | broken | no_exact_species | no_exact_species_group_present | 103 | 0 | 103 | — | donor | 2.62 | — | 9.79 | 56.00 |  | 18.96 |
+| 2248 | J2 | PSEU.MEN | CWH | coastal | broken | no_exact_species | no_exact_species_group_present | 136 | 0 | 79 | — | donor | 2.62 | — | 9.62 | 58.00 |  | 18.96 |
+| 2807 | L2 | PSEU.MEN | CWH | coastal | broken | no_exact_species | no_exact_species_group_present | 14 | 0 | 14 | — | donor | 2.62 | — | 10.34 | 59.00 |  | 18.96 |
+| 2454 | K1 | PSEU.MEN | CWH | coastal | broken | no_exact_species | no_exact_species_group_present | 1149 | 0 | 577 | — | donor | 2.62 | — | 11.76 | 59.00 |  | 18.96 |
+| 2158 | J1 | PSEU.MEN | CWH | coastal | broken | no_exact_species | no_exact_species_group_present | 435 | 0 | 199 | — | donor | 2.62 | — | 12.83 | 59.00 |  | 18.96 |
+| 908 | F2 | PSEU.MEN | CWH | coastal | broken | no_exact_species | no_exact_species_group_present | 282 | 0 | 226 | — | donor | 2.62 | — | 9.58 | 56.00 |  | 18.96 |
+| 2550 | K2 | PSEU.MEN | CWH | coastal | broken | no_exact_species | no_exact_species_group_present | 69 | 0 | 25 | — | donor | 2.62 | — | 9.01 | 59.00 |  | 18.96 |
+| 2127 | I6 | PINU.CON | SBS | boreal_spruce_fir | broken | no_species_or_group | no_species_or_group | 10 | 0 | 0 | — | donor | 2.28 | — | 6.43 | 63.00 |  | 18.82 |
+| 2658 | K5 | PICE.GLA | SBS | boreal_spruce_fir | broken | bias_extreme | exact_20plus | 460 | 84 | 88 | 0.87 | local | 1.37 | -0.68 | 2.73 | 69.00 | invalid_zero_in_fitted_range;juvenile_ratio_extreme_harmful;invalid_zero_extrapolated_rounding;mature_level_low_review | 16.00 |
+| 2649 | K4 | PICE.GLA | BWBS | boreal_spruce_fir | broken | bec_mixing | exact_20plus | 258 | 24 | 36 | 0.29 | donor | 1.37 | -0.92 | 1.89 | 70.00 | invalid_zero_in_fitted_range;juvenile_ratio_extreme_harmful;invalid_zero_extrapolated_rounding;mature_level_low_review | 14.25 |
+| 1425 | G5 | PINU.PON | IDF | dry_interior | broken | bec_mixing | thin_exact | 1477 | 6 | 196 | 0.00 | donor | 0.85 | 0.75 | 4.23 | 42.00 | invalid_zero_in_fitted_range;juvenile_ratio_extreme_harmful;invalid_zero_extrapolated_rounding | 13.76 |
+| 1026 | F3 | PSEU.MEN | CWH | coastal | broken | v2_level_extreme | exact_20plus | 202 | 165 | 182 | 0.85 | local | 2.62 | 0.61 | 13.29 | 56.00 |  | 13.58 |
+| 2918 | L5 | PICE.GLA | BWBS | boreal_spruce_fir | broken | bias_extreme | exact_10_19 | 38 | 11 | 11 | 1.00 | donor | 1.37 | -1.23 | 1.55 | 70.00 | invalid_zero_in_fitted_range;juvenile_ratio_extreme_harmful;invalid_zero_extrapolated_rounding;mature_level_low_review | 13.55 |
+| 1113 | F4 | PSEU.MEN | CWH | coastal | broken | v2_level_extreme | exact_20plus | 1565 | 1175 | 1350 | 0.56 | local | 2.62 | 1.08 | 17.10 | 56.00 |  | 13.52 |
+| 3253 | N4 | PINU.CON | BWBS | boreal_spruce_fir | broken | v2_level_extreme | exact_20plus | 33 | 28 | 28 | 1.00 | donor | 2.28 | 0.58 | 4.97 | 64.00 |  | 13.40 |
+| 2107 | I5 | PINU.CON | SBS | boreal_spruce_fir | broken | v2_level_extreme | exact_20plus | 1102 | 334 | 334 | 1.00 | local | 2.27 | 0.52 | 8.16 | 63.00 |  | 13.34 |
+| 1369 | G3 | PSEU.MEN | CWH | coastal | broken | v2_level_extreme | exact_20plus | 861 | 310 | 776 | 0.89 | local | 2.62 | 0.31 | 12.76 | 56.00 |  | 13.27 |
+| 2661 | K5 | PINU.CON | SBS | boreal_spruce_fir | broken | v2_level_extreme | exact_20plus | 460 | 230 | 230 | 0.81 | local | 2.28 | -0.40 | 3.15 | 64.00 |  | 13.22 |
+
+## Cause analysis
+
+Dominant causes by tier, and the rule they imply:
+
+| cause | works | fixable | broken | rule |
+|---|---|---|---|---|
+| bec_mixing | 0 | 8 | 33 | same-BEC share <0.5: do not use this cloud |
+| bias_extreme | 0 | 0 | 6 | |median log bias|>0.6: fit not usable |
+| fit_bias_moderate | 0 | 5 | 0 | 0.2<|bias|<=0.6: level correction candidate |
+| group_pooling | 0 | 17 | 0 | generic label or group cloud: group anchor only |
+| insufficient_sample | 0 | 0 | 34 | n<10 or <2 bins: cannot fit or level-correct |
+| missing_v2_payload | 0 | 23 | 0 | status operational but no v2 payload: repair or downgrade |
+| no_exact_species | 0 | 0 | 101 | group points exist but exact species does not: no_species_cloud |
+| no_group | 0 | 0 | 20 | generic label with no group points: no_model |
+| no_species_or_group | 0 | 0 | 84 | no species or group points: no_model |
+| no_tile_psp | 0 | 0 | 101 | no PSP tile: cannot certify; no_model |
+| review_gate | 0 | 1 | 0 | review gate not cleared: keep review |
+| sample_size | 0 | 3 | 0 | 10<=n<20 or thin bins: local fit weak |
+| thin_monotone_vsane | 0 | 5 | 0 | thin/unstable/monotone V_sane: diagnostic only |
+| v2_level_extreme | 0 | 0 | 41 | v2/raw V100 outside 0.5-2.0: level/basis defect |
+| within_tolerance | 3 | 0 | 0 | exact species + BEC + local n + level/bias all pass |
+
+The works-vs-broken comparison gives a clear, non-negotiable rule set:
+
+1. **Exact species + same BEC + local n>=20** is necessary. Every working curve has it; most broken curves do not.
+2. **Exact species + BEC alone is not sufficient.** PSEU.MEN/CWH and PINU.CON/SBS/BWBS have hundreds of exact points and BEC share near 1.0, but their v2/raw V100 is 2.27-2.62, so they are level-broken.
+3. **Donor status cannot substitute for local evidence.** A donor is out-of-sample at the tile; it may be operational only under the pre-registered donor gate, never as a local fit.
+4. **Group pooling hides species mismatch.** BROADLEAF/CONIFEROUS are not species; using their group cloud to certify an exact-species curve is invalid.
+5. **Thin/monotone V_sane is a warning, not a curve.** Unstable/monotone anchors are retained as diagnostics only.
+
+## Fixes applied and before/after
+
+1. **PSP species cloud.** Exact-species curves with n>=10 are judged only on exact-species points. Curves with zero exact-species points are marked `no_species_cloud`; the group cloud is not used to claim a fit. Generic labels (BROADLEAF/CONIFEROUS) are explicit group clouds, never exact-species results.
+2. **Local level.** Fixable curves with species/group support n>=10 and >=2 age bins get a one-parameter level correction. The shape comes from the exact-species V_sane anchor, else the group/lifeform anchor, else the v2 curve. The level is the median PSP/shape ratio. Approval requires all-point |bias|<=0.2, held-out older-half |bias|<=0.35, v2/raw in 0.5-2.0, and plausible CMAI.
+3. **BEC-specific anchor.** Exact-species/BEC support n>=20 and >=4 bins uses the primary total `zone_species|BEC|species|total` fit. A donor is only accepted when it passes the pre-registered donor gate (n>=20, bins>=5, quality ok, |bias|<=0.15, within-20>=0.75).
+4. **Exclude broken.** No-species, BEC<0.5, extreme v2/raw level, implausible CMAI, cross-species anchors, and no-model curves shown against a mismatched cloud stay `no_model`/`review`, never operational.
+
+| state | v2_operational | tier_works | tier_fixable | tier_broken |
+|---|---|---|---|---|
+| before fixes | 163 | 3 | 62 | 420 |
+| after fixes | 11 | 3 | 54 | 420 |
+
+The after operational count is **11**, not the current v2 operational count of 163. The reduction is intentional: 420 curves lack the species/BEC evidence or the level sanity to be operational, and the fixes do not lower thresholds to keep them.
+
+Fix detail for the promoted curves:
+
+| curve_uid | tile_id | species | bec_curve | psp_match_n | psp_match_bec_share | v2_status_label | psp_bias_log | corrected_bias_log | corrected_holdout_bias_log | corrected_ratio | corrected_cmai | fix_applied |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1144 | F7 | LARI.LAR | MS | 33 | 0.79 | local | — | 0.00 | 0.06 | 1.41 | 3.93 | local_level |
+| 1444 | G6 | PSEU.MEN | ICH | 10 | 0.80 | donor | -0.04 | 0.00 | 0.30 | 1.48 | 6.05 | local_level |
+| 2411 | J5 | PSEU.MEN | SBS | 11 | 1.00 | donor | — | 0.00 | — | 1.71 | 4.95 | local_level |
+| 2926 | L6 | PICE.GLA | BWBS | 18 | 1.00 | donor | -0.19 | 0.00 | 0.08 | 1.83 | 4.65 | local_level |
+| 801 | E7 | PSEU.MEN | IDF | 67 | 1.00 | local | 0.11 | -0.07 | -0.17 | 0.67 | 2.70 | local_species_bec_fit |
+| 1769 | H4 | PSEU.MEN | IDF | 403 | 0.95 | review | 0.31 | 0.19 | -0.28 | 0.69 | 2.70 | local_species_bec_fit |
+| 2424 | J6 | PICE.GLA | BWBS | 30 | 0.93 | review | -0.15 | -0.11 | 0.10 | 1.50 | 5.07 | local_species_bec_fit |
+| 2675 | K6 | PICE.GLA | BWBS | 24 | 1.00 | review | -0.17 | -0.11 | 0.34 | 1.51 | 5.07 | local_species_bec_fit |
+
+Remaining fixable (54): these are the curves where the local level test failed, the V_sane shape was absent, or the fit was unstable/monotone. They stay in review rather than being promoted on a single in-sample parameter.
+
+## Prioritized plan
+
+1. **P0 — repair status/payload consistency.** Resolve the 51 operational-without-payload and 137 no_model-with-payload curves. The UI must not show a v2 curve for a no_model status, and must not call a curve operational when no payload exists.
+2. **P1 — stop group-cloud certification.** Mark the 101 specific-species curves with group-only support `no_species_cloud`; mark the 104 curves with no species/group and 101 curves with no PSP tile as `no_model`, not operational. Generic BROADLEAF/CONIFEROUS curves stay group-labelled and are not promoted to exact-species operational status.
+3. **P2 — fix the level families.** Recalibrate or quarantine the v2/raw families at 2.27 (PINU.CON/BAN boreal), 2.62 (PSEU.MEN/CONIFEROUS coastal), and 3.85 (PICE.MAR coastal_spruce). These are basis/level errors, not tile noise.
+4. **P3 — BEC mixing.** For the 33 broken and 8 fixable BEC-mixing curves, use a same-BEC local anchor or leave in review; do not use the tile group cloud as if it were same-BEC.
+5. **P4 — apply the 8 approved local fixes and re-test on held-out age halves.** Keep the 54 unpromoted fixable curves in review. Do not tune the 0.2/0.5/2.0 thresholds to increase coverage.
+6. **P5 — donor governance.** The 91 operational donor curves need a visible out-of-sample badge; donor status is not tile validation. Curves without exact-species/BEC local support should be review, not operational.
+
+## Caveats
+
+- The casebook is BC-only and uses the BC artifacts in this repository. It does not use national/WS4 or external data.
+- PSP volume is whole-stem live total (7.5 cm+); raw RSYC and v2 are compared on that basis as published. The 2.27/2.62/3.85 ratio families are prima facie evidence of a basis/level mismatch, not proof of a specific cause.
+- The local-level test is a one-parameter correction. The all-points median is in-sample; the held-out older-half result is the honest test. Some promoted curves have holdout bias near the 0.35 limit.
+- V_sane anchors are diagnostic empirical fits, not production curves. Unstable/monotone anchors are retained with status and should not be read as operational.
+
+## Reproduction
+
+```bash
+python scripts/analysis/bc_casebook.py --write
+```
+
+Outputs: `tmp/bc_casebook/casebook.csv`, `tmp/bc_casebook/worst30.csv`, `tmp/bc_casebook/summary.json`, `tmp/bc_casebook/panels.png`.
