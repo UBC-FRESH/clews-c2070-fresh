@@ -1,7 +1,7 @@
 # BC/QC Yield-Curve Sufficiency Phase (P4)
 
-Status: scoped 2026-11-29; scaffolded by P4.0. Portal publication is not part of
-P4.0.
+Status: P4.0 complete 2026-11-29; P4.1 (BC freeze) is next. Portal
+publication is not part of P4.0.
 
 Governing surfaces: `ROADMAP.md` (Phase 4 section), this note, and the P4
 parent/child GitHub issues. Decision record:

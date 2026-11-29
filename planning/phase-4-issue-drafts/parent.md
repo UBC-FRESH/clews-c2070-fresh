@@ -40,7 +40,7 @@ project-specific yield gate in ADR 0010 and is never called "green" under the
 seed.
 
 Child task checklist:
-- [ ] #33 P4.0: Scaffold and reconcile the BC/QC yield-curve phase
+- [x] #33 P4.0: Scaffold and reconcile the BC/QC yield-curve phase
 - [ ] #34 P4.1: Freeze BC at 26/254/205
 - [ ] #35 P4.2: Make the BC review and no-model boundary explicit
 - [ ] #36 P4.3: Freeze QC at 148/370/156

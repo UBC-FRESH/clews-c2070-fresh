@@ -36,6 +36,26 @@ feature/p4-bc-qc-yield-curve
 P4 scaffold branch is pushed. Portal publication, tags, releases, merge, reset,
 clean, and force push were not performed.
 
+### Entry: EL-20261129-002
+**Claim**: The P4 scaffold branch was pushed without force, the P4.0 issue was
+closed with its completion metadata, and the parent checklist was read back.
+**Status Symbol**: ✅
+**Evidence Type**: Git push and GitHub read-back
+**Command**: `git push -u origin feature/p4-bc-qc-yield-curve`; `git ls-remote --heads origin feature/p4-bc-qc-yield-curve`; `gh issue close 33`; `gh issue view 32`; `gh issue view 33`
+**Exit Code**: 0
+**Output Summary**:
+```
+* [new branch] feature/p4-bc-qc-yield-curve -> feature/p4-bc-qc-yield-curve
+0f618d2b281f794cca8d2d626d46161568dec0dc refs/heads/feature/p4-bc-qc-yield-curve
+#32 OPEN, P4.0 checklist item checked
+#33 CLOSED, Status: complete
+```
+**Verification Timestamp**: 2026-11-29
+**Verified By**: Coder agent session
+**Artifact Reference**: `ROADMAP.md` P4 tracker row; issues `#32` and `#33`
+**Limit**: The scaffold completion sync commit follows this evidence entry and
+is pushed separately; the remote head is checked in the final session report.
+
 ---
 
 ## 2026-08-09 — v0.1.0a1 Conceptual Alpha Release Verification
