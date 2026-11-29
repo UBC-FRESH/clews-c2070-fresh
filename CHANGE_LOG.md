@@ -1,5 +1,29 @@
 # Change Log
 
+## 2026-11-29
+
+- **Published national portal v3.10 with QC observed and pixel clouds and a
+  visible V100 anchor.** Added QC PEP observed visits (53,632 source visits;
+  42,640 age/volume-eligible; 8,602 sampled visits across 56 QC tiles, up to 12
+  per tile x 10-year age bin), QC SCANFI 2025 inverted pixels (18,715 sampled
+  30 m pixels; 17,733 payload rows across 88 tiles), and QC NFI kNN 2011
+  pixels (14,502 points across 90 tiles, VegTreed >= 25% forest mask). QC PEP
+  age is dominant study-tree median age at core height and volume is
+  taper-integrated total (merchantable to 9 cm); SCANFI is a biomass-to-volume
+  inversion with caps=True; kNN age is leading-species age and total includes
+  dead/decayed wood. Generalized the PSP/SCANFI/kNN toggles to select a
+  province payload from `index.overlays`; other provinces show disabled
+  toggles with an explicit note. Relabelled the old natural transform as
+  `v1 experimental (not validated)` with a visible no-fit/no-baseline note.
+  Added a V100 anchor metadata strip, a dashed age-100 marker, and a small
+  anchor marker/tooltip (raw @100, v2 @100, v2/raw, R100). The v2 payloads and
+  model are unchanged. Exporters: `export_qc_pep_ui.py --check`,
+  `export_nfi_knn_qc_ui.py`, `export_scanfi_2025_qc_ui.py`,
+  `build_scanfi_qc_sample.py`. Tests cover payload hashes/counts, QC toggle
+  enablement, tile filtering, basis notes, the v1 label, and the anchor ratio.
+  Browser QA screenshots under `tmp/portal_qc/v3.10/`. No OSeCAN, chain,
+  v2-curve, or data-submodule change; no unexpected `D`.
+
 ## 2026-11-28
 
 - **Added the SCANFI 2025 BC inverted stem-volume cloud and published
