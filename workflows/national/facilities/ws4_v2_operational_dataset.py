@@ -50,6 +50,10 @@ V2_AUDIT = Path(
 )
 V2_STATUS = REPO_ROOT / "ui/public/data/yield_curves/v2_status.json"
 V2_LOCAL_STATUS = REPO_ROOT / "tmp/v2_local_calibration/v2_status_local.json"
+V2_SCOPE_C_STATUS = (
+    REPO_ROOT
+    / "tmp/v2_missing_data/local_calibration_qc_pep_full/v2_status_local.json"
+)
 V2_MODEL_FLAGS = REPO_ROOT / "workflows/national/transform/config/v2_model_flags.json"
 RSYC_LIBRARY = (
     DATA_ROOT
@@ -60,6 +64,7 @@ SOURCE_COMMIT = "263e661"
 AUDIT_COMMIT = "d564bc6"
 STATUS_COMMIT = "f452c26"
 LOCAL_STATUS_COMMIT = "1885c0d"
+SCOPE_C_STATUS_COMMIT = "82c72ea"
 ARTIFACT = "ws4_v2_operational_dataset_v1"
 ARTIFACT_VERSION = "1.2.0"
 
@@ -77,6 +82,7 @@ POLICY_AUDITED = "v2_audited_else_raw"
 POLICY_STRICT = "v2_strict_else_raw"
 POLICY_LOCAL = "v2_local_else_raw"
 POLICY_LOCAL_ONLY = "v2_local_only_else_raw"
+POLICY_SCOPE_C = "v2_scope_c_else_raw"
 POLICIES = (
     POLICY_V2_ELSE_RAW,
     POLICY_V2_ELSE_WITHHELD,
@@ -85,6 +91,7 @@ POLICIES = (
     POLICY_STRICT,
     POLICY_LOCAL,
     POLICY_LOCAL_ONLY,
+    POLICY_SCOPE_C,
 )
 
 V2_SOURCE_VALUES = ("v2_core", "v2_transfer")
@@ -501,6 +508,69 @@ def load_local_status(path: Path = V2_LOCAL_STATUS) -> pd.DataFrame:
     return status.reset_index(drop=True)
 
 
+def load_scope_c_status(path: Path = V2_SCOPE_C_STATUS) -> pd.DataFrame:
+    """Load the scope-C QC PEP full local-calibration status records."""
+    if not path.is_file():
+        raise Ws4V2OperationalDatasetError(f"scope-C v2 status is missing: {path}")
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    rows: list[dict[str, Any]] = []
+    for province, curves in payload["curves"].items():
+        for curve_uid, record in curves.items():
+            rows.append(
+                {
+                    "curve_uid": int(curve_uid),
+                    "province": str(province),
+                    "disposition": str(record["disposition"]),
+                    "reason_code": record.get("reason_code"),
+                    "coverage": record.get("coverage"),
+                }
+            )
+    status = pd.DataFrame(rows)
+    if len(status) != 1159 or status["curve_uid"].nunique() != 1159:
+        raise Ws4V2OperationalDatasetError(
+            "scope-C v2 status does not cover 1,159 unique BC/QC curves"
+        )
+    counts = status["disposition"].value_counts(dropna=False).to_dict()
+    expected = {
+        "operational": 255,
+        "operational_donor": 210,
+        "review_required": 240,
+        "no_model": 454,
+        "excluded": 0,
+    }
+    for disposition, count in expected.items():
+        if int(counts.get(disposition, 0)) != count:
+            raise Ws4V2OperationalDatasetError(
+                f"scope-C v2 status has {counts.get(disposition, 0)} "
+                f"{disposition} curves, expected {count}"
+            )
+    unexpected = set(counts) - set(expected)
+    if unexpected:
+        raise Ws4V2OperationalDatasetError(
+            f"scope-C v2 status has unexpected dispositions: {sorted(unexpected)}"
+        )
+    status["operational_eligible"] = status["disposition"].isin(
+        {"operational", "operational_donor"}
+    )
+    operational = status[status["operational_eligible"]]
+    by_province = operational.groupby("province").size().to_dict()
+    if by_province != {"BC": 163, "QC": 302}:
+        raise Ws4V2OperationalDatasetError(
+            f"scope-C operational province counts are {by_province}, "
+            "expected BC=163, QC=302"
+        )
+    uid_1023 = status[status["curve_uid"] == 1023]
+    if (
+        len(uid_1023) != 1
+        or uid_1023.iloc[0]["disposition"] != "no_model"
+        or uid_1023.iloc[0]["reason_code"] != "no_species_points"
+    ):
+        raise Ws4V2OperationalDatasetError(
+            "expected curve_uid 1023 to be no_model/no_species_points"
+        )
+    return status.reset_index(drop=True)
+
+
 def _eligible_for_v2(
     manifest: pd.DataFrame,
     audit: pd.DataFrame | None = None,
@@ -573,6 +643,10 @@ def selected_cell_curves(
     if policy in {POLICY_LOCAL, POLICY_LOCAL_ONLY} and strict_status is None:
         raise Ws4V2OperationalDatasetError(
             "the local policy requires local-calibrated status dispositions"
+        )
+    if policy == POLICY_SCOPE_C and strict_status is None:
+        raise Ws4V2OperationalDatasetError(
+            "scope C requires the QC PEP full status dispositions"
         )
     base = inputs.manifest[
         [
@@ -1124,6 +1198,13 @@ def _policy_description(policy: str) -> str:
             "for weak-donor review_required, no_model, no-level, regression, "
             "and unsupported curves"
         )
+    if policy == POLICY_SCOPE_C:
+        return (
+            "scope C: v2_operational only for the 465 local-calibrated and "
+            "validated-donor BC/QC curves and for transfer-province curves "
+            "that pass their own rules; raw RSYC for review_required, "
+            "no_model, no-level, regression, and unsupported curves"
+        )
     raise Ws4V2OperationalDatasetError(f"unknown source policy: {policy}")
 
 
@@ -1135,6 +1216,7 @@ def build(
     audit_path: Path = V2_AUDIT,
     status_path: Path = V2_STATUS,
     local_status_path: Path = V2_LOCAL_STATUS,
+    scope_c_status_path: Path = V2_SCOPE_C_STATUS,
 ) -> dict[str, Any]:
     """Build the diagnostic dataset and return its build summary."""
     if policy not in POLICIES:
@@ -1163,6 +1245,10 @@ def build(
             )
         status_commit = LOCAL_STATUS_COMMIT
         status_source = local_status_path
+    elif policy == POLICY_SCOPE_C:
+        strict_status = load_scope_c_status(scope_c_status_path)
+        status_commit = SCOPE_C_STATUS_COMMIT
+        status_source = scope_c_status_path
     raw_curves = load_raw_curves(inputs.manifest)
     selected = selected_cell_curves(inputs, raw_curves, policy, audit, strict_status)
     model_curves = aggregate_model_curves(inputs, selected)
@@ -1222,12 +1308,18 @@ def build(
             how="inner",
             validate="one_to_one",
         )
-        local = policy in {POLICY_LOCAL, POLICY_LOCAL_ONLY}
+        local = policy in {POLICY_LOCAL, POLICY_LOCAL_ONLY, POLICY_SCOPE_C}
+        if policy == POLICY_SCOPE_C:
+            basis = "scope_c_qc_pep_full"
+        elif local:
+            basis = "v2_local_calibration"
+        else:
+            basis = "v4.2_strict"
         status_summary = {
             "path": str(status_source),
             "sha256": _sha256(status_source),
             "commit": status_commit,
-            "basis": "v2_local_calibration" if local else "v4.2_strict",
+            "basis": basis,
             "counts": {
                 str(disposition): len(group)
                 for disposition, group in status_join.groupby("disposition")
@@ -1326,8 +1418,8 @@ def build(
             "v1_production_baseline": False,
         },
         "audit": audit_summary,
-        "strict_status": status_summary if policy != POLICY_LOCAL else None,
-        "local_status": status_summary if policy == POLICY_LOCAL else None,
+        "strict_status": status_summary if policy not in {POLICY_LOCAL, POLICY_SCOPE_C} else None,
+        "local_status": status_summary if policy in {POLICY_LOCAL, POLICY_SCOPE_C} else None,
         "raw_rsyc": {
             "path": str(RSYC_LIBRARY),
             "sha256": _sha256(RSYC_LIBRARY),
@@ -1457,6 +1549,12 @@ def main() -> None:
         default=V2_LOCAL_STATUS,
         help="local-calibrated status JSON",
     )
+    parser.add_argument(
+        "--scope-c-status-path",
+        type=Path,
+        default=V2_SCOPE_C_STATUS,
+        help="scope-C QC PEP full status JSON",
+    )
     args = parser.parse_args()
     summary = build(
         force=args.force,
@@ -1465,6 +1563,7 @@ def main() -> None:
         audit_path=args.audit_path,
         status_path=args.status_path,
         local_status_path=args.local_status_path,
+        scope_c_status_path=args.scope_c_status_path,
     )
     print(
         json.dumps(
