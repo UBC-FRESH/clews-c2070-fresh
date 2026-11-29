@@ -186,6 +186,38 @@ reference.
 - QC grades are shown with `OPERATIONAL — GROUP` badges, `GROUP` basis badges,
   `NO TOTAL MODEL — BFEC PRIOR` labels, and operational/review/prior coverage
   counts. BC remains v4.11.
+- The stale "QC: casebook pending (full QC PEP not yet audited)" copy is
+  replaced by the actual QC grade counts and the group/core-height caveat.
+- The yield status line now reads `V2 … operational (BC 13 + QC 156 …)` rather
+  than attributing combined counts to BC. QC group cards show
+  `QC group median · not species-specific · core-height age`.
+- BFEC prior cards show `NO TOTAL MODEL — BFEC MERCHANTABLE PRIOR` with
+  "merchantable managed/AAC prior; not total-volume truth" in the subtitle and
+  badge tooltip.
+- QC coverage shows operational, review, BFEC prior/no-model, and total.
+
+## Commit, tag, and live verification
+
+- 5-parameter QC source: `af02f54`
+- Strict-JSON payload fix: `beb09b2`
+- UI group/BC+QC copy fix: `49c2b51`
+- Old-v2 flag cleanup: `f91eda8`
+- Payload timestamp refresh: `9522fd3`
+- v4.13 publication commit: `c3924ba`
+- Annotated tag: `ui-national-portal-v4.13`
+- Static service: `clews-ledger-static.service` points at
+  `ui_publications/national-portal-v4.13`
+- `http://127.0.0.1:8131/` returns **200**; `PUBLICATION.json`,
+  `v2_status.json`, and `v2_qc.json` return **200**.
+- Headless Chromium: header badge reads **v4.13 · ui-national-portal-v4.13**;
+  no page or console errors; no failed payloads. The JSON payloads parse in
+  strict mode (no `NaN` tokens).
+- Live selected-curve checks: 57 shows `OPERATIONAL — GROUP` and
+  `GROUP · tolerant_hardwood`; 56 shows `GROUP · spruce_fir` plus
+  `V2 REVIEW REQUIRED`; 1300 shows `NO TOTAL MODEL — BFEC MERCHANTABLE PRIOR`.
+  QC coverage reads `156 operational · 362 review` and
+  `156 BFEC prior/no-model · 674 total`.
+- No unexpected `D` entries in `git status`.
 
 ## Verification
 
