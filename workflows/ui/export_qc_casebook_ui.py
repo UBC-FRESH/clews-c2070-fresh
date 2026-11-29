@@ -45,7 +45,13 @@ def _sha256_file(path: Path) -> str:
 
 
 def _canonical(payload: Any) -> str:
-    return json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
+    return json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n"
+
+
+def _finite_or_none(value: Any) -> Any:
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
 
 
 def _load(path: Path) -> dict[str, Any]:
@@ -124,6 +130,8 @@ def update_v2_qc(v2: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]
         curve["qc_local_cmai_age"] = record.get("local_cmai_age")
         curve["qc_heldout_median_abs_log"] = record.get("heldout_older_half_median_abs_log")
         curve["bfec_merchantable_prior"] = grade == "BFEC_PRIOR"
+        for key, value in list(curve.items()):
+            curve[key] = _finite_or_none(value)
     modelled = int(snapshot["summary"]["operational"])
     v2["counts"] = {
         "curves": 674,
@@ -241,7 +249,7 @@ def _qc_record(record: dict[str, Any], old: dict[str, Any]) -> dict[str, Any]:
                 "payload_available": False,
             }
         )
-    return base
+    return {key: _finite_or_none(value) for key, value in base.items()}
 
 
 def update_status(status: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]:

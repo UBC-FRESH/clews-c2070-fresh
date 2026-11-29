@@ -186,6 +186,14 @@ def test_ws4_is_marked_not_rerun_for_casebook(status: dict) -> None:
     assert "YIELD_V2_STATUS_PATH" in app
 
 
+def test_status_and_v2_payloads_are_strict_json() -> None:
+    for path in (STATUS_PATH, BUNDLE / "v2_qc.json"):
+        text = path.read_text(encoding="utf-8")
+        assert "NaN" not in text
+        assert "Infinity" not in text
+        json.loads(text)
+
+
 def test_group_badge_priority_and_bfec_prior_copy() -> None:
     app = APP_JS.read_text(encoding="utf-8")
     assert "status.operational_tier === 'casebook_group' ? 'OPERATIONAL — GROUP'" in app
