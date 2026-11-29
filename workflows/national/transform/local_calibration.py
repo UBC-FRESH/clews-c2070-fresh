@@ -88,6 +88,7 @@ class CalibrationConfig:
     thresholds: Mapping[str, float]
     species: Mapping[str, Mapping[str, Any]]
     tile_label_map: Path | None = None
+    donor_tier: Mapping[str, Any] | None = None
 
     @classmethod
     def load(cls, path: Path = CONFIG_PATH) -> CalibrationConfig:
@@ -102,6 +103,26 @@ class CalibrationConfig:
             tile_label_map = Path(str(tile_label_map))
             if not tile_label_map.is_absolute():
                 tile_label_map = path.parent / tile_label_map
+        donor_tier = payload.get("donor_tier")
+        if not isinstance(donor_tier, dict):
+            raise LocalCalibrationError(f"calibration config is missing donor_tier: {path}")
+        required_donor = {
+            "min_n",
+            "min_bins",
+            "bias_max_log",
+            "within_20_min",
+            "require_quality_ok",
+            "label_confidence",
+            "local_level_ratio_max",
+            "pre_registered",
+        }
+        missing_donor = required_donor - set(donor_tier)
+        if missing_donor:
+            raise LocalCalibrationError(
+                f"calibration config donor_tier missing keys: {sorted(missing_donor)}"
+            )
+        if donor_tier.get("pre_registered") is not True:
+            raise LocalCalibrationError("donor_tier must be marked pre_registered=true")
         parsed = {str(key): float(value) for key, value in thresholds.items()}
         required = {
             "age_bin_width",
@@ -129,7 +150,12 @@ class CalibrationConfig:
         missing = required - set(parsed)
         if missing:
             raise LocalCalibrationError(f"calibration config missing thresholds: {sorted(missing)}")
-        return cls(thresholds=parsed, species=species, tile_label_map=tile_label_map)
+        return cls(
+            thresholds=parsed,
+            species=species,
+            tile_label_map=tile_label_map,
+            donor_tier=donor_tier,
+        )
 
     def value(self, key: str) -> float:
         return float(self.thresholds[key])
@@ -152,6 +178,7 @@ class CurveInput:
     raw: tuple[float, ...]
     potential: tuple[float, ...] | None
     landscape: tuple[float, ...] | None
+    label_confidence: str = "unknown"
 
     @property
     def has_model_shape(self) -> bool:
@@ -337,6 +364,23 @@ def load_tile_bec_maps(path: Path = DEFAULT_TILE_LABEL_MAP) -> dict[str, dict[st
     }
 
 
+def load_tile_label_confidences(path: Path = DEFAULT_TILE_LABEL_MAP) -> dict[str, str]:
+    """Return tile -> label confidence from the dedicated map artifact.
+
+    Legacy ``domains.json`` has no per-tile confidence; callers receive an empty
+    mapping and donor promotion is blocked by the pre-registered tier.
+    """
+    payload = _read_json(path)
+    if not str(payload.get("schema_version", "")).startswith("tile-bec-dom-bio/"):
+        return {}
+    confidences: dict[str, str] = {}
+    for raw_tile, record in (payload.get("tiles") or {}).items():
+        confidence = str(record.get("confidence", "unknown")).lower()
+        if confidence and confidence != "none":
+            confidences[str(raw_tile).upper()] = confidence
+    return confidences
+
+
 def load_points(province: str, bundle_dir: Path = DEFAULT_BUNDLE_DIR) -> pd.DataFrame:
     """Load one province's committed observed PSP/PEP points."""
     payload = _read_json(bundle_dir / f"psp_{province.lower()}.json")
@@ -384,10 +428,12 @@ def load_curves(
     maps: Mapping[str, Mapping[str, str]] | None = None,
     points: pd.DataFrame | None = None,
     config: CalibrationConfig | None = None,
+    label_confidences: Mapping[str, str] | None = None,
 ) -> list[CurveInput]:
     """Parse one province's v2 payload into trusted curve records."""
     config = config or CalibrationConfig.load()
     maps = maps or load_tile_bec_maps()
+    label_confidences = label_confidences or {}
     points = points if points is not None else load_points(province, bundle_dir)
     payload = _read_json(bundle_dir / f"v2_{province.lower()}.json")
     _require(payload.get("province") == province, f"{province} v2 payload identity mismatch")
@@ -421,6 +467,9 @@ def load_curves(
             raw=raw,
             potential=tuple(float(value) for value in potential) if potential is not None else None,
             landscape=tuple(float(value) for value in landscape) if landscape is not None else None,
+            label_confidence=str(
+                label_confidences.get(str(item.get("tile_id", "")).upper(), "unknown")
+            ).lower(),
         )
         _require(len(curve.raw) == len(AGES), f"{province} {curve.uid} raw curve has {len(curve.raw)} ages, expected {len(AGES)}")
         curve_uid = int(key)
@@ -914,6 +963,63 @@ def _level_plausible(v100: float | None, observed: float | None, config: Calibra
     return config.value("level_ratio_low") <= ratio <= config.value("level_ratio_high")
 
 
+def _donor_tier_failures(
+    calibration: Calibration,
+    config: CalibrationConfig,
+) -> tuple[str, ...]:
+    """Return pre-registered operational-donor gate failures.
+
+    Thresholds are fixed in ``config.donor_tier`` and must not be tuned after
+    seeing results.  A donor that passes remains a stratum-level donor; it is
+    not a local fit and its bias is not in-sample for the tile.
+    """
+    tier = config.donor_tier or {}
+    anchor = calibration.anchor
+    curve = calibration.curve
+    if anchor is None:
+        return ("donor_anchor_missing",)
+    failures: list[str] = []
+    if anchor.province != curve.province:
+        failures.append("donor_province_mismatch")
+    if anchor.bec != curve.bec:
+        failures.append("donor_bec_mismatch")
+    if curve.species_rule is None or anchor.species_key != curve.species_rule.key:
+        failures.append("donor_species_mismatch")
+    if anchor.n_obs < float(tier["min_n"]):
+        failures.append("donor_min_n")
+    if anchor.n_bins < float(tier["min_bins"]):
+        failures.append("donor_min_bins")
+    if (
+        not math.isfinite(anchor.bias_median_abs_log)
+        or anchor.bias_median_abs_log > float(tier["bias_max_log"])
+    ):
+        failures.append("donor_bias")
+    if (
+        not math.isfinite(anchor.within_20_share)
+        or anchor.within_20_share < float(tier["within_20_min"])
+    ):
+        failures.append("donor_within_20")
+    if bool(tier["require_quality_ok"]) and anchor.quality_flag != "ok":
+        failures.append("donor_quality")
+    allowed_confidence = {str(value).lower() for value in tier["label_confidence"]}
+    if str(curve.label_confidence).lower() not in allowed_confidence:
+        failures.append("label_confidence")
+    local_v100 = calibration.local_v100
+    if (
+        calibration.local_n > 0
+        and local_v100 is not None
+        and _finite(local_v100)
+        and local_v100 > 0
+        and _finite(anchor.v100)
+        and anchor.v100 > 0
+    ):
+        ratio = float(anchor.v100 / local_v100)
+        limit = float(tier["local_level_ratio_max"])
+        if ratio > limit or ratio < 1.0 / limit:
+            failures.append("local_level_contradiction")
+    return tuple(failures)
+
+
 def evaluate_gate(calibration: Calibration, config: CalibrationConfig) -> GateOutcome:
     """Classify one calibrated curve with the strict five-check gate."""
     if calibration.kind == "no_model" or calibration.volume_potential is None:
@@ -1012,22 +1118,48 @@ def evaluate_gate(calibration: Calibration, config: CalibrationConfig) -> GateOu
         failures.append("raw_level_sanity")
 
     if calibration.kind == "donor_species_bec":
-        reason_code = "donor_species_bec" if fit_quality else "donor_fit_quality"
+        tier_failures = _donor_tier_failures(calibration, config)
+        if fit_quality and not tier_failures:
+            return GateOutcome(
+                coverage="modelled",
+                disposition="operational_donor",
+                reason_code="donor_species_bec_validated",
+                reason=(
+                    "same province x BEC x species donor passes the pre-registered "
+                    "operational tier; donor bias is out-of-sample at the stratum, "
+                    "not a tile-level local validation"
+                ),
+                species_match=True,
+                bec_match=True,
+                fit_quality=True,
+                level_plausible=level_ok,
+                comparison=True,
+                gate_failures=(),
+                v100=v100,
+                v100_observed=observed,
+                v100_ratio=ratio,
+                bias_median_abs_log=float(metrics["bias_median_abs_log"]),
+                bias_mean_abs_log=float(metrics["bias_mean_abs_log"]),
+                within_20_share=float(metrics["within_20_share"]),
+                within_iqr_share=float(metrics["within_iqr_share"]),
+                n_compare_bins=int(metrics["n_compare_bins"]),
+            )
+        reason_code = "donor_fit_quality" if not fit_quality else "donor_tier_gate"
         return GateOutcome(
             coverage="modelled",
             disposition="review_required",
             reason_code=reason_code,
             reason=(
-                "species/BEC donor is matched but has no local validation"
-                if fit_quality
-                else "species/BEC donor is matched but its bins fail the fit-quality gate"
+                "species/BEC donor is matched but its bins fail the fit-quality gate"
+                if not fit_quality
+                else "species/BEC donor is matched but fails the pre-registered operational tier"
             ),
             species_match=True,
             bec_match=True,
             fit_quality=fit_quality,
             level_plausible=level_ok,
             comparison=comparison_ok,
-            gate_failures=tuple(failures or ("donor_requires_local_validation",)),
+            gate_failures=tier_failures or ("donor_requires_local_validation",),
             v100=v100,
             v100_observed=observed,
             v100_ratio=ratio,
@@ -1113,6 +1245,7 @@ def _review_reason(code: str) -> str:
         "raw_level_sanity": "calibrated V100 is an implausible multiple of raw RSYC V100",
         "strict_comparison_gate": "valid calibration but outside the strict operational comparison band",
         "donor_species_bec": "species/BEC donor has no local validation",
+        "donor_tier_gate": "species/BEC donor fails the pre-registered operational tier",
         "donor_fit_quality": "species/BEC donor fails the fit-quality gate",
     }.get(code, code.replace("_", " "))
 
@@ -1134,6 +1267,7 @@ def run_calibration(
     config = CalibrationConfig.load(config_path)
     label_map_path = domains_path or config.tile_label_map or DEFAULT_TILE_LABEL_MAP
     maps = load_tile_bec_maps(label_map_path)
+    label_confidences = load_tile_label_confidences(label_map_path)
     before = _before_counts(before_status_path)
     anchor_cache: dict[str, AnchorFit] = {}
     rows: list[dict[str, Any]] = []
@@ -1143,7 +1277,14 @@ def run_calibration(
 
     for province in PROVINCES:
         points = load_points(province, bundle_dir)
-        curves = load_curves(province, bundle_dir, maps, points, config)
+        curves = load_curves(
+            province,
+            bundle_dir,
+            maps,
+            points,
+            config,
+            label_confidences=label_confidences,
+        )
         for curve in curves:
             calibration = select_calibration(curve, points, config, anchor_cache=anchor_cache)
             gate = evaluate_gate(calibration, config)
@@ -1202,6 +1343,7 @@ def run_calibration(
                     "group": curve.group,
                     "domain": curve.domain,
                     "bec": curve.bec,
+                    "label_confidence": curve.label_confidence,
                     "species_key": curve.species_rule.key if curve.species_rule else "",
                     "species_match_kind": curve.species_rule.kind if curve.species_rule else "none",
                     "calibration": calibration.kind,
@@ -1263,6 +1405,7 @@ def run_calibration(
         "counts": counts,
         "transitions": transitions,
         "remaining": _remaining_table(frame),
+        "donor_tier": dict(config.donor_tier or {}),
         "fit_metrics": metrics,
         "donor_evidence": donor_evidence,
         "coverage_ws4": coverage,
@@ -1303,6 +1446,7 @@ def _status_record(
         "group": curve.group,
         "domain": curve.domain,
         "bec": curve.bec,
+        "label_confidence": curve.label_confidence,
         "coverage": gate.coverage,
         "disposition": gate.disposition,
         "reason_code": gate.reason_code,
@@ -1351,37 +1495,56 @@ def _before_counts(path: Path) -> dict[str, Any]:
 
 
 def summarise_records(frame: pd.DataFrame) -> dict[str, Any]:
-    totals = {
-        "curves": len(frame),
-        "modelled": int((frame["coverage"] == "modelled").sum()),
-        "operational": int((frame["disposition"] == "operational").sum()),
-        "review_required": int((frame["disposition"] == "review_required").sum()),
-        "excluded": int((frame["disposition"] == "excluded").sum()),
-        "no_model": int((frame["disposition"] == "no_model").sum()),
-    }
-    by_province: dict[str, dict[str, int]] = {}
-    reasons: dict[str, dict[str, int]] = {"review": {}, "exclusion": {}, "no_model": {}}
-    for province in PROVINCES:
-        part = frame[frame["province"] == province]
-        by_province[province] = {
+    def counts(part: pd.DataFrame) -> dict[str, int]:
+        operational_local = int((part["disposition"] == "operational").sum())
+        operational_donor = int((part["disposition"] == "operational_donor").sum())
+        return {
             "curves": len(part),
             "modelled": int((part["coverage"] == "modelled").sum()),
-            "operational": int((part["disposition"] == "operational").sum()),
+            "operational": operational_local + operational_donor,
+            "operational_local": operational_local,
+            "operational_donor": operational_donor,
             "review_required": int((part["disposition"] == "review_required").sum()),
             "excluded": int((part["disposition"] == "excluded").sum()),
             "no_model": int((part["disposition"] == "no_model").sum()),
         }
+
+    totals = counts(frame)
+    by_province = {
+        province: counts(frame[frame["province"] == province]) for province in PROVINCES
+    }
+    reasons: dict[str, dict[str, int]] = {
+        "review": {},
+        "exclusion": {},
+        "no_model": {},
+        "operational_local": {},
+        "operational_donor": {},
+    }
     for _, row in frame.iterrows():
-        bucket = {"operational": None, "review_required": "review", "excluded": "exclusion", "no_model": "no_model"}.get(row["disposition"])
+        bucket = {
+            "operational": "operational_local",
+            "operational_donor": "operational_donor",
+            "review_required": "review",
+            "excluded": "exclusion",
+            "no_model": "no_model",
+        }.get(row["disposition"])
         if bucket:
-            reasons[bucket][row["reason_code"]] = reasons[bucket].get(row["reason_code"], 0) + 1
+            reasons[bucket][row["reason_code"]] = (
+                reasons[bucket].get(row["reason_code"], 0) + 1
+            )
     _require(
         totals["curves"] == totals["modelled"] + totals["no_model"],
         "curve counts do not conserve",
     )
     _require(
-        totals["modelled"] == totals["operational"] + totals["review_required"] + totals["excluded"],
+        totals["modelled"]
+        == totals["operational"] + totals["review_required"] + totals["excluded"],
         "modelled counts do not conserve",
+    )
+    _require(
+        totals["operational"]
+        == totals["operational_local"] + totals["operational_donor"],
+        "operational tier counts do not conserve",
     )
     return {
         "totals": totals,
@@ -1422,12 +1585,19 @@ def _coverage_ws4(frame: pd.DataFrame, mix_path: Path) -> dict[str, Any]:
     total_area = float(mapped["area_ha"].sum())
     area_by_disposition = {
         disposition: float(mapped.loc[mapped["disposition"] == disposition, "area_ha"].sum())
-        for disposition in ("operational", "review_required", "excluded", "no_model")
+        for disposition in (
+            "operational",
+            "operational_donor",
+            "review_required",
+            "excluded",
+            "no_model",
+        )
     }
     before_area_by_disposition = {
         disposition: float(mapped.loc[mapped["before_disposition"] == disposition, "area_ha"].sum())
         for disposition in ("operational", "review_required", "excluded", "no_model")
     }
+    operational_area = area_by_disposition["operational"] + area_by_disposition["operational_donor"]
     national_area = float(mix["area_ha"].sum())
     return {
         "available": True,
@@ -1438,12 +1608,16 @@ def _coverage_ws4(frame: pd.DataFrame, mix_path: Path) -> dict[str, Any]:
         "national_ws4_area_ha": national_area,
         "area_ha": area_by_disposition,
         "before_area_ha": before_area_by_disposition,
+        "operational_local_area_ha": area_by_disposition["operational"],
+        "operational_donor_area_ha": area_by_disposition["operational_donor"],
         "before_operational_share_of_mapped": before_area_by_disposition["operational"] / total_area if total_area else math.nan,
-        "operational_share_of_mapped": area_by_disposition["operational"] / total_area if total_area else math.nan,
+        "operational_share_of_mapped": operational_area / total_area if total_area else math.nan,
+        "operational_local_share_of_mapped": area_by_disposition["operational"] / total_area if total_area else math.nan,
+        "operational_donor_share_of_mapped": area_by_disposition["operational_donor"] / total_area if total_area else math.nan,
         "before_modelled_share_of_mapped": (total_area - before_area_by_disposition["no_model"]) / total_area if total_area else math.nan,
         "modelled_share_of_mapped": (total_area - area_by_disposition["no_model"]) / total_area if total_area else math.nan,
         "before_operational_share_of_national": before_area_by_disposition["operational"] / national_area if national_area else math.nan,
-        "operational_share_of_national": area_by_disposition["operational"] / national_area if national_area else math.nan,
+        "operational_share_of_national": operational_area / national_area if national_area else math.nan,
         "note": "WS4 was not rerun; this is area accounting on the existing WS4 model map.",
     }
 
@@ -1456,7 +1630,10 @@ def _transitions(frame: pd.DataFrame) -> dict[str, Any]:
             count = int(table.loc[before, after])
             if count:
                 rows.append({"before": str(before), "after": str(after), "curves": count})
-    became = frame[(frame["disposition"] == "operational") & (frame["before_disposition"] != "operational")]
+    became = frame[
+        frame["disposition"].isin({"operational", "operational_donor"})
+        & (frame["before_disposition"] != "operational")
+    ]
     by_calibration = became.groupby(["province", "domain", "group", "calibration"]).size().reset_index(name="curves")
     by_origin = (
         became.groupby(["before_disposition", "province", "domain", "group", "calibration"])
@@ -1522,7 +1699,7 @@ def _fit_summary(comparison: pd.DataFrame, frame: pd.DataFrame) -> dict[str, Any
         "by_age_band": by("age_band"),
         "by_domain": by("domain"),
         "by_species_group": by("species_group"),
-        "note": "Local-fit bias is in-sample against the same bins used to fit and covers only the operational after set. Donor evidence is reported separately in donor_evidence; a donor fit is against the donor's own PSP/PEP bins, not the tile, and is never local validation.",
+        "note": "Local-fit bias is in-sample against the same bins used to fit and covers only the operational_local after set. Donor evidence is reported separately in donor_evidence; a donor fit is against the donor's own PSP/PEP bins, is out-of-sample at the stratum, and is not tile-level local validation.",
     }
 
 
@@ -1584,7 +1761,7 @@ def _donor_summary(anchors: pd.DataFrame, frame: pd.DataFrame) -> dict[str, Any]
         "by_bec": by("bec"),
         "by_species_key": by("species_key"),
         "by_disposition": by("disposition"),
-        "note": "Donor bias is measured against the donor's own PSP/PEP bins. It is out-of-sample for the tile and is not local validation; every donor remains review_required.",
+        "note": "Donor bias is measured against the donor's own PSP/PEP bins. It is out-of-sample at the stratum and is not tile-level local validation; a donor is either review_required or operational_donor under the pre-registered tier.",
     }
 
 
@@ -1670,8 +1847,10 @@ def _render_report(status: Mapping[str, Any]) -> str:
         _md_table(
             [
                 {
-                    "set": "before (strict v2 status)",
+                    "set": "before (previous local status)",
                     "operational": before_totals.get("operational", ""),
+                    "operational_local": "",
+                    "operational_donor": "",
                     "review": before_totals.get("review_required", ""),
                     "excluded": before_totals.get("excluded", ""),
                     "no_model": before_totals.get("no_model", ""),
@@ -1680,13 +1859,24 @@ def _render_report(status: Mapping[str, Any]) -> str:
                 {
                     "set": "after (local calibration)",
                     "operational": totals["operational"],
+                    "operational_local": totals["operational_local"],
+                    "operational_donor": totals["operational_donor"],
                     "review": totals["review_required"],
                     "excluded": totals["excluded"],
                     "no_model": totals["no_model"],
                     "curves": totals["curves"],
                 },
             ],
-            ["set", "operational", "review", "excluded", "no_model", "curves"],
+            [
+                "set",
+                "operational",
+                "operational_local",
+                "operational_donor",
+                "review",
+                "excluded",
+                "no_model",
+                "curves",
+            ],
         ),
         "",
         "### By province",
@@ -1697,6 +1887,8 @@ def _render_report(status: Mapping[str, Any]) -> str:
                     "province": province,
                     "before_operational": before.get("by_province", {}).get(province, {}).get("operational", ""),
                     "after_operational": after["by_province"][province]["operational"],
+                    "after_operational_local": after["by_province"][province]["operational_local"],
+                    "after_operational_donor": after["by_province"][province]["operational_donor"],
                     "after_review": after["by_province"][province]["review_required"],
                     "after_excluded": after["by_province"][province]["excluded"],
                     "after_no_model": after["by_province"][province]["no_model"],
@@ -1708,6 +1900,8 @@ def _render_report(status: Mapping[str, Any]) -> str:
                 "province",
                 "before_operational",
                 "after_operational",
+                "after_operational_local",
+                "after_operational_donor",
                 "after_review",
                 "after_excluded",
                 "after_no_model",
@@ -2086,7 +2280,18 @@ def main(argv: Iterable[str] | None = None) -> int:
     totals = result["status"]["after"]["totals"]
     print(
         "v2 local calibration: "
-        + ", ".join(f"{key}={totals[key]}" for key in ("curves", "operational", "review_required", "excluded", "no_model"))
+        + ", ".join(
+            f"{key}={totals[key]}"
+            for key in (
+                "curves",
+                "operational",
+                "operational_local",
+                "operational_donor",
+                "review_required",
+                "excluded",
+                "no_model",
+            )
+        )
     )
     print(f"wrote {args.out_dir / 'v2_status_local.json'}")
     return 0

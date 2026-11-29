@@ -62,6 +62,7 @@ def _curve(
     raw: np.ndarray | None = None,
     potential: np.ndarray | None = None,
     landscape: np.ndarray | None = None,
+    label_confidence: str = "unknown",
 ) -> lc.CurveInput:
     raw_values = np.asarray(raw if raw is not None else _five(lc.AGES), dtype=float)
     potential_values = potential if potential is not None else None
@@ -80,6 +81,7 @@ def _curve(
         raw=tuple(float(value) for value in raw_values),
         potential=tuple(float(value) for value in potential_values) if potential_values is not None else None,
         landscape=tuple(float(value) for value in landscape_values) if landscape_values is not None else None,
+        label_confidence=label_confidence,
     )
 
 
@@ -230,6 +232,130 @@ def test_donor_requires_matching_species_and_bec() -> None:
 
     assert lc.select_calibration(other_bec, points, CONFIG).kind == "no_model"
     assert lc.select_calibration(wrong_species, points, CONFIG).kind == "no_model"
+    assert lc.evaluate_gate(donor, CONFIG).disposition != "operational_donor"
+
+
+def test_donor_tier_thresholds_are_pre_registered() -> None:
+    tier = CONFIG.donor_tier
+    assert tier is not None
+    assert tier["pre_registered"] is True
+    assert tier["min_n"] == 20
+    assert tier["min_bins"] == 5
+    assert tier["bias_max_log"] == 0.15
+    assert tier["within_20_min"] == 0.75
+    assert tier["require_quality_ok"] is True
+    assert tier["label_confidence"] == ["high", "medium"]
+    assert tier["local_level_ratio_max"] == 2.0
+
+
+def test_validated_donor_tier_promotes_only_when_all_pre_registered_checks_pass() -> None:
+    ages = _even_ages(20, 160)
+    points = _points(
+        tile_id="T3",
+        species="SB",
+        group="conifer_mixed",
+        bec="SBS",
+        ages=ages,
+        volumes=[float(value) for value in _five(np.asarray(ages))],
+    )
+    curve = _curve(
+        tile_id="T9",
+        species="PICE.MAR",
+        species_group="spruce",
+        group="spruce_fir",
+        bec="SBS",
+        label_confidence="high",
+    )
+    calibration = lc.select_calibration(curve, points, CONFIG)
+    assert calibration.kind == "donor_species_bec"
+    gate = lc.evaluate_gate(calibration, CONFIG)
+    assert gate.disposition == "operational_donor"
+    assert gate.reason_code == "donor_species_bec_validated"
+    assert gate.gate_failures == ()
+
+
+def test_donor_tier_rejects_low_label_confidence_and_thin_bins() -> None:
+    ages = _even_ages(20, 160)
+    points = _points(
+        tile_id="T3",
+        species="SB",
+        group="conifer_mixed",
+        bec="SBS",
+        ages=ages,
+        volumes=[float(value) for value in _five(np.asarray(ages))],
+    )
+    low_confidence = _curve(
+        tile_id="T9",
+        species="PICE.MAR",
+        species_group="spruce",
+        group="spruce_fir",
+        bec="SBS",
+        label_confidence="low",
+    )
+    gate = lc.evaluate_gate(lc.select_calibration(low_confidence, points, CONFIG), CONFIG)
+    assert gate.disposition == "review_required"
+    assert gate.reason_code == "donor_tier_gate"
+    assert "label_confidence" in gate.gate_failures
+
+    thin_ages = [20.0] * 5 + [40.0] * 5 + [60.0] * 5 + [80.0] * 5
+    thin_points = _points(
+        tile_id="T3",
+        species="SB",
+        group="conifer_mixed",
+        bec="SBS",
+        ages=thin_ages,
+        volumes=[float(value) for value in _five(np.asarray(thin_ages))],
+    )
+    thin = _curve(
+        tile_id="T9",
+        species="PICE.MAR",
+        species_group="spruce",
+        group="spruce_fir",
+        bec="SBS",
+        label_confidence="high",
+    )
+    gate = lc.evaluate_gate(lc.select_calibration(thin, thin_points, CONFIG), CONFIG)
+    assert gate.disposition == "review_required"
+    assert gate.reason_code == "donor_tier_gate"
+    assert "donor_min_bins" in gate.gate_failures
+
+
+def test_donor_tier_rejects_local_level_contradiction() -> None:
+    donor_ages = _even_ages(20, 160)
+    donor_points = _points(
+        tile_id="T3",
+        species="SB",
+        group="conifer_mixed",
+        bec="SBS",
+        ages=donor_ages,
+        volumes=[float(value) for value in _five(np.asarray(donor_ages))],
+    )
+    local_ages = [80.0] * 3 + [90.0] * 3 + [100.0] * 3
+    local_points = _points(
+        tile_id="T9",
+        species="SB",
+        group="conifer_mixed",
+        bec="SBS",
+        ages=local_ages,
+        volumes=[10.0] * len(local_ages),
+    )
+    points = pd.concat([donor_points, local_points], ignore_index=True)
+    curve = _curve(
+        tile_id="T9",
+        species="PICE.MAR",
+        species_group="spruce",
+        group="spruce_fir",
+        bec="SBS",
+        label_confidence="high",
+    )
+    calibration = lc.select_calibration(curve, points, CONFIG)
+    assert calibration.kind == "donor_species_bec"
+    assert calibration.local_n == 9
+    assert calibration.local_v100 == pytest.approx(10.0)
+    gate = lc.evaluate_gate(calibration, CONFIG)
+    assert gate.disposition == "review_required"
+    assert gate.reason_code == "donor_tier_gate"
+    assert "local_level_contradiction" in gate.gate_failures
 
 
 def test_group_anchor_is_not_applied_across_a_species_gap() -> None:
@@ -258,21 +384,25 @@ def test_coverage_counts_conserve_and_no_model_is_not_operational() -> None:
             {"province": "BC", "curve_uid": 3, "coverage": "modelled", "disposition": "excluded", "reason_code": "invalid_zero_in_fitted_range"},
             {"province": "BC", "curve_uid": 4, "coverage": "no_model", "disposition": "no_model", "reason_code": "no_species_points"},
             {"province": "QC", "curve_uid": 5, "coverage": "modelled", "disposition": "operational", "reason_code": "local_level"},
+            {"province": "QC", "curve_uid": 6, "coverage": "modelled", "disposition": "operational_donor", "reason_code": "donor_species_bec_validated"},
         ]
     )
     counts = lc.summarise_records(frame)
     totals = counts["totals"]
     assert totals == {
-        "curves": 5,
-        "modelled": 4,
-        "operational": 2,
+        "curves": 6,
+        "modelled": 5,
+        "operational": 3,
+        "operational_local": 2,
+        "operational_donor": 1,
         "review_required": 1,
         "excluded": 1,
         "no_model": 1,
     }
     assert counts["by_province"]["BC"]["curves"] == 4
-    assert counts["by_province"]["QC"]["curves"] == 1
+    assert counts["by_province"]["QC"]["curves"] == 2
     assert counts["reasons"]["no_model"] == {"no_species_points": 1}
+    assert counts["reasons"]["operational_donor"] == {"donor_species_bec_validated": 1}
 
 
 @pytest.mark.skipif(not (BUNDLE / "v2_bc.json").exists(), reason="committed v2 bundle not present")
@@ -300,8 +430,12 @@ def test_committed_bundle_recomputes_without_cross_species_and_conserves(tmp_pat
     assert totals["curves"] == 1159
     assert totals["curves"] == totals["modelled"] + totals["no_model"]
     assert totals["modelled"] == totals["operational"] + totals["review_required"] + totals["excluded"]
-    assert totals["operational"] > 0
-    assert totals["no_model"] > 0
+    assert totals["operational"] == 446
+    assert totals["operational_local"] == 194
+    assert totals["operational_donor"] == 252
+    assert totals["review_required"] == 207
+    assert totals["no_model"] == 506
+    assert totals["operational"] == totals["operational_local"] + totals["operational_donor"]
 
     frame = result["frame"]
     operational = frame[frame["disposition"] == "operational"]
@@ -310,6 +444,12 @@ def test_committed_bundle_recomputes_without_cross_species_and_conserves(tmp_pat
     assert operational["bec_match"].all()
     # A donor never becomes operational without local validation.
     assert not (operational["calibration"] == "donor_species_bec").any()
+    validated = frame[frame["disposition"] == "operational_donor"]
+    assert len(validated) == 252
+    assert (validated["calibration"] == "donor_species_bec").all()
+    assert validated["label_confidence"].isin(["high", "medium"]).all()
+    assert (validated["donor_n"] >= 20).all()
+    assert (validated["donor_bins"] >= 5).all()
 
     uid = frame[frame["curve_uid"] == 1023].iloc[0]
     assert uid["disposition"] == "no_model"

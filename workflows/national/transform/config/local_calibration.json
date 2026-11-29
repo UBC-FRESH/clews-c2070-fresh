@@ -3,6 +3,18 @@
   "description": "Per-curve local and species/BEC-specific calibration rules for BC/QC v2 total-volume curves.",
   "tile_label_map": "tile_bec_dom_bio.json",
   "tile_label_policy": "observed PSP/PEP dominant label is authoritative; BEC/dom_bio polygon area overlay is the fallback; unresolved tiles stay unknown",
+  "donor_tier": {
+    "name": "validated_donor_v1",
+    "min_n": 20,
+    "min_bins": 5,
+    "bias_max_log": 0.15,
+    "within_20_min": 0.75,
+    "require_quality_ok": true,
+    "label_confidence": ["high", "medium"],
+    "local_level_ratio_max": 2.0,
+    "pre_registered": true,
+    "note": "Fixed before the operational-donor rerun; do not tune after seeing results."
+  },
   "species": {
     "BC": {
       "exact": {
