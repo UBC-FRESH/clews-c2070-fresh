@@ -34,6 +34,8 @@ WS4_AUDITED = Path("tmp/ws4_v2_operational/cases_audited/summary.json")
 WS4_RAW = Path("tmp/ws4_v2_operational/cases_raw/summary.json")
 WS4_STATUS = Path("tmp/ws4_v2_operational/ws4_119m_status.json")
 LOCAL_STATUS = Path("tmp/v2_missing_data/local_calibration_qc_pep_full/v2_status_local.json")
+CASEBOOK_CSV = Path("tmp/bc_casebook/casebook.csv")
+CASEBOOK_SUMMARY = Path("tmp/bc_casebook/summary.json")
 WS4_REPORT = Path("docs/ws4-v2-operational-119m.md")
 WS4_SOURCE_MIX = Path("tmp/ws4_v2_operational/curve_source_mix.csv")
 
@@ -114,6 +116,12 @@ def _resolve(root: Path, candidate: Path) -> Path:
 def _load_json(path: Path) -> dict[str, Any]:
     _require(path.is_file(), f"missing input: {path}")
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _read_casebook(path: Path) -> list[dict[str, str]]:
+    _require(path.is_file(), f"missing BC casebook: {path}")
+    with path.open(newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
 
 
 def _read_audit(path: Path) -> dict[tuple[str, int], dict[str, str]]:
@@ -471,6 +479,63 @@ def _apply_local_status(
             })
 
 
+def _apply_casebook(
+    records: dict[str, dict[str, dict[str, Any]]],
+    rows: list[dict[str, str]],
+    summary: dict[str, Any],
+) -> None:
+    bc = {str(row["curve_uid"]): row for row in rows}
+    _require(len(bc) == 485, "BC casebook must cover 485 curves")
+    for uid_text, record in records["BC"].items():
+        row = bc.get(str(uid_text))
+        _require(row is not None, f"BC casebook is missing curve {uid_text}")
+        tier = row["after_tier"]
+        payload = row.get("v2_payload_present") == "True"
+        if tier.startswith("operational"):
+            record.update({
+                "coverage": "modelled",
+                "disposition": "operational",
+                "operational_tier": "casebook",
+                "reason_code": "casebook_works_well" if tier == "operational_works" else "casebook_promoted",
+                "reason": "casebook approved: works well" if tier == "operational_works" else "casebook approved: data-supported fix",
+                "payload_available": payload,
+            })
+        elif tier == "fixable":
+            record.update({
+                "coverage": "modelled",
+                "disposition": "review_required",
+                "operational_tier": None,
+                "reason_code": "casebook_fixable",
+                "reason": "casebook fixable: " + str(row.get("cause") or "review"),
+                "payload_available": payload,
+            })
+        else:
+            record.update({
+                "coverage": "no_model",
+                "disposition": "no_model",
+                "operational_tier": None,
+                "reason_code": "casebook_broken",
+                "reason": "casebook broken: " + str(row.get("cause") or "unsupported"),
+                "payload_available": payload,
+            })
+        record.update({
+            "casebook_tier": tier,
+            "casebook_cause": row.get("cause") or None,
+            "casebook_fix": row.get("fix") or None,
+            "v2_raw_ratio_v100": row.get("v2_raw_ratio_v100") or None,
+            "level_family": row.get("v2_raw_ratio_v100") or None,
+        })
+    for record in records["QC"].values():
+        record.update({
+            "coverage": "casebook_pending",
+            "disposition": "casebook_pending",
+            "operational_tier": None,
+            "reason_code": "casebook_pending",
+            "reason": "QC casebook audit pending; 302 prior operational labels are not re-asserted",
+            "payload_available": bool(record.get("v2_v100")),
+        })
+
+
 def _counts(records: dict[str, dict[str, dict[str, Any]]]) -> dict[str, Any]:
     totals = {
         "curves": 0,
@@ -479,6 +544,7 @@ def _counts(records: dict[str, dict[str, dict[str, Any]]]) -> dict[str, Any]:
         "review_required": 0,
         "excluded": 0,
         "no_model": 0,
+        "casebook_pending": 0,
     }
     by_province: dict[str, dict[str, int]] = {}
     reasons: dict[str, int] = {}
@@ -493,6 +559,7 @@ def _counts(records: dict[str, dict[str, dict[str, Any]]]) -> dict[str, Any]:
             "review_required": 0,
             "excluded": 0,
             "no_model": 0,
+            "casebook_pending": 0,
         }
         for record in records[province].values():
             bucket["curves"] += 1
@@ -500,6 +567,10 @@ def _counts(records: dict[str, dict[str, dict[str, Any]]]) -> dict[str, Any]:
             if record["coverage"] == "no_model":
                 bucket["no_model"] += 1
                 totals["no_model"] += 1
+                continue
+            if record["coverage"] == "casebook_pending":
+                bucket["casebook_pending"] += 1
+                totals["casebook_pending"] += 1
                 continue
             bucket["modelled"] += 1
             totals["modelled"] += 1
@@ -517,7 +588,7 @@ def _counts(records: dict[str, dict[str, dict[str, Any]]]) -> dict[str, Any]:
                 qc_hump += 1
         by_province[province] = bucket
     _require(
-        totals["curves"] == totals["modelled"] + totals["no_model"],
+        totals["curves"] == totals["modelled"] + totals["no_model"] + totals["casebook_pending"],
         "v2 status curve counts do not conserve",
     )
     _require(
@@ -656,8 +727,8 @@ def build_status(
     audit_path = _resolve(root, audit_csv or AUDIT_CSV)
     raw_path = _resolve(root, ws4_raw or WS4_RAW)
     report_path = _resolve(root, ws4_report or WS4_REPORT)
-    status_path = _resolve(root, ws4_status or WS4_STATUS)
-    local_path = _resolve(root, LOCAL_STATUS)
+    casebook_path = _resolve(root, CASEBOOK_CSV)
+    casebook_summary_path = _resolve(root, CASEBOOK_SUMMARY)
     _require(report_path.is_file(), f"missing WS4 report: {report_path}")
 
     audit = _read_audit(audit_path)
@@ -697,9 +768,9 @@ def build_status(
             "no_model": int(payload["counts"]["no_model"]),
         }
 
-    local_status = _load_json(local_path)
-    _require(local_status.get("schema_version") == "yield-curves/v2-local-status/1", "local v2 status schema mismatch")
-    _apply_local_status(records, local_status)
+    casebook_rows = _read_casebook(casebook_path)
+    casebook_summary = _load_json(casebook_summary_path)
+    _apply_casebook(records, casebook_rows, casebook_summary)
     counts = _counts(records)
     for province in PROVINCES:
         expected = provinces[province]
@@ -712,10 +783,21 @@ def build_status(
         )
     _require(counts["totals"]["operational"] > 0, "no operational v2 curves")
 
-    strict_status = _load_json(status_path)
-    raw = _load_json(raw_path)
-    report_text = report_path.read_text(encoding="utf-8")
-    ws4 = _ws4_status(strict_status, raw, report_text, counts)
+    casebook_ws4 = {
+        "status": "not_rerun_for_casebook",
+        "rerun_required": True,
+        "reason": "WS4 119 Mm3 was not rerun for the BC casebook scope; the prior scope C 465-curve result is stale and is not reused",
+        "prior_scope": "C_qc_pep_full",
+        "prior_status": "stale_not_reused",
+        "national_holdout": "failed",
+        "v1_used": False,
+        "references": {
+            "report": WS4_REPORT.as_posix(),
+            "casebook": "docs/bc_casebook_report.md",
+            "casebook_csv": "tmp/bc_casebook/casebook.csv",
+        },
+        "commits": {"ws4": "6cc1baf", "casebook": "0be6dd4"},
+    }
 
     return {
         "schema_version": SCHEMA_VERSION,
@@ -724,18 +806,35 @@ def build_status(
         "provisional": True,
         "province_order": list(PROVINCES),
         "counts": counts,
-        "ws4_119m": ws4,
-        "local_calibration": {
-            "artifact": local_status.get("artifact"),
-            "schema_version": local_status.get("schema_version"),
-            "fit_metrics": local_status.get("fit_metrics"),
-            "donor_evidence": local_status.get("donor_evidence"),
-            "point_sources": local_status.get("point_sources"),
-            "counts": local_status.get("counts"),
-            "remaining": local_status.get("remaining"),
-            "uid_1023": local_status.get("uid_1023"),
-            "commit": "4f8b9f1",
-            "labels": local_status.get("labels"),
+        "ws4_119m": casebook_ws4,
+        "casebook": {
+            "status": "BC casebook",
+            "commit": "0be6dd4",
+            "report": "docs/bc_casebook_report.md",
+            "csv": "tmp/bc_casebook/casebook.csv",
+            "before_tiers": casebook_summary.get("before_tiers"),
+            "after_tiers": casebook_summary.get("after_tiers"),
+            "presented_status": casebook_summary.get("presented_status"),
+            "status_payload": casebook_summary.get("status_payload"),
+            "bias_before": casebook_summary.get("bias_before"),
+            "bias_after_fixed": casebook_summary.get("bias_after_fixed"),
+            "level_families": [
+                row for row in casebook_summary.get("ratio_families", [])
+                if float(row.get("ratio_family", 0)) in {2.27, 2.28, 2.62, 3.85}
+            ],
+            "v2_level_extreme_curves": next(
+                (row.get("curves") for row in casebook_summary.get("causes", [])
+                 if row.get("cause") == "v2_level_extreme"), 0
+            ),
+            "qc_status": "casebook_pending",
+            "p0_p5": [
+                "P0 repair status/payload consistency",
+                "P1 stop group-cloud certification",
+                "P2 quarantine level families 2.27 / 2.62 / 3.85",
+                "P3 same-BEC anchor or keep review",
+                "P4 keep 8 approved fixes; 54 fixable remain review",
+                "P5 donor is out-of-sample, not tile validation",
+            ],
         },
         "labels": LABELS,
         "sources": {
@@ -745,7 +844,7 @@ def build_status(
             "audit_table": AUDIT_CSV.as_posix(),
             "ws4_audited": WS4_AUDITED.as_posix(),
             "ws4_raw": WS4_RAW.as_posix(),
-            "local_status": LOCAL_STATUS.as_posix(),
+            "casebook": CASEBOOK_CSV.as_posix(),
         },
         "provinces": {
             province: {

@@ -44,29 +44,21 @@ def test_status_counts_match_the_audited_operational_set(status: dict) -> None:
     assert "v1_experimental_no_fit" not in status["labels"]
     assert status["counts"]["totals"] == {
         "curves": 1159,
-        "modelled": 705,
-        "operational": 465,
-        "review_required": 240,
+        "modelled": 65,
+        "operational": 11,
+        "review_required": 54,
         "excluded": 0,
-        "no_model": 454,
+        "no_model": 420,
+        "casebook_pending": 674,
     }
     assert status["counts"]["by_province"] == {
-        "BC": {"curves": 485, "modelled": 227, "operational": 163, "review_required": 64, "excluded": 0, "no_model": 258},
-        "QC": {"curves": 674, "modelled": 478, "operational": 302, "review_required": 176, "excluded": 0, "no_model": 196},
+        "BC": {"curves": 485, "modelled": 65, "operational": 11, "review_required": 54, "excluded": 0, "no_model": 420, "casebook_pending": 0},
+        "QC": {"curves": 674, "modelled": 0, "operational": 0, "review_required": 0, "excluded": 0, "no_model": 0, "casebook_pending": 674},
     }
     assert status["counts"]["exclusion_reasons"] == {}
-    assert status["counts"]["review_reasons"] == {
-        "donor_fit_quality": 28,
-        "donor_tier_gate": 153,
-        "fit_quality": 34,
-        "level_plausibility": 2,
-        "strict_comparison_gate": 23,
-    }
-    assert status["counts"]["qc_delay_flags"] == {
-        "qc_young_delay_exaggerated": 115,
-        "qc_young_delay_supported": 75,
-    }
-    assert status["counts"]["qc_midage_hump_curves"] == 45
+    assert status["counts"]["review_reasons"] == {"casebook_fixable": 54}
+    assert status["counts"]["qc_delay_flags"] == {}
+    assert status["counts"]["qc_midage_hump_curves"] == 0
 
 
 def test_every_curve_has_a_disposition_and_excluded_curves_stay_visible(
@@ -82,25 +74,20 @@ def test_every_curve_has_a_disposition_and_excluded_curves_stay_visible(
             assert record["curve_uid"] == int(uid)
             assert record["province"] == code
             assert record["reason"]
-            assert record["coverage"] in {"modelled", "no_model"}
-            assert record["disposition"] in {"operational", "review_required", "excluded", "no_model"}
+            assert record["coverage"] in {"modelled", "no_model", "casebook_pending"}
+            assert record["disposition"] in {"operational", "review_required", "excluded", "no_model", "casebook_pending"}
             if record["disposition"] == "review_required":
-                assert record["reason_code"] in {
-                    "donor_fit_quality",
-                    "donor_tier_gate",
-                    "fit_quality",
-                    "level_plausibility",
-                    "strict_comparison_gate",
-                }
+                assert record["reason_code"] == "casebook_fixable"
+            if record["coverage"] == "casebook_pending":
+                assert record["disposition"] == "casebook_pending"
+                continue
             if record["coverage"] == "no_model":
                 assert record["coverage"] == "no_model"
                 assert record["disposition"] == "no_model"
                 assert record["reason_code"] in {
                     "no_ratio_model",
-                    "no_applicability_anchor",
-                    "missing_bec",
-                    "no_species_points",
-                    "insufficient_local_points",
+                    "casebook_broken",
+                    "casebook_pending",
                 }
                 continue
             assert record["coverage"] == "modelled"
@@ -123,8 +110,8 @@ def test_every_curve_has_a_disposition_and_excluded_curves_stay_visible(
 def test_review_and_no_model_status_are_rendered(status: dict) -> None:
     review = [r for code in ("BC", "QC") for r in status["provinces"][code]["curves"].values() if r["disposition"] == "review_required"]
     no_model = [r for code in ("BC", "QC") for r in status["provinces"][code]["curves"].values() if r["disposition"] == "no_model"]
-    assert len(review) == 240
-    assert len(no_model) == 454
+    assert len(review) == 54
+    assert len(no_model) == 420
     assert not any(r["disposition"] == "excluded" for r in status["provinces"]["BC"]["curves"].values())
     app = APP_JS.read_text(encoding="utf-8")
     html = INDEX_HTML.read_text(encoding="utf-8")
@@ -134,8 +121,8 @@ def test_review_and_no_model_status_are_rendered(status: dict) -> None:
     assert "V2 STATUS: NO MODEL" in app
     assert "REVIEW REQUIRED" in app
     assert "V2 REVIEW REQUIRED" in app
-    assert "OPERATIONAL — LOCAL" in app
-    assert "OPERATIONAL — DONOR" in app
+    assert "OPERATIONAL — CASEBOOK" in app
+    assert "CASEBOOK PENDING" in app
     assert "curve remains visible" in app
     assert "badge--yield-review" in app
     assert "badge--yield-no-model" in app
@@ -155,64 +142,45 @@ def test_review_and_no_model_status_are_rendered(status: dict) -> None:
     assert "Basis &amp; status" in details
 
 
-def test_ws4_scope_c_diagnostic_is_available(status: dict) -> None:
+def test_ws4_is_marked_not_rerun_for_casebook(status: dict) -> None:
     ws4 = status["ws4_119m"]
-    assert ws4["status"] == "diagnostic_available"
-    assert ws4["scope"] == "C_qc_pep_full"
-    assert ws4["rerun_required"] is False
-    assert ws4["national_holdout"] == "failed"
-    assert ws4["v1_used"] is False
-    assert ws4["source_mix"]["operational_bcqc_share_of_mapped"] == pytest.approx(0.4950013265, abs=1e-9)
-    assert ws4["source_mix"]["ws4_bcqc_core_v2_area_share"] == pytest.approx(0.172466, abs=1e-9)
-    assert ws4["source_mix"]["ws4_transfer_area_share"] == pytest.approx(0.207029, abs=1e-9)
-    assert ws4["sustainable_delta_pct"] == pytest.approx(0.0553158088, abs=1e-9)
-    assert ws4["operable_delta_pct"] == pytest.approx(-1.7349838658, abs=1e-9)
-    assert ws4["shortfall_delta_pct"] == pytest.approx(34.0716459233, abs=1e-9)
-    assert ws4["max_operable_delta_pct"] == pytest.approx(16.9976231914, abs=1e-9)
-    assert ws4["osecan"] == {
-        "sustainable_primary_matches": 7,
-        "sustainable_positions": 7,
-        "operable_primary_matches": 7,
-        "operable_positions": 7,
-        "operable_secondary_matches": 6,
-        "official_unchanged": True,
-    }
-    assert ws4["operational_curves"] == 465
-    assert ws4["operational_local_curves"] == 255
-    assert ws4["operational_donor_curves"] == 210
-    assert ws4["review_required_curves"] == 240
-    assert ws4["excluded_curves"] == 0
-    assert ws4["no_model_curves"] == 454
-    assert ws4["commits"]["ws4"] == "6cc1baf"
-    local = status["local_calibration"]
-    assert local["fit_metrics"]["overall"]["after_bias_median_abs_log"] == pytest.approx(0.0033866927, abs=1e-9)
-    assert local["fit_metrics"]["overall"]["after_within_20_share"] == pytest.approx(0.9479375137, abs=1e-9)
-    donor = local["donor_evidence"]["overall"]
-    assert donor["anchors"] == 44
-    assert donor["bias_median_abs_log"] == pytest.approx(0.0569066632, abs=1e-9)
-    assert donor["bias_mean_abs_log"] == pytest.approx(0.0777832944, abs=1e-9)
-    assert donor["within_20_share"] == pytest.approx(0.8512328679, abs=1e-9)
+    assert ws4["status"] == "not_rerun_for_casebook"
+    assert ws4["rerun_required"] is True
+    assert ws4["prior_status"] == "stale_not_reused"
+    assert ws4["prior_scope"] == "C_qc_pep_full"
+    assert "not rerun" in ws4["reason"]
+    assert ws4["references"]["casebook"] == "docs/bc_casebook_report.md"
+    casebook = status["casebook"]
+    assert casebook["after_tiers"]["operational"] == 11
+    assert casebook["after_tiers"]["operational_works"] == 3
+    assert casebook["after_tiers"]["operational_fixed"] == 8
+    assert casebook["after_tiers"]["fixable"] == 54
+    assert casebook["after_tiers"]["broken"] == 420
+    assert casebook["bias_before"]["median_abs_log"] == pytest.approx(0.3856126497, abs=1e-9)
+    assert casebook["bias_after_fixed"]["median_abs_log"] == pytest.approx(0.1686473540, abs=1e-9)
+    assert casebook["qc_status"] == "casebook_pending"
+    assert {row["ratio_family"] for row in casebook["level_families"]} == {2.27, 2.28, 2.62, 3.85}
+    assert casebook["v2_level_extreme_curves"] == 41
     app = APP_JS.read_text(encoding="utf-8")
-    assert "Scope C (full QC PEP) WS4 119 Mm3 diagnostic: " in app
-    assert "Donor out-of-sample fit:" in app
-    assert "yield-basis-scope" in app
+    assert "WS4 119 Mm3: not rerun for casebook scope." in app
+    assert "Casebook &amp; P0–P5 plan" in INDEX_HTML.read_text(encoding="utf-8")
     assert "YIELD_V2_STATUS_PATH" in app
 
 
 def test_status_copy_does_not_hardcode_the_audit_counts() -> None:
     app = APP_JS.read_text(encoding="utf-8")
-    for literal in ("465 operational", "240 review", "0 excluded", "454 no-model", "29.5", "+0.119", "-1.032", "+21.01"):
+    for literal in ("11 operational", "54 review", "420 broken", "465 operational", "29.5", "+0.119", "-1.032", "+21.01"):
         assert literal not in app
-    assert "'V2 ' + fmt(totals.operational, 0) + ' op / '" in app
-    assert "review / '" in app
-    assert "% WS4-mapped area (" in app
+    assert "'BC V2 ' + fmt(after.operational || 0, 0) + ' operational / '" in app
+    assert "QC casebook pending · WS4 not rerun" in app
+    assert "QC casebook pending" in app
     assert "v1 experimental" not in app.lower()
     assert "yield-show-transformed" not in app
     assert "points.transformed" not in app
     html = INDEX_HTML.read_text(encoding="utf-8")
     css = STYLES_CSS.read_text(encoding="utf-8")
     panel = html[html.index('id="yield-v2-release"') : html.index('id="yield-sane-note"')]
-    for literal in ("465 operational", "240 review", "0 excluded", "454 no-model"):
+    for literal in ("11 operational", "54 review", "420 broken", "465 operational"):
         assert literal not in panel
     assert 'id="yield-v2-filter"' in html
     assert 'value="review_required"' in html
@@ -233,33 +201,27 @@ def test_status_copy_does_not_hardcode_the_audit_counts() -> None:
     assert "yield-v1-note" not in html
 
 
-def test_local_calibration_fit_and_gaps(status: dict) -> None:
-    local = status["local_calibration"]
-    assert local["commit"] == "4f8b9f1"
-    assert local["fit_metrics"]["overall"]["before_bias_median_abs_log"] == pytest.approx(0.2593109514, abs=1e-9)
-    assert local["fit_metrics"]["overall"]["after_bias_median_abs_log"] == pytest.approx(0.0033866927, abs=1e-9)
-    assert local["fit_metrics"]["overall"]["before_within_20_share"] == pytest.approx(0.3504194973, abs=1e-9)
-    assert local["fit_metrics"]["overall"]["after_within_20_share"] == pytest.approx(0.9479375137, abs=1e-9)
-    assert local["counts"]["reasons"]["no_model"] == {
-        "insufficient_local_points": 21,
-        "missing_bec": 5,
-        "no_species_points": 428,
-    }
-    assert local["counts"]["reasons"]["review"] == {
-        "donor_fit_quality": 28,
-        "donor_tier_gate": 153,
-        "fit_quality": 34,
-        "level_plausibility": 2,
-        "strict_comparison_gate": 23,
-    }
+def test_casebook_counts_and_payload_consistency(status: dict) -> None:
+    casebook = status["casebook"]
+    assert casebook["commit"] == "0be6dd4"
+    assert casebook["report"] == "docs/bc_casebook_report.md"
+    assert casebook["csv"] == "tmp/bc_casebook/casebook.csv"
+    assert casebook["p0_p5"][0].startswith("P0")
+    assert casebook["p0_p5"][-1].startswith("P5")
+    bc = status["provinces"]["BC"]["curves"]
+    assert sum(1 for r in bc.values() if r["disposition"] == "operational") == 11
+    assert sum(1 for r in bc.values() if r["disposition"] == "review_required") == 54
+    assert sum(1 for r in bc.values() if r["disposition"] == "no_model") == 420
+    qc = status["provinces"]["QC"]["curves"]
+    assert all(r["disposition"] == "casebook_pending" for r in qc.values())
 
 
-def test_uid1023_is_no_model_no_species_points(status: dict) -> None:
+def test_uid1023_is_no_model_casebook_broken(status: dict) -> None:
     record = status["provinces"]["BC"]["curves"]["1023"]
     assert record["disposition"] == "no_model"
-    assert record["reason_code"] == "no_species_points"
-    assert "no same-tile" in record["reason"]
-    assert status["local_calibration"]["uid_1023"]["disposition"] == "no_model"
+    assert record["reason_code"] == "casebook_broken"
+    assert record["casebook_tier"] == "broken"
+    assert record["level_family"] == "3.8454664341761116"
 
 
 def test_v1_is_absent_from_ws4_validation_text() -> None:

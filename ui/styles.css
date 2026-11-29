@@ -4099,6 +4099,45 @@ tr.zone-row--national .zone-heat-cell { border-top: 3px solid var(--amber); }
   background: #f0d59a;
   color: #4b3208;
 }
+.yield-selected-status.is-casebook_pending {
+  border-color: #7a5a1e;
+  background: #efe3c4;
+  color: #4b3208;
+}
+.yield-selected-status.is-operational-casebook {
+  border-color: #2f6b45;
+  background: #dfeadf;
+  color: #1d4f2f;
+}
+.yield-casebook {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  background: rgba(102, 116, 108, 0.07);
+  border-left: 3px solid #66746c;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  line-height: 1.5;
+}
+.yield-casebook[hidden] { display: none; }
+.yield-casebook-head { margin: 0; }
+.yield-casebook-head strong { color: var(--ink); text-transform: uppercase; letter-spacing: 0.04em; }
+.yield-casebook-details { margin-top: 2px; }
+.yield-casebook-details summary {
+  cursor: pointer;
+  color: #4d5a50;
+  font-size: 0.56rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.yield-casebook-body {
+  display: grid;
+  gap: 3px;
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px dashed rgba(102, 116, 108, 0.35);
+}
+.yield-casebook-body p { margin: 0; }
 .yield-v2-warning {
   margin: 0 0 10px;
   padding: 8px 11px;

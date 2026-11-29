@@ -7,12 +7,12 @@
   <meta name="description" content="Static, provisional FRESH-side explorer for CLEWS/C2070 forest-biomass scenarios. Iteration 0 with an optional live screening runner.">
   <link rel="stylesheet" href="vendor/fonts.css">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
-  <link rel="stylesheet" href="styles.css?v=62a43aac13dc">
+  <link rel="stylesheet" href="styles.css?v=4a915241a7f6">
   <script defer src="vendor/echarts.min.js"></script>
   <script defer src="vendor/maplibre-gl.js"></script>
   <script defer src="publication-mode.js?v=7c6ba3951b75"></script>
   <script defer src="api.js"></script>
-  <script defer src="app.js?v=0e24e1b42611"></script>
+  <script defer src="app.js?v=ae3dfdcf05bc"></script>
 </head>
 <body>
   <a class="skip-link" href="#scenario-navigator">Skip to scenario navigator</a>
@@ -468,6 +468,7 @@
               <option value="review_required">Review required</option>
               <option value="excluded">Excluded</option>
               <option value="no_model">No model</option>
+              <option value="casebook_pending">Casebook pending</option>
               <option value="all">All</option>
             </select>
           </label>
@@ -538,6 +539,13 @@
           </details>
         </div>
 
+        <div class="yield-casebook" id="yield-casebook" hidden>
+          <p class="yield-casebook-head"><strong>BC casebook</strong> <span id="yield-casebook-counts"></span></p>
+          <details class="yield-casebook-details">
+            <summary>Casebook &amp; P0–P5 plan</summary>
+            <div class="yield-casebook-body" id="yield-casebook-body"></div>
+          </details>
+        </div>
         <p class="yield-v2-warning" id="yield-v2-warning" role="status" hidden></p>
         <p class="yield-scale-warning" id="yield-scale-warning" role="status" hidden></p>
 

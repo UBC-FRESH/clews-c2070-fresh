@@ -8671,33 +8671,30 @@
     requireTrue(data.labels && data.labels.national_yield === false, 'v2 status must reject a national yield');
     var totals = data.counts && data.counts.totals;
     requireTrue(totals && Number.isInteger(totals.curves) && totals.curves > 0, 'v2 status total count is invalid');
-    ['modelled', 'operational', 'review_required', 'excluded', 'no_model'].forEach(function (field) {
+    ['modelled', 'operational', 'review_required', 'excluded', 'no_model', 'casebook_pending'].forEach(function (field) {
       requireTrue(Number.isInteger(totals[field]) && totals[field] >= 0, 'v2 status ' + field + ' count is invalid');
     });
-    requireTrue(totals.curves === totals.modelled + totals.no_model, 'v2 status curve counts do not conserve');
+    requireTrue(totals.curves === totals.modelled + totals.no_model + totals.casebook_pending, 'v2 status curve counts do not conserve');
     requireTrue(totals.modelled === totals.operational + totals.review_required + totals.excluded, 'v2 status modelled counts do not conserve');
     requireTrue(totals.operational > 0 && totals.review_required > 0, 'v2 status must carry operational and review curves');
     var byProvince = data.counts.by_province;
     requireTrue(byProvince && byProvince.BC && byProvince.QC, 'v2 status province counts are missing');
     ['BC', 'QC'].forEach(function (code) {
       var bucket = byProvince[code];
-      requireTrue(bucket.curves === bucket.modelled + bucket.no_model, 'v2 status ' + code + ' curve counts do not conserve');
+      requireTrue(bucket.curves === bucket.modelled + bucket.no_model + bucket.casebook_pending, 'v2 status ' + code + ' curve counts do not conserve');
       requireTrue(bucket.modelled === bucket.operational + bucket.review_required + bucket.excluded, 'v2 status ' + code + ' modelled counts do not conserve');
     });
     var ws4 = data.ws4_119m;
-    requireTrue(ws4 && ws4.status === 'diagnostic_available', 'v2 status WS4 diagnostic is missing');
-    requireTrue(ws4.rerun_required === false, 'v2 status WS4 must not require a rerun');
-    requireTrue(ws4.national_holdout === 'failed', 'v2 status WS4 national holdout must be failed');
-    requireTrue(ws4.v1_used === false, 'v2 status WS4 must not use v1');
-    requireTrue(ws4.source_mix && Number.isFinite(Number(ws4.source_mix.ws4_v2_area_share)), 'WS4 source mix is missing');
-    ['sustainable_delta_pct', 'operable_delta_pct', 'shortfall_delta_pct', 'max_operable_delta_pct'].forEach(function (field) {
-      requireTrue(Number.isFinite(Number(ws4[field])), 'WS4 field is invalid: ' + field);
-    });
-    requireTrue(ws4.osecan && ws4.osecan.sustainable_positions === 7 && ws4.osecan.operable_positions === 7, 'WS4 OSeCAN positions are invalid');
-    requireTrue(ws4.references && ws4.references.report && ws4.references.audit_report && ws4.references.source_mix, 'v2 status reference paths are missing');
-    requireTrue(data.local_calibration && data.local_calibration.fit_metrics && data.local_calibration.fit_metrics.overall, 'local calibration evidence is missing');
-    requireTrue(data.local_calibration.uid_1023 && data.local_calibration.uid_1023.disposition === 'no_model', 'UID 1023 local status is missing');
-    requireTrue(data.local_calibration.uid_1023.reason_code === 'no_species_points', 'UID 1023 must be no_species_points');
+    requireTrue(ws4 && ws4.status === 'not_rerun_for_casebook', 'v2 status WS4 casebook marker is missing');
+    requireTrue(ws4.rerun_required === true, 'v2 status WS4 must require a casebook rerun');
+    requireTrue(ws4.prior_status === 'stale_not_reused', 'prior WS4 result must be marked stale');
+    requireTrue(ws4.references && ws4.references.casebook, 'WS4 casebook reference is missing');
+    var casebook = data.casebook;
+    requireTrue(casebook && casebook.after_tiers, 'casebook summary is missing');
+    requireTrue(casebook.after_tiers.operational === 11, 'casebook operational count must be 11');
+    requireTrue(casebook.after_tiers.fixable === 54, 'casebook review count must be 54');
+    requireTrue(casebook.after_tiers.broken === 420, 'casebook broken count must be 420');
+    requireTrue(casebook.qc_status === 'casebook_pending', 'QC casebook status is missing');
     requireTrue(data.provinces && data.provinces.BC && data.provinces.QC, 'v2 status province records are missing');
     var recordCount = 0;
     ['BC', 'QC'].forEach(function (code) {
@@ -8707,9 +8704,11 @@
         var record = records[uid];
         var modelled = record.coverage === 'modelled';
         var missing = record.coverage === 'no_model';
-        requireTrue(modelled || missing, 'v2 status ' + code + ' curve ' + uid + ' has an unknown coverage');
-        requireTrue(record.disposition === 'operational' || record.disposition === 'review_required' || record.disposition === 'excluded' || record.disposition === 'no_model', 'v2 status ' + code + ' curve ' + uid + ' has an unknown disposition');
+        var pending = record.coverage === 'casebook_pending';
+        requireTrue(modelled || missing || pending, 'v2 status ' + code + ' curve ' + uid + ' has an unknown coverage');
+        requireTrue(record.disposition === 'operational' || record.disposition === 'review_required' || record.disposition === 'excluded' || record.disposition === 'no_model' || record.disposition === 'casebook_pending', 'v2 status ' + code + ' curve ' + uid + ' has an unknown disposition');
         requireTrue(!missing || record.disposition === 'no_model', 'v2 status ' + code + ' curve ' + uid + ' coverage/disposition mismatch');
+        requireTrue(!pending || record.disposition === 'casebook_pending', 'v2 status ' + code + ' curve ' + uid + ' coverage/disposition mismatch');
         requireTrue(!modelled || record.disposition === 'operational' || record.disposition === 'review_required' || record.disposition === 'excluded', 'v2 status ' + code + ' curve ' + uid + ' coverage/disposition mismatch');
         requireTrue(typeof record.reason === 'string' && record.reason.length > 0, 'v2 status ' + code + ' curve ' + uid + ' has no reason');
         recordCount += 1;
@@ -9389,11 +9388,13 @@
       return;
     }
     if (status.disposition === 'operational') {
-      el.textContent = status.operational_tier === 'donor' ? 'OPERATIONAL — DONOR'
+      el.textContent = status.operational_tier === 'casebook' ? 'OPERATIONAL — CASEBOOK'
+        : status.operational_tier === 'donor' ? 'OPERATIONAL — DONOR'
         : status.operational_tier === 'local' ? 'OPERATIONAL — LOCAL' : 'OPERATIONAL';
       el.classList.add('is-operational-' + (status.operational_tier || 'unclassified'));
     } else {
       el.textContent = status.disposition === 'review_required' ? 'REVIEW REQUIRED'
+        : status.disposition === 'casebook_pending' ? 'CASEBOOK PENDING'
         : status.disposition === 'excluded' ? 'EXCLUDED' : 'NO MODEL';
       el.classList.add('is-' + status.disposition);
     }
@@ -9411,12 +9412,18 @@
       if (status.disposition === 'no_model') {
         visible = true;
         message = 'No v2 model for this curve — showing raw RSYC only.';
+      } else if (status.disposition === 'casebook_pending') {
+        visible = true;
+        message = 'QC casebook audit pending — v2 is not validated; showing raw RSYC only.';
       } else if (status.disposition === 'excluded') {
         visible = true;
         message = 'This curve is excluded from operational v2 — ' + status.reason + '. Raw RSYC remains visible.';
       } else if (status.disposition === 'review_required') {
         visible = true;
         message = 'This curve requires review before operational v2 use — ' + status.reason + '.';
+      } else if (status.disposition === 'operational' && status.payload_available === false) {
+        visible = true;
+        message = 'Casebook-approved curve has no published v2 payload — showing raw RSYC only.';
       } else if (v2 && !v2.loading && !v2.shown) {
         visible = true;
         isError = true;
@@ -9434,6 +9441,36 @@
     return (number >= 0 ? '+' : '') + fmt(number, digits) + '%';
   }
 
+  function updateYieldCasebookPanel(data) {
+    var panel = $('yield-casebook');
+    if (!panel) return;
+    var casebook = data && data.casebook;
+    panel.hidden = !casebook;
+    if (!casebook) return;
+    var after = casebook.after_tiers || {};
+    var counts = $('yield-casebook-counts');
+    if (counts) {
+      counts.textContent = fmt(after.operational_works || 0, 0) + ' works well · ' +
+        fmt(after.operational_fixed || 0, 0) + ' promoted · ' +
+        fmt(after.fixable || 0, 0) + ' review · ' +
+        fmt(after.broken || 0, 0) + ' broken';
+    }
+    var body = $('yield-casebook-body');
+    if (body) {
+      var plan = (casebook.p0_p5 || []).map(function (item) {
+        return '<li>' + esc(item) + '</li>';
+      }).join('');
+      var families = (casebook.level_families || []).map(function (row) {
+        return esc(row.species + ' / ' + row.domain + ' · x' + fmt(row.ratio_family, 2) + ' · ' + row.curves + ' curves');
+      }).join('; ');
+      body.innerHTML = '<p>BC works well: 3 (LARI.LAR / ICH: 771, 1117, 1125). Promoted exact-species fixes: 8. Review/fixable: 54. Broken/no-model: 420.</p>' +
+        '<p>Quarantined level families: ' + families + '. v2-level-extreme broken curves: ' + fmt(casebook.v2_level_extreme_curves || 0, 0) + '.</p>' +
+        '<p>QC casebook pending; prior QC operational labels are not treated as validated.</p>' +
+        '<p>Casebook: ' + esc(casebook.report) + ' · ' + esc(casebook.csv) + '</p>' +
+        '<ol>' + plan + '</ol>';
+    }
+  }
+
   function updateYieldV2StatusPanel(status) {
     var yc = state.yieldCurves;
     var panel = $('yield-v2-release');
@@ -9445,83 +9482,46 @@
     var totals = data.counts.totals;
     var province = data.counts.by_province[yc.province];
     var ws4 = data.ws4_119m;
+    var casebook = data.casebook || {};
+    var after = casebook.after_tiers || {};
     var counts = $('yield-v2-release-counts');
     if (counts) {
-      counts.textContent = 'V2 ' + fmt(totals.operational, 0) + ' op / ' +
-        fmt(totals.review_required, 0) + ' review / ' +
-        fmt(totals.excluded, 0) + ' excl / ' + fmt(totals.no_model, 0) + ' no-model · ' +
-        fmt(Number(ws4.source_mix.operational_bcqc_share_of_mapped) * 100, 1) + '% WS4-mapped area (' +
-        fmt(Math.ceil(Number(ws4.source_mix.ws4_bcqc_core_v2_area_share) * 1000) / 10, 1) + '% core + ' +
-        fmt(Number(ws4.source_mix.ws4_transfer_area_share) * 100, 1) + '% transfer) · sustainable ' +
-        fmtSignedPct(ws4.sustainable_delta_pct, 3) + ' / operable ' +
-        fmtSignedPct(ws4.operable_delta_pct, 3) + ' / shortfall ' +
-        fmtSignedPct(ws4.shortfall_delta_pct, 2) + ' · holdout ' +
-        String(ws4.national_holdout).replace(/_/g, ' ');
+      counts.textContent = 'BC V2 ' + fmt(after.operational || 0, 0) + ' operational / ' +
+        fmt(after.fixable || 0, 0) + ' review / ' + fmt(after.broken || 0, 0) +
+        ' broken · QC casebook pending · WS4 not rerun';
     }
     var strip = $('yield-v2-release-ws4');
     if (strip) {
-      strip.textContent = 'Scope C (full QC PEP) WS4 119 Mm3 diagnostic: ' +
-        fmt(Number(ws4.source_mix.operational_bcqc_share_of_mapped) * 100, 1) + '% WS4-mapped operational coverage (' +
-        fmt(Math.ceil(Number(ws4.source_mix.ws4_bcqc_core_v2_area_share) * 1000) / 10, 1) + '% BC/QC core + ' +
-        fmt(Number(ws4.source_mix.ws4_transfer_area_share) * 100, 1) + '% transfer); ' +
-        'sustainable ' + fmtSignedPct(ws4.sustainable_delta_pct, 3) +
-        '; operable ' + fmtSignedPct(ws4.operable_delta_pct, 3) +
-        '; shortfall ' + fmtSignedPct(ws4.shortfall_delta_pct, 2) +
-        '; max operable ' + fmtSignedPct(ws4.max_operable_delta_pct, 2) +
-        '; OSeCAN ' + fmt(ws4.osecan.sustainable_primary_matches, 0) + '/' +
-        fmt(ws4.osecan.sustainable_positions, 0) + ' sustainable, ' +
-        fmt(ws4.osecan.operable_primary_matches, 0) + '/' +
-        fmt(ws4.osecan.operable_positions, 0) + ' primary operable, ' +
-        fmt(ws4.osecan.operable_secondary_matches, 0) + '/' +
-        fmt(ws4.osecan.operable_positions, 0) + ' achieved; national holdout ' +
-        String(ws4.national_holdout).replace(/_/g, ' ') + '; not a national yield.';
+      strip.textContent = 'WS4 119 Mm3: not rerun for casebook scope. ' +
+        'The prior scope C 465-curve result is stale and is not reused.';
     }
     var note = $('yield-v2-release-note');
     if (note) {
-      note.textContent = yc.province + ': ' + fmt(province.operational, 0) + ' operational · ' +
-        fmt(province.review_required, 0) + ' review required · ' +
-        fmt(province.excluded, 0) + ' excluded · ' + fmt(province.no_model, 0) + ' no-model. ' +
-        'Validation compares v2 with raw RSYC and observed data only. Review and excluded curves remain selectable and are badged.';
+      note.textContent = 'BC casebook: ' + fmt(after.operational_works || 0, 0) + ' works well + ' +
+        fmt(after.operational_fixed || 0, 0) + ' promoted; ' + fmt(after.fixable || 0, 0) +
+        ' fixable review; ' + fmt(after.broken || 0, 0) + ' broken. ' +
+        'QC casebook audit pending; 302 prior operational labels are not re-asserted.';
     }
-    var local = data.local_calibration || {};
     var localNote = $('yield-basis-local');
+    if (localNote) {
+      var before = casebook.bias_before || {};
+      var fixed = casebook.bias_after_fixed || {};
+      localNote.textContent = 'Casebook gates: exact species + same BEC + local n>=20; ' +
+        'v2/raw V100 0.5–2.0; |median log bias| <= 0.2; plausible CMAI. ' +
+        'BC bias before: median |log| ' + fmt(before.median_abs_log, 3) + ', ' +
+        fmtPct(before.within_20, 1) + ' within ±20%. ' +
+        'After the 8 promoted fixes: median ' + fmt(fixed.median_abs_log, 3) + ', ' +
+        fmtPct(fixed.within_20, 1) + ' within ±20%. ' +
+        'These are diagnostic, not a national validation.';
+    }
     var scopeNote = $('yield-basis-scope');
     if (scopeNote) {
-      var qcPoints = (local.point_sources && local.point_sources.QC) || {};
-      scopeNote.textContent = 'Scope C: full QC PEP adapter (' +
-        fmt(qcPoints.qc_pep_full || 0, 0) + ' full + ' +
-        fmt(qcPoints.qc_pep_sample || 0, 0) + ' sample QC points); ' +
-        fmt(ws4.qc_pep_regressions || 0, 0) + ' QC PEP regression flags. ' +
-        'BC FAIB non-PSP and combined curves remain excluded (475).';
+      scopeNote.textContent = 'QC: casebook pending (full QC PEP not yet audited); ' +
+        'BC FAIB non-PSP and combined curves remain excluded. ' +
+        'WS4 119 Mm3 was not rerun for the casebook scope. ' +
+        'Paths: docs/bc_casebook_report.md · tmp/bc_casebook/casebook.csv';
     }
-    if (localNote) {
-      var fit = (local.fit_metrics && local.fit_metrics.overall) || {};
-      var localReasons = (local.counts && local.counts.reasons) || {};
-      var noModelReasons = localReasons.no_model || {};
-      var reviewReasons = localReasons.review || {};
-      var reviewTotal = Object.keys(reviewReasons).reduce(function (sum, key) {
-        return sum + Number(reviewReasons[key] || 0);
-      }, 0);
-      var donor = (local.donor_evidence && local.donor_evidence.overall) || {};
-      localNote.textContent = 'Local in-sample fit: median |log bias| ' +
-        fmt(fit.before_bias_median_abs_log, 3) + ' → ' + fmt(fit.after_bias_median_abs_log, 3) +
-        '; within ±20% ' + fmtPct(fit.before_within_20_share, 1) + ' → ' +
-        fmtPct(fit.after_within_20_share, 1) +
-        '. Donor out-of-sample fit: median ' + fmt(donor.bias_median_abs_log, 3) +
-        ', mean ' + fmt(donor.bias_mean_abs_log, 4) + ', ' +
-        fmtPct(donor.within_20_share, 1) + ' within ±20%, ' +
-        fmt(donor.anchors || 0, 0) + ' anchors. Remaining gaps: ' +
-        fmt(totals.no_model, 0) + ' no-model (' +
-        fmt(noModelReasons.no_species_points || 0, 0) + ' no species points, ' +
-        fmt(noModelReasons.insufficient_local_points || 0, 0) + ' insufficient local points, ' +
-        fmt(noModelReasons.missing_bec || 0, 0) + ' missing BEC/dom_bio); ' +
-        fmt(reviewTotal, 0) + ' review (' +
-        fmt(reviewReasons.donor_tier_gate || 0, 0) + ' donor-tier gate, ' +
-        fmt(reviewReasons.donor_fit_quality || 0, 0) + ' donor fit quality, ' +
-        fmt(reviewReasons.fit_quality || 0, 0) + ' fit quality, ' +
-        fmt((reviewReasons.level_plausibility || 0) + (reviewReasons.strict_comparison_gate || 0), 0) +
-        ' level/strict gate). Donor fit is out-of-sample at the stratum, not tile-level local validation.';
-    }
+    updateYieldCasebookPanel(data);
     var sources = $('yield-v2-release-sources');
     if (sources) {
       sources.textContent = [
@@ -9529,7 +9529,7 @@
         'Audit report: ' + ws4.references.audit_report,
         'Audit table: ' + ws4.references.audit_table,
         'Source mix: ' + ws4.references.source_mix,
-        'Local status: ' + (data.sources && data.sources.local_status ? data.sources.local_status : 'tmp/v2_local_calibration/v2_status_local.json'),
+        'Casebook: ' + (data.casebook ? data.casebook.csv : 'tmp/bc_casebook/casebook.csv'),
         'Model flags: ' + ws4.references.model_flags
       ].join(' · ');
     }
@@ -10195,6 +10195,16 @@
       });
     }
     var statusRecord = yieldV2StatusRecord(meta);
+    if (statusRecord && statusRecord.disposition === 'casebook_pending') {
+      return Object.assign({}, empty, {
+        available: false,
+        shown: true,
+        noModel: true,
+        quality: 'no_ratio_model',
+        curve: Object.assign({}, curve, { quality: 'no_ratio_model' }),
+        status: 'QC casebook pending — v2 not validated'
+      });
+    }
     if (statusRecord && statusRecord.disposition === 'no_model') {
       return Object.assign({}, empty, {
         available: false,
@@ -10721,8 +10731,12 @@
         text('yield-meta-status', 'V2 STATUS: EXCLUDED — ' + status.reason);
         statusFlags.unshift('not in the operational set · curve remains visible');
         text('yield-meta-status-sub', statusFlags.join(' · '));
+      } else if (status.disposition === 'casebook_pending') {
+        text('yield-meta-status', 'V2 STATUS: CASEBOOK PENDING');
+        text('yield-meta-status-sub', 'QC not audited; v2 not validated');
       } else {
-        var tierLabel = status.operational_tier === 'donor' ? 'OPERATIONAL — DONOR'
+        var tierLabel = status.operational_tier === 'casebook' ? 'OPERATIONAL — CASEBOOK'
+          : status.operational_tier === 'donor' ? 'OPERATIONAL — DONOR'
           : status.operational_tier === 'local' ? 'OPERATIONAL — LOCAL' : 'OPERATIONAL';
         text('yield-meta-status', 'V2 STATUS: ' + tierLabel);
         statusFlags.unshift(status.operational_tier === 'donor'
