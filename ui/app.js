@@ -8691,10 +8691,11 @@
     requireTrue(ws4.references && ws4.references.casebook, 'WS4 casebook reference is missing');
     var casebook = data.casebook;
     requireTrue(casebook && casebook.after_tiers, 'casebook summary is missing');
-    requireTrue(totals.operational === 13, 'default operational count must be 13 after the hard gate');
-    requireTrue(totals.review_required === 267, 'review count must be 267 after the hard gate');
-    requireTrue(totals.no_model === 205, 'casebook broken count must be 205');
-    requireTrue(casebook.qc_status === 'casebook_pending', 'QC casebook status is missing');
+    var bcCounts = (data.counts.by_province && data.counts.by_province.BC) || {};
+    requireTrue(bcCounts.operational === 13, 'default BC operational count must be 13 after the hard gate');
+    requireTrue(bcCounts.review_required === 267, 'BC review count must be 267 after the hard gate');
+    requireTrue(bcCounts.no_model === 205, 'BC casebook broken count must be 205');
+    requireTrue(casebook.qc_status === 'casebook_pending' || casebook.qc_status === 'qc_casebook_graded', 'QC casebook status is missing');
     requireTrue(data.provinces && data.provinces.BC && data.provinces.QC, 'v2 status province records are missing');
     var recordCount = 0;
     ['BC', 'QC'].forEach(function (code) {
@@ -9483,7 +9484,10 @@
         '<p>E6 BROADLEAF (777) is review: multiple peaks + CMAI age + unstable V_sane; no v2 line.</p>' +
         '<p>Level families: ' + families + '</p>' +
         '<p>Rotation weighting tied with unweighted; held-out older-half |log| 0.308. The 4 verified curves (771/1117/1125/2424) are present. 1363/2451 are demoted by the level gate; 1257/2107 pass level.</p>' +
-        '<p>QC casebook pending; prior QC operational labels are not treated as validated.</p>' +
+        '<p>QC casebook: ' + fmt(((data.qc_grades || {}).GROUP || 0), 0) + ' group operational; ' +
+        fmt(((data.qc_grades || {}).REVIEW || 0), 0) + ' review; ' +
+        fmt(((data.qc_grades || {}).BFEC_PRIOR || 0), 0) + ' BFEC merchantable prior; ' +
+        '0 exact-species VERIFIED because QC PEP is group-level.</p>' +
         '<p>Casebook: ' + esc(casebook.report) + ' · ' + esc(casebook.csv) + '</p>' +
         '<ol>' + plan + '</ol>';
     }
@@ -9505,12 +9509,17 @@
     var counts = $('yield-v2-release-counts');
     if (counts) {
       var tiers = data.counts.operational_tiers || {};
+      var qcCounts = (data.counts.by_province && data.counts.by_province.QC) || {};
+      var qcGrades = data.qc_grades || {};
       counts.textContent = 'BC V2 ' + fmt(totals.operational, 0) + ' operational (' +
         fmt(tiers.casebook_exact || 0, 0) + ' exact + ' +
         fmt(tiers.casebook_group || 0, 0) + ' group + ' +
         fmt(tiers.casebook_donor || 0, 0) + ' donor) / ' +
         fmt(totals.review_required, 0) + ' review / ' +
-        fmt(totals.no_model, 0) + ' broken · QC casebook pending · WS4 not rerun';
+        fmt(totals.no_model, 0) + ' broken · QC ' +
+        fmt(qcCounts.operational, 0) + ' group · ' +
+        fmt(qcCounts.review_required, 0) + ' review · ' +
+        fmt(qcGrades.BFEC_PRIOR || 0, 0) + ' BFEC prior · WS4 not rerun';
     }
     var strip = $('yield-v2-release-ws4');
     if (strip) {
@@ -9527,7 +9536,10 @@
         fmt(tiers.casebook_donor || 0, 0) + ' donor); ' +
         fmt(totals.review_required, 0) + ' review; ' +
         fmt(totals.no_model, 0) + ' broken/no-model. E6 BROADLEAF (777) fails the hard quality gate. ' +
-        'QC casebook audit pending; 302 prior operational labels are not re-asserted.';
+        'QC casebook: ' + fmt((data.qc_grades || {}).GROUP || 0, 0) + ' group operational, ' +
+        fmt((data.qc_grades || {}).REVIEW || 0, 0) + ' review, ' +
+        fmt(((data.qc_grades || {}).BFEC_PRIOR || 0) + ((data.qc_grades || {}).NO_MODEL || 0), 0) +
+        ' prior/no-model; 0 exact-species VERIFIED (QC PEP is group-level).';
     }
     var localNote = $('yield-basis-local');
     if (localNote) {

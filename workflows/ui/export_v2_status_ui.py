@@ -32,6 +32,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from workflows.ui import curve_quality_gate
+from workflows.ui import export_qc_casebook_ui as qc_exporter
 from workflows.ui import export_v2_casebook_snapshot as snapshot_exporter
 
 OUTPUT_FILE = Path("ui/public/data/yield_curves/v2_status.json")
@@ -923,7 +924,7 @@ def build_status(
         },
     }
 
-    return {
+    payload = {
         "schema_version": SCHEMA_VERSION,
         "artifact": ARTIFACT,
         "generated_utc": datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
@@ -977,6 +978,10 @@ def build_status(
             for province in PROVINCES
         },
     }
+    qc_snapshot_path = root / "tmp/qc_casebook/qc_casebook_snapshot.json"
+    if qc_snapshot_path.is_file():
+        payload = qc_exporter.update_status(payload, _load_json(qc_snapshot_path))
+    return payload
 
 
 def write_status(path: Path, payload: dict[str, Any]) -> None:

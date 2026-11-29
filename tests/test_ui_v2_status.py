@@ -44,19 +44,19 @@ def test_status_counts_match_the_audited_operational_set(status: dict) -> None:
     assert "v1_experimental_no_fit" not in status["labels"]
     assert status["counts"]["totals"] == {
         "curves": 1159,
-        "modelled": 280,
-        "operational": 13,
-        "review_required": 267,
+        "modelled": 798,
+        "operational": 94,
+        "review_required": 704,
         "excluded": 0,
-        "no_model": 205,
-        "casebook_pending": 674,
+        "no_model": 361,
+        "casebook_pending": 0,
     }
     assert status["counts"]["by_province"] == {
         "BC": {"curves": 485, "modelled": 280, "operational": 13, "review_required": 267, "excluded": 0, "no_model": 205, "casebook_pending": 0},
-        "QC": {"curves": 674, "modelled": 0, "operational": 0, "review_required": 0, "excluded": 0, "no_model": 0, "casebook_pending": 674},
+        "QC": {"curves": 674, "modelled": 518, "operational": 81, "review_required": 437, "excluded": 0, "no_model": 156, "casebook_pending": 0},
     }
     assert status["counts"]["exclusion_reasons"] == {}
-    assert status["counts"]["review_reasons"] == {"casebook_review": 223, "quality_gate": 44}
+    assert status["counts"]["review_reasons"] == {"casebook_review": 223, "qc_casebook_review": 437, "quality_gate": 44}
     assert status["counts"]["qc_delay_flags"] == {}
     assert status["counts"]["qc_midage_hump_curves"] == 0
 
@@ -77,7 +77,7 @@ def test_every_curve_has_a_disposition_and_excluded_curves_stay_visible(
             assert record["coverage"] in {"modelled", "no_model", "casebook_pending"}
             assert record["disposition"] in {"operational", "review_required", "excluded", "no_model", "casebook_pending"}
             if record["disposition"] == "review_required":
-                assert record["reason_code"] in {"casebook_review", "quality_gate"}
+                assert record["reason_code"] in {"casebook_review", "qc_casebook_review", "quality_gate"}
             if record["coverage"] == "casebook_pending":
                 assert record["disposition"] == "casebook_pending"
                 continue
@@ -88,6 +88,8 @@ def test_every_curve_has_a_disposition_and_excluded_curves_stay_visible(
                     "no_ratio_model",
                     "casebook_broken",
                     "casebook_pending",
+                    "bfec_merchantable_prior",
+                    "qc_no_model",
                 }
                 continue
             assert record["coverage"] == "modelled"
@@ -110,8 +112,8 @@ def test_every_curve_has_a_disposition_and_excluded_curves_stay_visible(
 def test_review_and_no_model_status_are_rendered(status: dict) -> None:
     review = [r for code in ("BC", "QC") for r in status["provinces"][code]["curves"].values() if r["disposition"] == "review_required"]
     no_model = [r for code in ("BC", "QC") for r in status["provinces"][code]["curves"].values() if r["disposition"] == "no_model"]
-    assert len(review) == 267
-    assert len(no_model) == 205
+    assert len(review) == 704
+    assert len(no_model) == 361
     assert not any(r["disposition"] == "excluded" for r in status["provinces"]["BC"]["curves"].values())
     app = APP_JS.read_text(encoding="utf-8")
     html = INDEX_HTML.read_text(encoding="utf-8")
@@ -161,7 +163,7 @@ def test_ws4_is_marked_not_rerun_for_casebook(status: dict) -> None:
     assert casebook["after_tiers"]["review"] == 225
     assert casebook["after_tiers"]["broken_no_model"] == 205
     assert casebook["weighted_vs_unweighted"]["heldout_older_half_median_abs_log"] == pytest.approx(0.3075004513, abs=1e-9)
-    assert casebook["qc_status"] == "casebook_pending"
+    assert casebook["qc_status"] == "qc_casebook_graded"
     assert {row["family"] for row in casebook["level_families"]} == {"pice_3.85", "pinu_2.27", "pseu_2.62"}
     gate = casebook["gate"]
     assert gate["candidates"] == 57
@@ -189,8 +191,8 @@ def test_status_copy_does_not_hardcode_the_audit_counts() -> None:
     for literal in ("54 operational", "226 review", "205 broken", "465 operational", "29.5", "+0.119", "-1.032", "+21.01"):
         assert literal not in app
     assert "'BC V2 ' + fmt(totals.operational, 0) + ' operational ('" in app
-    assert "QC casebook pending · WS4 not rerun" in app
-    assert "QC casebook pending" in app
+    assert "QC casebook:" in app
+    assert "0 exact-species VERIFIED" in app
     assert "v1 experimental" not in app.lower()
     assert "yield-show-transformed" not in app
     assert "points.transformed" not in app
@@ -230,7 +232,12 @@ def test_casebook_counts_and_payload_consistency(status: dict) -> None:
     assert sum(1 for r in bc.values() if r["disposition"] == "review_required") == 267
     assert sum(1 for r in bc.values() if r["disposition"] == "no_model") == 205
     qc = status["provinces"]["QC"]["curves"]
-    assert all(r["disposition"] == "casebook_pending" for r in qc.values())
+    assert sum(1 for r in qc.values() if r["disposition"] == "operational") == 81
+    assert sum(1 for r in qc.values() if r["disposition"] == "review_required") == 437
+    assert sum(1 for r in qc.values() if r["disposition"] == "no_model") == 156
+    assert status["qc_grades"]["GROUP"] == 81
+    assert status["qc_grades"]["BFEC_PRIOR"] == 156
+    assert status["qc_grades"]["VERIFIED"] == 0
 
 
 def test_operational_bc_curves_have_v2_arrays() -> None:
