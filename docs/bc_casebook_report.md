@@ -462,8 +462,9 @@ Labels and counts:
 - Exact rescues are **`PROVISIONAL — VDYP PRIOR`**. Group rescues are **`OPERATIONAL — GROUP · VDYP PRIOR`**. None is `VERIFIED`, and none is exact-species observed evidence. The basis is a VDYP-shape prior plus a local PSP level and a held-out older-half pass.
 - BC live operational moves **13 -> 19**: 4 verified + 8 provisional exact (4 existing + 4 new) + 7 group (5 existing + 2 new) + 0 donor.
 - BC review moves **267 -> 261**; no-model stays **205**. Combined stays conserved at **175 operational / 623 review / 361 broken**.
-- The 6 new payloads are 200-point frozen `vdyp_prior_shrinkage` arrays; review and no-model curves carry no new payload. The BC snapshot version is `bc-casebook-vdyp-prior-2026-11-29`.
+- The 6 new payloads are 200-point frozen `vdyp_prior_shrinkage` arrays. Only the **19 BC operational** records carry display v2 arrays; all 261 review and 205 no-model records have `payload_available=false` and no display `v2_potential`. The BC snapshot version is `bc-casebook-vdyp-prior-2026-11-29` (`49b7ea75…`).
+- `v2_bc.json` reports `operational_payloads=19`; the model-level `modelled` count remains 311 because 1777 also resolves from `no_ratio_model` to a prior payload, but only operational arrays are exposed.
 
-Visual QA: `tmp/bc_casebook/v416_operational_contact_sheet.png` shows the 19 live/default curves with tile PSP cloud, IQR, raw, v2, V_sane, V100, CMAI/level and held-out diagnostics. No new curve has a double peak, adjacent jump, flat plateau, or empty panel. 1945 is level-supported at age 100 (v2 V100 807 vs local PSP V100 772) and 1601 at 1049 vs 984; 783 is tight (level median |log| 0.199) but passes both the median and IQR criteria. Old-age extrapolation beyond sparse local support remains the stated caveat.
+Visual QA: `tmp/bc_casebook/v416_operational_contact_sheet.png` shows the 19 live/default curves with tile PSP cloud, IQR, raw, v2, V_sane, V100, CMAI/level and held-out diagnostics. No new curve has a double peak, adjacent jump, flat plateau, or empty panel. 1945 is level-supported at age 100 (VDYP V100 180 -> v2 807; local PSP V100 772) and 1601 (VDYP V100 488 -> v2 1049; local PSP V100 984); 783 is tight (level median |log| 0.199) but passes both the median and IQR criteria. Old-age extrapolation beyond sparse local support remains the stated caveat.
 
 <!-- END VDYP_PRIOR -->
