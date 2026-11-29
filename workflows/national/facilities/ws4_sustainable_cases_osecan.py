@@ -498,6 +498,7 @@ def _validate_outputs(
     osecan_before: str,
     osecan_after: str,
     expected_zone_rows: int,
+    require_case_tier_match: bool,
 ) -> list[dict[str, Any]]:
     checks: list[dict[str, Any]] = []
     handoff._check(
@@ -543,6 +544,8 @@ def _validate_outputs(
         f"matches={v10_check['matches']}/{v10_check['positions']}",
     )
     for key, counts in case_checks.items():
+        if not require_case_tier_match:
+            continue
         handoff._check(
             checks,
             f"{key} primary tier positions match v10",
@@ -721,7 +724,32 @@ def _report(summary: Mapping[str, Any], case_dirs: Mapping[str, Path]) -> str:
         ]
     )
     matches = summary["cases"]
-    return f"""# Sustainable 100/150 Mm3 WS4 Forestry Residue Handoff to OSeCAN
+    if {"100m", "150m"} <= set(case_dirs):
+        heading = "Sustainable 100/150 Mm3 WS4 Forestry Residue Handoff to OSeCAN"
+        chain_text = (
+            f"- Case chains: `{_relative(Path(case_dirs['100m']))}` and\n"
+            f"  `{_relative(Path(case_dirs['150m']))}`"
+        )
+        matches_text = (
+            "- 100 Mm3 primary/achieved positions match:\n"
+            f"  `{matches['100m']['primary_matches']}/7`,\n"
+            f"  `{matches['100m']['secondary_matches']}/7`.\n"
+            "- 150 Mm3 primary/achieved positions match:\n"
+            f"  `{matches['150m']['primary_matches']}/7`,\n"
+            f"  `{matches['150m']['secondary_matches']}/7`."
+        )
+    else:
+        heading = "WS4 Sustainable Forestry Residue Handoff to OSeCAN"
+        chain_text = "- Case chains: " + ", ".join(
+            f"`{_relative(Path(case_dirs[key]))}`" for key in case_dirs
+        )
+        matches_text = "\n".join(
+            f"- {key} primary/achieved positions: "
+            f"`{value['primary_matches']}/7`, "
+            f"`{value['secondary_matches']}/7`."
+            for key, value in matches.items()
+        )
+    return f"""# {heading}
 
 **Artifact:** `{ARTIFACT}` **Version:** {ARTIFACT_VERSION}
 
@@ -735,8 +763,7 @@ and the 119 Mm3 case artifacts are unchanged.
 
 ## 1. Source
 
-- Case chains: `{_relative(Path(case_dirs["100m"]))}` and
-  `{_relative(Path(case_dirs["150m"]))}`
+{chain_text}
 - Zone weights: frozen handoff v10 `zone_allocation_weights.csv`
 - Tier thresholds: official OSeCAN `national_supply_curve/tier_definitions.csv`
 - Process cases: 0%, 25%, 50%, 75% of process residue
@@ -756,12 +783,7 @@ across the two bases; only national totals and tier positions are compared.
 
 - Frozen v5.1 21/21 reference positions match handoff v10:
   `{summary["frozen_matches"]}/21`.
-- 100 Mm3 primary/achieved positions match:
-  `{matches["100m"]["primary_matches"]}/7`,
-  `{matches["100m"]["secondary_matches"]}/7`.
-- 150 Mm3 primary/achieved positions match:
-  `{matches["150m"]["primary_matches"]}/7`,
-  `{matches["150m"]["secondary_matches"]}/7`.
+{matches_text}
 - Official OSeCAN tree unchanged: `{summary["official_unchanged"]}`
   ({summary["official_detail"]}).
 
@@ -783,6 +805,7 @@ def build(
     case_dirs: Mapping[str, Path],
     output_dir: Path,
     case_specs: Sequence[cases.CaseSpec] | None = None,
+    require_case_tier_match: bool = True,
 ) -> dict[str, Any]:
     specs = tuple(case_specs) if case_specs is not None else cases.CASES
     spec_by_key = {spec.key: spec for spec in specs}
@@ -1061,6 +1084,7 @@ def build(
         osecan_before=osecan_before["tree_sha256"],
         osecan_after=osecan_after["tree_sha256"],
         expected_zone_rows=expected_zone_rows,
+        require_case_tier_match=require_case_tier_match,
     )
     failed = [check for check in checks if not check["passed"]]
     if failed:
@@ -1080,15 +1104,28 @@ def build(
         )
         else "fail"
     )
+    if {"100m", "150m"} <= set(case_checks):
+        case_text = (
+            "100 Mm3 primary/achieved "
+            f"{case_checks['100m']['primary_matches']}/7, "
+            f"{case_checks['100m']['secondary_matches']}/7; 150 Mm3 "
+            f"{case_checks['150m']['primary_matches']}/7, "
+            f"{case_checks['150m']['secondary_matches']}/7"
+        )
+        status_prefix = "Rebuilt from the sustainable 100/150 WS4 case chains"
+    else:
+        case_text = "; ".join(
+            f"{spec.key} primary/achieved "
+            f"{case_checks[spec.key]['primary_matches']}/7, "
+            f"{case_checks[spec.key]['secondary_matches']}/7"
+            for spec in specs
+        )
+        status_prefix = "Rebuilt from the sustainable WS4 case chains"
     status_text = (
-        "Rebuilt from the sustainable 100/150 WS4 case chains on the "
+        f"{status_prefix} on the "
         "origin-province basis using the frozen handoff-v10 zone weights. "
         f"Frozen v5.1 {v10_check['matches']}/21 positions match handoff v10; "
-        "100 Mm3 primary/achieved "
-        f"{case_checks['100m']['primary_matches']}/7, "
-        f"{case_checks['100m']['secondary_matches']}/7; 150 Mm3 "
-        f"{case_checks['150m']['primary_matches']}/7, "
-        f"{case_checks['150m']['secondary_matches']}/7. Official OSeCAN is "
+        f"{case_text}. Official OSeCAN is "
         f"{'unchanged' if official_unchanged else 'CHANGED'}."
     )
     generated = datetime.now(UTC).isoformat(timespec="seconds")

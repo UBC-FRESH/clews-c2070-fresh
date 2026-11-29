@@ -403,7 +403,34 @@ def _report(summary: Mapping[str, Any], output_dir: Path) -> None:
         ]
     )
     matches = summary["cases"]
-    report = f"""# Operable 100/119/150 Mm3 WS4 Forestry Residue Handoff to OSeCAN
+    if {"100m", "119m", "150m"} <= set(matches):
+        heading = "Operable 100/119/150 Mm3 WS4 Forestry Residue Handoff to OSeCAN"
+        method_text = (
+            "The existing WS4 origin-province handoff logic is applied to the "
+            "three operable chains."
+        )
+        matches_text = (
+            "Operable primary/achieved matches: 100 Mm3 "
+            f"{matches['100m']['primary_matches']}/7 and "
+            f"{matches['100m']['secondary_matches']}/7; 119 Mm3 "
+            f"{matches['119m']['primary_matches']}/7 and "
+            f"{matches['119m']['secondary_matches']}/7; 150 Mm3 "
+            f"{matches['150m']['primary_matches']}/7 and "
+            f"{matches['150m']['secondary_matches']}/7."
+        )
+    else:
+        heading = "WS4 Operable Forestry Residue Handoff to OSeCAN"
+        method_text = (
+            "The existing WS4 origin-province handoff logic is applied to the "
+            "selected operable chain(s)."
+        )
+        matches_text = "\n".join(
+            f"- {key} primary/achieved positions: "
+            f"`{value['primary_matches']}/7`, "
+            f"`{value['secondary_matches']}/7`."
+            for key, value in matches.items()
+        )
+    report = f"""# {heading}
 
 **Artifact:** `{ARTIFACT}` **Version:** {ARTIFACT_VERSION}
 
@@ -418,8 +445,7 @@ and the full-forest case artifacts are unchanged.
 
 ## 1. Method
 
-The existing WS4 origin-province handoff logic is applied to the three
-operable chains. Residue totals are projected from the operable WS4 harvest by
+{method_text} Residue totals are projected from the operable WS4 harvest by
 origin province using the frozen handoff-v10 province-to-zone weights and the
 frozen v9 process/harvest definitions. Supply-curve tiers use the frozen v5.1
 thresholds. Tier positions are compared with handoff v10 and reported; a
@@ -434,12 +460,7 @@ changed position is a finding, not an official OSeCAN change.
 {comparison_table}
 
 Frozen v5.1 reference positions: {summary["frozen_matches"]}/21.
-Operable primary/achieved matches: 100 Mm3
-{matches["100m"]["primary_matches"]}/7 and {matches["100m"]["secondary_matches"]}/7;
-119 Mm3 {matches["119m"]["primary_matches"]}/7 and
-{matches["119m"]["secondary_matches"]}/7; 150 Mm3
-{matches["150m"]["primary_matches"]}/7 and
-{matches["150m"]["secondary_matches"]}/7.
+{matches_text}
 
 ## 4. Boundary
 
