@@ -390,7 +390,7 @@ On the 13 promoted curves that also carry an old v2 payload, the prior is closer
 | pseu_2.62 | 40 | 11 | 19 | 10 | 4 | 5 | 20 | 21 | 7671 | 0.262 | 0.266 | 0.169 |
 | pice_3.85 | 13 | 0 | 7 | 6 | 0 | 0 | 13 | 0 | 0 | — | — | — |
 
-The 2.27 and 2.62 families gain provisional local curves only where exact/group PSP support and the older-half test agree. The 3.85 PICE.MAR coastal-spruce family has **zero exact PICE.MAR PSP points** in CWH; its curves are `vdyp_prior_review` with a flagged composite prior. It is not forced operational.
+The 2.62 family gains four provisional curves; the 2.27 family gains none because its review cases fail the older-half or level gate, so its seven baseline-local curves remain. The 3.85 PICE.MAR coastal-spruce family has **zero exact PICE.MAR PSP points** in CWH; its curves are `vdyp_prior_review` with a flagged composite prior. It is not forced operational.
 
 ### Worst named cases
 

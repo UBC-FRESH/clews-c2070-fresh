@@ -1197,9 +1197,10 @@ def report_block(
         ),
         "",
         (
-            "The 2.27 and 2.62 families gain provisional local curves only where exact/group PSP support and the "
-            "older-half test agree. The 3.85 PICE.MAR coastal-spruce family has **zero exact PICE.MAR PSP points** "
-            "in CWH; its curves are `vdyp_prior_review` with a flagged composite prior. It is not forced operational."
+            "The 2.62 family gains four provisional curves; the 2.27 family gains none because its review cases fail the "
+            "older-half or level gate, so its seven baseline-local curves remain. The 3.85 PICE.MAR coastal-spruce "
+            "family has **zero exact PICE.MAR PSP points** in CWH; its curves are `vdyp_prior_review` with a flagged "
+            "composite prior. It is not forced operational."
         ),
         "",
         "### Worst named cases",
