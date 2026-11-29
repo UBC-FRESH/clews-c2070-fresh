@@ -226,3 +226,101 @@ python scripts/analysis/bc_casebook.py --write
 ```
 
 Outputs: `tmp/bc_casebook/casebook.csv`, `tmp/bc_casebook/worst30.csv`, `tmp/bc_casebook/summary.json`, `tmp/bc_casebook/panels.png`.
+
+<!-- BEGIN ROTATION_WEIGHTED -->
+## Rotation-weighted local curves (TSA VDYP prior)
+
+The VDYP TSA curve is a **rotation-age prior**, not the target. PSP remains the fit data. The prior only changes the bin weights; no VDYP volume is multiplied into the curve.
+
+- VDYP instances: 37 TSA instances; 36 have model-input VDYP bundles. 301 curves use a fallback prior.
+- VDYP match levels: tsa_bec_group=133, tsa_bec_species=114, tsa_bec_composite=105, province_bec_species=38, province_bec_composite=35, province_group_composite=31, province_bec_group=29.
+- Current PSP fit weighting is confirmed as `sigma = 1 / sqrt(max(n, 1))` in `tmp/psp_anchor/psp_anchor_fit.py`; the new fits use `sigma = 1 / sqrt(n * w_age)`.
+
+### Before / after
+
+| state | operational | review | broken/no_model |
+|---|---|---|---|
+| current portal status | 11 | 54 | 420 |
+| rotation-weighted local | 55 | 225 | 205 |
+
+Prior casebook tiers: works_well 3, fixable 62, broken 420. After rotation weighting: **55 operational** (31 exact local, 22 group local, 2 donor), 225 review, 205 broken/no_model.
+
+### Weighted vs unweighted fits
+
+Paired curves with an old v2 and a local weighted fit: 86.
+
+| metric | old v2 | unweighted 5-param | rotation-weighted |
+|---|---|---|---|
+| full range, point-level | 0.332 | 0.206 | 0.201 |
+| full range, bin-median | — | 0.093 | 0.089 |
+| rotation window ±20y, point-level | — | 0.199 | 0.197 |
+| rotation window ±20y, bin-median | — | 0.056 | 0.057 |
+| young (<center-20), point-level | — | 0.263 | 0.266 |
+| old (>center+20), point-level | — | 0.205 | 0.206 |
+| held-out older half, bin-median | — | — | 0.308 |
+
+The rotation-weighted fit is essentially tied with the unweighted fit: the weights shift attention toward the rotation range but do not materially change the fit because the local bins dominate the likelihood. The gain in the level families comes from replacing the ratio carrier with a local curve, not from the age window itself.
+
+Median within ±20% (full range, point-level): old v2 0.274, unweighted 0.444, rotation-weighted 0.443.
+
+Fit metrics on the 115 curves with a converged local fit:
+
+| metric (median) | unweighted 5-param | rotation-weighted |
+|---|---|---|
+| V100 (m3/ha) | 398.236 | 394.038 |
+| peak (m3/ha) | 459.521 | 459.049 |
+| CMAI age (y) | 62.000 | 62.000 |
+| CMAI (m3/ha/y) | 5.233 | 5.309 |
+| weighted R² | 0.833 | 0.845 |
+
+### Level families
+
+| family | curves | op local | op donor | review | broken/no_model | old v2 abslog | weighted point abslog | weighted bin abslog | rotation-window abslog | held-out abslog |
+|---|---|---|---|---|---|---|---|---|---|---|
+| pice_3.85 | 13 | 0 | 0 | 7 | 6 | — | — | — | — | — |
+| pinu_2.27 | 53 | 7 | 0 | 26 | 20 | 0.324 | 0.188 | 0.094 | 0.164 | 0.370 |
+| pseu_2.62 | 40 | 11 | 0 | 19 | 10 | 0.315 | 0.233 | 0.091 | 0.265 | 0.287 |
+
+Interpretation: the 2.27 and 2.62 families are partially fixed (**7** and **11** operational local curves). The 3.85 PICE.MAR coastal_spruce family is **not** fixed: PICE.MAR has zero exact-species PSP points in CWH, so every curve is `no_species_cloud` or broken; group points are not certified as exact species. Remaining reviews fail the held-out older-half or level-sanity test, not the v2/raw gate. Local curves fix more of the 62 prior-casebook fixable curves (**28**) than rotation weighting itself; the window is a prior, not a rescue mechanism.
+
+### The 62 prior-casebook fixable curves
+
+| prior tier | curves | op local | op donor | review | broken/no_model |
+|---|---|---|---|---|---|
+| fixable | 62 | 28 | 0 | 34 | 0 |
+
+### Fit status and review reasons
+
+| fit status | curves |
+|---|---|
+| ok | 115 |
+
+| review reason | curves |
+|---|---|
+| no_species_cloud | 114 |
+| no_species_or_group | 104 |
+| no_tile_psp | 101 |
+| donor_gate | 48 |
+| heldout_bias | 41 |
+| exact_binned_median | 31 |
+| group_binned_median | 22 |
+| low_r2 | 12 |
+| in_sample_bias | 9 |
+| bec_mixing | 3 |
+
+### Method
+
+1. Match the curve to a TSA/BEC/species VDYP AU; if absent, fall back to same-BEC species/group then TSA/province composite and flag `vdyp_prior_fallback`.
+2. Compute the VDYP CMAI age from the matched total-volume curve (no explicit rotation age was present in the instance tables).
+3. Weight PSP 10-year bins by `n * max(0.25, exp(-0.5*((age-center)/25)^2))`.
+4. Fit the 5-parameter RSYC form, compute the PSP CMAI, recenter the window on it, and refit once.
+5. Approve only if weighted R²>=0.5, in-sample **bin-median** |log|<=0.2, held-out older-half **bin-median** |log|<=0.35, CMAI plausible (10-200 y, 0.5-30 m3/ha/y), and level sanity vs local PSP V100 (|log|<=0.35 when available).
+6. Local curves are **not** judged by the v2/raw 0.5-2.0 gate. That gate remains only for donor/ratio curves.
+
+### Limits
+
+- The VDYP prior is a TSA/BEC/species composite, not a tile-specific target; fallback priors are flagged.
+- The held-out test is a younger-bin fit evaluated on older bin medians; it is the honest test, but it cannot validate ages outside the local PSP support.
+- 37 TSA instances were inspected; 36 yielded a model-input VDYP bundle. 301 curves use a flagged species/group/BEC composite fallback prior.
+- Total-volume basis only. No merchantable mixing.
+<!-- END ROTATION_WEIGHTED -->
