@@ -89,7 +89,8 @@ def update_v2_qc(v2: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]
             curve["r100_potential"] = ratio
             curve["r100_landscape"] = ratio
             curve["anchor_age"] = 100
-            curve["anchor_source"] = str(record.get("payload_method") or "qc_local_binned_median")
+            curve["anchor_source"] = str(record.get("payload_method") or "qc_local_5param")
+            curve["model_age_range"] = [1, 200]
             curve["profile_quality"] = "thin" if grade == "PROVISIONAL" else "ok"
             curve["quality"] = curve["profile_quality"]
             curve["extrapolated"] = False
@@ -110,7 +111,10 @@ def update_v2_qc(v2: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]
         curve["casebook_grade"] = grade.lower()
         curve["casebook_tier"] = grade
         curve["casebook_basis"] = "group" if grade in {"GROUP", "PROVISIONAL"} else str(record.get("species_basis") or "group")
+        curve["casebook_group"] = record.get("group_value")
         curve["casebook_reason"] = record.get("grade_reason")
+        curve["qc_fit_method"] = record.get("fit_method")
+        curve["qc_fit_r2"] = record.get("fit_r2")
         curve["age_basis"] = "qc_pep_core_height"
         curve["age_basis_mismatch_bc"] = True
         curve["qc_dom_bio"] = record.get("qc_dom_bio_name")
@@ -145,6 +149,8 @@ def update_v2_qc(v2: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]
         model = str(curve.get("model_id") or "")
         if model and model not in bucket["models"]:
             bucket["models"].append(model)
+    for bucket in by_domain.values():
+        bucket["models"] = sorted(bucket["models"])
     domain_rows = sorted(by_domain.values(), key=lambda item: item["domain"])
     v2["domains"]["summary"] = domain_rows
     v2["metadata"] = dict(v2.get("metadata") or {})
@@ -171,6 +177,9 @@ def _qc_record(record: dict[str, Any], old: dict[str, Any]) -> dict[str, Any]:
             "age_basis_mismatch_bc": True,
             "bfec_merchantable_prior": grade == "BFEC_PRIOR",
             "qc_dom_bio": record.get("qc_dom_bio_name"),
+            "qc_group": record.get("group_value"),
+            "qc_fit_method": record.get("fit_method"),
+            "qc_fit_r2": record.get("fit_r2"),
             "qc_local_n": record.get("local_n"),
             "qc_local_bins": record.get("local_bins"),
             "qc_cmai": record.get("local_cmai"),
@@ -290,6 +299,8 @@ def update_status(status: dict[str, Any], snapshot: dict[str, Any]) -> dict[str,
         "snapshot_sha256": snapshot.get("snapshot_sha256"),
         "exact_species_available": False,
         "age_basis": "QC PEP core-height age; not BC total age",
+        "payload_method": snapshot["summary"].get("payload_method", "qc_local_5param"),
+        "observed_display": snapshot["summary"].get("observed_display", "binned_median_pchip"),
         "bfec_basis": "merchantable managed/AAC; prior only, never total truth",
         "grades": {key: int(value) for key, value in grades.items()},
         "operational": operational,

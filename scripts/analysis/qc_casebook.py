@@ -57,6 +57,9 @@ DOM_BIO_NAME = {value: key for key, value in DOM_BIO_BY_NAME.items()}
 SOFTWOOD = {"spruce_fir", "pine", "cedar", "other_conifer"}
 HARDWOOD = {"tolerant_hardwood", "intolerant_hardwood"}
 GRADE_ORDER = ("VERIFIED", "PROVISIONAL", "GROUP", "DONOR", "BFEC_PRIOR", "REVIEW", "NO_MODEL")
+FIT_R2_MIN = rotation.R2_MIN
+FIT_IN_SAMPLE_MAX_ABS_LOG = rotation.IN_SAMPLE_MAX_ABS_LOG
+PAYLOAD_METHOD = "qc_local_5param"
 
 
 def _require(condition: bool, message: str) -> None:
@@ -118,6 +121,7 @@ def bins_for(points: pd.DataFrame) -> pd.DataFrame:
 
 
 def local_curve(bins: pd.DataFrame) -> np.ndarray | None:
+    """PCHIP through the binned medians: observed display only, never a payload."""
     if len(bins) < MIN_BINS:
         return None
     from scipy.interpolate import PchipInterpolator
@@ -135,6 +139,67 @@ def local_curve(bins: pd.DataFrame) -> np.ndarray | None:
     last = float(unique_y[-1])
     curve = np.where(np.isnan(curve), last, curve)
     return np.clip(curve, 0.0, None)
+
+
+def fit_local_curve(bins: pd.DataFrame) -> dict[str, Any]:
+    """Weighted 5-parameter fit of the group bins, as used for BC curves.
+
+    The fit becomes the operational payload only when it is statistically
+    acceptable; otherwise the caller keeps the observed PCHIP overlay and
+    grades the curve REVIEW.
+    """
+    empty = {
+        "status": "insufficient_bins",
+        "params": None,
+        "r2": math.nan,
+        "curve": None,
+        "in_sample_median_abs_log": math.nan,
+        "acceptable": False,
+    }
+    if len(bins) < MIN_BINS:
+        return empty
+    params, r2, status = rotation.fit_five_param(
+        bins["age"].to_numpy(float),
+        bins["median"].to_numpy(float),
+        bins["n"].to_numpy(float),
+    )
+    if status != "ok" or params is None:
+        return {**empty, "status": status or "fit_failed"}
+    curve = rotation.curve_from_params(params)
+    in_sample = float(rotation.bias_against_bins(curve, bins)["median_abs_log"])
+    acceptable = bool(
+        math.isfinite(r2)
+        and r2 >= FIT_R2_MIN
+        and math.isfinite(in_sample)
+        and in_sample <= FIT_IN_SAMPLE_MAX_ABS_LOG
+    )
+    return {
+        "status": "ok",
+        "params": params.tolist(),
+        "r2": float(r2),
+        "curve": curve if acceptable else None,
+        "in_sample_median_abs_log": in_sample,
+        "acceptable": acceptable,
+    }
+
+
+def heldout_five_param(bins: pd.DataFrame) -> float:
+    """Fit the 5-parameter curve on younger bins, test older bin medians."""
+    if len(bins) < 2:
+        return math.nan
+    split = float(bins["age"].median())
+    train = bins[bins["age"] <= split]
+    test = bins[bins["age"] > split]
+    if len(train) < 2 or len(test) < 1:
+        return math.nan
+    params, _, status = rotation.fit_five_param(
+        train["age"].to_numpy(float),
+        train["median"].to_numpy(float),
+        train["n"].to_numpy(float),
+    )
+    if status != "ok" or params is None:
+        return math.nan
+    return float(rotation.bias_against_bins(rotation.curve_from_params(params), test)["median_abs_log"])
 
 
 def level_metrics(curve: np.ndarray, bins: pd.DataFrame) -> dict[str, Any]:
@@ -166,23 +231,53 @@ def level_metrics(curve: np.ndarray, bins: pd.DataFrame) -> dict[str, Any]:
     }
 
 
-def heldout_pchip(bins: pd.DataFrame) -> float:
-    if len(bins) < 2:
-        return math.nan
-    split = float(bins["age"].median())
-    train = bins[bins["age"] <= split]
-    test = bins[bins["age"] > split]
-    if len(train) < 2 or len(test) < 1:
-        return math.nan
-    curve = local_curve(train)
-    if curve is None:
-        return math.nan
-    errors = []
-    for row in test.itertuples(index=False):
-        value = float(curve[min(max(int(row.age) - 1, 0), len(curve) - 1)])
-        if value > 0 and row.median > 0:
-            errors.append(abs(math.log(value / row.median)))
-    return _median(errors)
+def classify_local_cell(
+    bins: pd.DataFrame,
+    points: pd.DataFrame,
+    group_value: str,
+    group_level: str,
+    dom_bio: int,
+) -> dict[str, Any]:
+    """Grade one dom_bio x group cell from the 5-parameter curve and gates.
+
+    The grade is cell-level because every curve in a cell shares the same QC PEP
+    bins.  A curve is GROUP only when the fit is acceptable, the hard/level
+    gate passes, evidence is primary and n>=20, and the honest older-half
+    held-out error is <=0.35.  Thin/fallback cells are PROVISIONAL; everything
+    else is REVIEW.
+    """
+    fit = fit_local_curve(bins)
+    observed = local_curve(bins)
+    local_v100 = _local_v100(points)
+    heldout = heldout_five_param(bins) if fit["acceptable"] else math.nan
+    failures: list[str] = []
+    level: dict[str, Any] = {"status": "level_support", "passed": False, "bins": len(bins), "median_abs_log": None, "iqr_share": None}
+    curve = fit["curve"]
+    if curve is not None:
+        level = level_metrics(curve, bins)
+        failures, level = _gate_row(curve, bins, group_value, dom_bio, local_v100)
+    if not fit["acceptable"]:
+        reason = "five_param_fit_failed" if fit["status"] != "ok" else "five_param_unacceptable"
+        grade = "REVIEW"
+    elif failures:
+        grade, reason = "REVIEW", "hard_gate:" + "+".join(failures)
+    elif len(points) >= GROUP_STRONG_N and group_level == "primary" and math.isfinite(heldout) and heldout <= HELDOUT_MAX_ABS_LOG:
+        grade, reason = "GROUP", "local_group_pass"
+    elif len(points) < GROUP_STRONG_N or group_level != "primary":
+        grade, reason = "PROVISIONAL", "local_group_thin_or_fallback"
+    else:
+        grade, reason = "REVIEW", "heldout_bias"
+    return {
+        "fit": fit,
+        "observed": observed,
+        "curve": curve,
+        "heldout": float(heldout) if math.isfinite(heldout) else math.nan,
+        "level": level,
+        "failures": failures,
+        "grade": grade,
+        "reason": reason,
+        "local_v100_observed": local_v100,
+    }
 
 
 def fit_metrics(curve: np.ndarray | None) -> dict[str, float]:
@@ -260,6 +355,7 @@ def build_casebook() -> pd.DataFrame:
     bfec = _bfec_prior()
 
     cache: dict[tuple[int, str], dict[str, Any]] = {}
+    evaluations: dict[tuple[int, str], dict[str, Any]] = {}
     rows: list[dict[str, Any]] = []
     curves_out: list[dict[str, Any]] = []
     for record in local.to_dict("records"):
@@ -311,29 +407,31 @@ def build_casebook() -> pd.DataFrame:
                     group_value = fallback
                     group_level = fallback
 
-        curve = local_curve(bins) if len(points) >= MIN_N and len(bins) >= MIN_BINS else None
-        metrics = fit_metrics(curve)
+        has_local_evidence = len(points) >= MIN_N and len(bins) >= MIN_BINS
+        evaluation = None
+        if has_local_evidence:
+            cell_key = (int(dom_bio), group_value)
+            if cell_key not in evaluations:
+                evaluations[cell_key] = classify_local_cell(bins, points, group_value, group_level, int(dom_bio))
+            evaluation = evaluations[cell_key]
+
+        curve = evaluation["curve"] if evaluation else None
+        observed = evaluation["observed"] if evaluation else None
+        metrics = fit_metrics(curve if curve is not None else observed)
         local_v100 = _local_v100(points) if len(points) else math.nan
-        heldout = heldout_pchip(bins) if curve is not None else math.nan
-        failures: list[str] = []
-        level = {"status": "level_support", "passed": False, "bins": len(bins), "median_abs_log": None, "iqr_share": None}
-        if curve is not None:
-            failures, level = _gate_row(curve, bins, group_value, dom_bio or 0, local_v100)
+        heldout = evaluation["heldout"] if evaluation else math.nan
+        failures = evaluation["failures"] if evaluation else []
+        level = evaluation["level"] if evaluation else {"status": "level_support", "passed": False, "bins": len(bins), "median_abs_log": None, "iqr_share": None}
         old_level = None
         if old_v2 is not None and len(bins):
             old_level = level_metrics(old_v2, bins)
 
         donor_gate = _donor_gate(record, old_v2)
-        bfec_prior = bool(bfec.get("available")) and (not record.get("species_group") or True)
+        bfec_prior = bool(bfec.get("available"))
 
         grade, reason = "NO_MODEL", "no_local_evidence"
-        if curve is not None:
-            if failures:
-                grade, reason = "REVIEW", "hard_gate:" + "+".join(failures)
-            elif len(points) >= GROUP_STRONG_N and group_level == "primary" and math.isfinite(heldout) and heldout <= HELDOUT_MAX_ABS_LOG:
-                grade, reason = "GROUP", "local_group_pass"
-            else:
-                grade, reason = "PROVISIONAL", "local_group_thin_or_heldout"
+        if evaluation is not None:
+            grade, reason = evaluation["grade"], evaluation["reason"]
         elif donor_gate:
             grade, reason = "DONOR", "donor_gate"
         elif bfec_prior:
@@ -351,6 +449,7 @@ def build_casebook() -> pd.DataFrame:
             grade = "REVIEW"
             reason = "donor_ratio"
 
+        fit = evaluation["fit"] if evaluation else None
         result.update(
             {
                 "local_n": len(points),
@@ -375,13 +474,22 @@ def build_casebook() -> pd.DataFrame:
                 "grade_reason": reason,
                 "operational": operational,
                 "payload_available": bool(curve is not None or old_v2 is not None),
+                "fit_status": fit["status"] if fit else "no_local_evidence",
+                "fit_r2": fit["r2"] if fit else math.nan,
+                "fit_params": json.dumps(fit["params"], separators=(",", ":")) if fit and fit["params"] else "",
+                "fit_in_sample_median_abs_log": fit["in_sample_median_abs_log"] if fit else math.nan,
+                "fit_method": "five_param" if curve is not None else ("pchip_observed" if observed is not None else "none"),
+                "observed_method": "binned_median_pchip" if observed is not None else "none",
+                "payload_method": None,
             }
         )
         if operational:
             if curve is not None:
                 payload_curve = curve
+                result["payload_method"] = PAYLOAD_METHOD
             else:
                 payload_curve = old_v2
+                result["payload_method"] = "qc_donor_ratio"
             for age, volume in zip(AGES, payload_curve):
                 curves_out.append(
                     {
@@ -390,6 +498,9 @@ def build_casebook() -> pd.DataFrame:
                         "age_basis": "core_height",
                         "age": int(age),
                         "volume": float(volume),
+                        "method": result["payload_method"] if age == 1 else "",
+                        "params": result["fit_params"] if age == 1 else "",
+                        "r2": result["fit_r2"] if age == 1 else math.nan,
                     }
                 )
         rows.append(result)
@@ -441,6 +552,13 @@ def summarise(frame: pd.DataFrame) -> dict[str, Any]:
     by_dom = (
         frame.groupby(["qc_dom_bio_name", "grade"]).size().reset_index(name="curves").sort_values(["qc_dom_bio_name", "curves"], ascending=[True, False])
     )
+    old_v2_levels = pd.to_numeric(frame["old_v2_level_median_abs_log"], errors="coerce").dropna()
+    fit_counts = frame["fit_method"].value_counts().to_dict()
+    failure_counts: dict[str, int] = {}
+    for failures in frame["hard_failures"].fillna(""):
+        for failure in str(failures).split(";"):
+            if failure:
+                failure_counts[failure] = failure_counts.get(failure, 0) + 1
     return {
         "curves": len(frame),
         "grades": {grade: int(grades.get(grade, 0)) for grade in GRADE_ORDER},
@@ -450,12 +568,17 @@ def summarise(frame: pd.DataFrame) -> dict[str, Any]:
         "bfec_prior": int((frame["grade"] == "BFEC_PRIOR").sum()),
         "exact_species_available": False,
         "age_basis": "QC PEP core-height age; not BC total age",
+        "payload_method": PAYLOAD_METHOD,
+        "observed_display": "binned_median_pchip",
         "dom_bio": by_dom.to_dict("records"),
+        "fit_counts": {key: int(value) for key, value in sorted(fit_counts.items())},
+        "hard_failures": dict(sorted(failure_counts.items(), key=lambda item: (-item[1], item[0]))),
         "evidence": {
             "local_n_median": _median(frame.loc[frame["local_n"] >= MIN_N, "local_n"]),
             "heldout_median_abs_log": _median(frame["heldout_older_half_median_abs_log"]),
             "level_median_abs_log": _median(frame["level_median_abs_log"]),
-            "old_v2_level_median_abs_log": _median(frame["old_v2_level_median_abs_log"]),
+            "old_v2_level_median_abs_log": _median(old_v2_levels),
+            "old_v2_level_curves": int(len(old_v2_levels)),
         },
     }
 
@@ -475,9 +598,10 @@ def write_snapshot(frame: pd.DataFrame, curves: pd.DataFrame, summary: Mapping[s
     for row in frame.to_dict("records"):
         uid = int(row["curve_uid"])
         record = dict(row)
+        record["payload_method"] = record["payload_method"] if row["operational"] else None
         if uid in payload_map:
             record["payload"] = payload_map[uid]
-            record["payload_method"] = "qc_local_binned_median" if row["grade"] != "DONOR" else "qc_donor_ratio"
+            record["payload_method"] = PAYLOAD_METHOD if row["grade"] != "DONOR" else "qc_donor_ratio"
         records[uid] = record
     snapshot = {
         "schema_version": "yield-curves/qc-casebook-snapshot/1",
@@ -520,19 +644,30 @@ def plot_contact_sheet(frame: pd.DataFrame, curves: pd.DataFrame) -> Path:
         int(uid): group.sort_values("age")["volume"].to_numpy(float)
         for uid, group in curves.groupby("curve_uid")
     }
+    fit_map: dict[int, np.ndarray] = {}
+    for row in frame.to_dict("records"):
+        if row.get("fit_method") != "five_param" or not row.get("fit_params"):
+            continue
+        try:
+            params = json.loads(str(row["fit_params"]))
+        except json.JSONDecodeError:
+            continue
+        fit_map[int(row["curve_uid"])] = rotation.curve_from_params(params)
 
-    picks: list[pd.Series] = []
-    picked_uids: set[int] = set()
+    preferred = [57, 61, 610, 224, 56, 59, 60, 58, 1000, 72, 1300, 1644]
+    by_uid = {int(row["curve_uid"]): row for _, row in frame.iterrows()}
+    picks = [by_uid[uid] for uid in preferred if uid in by_uid]
+    picked_uids = {int(row["curve_uid"]) for row in picks}
     for grade, count in (("GROUP", 4), ("REVIEW", 6), ("BFEC_PRIOR", 2)):
         subset = frame[frame["grade"] == grade]
         for _, row in subset.iterrows():
             uid = int(row["curve_uid"])
             if uid in picked_uids:
                 continue
-            picked_uids.add(uid)
-            picks.append(row)
             if len([item for item in picks if item["grade"] == grade]) >= count:
                 break
+            picked_uids.add(uid)
+            picks.append(row)
     picks = picks[:12]
     bfec = _bfec_prior()
     if not picks:
@@ -545,21 +680,26 @@ def plot_contact_sheet(frame: pd.DataFrame, curves: pd.DataFrame) -> Path:
         group = str(row.get("group_value") or "")
         points = psp[(psp["dom_bio"] == dom) & (psp["leading_group"] == group)] if pd.notna(dom) else psp.iloc[0:0]
         points = points.dropna(subset=["age", "volume_total_m3ha"])
+        binned = bins_for(points) if not points.empty else pd.DataFrame()
         if not points.empty:
             axis.scatter(points["age"], points["volume_total_m3ha"], s=3, alpha=0.12, color="#333333", linewidths=0)
-            binned = bins_for(points)
             if len(binned):
                 axis.fill_between(binned["age"], binned["q25"], binned["q75"], color="#777777", alpha=0.18)
-                axis.plot(binned["age"], binned["median"], color="#222222", lw=1.3, label="QC PEP median")
+                axis.plot(binned["age"], binned["median"], color="#222222", lw=1.3, label="QC PEP median (observed)")
+                observed = local_curve(binned)
+                if observed is not None:
+                    axis.plot(AGES, observed, color="#6b6b6b", lw=1.0, ls=":", label="binned median PCHIP")
         raw_curve = raw.get(str(uid), {})
         if raw_curve.get("raw"):
             raw_values = np.asarray([p[1] for p in raw_curve["raw"]], dtype=float)
             axis.plot(AGES, raw_values, color="#888888", lw=0.9, label="raw")
         old = v2.get(str(uid), {})
-        if old.get("v2_potential"):
+        if old.get("v2_potential") and row["grade"] != "DONOR":
             axis.plot(AGES, np.asarray(old["v2_potential"], dtype=float), color="#c51b7d", lw=1.0, label="old v2")
         if uid in local_map:
-            axis.plot(AGES, local_map[uid], color="#2166ac", lw=1.4, label="QC local")
+            axis.plot(AGES, local_map[uid], color="#2166ac", lw=1.6, label="QC 5-param total")
+        elif uid in fit_map:
+            axis.plot(AGES, fit_map[uid], color="#2166ac", lw=1.3, ls="--", label="QC 5-param (gate fail)")
         if row["grade"] == "BFEC_PRIOR" and bfec.get("available"):
             axis.plot(AGES, bfec["curve"], color="#5b3f8c", lw=1.0, ls="--", label="BFEC merchantable prior")
         axis.set_xlim(0, 200)
@@ -575,11 +715,13 @@ def plot_contact_sheet(frame: pd.DataFrame, curves: pd.DataFrame) -> Path:
             color=colors.get(row["grade"], "#222222"),
             loc="left",
         )
+        level_value = row.get("level_median_abs_log")
+        level_text = f"{float(level_value):.2f}" if level_value is not None and math.isfinite(float(level_value)) else "n/a"
         axis.text(
             0.02,
             0.97,
-            f"V100 {row.get('local_v100', math.nan):.0f}  CMAI {row.get('local_cmai', math.nan):.2f} @ {row.get('local_cmai_age', math.nan):.0f}\n"
-            f"held-out |log| {row.get('heldout_older_half_median_abs_log', math.nan):.2f}  level |log| {row.get('old_v2_level_median_abs_log', math.nan):.2f}",
+            f"V100 {row.get('local_v100', math.nan):.0f}  CMAI {row.get('local_cmai', math.nan):.2f} @ {row.get('local_cmai_age', math.nan):.0f}  R² {row.get('fit_r2', math.nan):.2f}\n"
+            f"held-out |log| {row.get('heldout_older_half_median_abs_log', math.nan):.2f}  level |log| {level_text}  fit {row.get('fit_status')}",
             transform=axis.transAxes,
             va="top",
             fontsize=6.5,
@@ -588,7 +730,7 @@ def plot_contact_sheet(frame: pd.DataFrame, curves: pd.DataFrame) -> Path:
             axis.legend(fontsize=6, loc="lower right", frameon=False)
     for axis in axes.flat[len(picks):]:
         axis.set_visible(False)
-    fig.suptitle("QC casebook contact sheet — QC PEP total cloud/IQR, raw, old v2, local median", fontsize=12)
+    fig.suptitle("QC casebook contact sheet — QC PEP total cloud/IQR, raw, old v2, 5-param payload, PCHIP observed", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.96))
     path = OUT / "qc_contact_sheet.png"
     fig.savefig(path, dpi=150)

@@ -45,18 +45,18 @@ def test_status_counts_match_the_audited_operational_set(status: dict) -> None:
     assert status["counts"]["totals"] == {
         "curves": 1159,
         "modelled": 798,
-        "operational": 94,
-        "review_required": 704,
+        "operational": 169,
+        "review_required": 629,
         "excluded": 0,
         "no_model": 361,
         "casebook_pending": 0,
     }
     assert status["counts"]["by_province"] == {
         "BC": {"curves": 485, "modelled": 280, "operational": 13, "review_required": 267, "excluded": 0, "no_model": 205, "casebook_pending": 0},
-        "QC": {"curves": 674, "modelled": 518, "operational": 81, "review_required": 437, "excluded": 0, "no_model": 156, "casebook_pending": 0},
+        "QC": {"curves": 674, "modelled": 518, "operational": 156, "review_required": 362, "excluded": 0, "no_model": 156, "casebook_pending": 0},
     }
     assert status["counts"]["exclusion_reasons"] == {}
-    assert status["counts"]["review_reasons"] == {"casebook_review": 223, "qc_casebook_review": 437, "quality_gate": 44}
+    assert status["counts"]["review_reasons"] == {"casebook_review": 223, "qc_casebook_review": 362, "quality_gate": 44}
     assert status["counts"]["qc_delay_flags"] == {}
     assert status["counts"]["qc_midage_hump_curves"] == 0
 
@@ -112,7 +112,7 @@ def test_every_curve_has_a_disposition_and_excluded_curves_stay_visible(
 def test_review_and_no_model_status_are_rendered(status: dict) -> None:
     review = [r for code in ("BC", "QC") for r in status["provinces"][code]["curves"].values() if r["disposition"] == "review_required"]
     no_model = [r for code in ("BC", "QC") for r in status["provinces"][code]["curves"].values() if r["disposition"] == "no_model"]
-    assert len(review) == 704
+    assert len(review) == 629
     assert len(no_model) == 361
     assert not any(r["disposition"] == "excluded" for r in status["provinces"]["BC"]["curves"].values())
     app = APP_JS.read_text(encoding="utf-8")
@@ -186,6 +186,19 @@ def test_ws4_is_marked_not_rerun_for_casebook(status: dict) -> None:
     assert "YIELD_V2_STATUS_PATH" in app
 
 
+def test_group_badge_priority_and_bfec_prior_copy() -> None:
+    app = APP_JS.read_text(encoding="utf-8")
+    assert "status.operational_tier === 'casebook_group' ? 'OPERATIONAL — GROUP'" in app
+    assert "status.operational_tier === 'casebook_donor' ? 'OPERATIONAL — DONOR'" in app
+    assert "group median; not species-specific" in app
+    assert "NO TOTAL MODEL — BFEC PRIOR" in app
+    assert "merchantable managed/AAC prior; not total-volume truth" in app
+    assert "QC: casebook pending (full QC PEP not yet audited)" not in app
+    badges = app[app.index("var badges = $('yield-meta-badges');") : app.index("function yieldPspVolume")]
+    assert badges.index("OPERATIONAL — GROUP") < badges.index("PROVISIONAL")
+    assert badges.index("NO TOTAL MODEL — BFEC PRIOR") < badges.index("V2 NO MODEL")
+
+
 def test_status_copy_does_not_hardcode_the_audit_counts() -> None:
     app = APP_JS.read_text(encoding="utf-8")
     for literal in ("54 operational", "226 review", "205 broken", "465 operational", "29.5", "+0.119", "-1.032", "+21.01"):
@@ -232,10 +245,12 @@ def test_casebook_counts_and_payload_consistency(status: dict) -> None:
     assert sum(1 for r in bc.values() if r["disposition"] == "review_required") == 267
     assert sum(1 for r in bc.values() if r["disposition"] == "no_model") == 205
     qc = status["provinces"]["QC"]["curves"]
-    assert sum(1 for r in qc.values() if r["disposition"] == "operational") == 81
-    assert sum(1 for r in qc.values() if r["disposition"] == "review_required") == 437
+    assert sum(1 for r in qc.values() if r["disposition"] == "operational") == 156
+    assert sum(1 for r in qc.values() if r["disposition"] == "review_required") == 362
     assert sum(1 for r in qc.values() if r["disposition"] == "no_model") == 156
-    assert status["qc_grades"]["GROUP"] == 81
+    assert status["qc_grades"]["GROUP"] == 129
+    assert status["qc_grades"]["PROVISIONAL"] == 27
+    assert status["qc_grades"]["REVIEW"] == 362
     assert status["qc_grades"]["BFEC_PRIOR"] == 156
     assert status["qc_grades"]["VERIFIED"] == 0
 

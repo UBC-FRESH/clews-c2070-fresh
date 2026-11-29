@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from workflows.ui import export_qc_casebook_ui as qc_exporter
 from workflows.ui import export_v2_curves_ui as exporter
 from workflows.ui import export_yield_curves_ui as v1
 
@@ -64,7 +65,7 @@ def _sha256(path: Path) -> str:
 def test_payload_counts_match_the_reviewed_bc_qc_core(payloads: dict[str, dict]) -> None:
     expected = {
         "BC": {"count": 485, "modelled": 310, "no_model": 175, "ok": 163, "thin": 145, "fail": 2},
-        "QC": {"count": 674, "modelled": 190, "no_model": 484, "ok": 13, "thin": 128, "fail": 49},
+        "QC": {"count": 674, "modelled": 156, "no_model": 518, "ok": 129, "thin": 27, "fail": 0},
     }
     for code, payload in payloads.items():
         assert payload["schema_version"] == "yield-curves/v2/1"
@@ -160,8 +161,8 @@ def test_index_and_manifest_carry_v2_hashes(
     assert v2["core_commit"] == exporter.CORE_COMMIT
     assert v2["note"] == NOTE
     assert v2["counts"]["curves"] == 1159
-    assert v2["counts"]["modelled"] == 500
-    assert v2["counts"]["no_model"] == 659
+    assert v2["counts"]["modelled"] == 466
+    assert v2["counts"]["no_model"] == 693
     assert v2["domains"] == {
         "pass": PASS_DOMAINS,
         "fail": FAIL_DOMAINS,
@@ -188,6 +189,9 @@ def test_export_check_is_not_stale(payloads: dict[str, dict]) -> None:
     if not core.is_dir():
         pytest.skip("committed f7a1540 core copy is not materialized")
     fresh = exporter.build_all(ROOT, core)
+    snapshot_path = ROOT / qc_exporter.SNAPSHOT
+    if snapshot_path.is_file():
+        fresh["QC"] = qc_exporter.update_v2_qc(fresh["QC"], qc_exporter._load(snapshot_path))
     committed = {key: value for key, value in payloads["QC"].items() if key != "generated_utc"}
     rebuilt = {key: value for key, value in fresh["QC"].items() if key != "generated_utc"}
     assert committed == rebuilt

@@ -3,23 +3,27 @@
 Diagnostic QC-only casebook. No WS4, OSeCAN, chain, or data-submodule change.
 The BC v4.11 grades are unchanged; QC is graded from the frozen QC PEP snapshot.
 
-## Headline
+## Headline (v4.13, 5-parameter)
 
 - QC curves: **674**
-- Operational: **81** — all explicit **GROUP** curves
-- Review: **437**
+- Operational: **156** — **129 GROUP + 27 PROVISIONAL**
+- Review: **362**
 - No-model / prior-only: **156** — all `BFEC_PRIOR`
 - Exact-species **VERIFIED: 0**
 
-| grade | curves | meaning |
-|---|---:|---|
-| VERIFIED | 0 | exact-species local evidence unavailable in QC PEP |
-| PROVISIONAL | 0 | no group curve passed with only thin/held-out evidence |
-| GROUP | 81 | local QC PEP group median passed the hard/level gate |
-| DONOR | 0 | no local-n<10 curve had a passing donor payload |
-| BFEC_PRIOR | 156 | BFEC/Natura merchantable prior only; never total truth |
-| REVIEW | 437 | local group curve exists but fails the hard/level gate |
-| NO_MODEL | 0 | every no-local curve has a BFEC prior label |
+| grade | v4.12 PCHIP | v4.13 5-param | meaning |
+|---|---:|---:|---|
+| VERIFIED | 0 | 0 | exact-species local evidence unavailable in QC PEP |
+| PROVISIONAL | 0 | 27 | thin or fallback group evidence, hard/level gate pass |
+| GROUP | 81 | 129 | primary group n>=20, held-out <=0.35, hard/level pass |
+| DONOR | 0 | 0 | no local-n<10 curve had a passing donor payload |
+| BFEC_PRIOR | 156 | 156 | BFEC/Natura merchantable prior only; never total truth |
+| REVIEW | 437 | 362 | no acceptable 5-param payload, hard/level fail, or held-out fail |
+| NO_MODEL | 0 | 0 | every no-local curve has a BFEC prior label |
+
+The 75-curve operational increase is not threshold tuning. The 5-parameter fit
+replaces the PCHIP payload and removes bin-noise multiple peaks; all hard,
+level, held-out, n, and fallback thresholds are unchanged from v4.12.
 
 ## Basis and age
 
@@ -40,51 +44,125 @@ The BC v4.11 grades are unchanged; QC is graded from the frozen QC PEP snapshot.
 2. Build 10-year PEP total-volume medians for `dom_bio × leading_group`.
    If the primary group has n<10 or <2 bins, use a softwood or hardwood
    fallback group and mark the curve `PROVISIONAL`/`REVIEW` as appropriate.
-3. Interpolate the binned medians over core-height ages 1–200.
-4. Apply the same hard display gate as BC: continuity, single peak, no
-   adjacent jump, no flat post-peak plateau, no terminal collapse, CMAI age and
-   value in range, peak/V100 in range, and local level |log| ≤0.20 or IQR
-   alternative.
-5. `GROUP` requires n≥20, primary group, held-out older-half median |log| ≤0.35,
-   and a hard/level pass. Anything weaker is `REVIEW` or `BFEC_PRIOR`.
+3. Fit the operational payload with the same smooth 5-parameter model used by
+   the BC rotation-weighted casebook:
+   `rotation.fit_five_param(bins.age, bins.median, bins.n)` followed by
+   `rotation.curve_from_params(params)`. The curve is accepted only when
+   `fit_status=ok`, R²>=0.50, and in-sample bin median |log|<=0.20. If the fit
+   fails or is unacceptable, the PCHIP/binned median is kept as the observed
+   display only and the curve is graded **REVIEW**; no bad fit becomes a
+   payload.
+4. Held-out test: fit the 5-parameter curve on the younger half only
+   (`age <= median`), then compare it with the older-half **bin medians**.
+   GROUP requires median |log|<=0.35. The PCHIP is not used for the held-out
+   test.
+5. Gate the 5-parameter curve with the existing pre-registered
+   `workflows/ui/curve_quality_gate.evaluate` and level metrics against the
+   same bins. GROUP requires n>=20, primary group, held-out <=0.35, and a
+   hard/level pass. PROVISIONAL is only for thin (<20) or fallback evidence
+   that still passes hard/level. Any hard/level failure, held-out failure, or
+   unacceptable fit is REVIEW. Thresholds are not tuned.
+6. Payload columns are QC PEP total volume only; the export payload is the
+   5-parameter curve. `qc_local_curves.csv` and the snapshot carry method,
+   parameters, and R².
 
 ## Evidence
 
-- Local n median on local-evidence curves: **829**
-- Held-out older-half median |log|: **0.345** (near the 0.35 gate; not tuned)
-- Local level median |log|: **0.000** by construction against the PEP bins
-- Old v2 level median |log|: **0.244** — the prior v2 carrier is not level-safe
-  against the QC PEP group median
+- Local n median on local-evidence curves: **829** (518 curves with n>=10)
+- Accepted 5-parameter fits: **339**; PCHIP-only reviews: **179**;
+  no local evidence: **156**
+- Fit R² median: **0.782**
+- Held-out older-half median |log|: **0.290** over **339** accepted fits
+  (GROUP 0.290; PROVISIONAL 0.195; REVIEW 0.405)
+- Local level median |log|: **0.080** over **320** curves with level support
+- Old v2 level median |log|: **0.000** over **81** curves with old v2 present.
+  v4.12 nulled non-operational old payloads, and the 81 remaining old payloads
+  are the same group medians, so this aggregate is tautological and is not
+  used as evidence. The earlier 0.244 figure is withdrawn because its
+  denominator was a pre-export carrier set that no longer exists.
 
 ## Families / dom_bio
 
-| dom_bio | grade | curves |
-|---|---|---:|
-| Pessière à mousses | GROUP | 81 |
-| Pessière à mousses | REVIEW | 131 |
-| Pessière à lichens | REVIEW | 67 |
-| Pessière à lichens | BFEC_PRIOR | 13 |
-| Sapinière à bouleau blanc | REVIEW | 101 |
-| Sapinière à bouleau jaune | REVIEW | 49 |
-| Érablière à bouleau jaune | REVIEW | 64 |
-| Érablière à tilleul | REVIEW | 25 |
-| Toundra forestière | BFEC_PRIOR | 85 |
-| no dom_bio | BFEC_PRIOR | 58 |
+| dom_bio | GROUP | PROVISIONAL | REVIEW | BFEC_PRIOR | curves |
+|---|---:|---:|---:|---:|---:|
+| Pessière à mousses | 81 | 27 | 104 | 0 | 212 |
+| Pessière à lichens | 0 | 0 | 67 | 13 | 80 |
+| Sapinière à bouleau blanc | 0 | 0 | 101 | 0 | 101 |
+| Sapinière à bouleau jaune | 16 | 0 | 33 | 0 | 49 |
+| Érablière à bouleau jaune | 32 | 0 | 32 | 0 | 64 |
+| Érablière à tilleul | 0 | 0 | 25 | 0 | 25 |
+| Toundra forestière | 0 | 0 | 0 | 85 | 85 |
+| no dom_bio | 0 | 0 | 0 | 58 | 58 |
 
-Only the Pessière à mousses spruce–fir group clears the gate. All other
-dom_bio/group combinations are held in review or prior-only.
+Group cells that now clear the gate:
+
+| dom_bio × group | curves | n | held-out | R² |
+|---|---:|---:|---:|---:|
+| Pessière à mousses × spruce_fir | 81 | 9173 | 0.290 | 0.941 |
+| Sapinière à bouleau jaune × spruce_fir | 16 | 5909 | 0.107 | 0.952 |
+| Érablière à bouleau jaune × pine | 24 | 554 | 0.087 | 0.685 |
+| Érablière à bouleau jaune × tolerant_hardwood | 8 | 6304 | 0.337 | 0.606 |
+
+PROVISIONAL: Pessière à mousses × hardwood fallback, 27 curves, n=419,
+held-out 0.195, R² 0.819.
+
+## Named curves that still fail
+
+The named Érablière à bouleau jaune examples show the change directly:
+
+| uid | species | v4.12 reason | v4.13 grade | v4.13 reason |
+|---:|---|---|---|---|
+| 56 | ABIE.BAL | multiple_peaks + cmai_age | REVIEW | cmai_age |
+| 57 | BROADLEAF | multiple_peaks | GROUP | local_group_pass |
+| 59 | PICE.GLA | multiple_peaks + cmai_age | REVIEW | cmai_age |
+| 60 | PICE.MAR | multiple_peaks + cmai_age | REVIEW | cmai_age |
+| 61 | PINU.BAN | multiple_peaks | GROUP | local_group_pass |
+
+56/59/60 share the Érablière à bouleau jaune × spruce_fir cell (n=3033,
+held-out 0.065, R² 0.941). The 5-parameter curve removes the bin-noise multiple
+peak, but the gate's annual CMAI calculation peaks at age 1 (<15) because the
+fit is nearly linear at young ages. That is a real pre-registered gate failure,
+not a PCHIP artifact, so these 21 curves remain REVIEW. The casebook CMAI
+metric ignores ages <10 and reports 2.75 @ 10 for this cell; the display and
+gate CMAI definitions differ, and the stricter gate is retained.
+
+Other named remaining failures:
+
+- 58 LARI.LAR (Érablière à bouleau jaune × other_conifer, n=208, R² 0.218):
+  `five_param_unacceptable`; PCHIP observed only.
+- 72/74 ABIE.BAL/LARI.LAR in the same dom_bio family: PCHIP-only review.
+- Sapinière à bouleau blanc × spruce_fir (34 curves, n=7225): held-out 0.405
+  >0.35, grade REVIEW `heldout_bias`.
+- Sapinière à bouleau jaune × pine (18 curves, n=829): held-out 0.751.
+- Érablière à tilleul × tolerant_hardwood (3 curves, n=2005): held-out 0.376.
+- Pessière à lichens × spruce_fir (39) and × softwood fallback (13):
+  `cmai_value`.
+- Sapinière à bouleau blanc × pine (36): `cmai_value+peak_v100`.
+- Sapinière à bouleau blanc × other_conifer (19): flat plateau, terminal
+  collapse, peak/V100, and level support.
+- PCHIP-only fits (`five_param_unacceptable`, 179 curves): Pessière à
+  mousses × pine (77) and other_conifer (27); Pessière à lichens × pine (15);
+  Sapinière à bouleau blanc × tolerant_hardwood (12); Sapinière à bouleau
+  jaune × other_conifer (9) and tolerant_hardwood (6); Érablière à bouleau
+  jaune × other_conifer (11); Érablière à tilleul × other_conifer (5), pine
+  (9), and spruce_fir (8).
 
 ## Contact sheet
 
-`tmp/qc_casebook/qc_contact_sheet.png` — 12 panels covering:
-- 4 GROUP curves (QC PEP cloud/IQR, raw, old v2, local median);
-- 6 REVIEW curves showing multiple peaks, CMAI/level failures, or jumps;
-- 2 BFEC_PRIOR curves with no local PEP cloud and the BFEC merchantable prior
-  drawn only as a dashed prior.
+`tmp/qc_casebook/qc_contact_sheet.png` — 12 panels:
+- 4 GROUP cells (57 tolerant hardwood, 61 pine, 610 Pessière à mousses,
+  224 Sapinière à bouleau jaune);
+- 6 REVIEW curves (56, 59, 60, 58, 1000, 72);
+- 2 BFEC_PRIOR curves (1300, 1644).
 
-The contact sheet was inspected for empty panels, double peaks, jumps, and
-level-high overlays. The BFEC panels are intentionally empty of QC PEP points:
-there is no local total-volume evidence there, and BFEC is not a total curve.
+Each panel shows the QC PEP total cloud and IQR, raw RSYC, old v2 where
+present, the 5-parameter payload (blue solid; blue dashed for an accepted fit
+that still fails a gate), the PCHIP binned median (dotted observed overlay),
+and level/held-out/R² metrics. Inspection: the operational
+5-parameter curves are smooth single-peak curves with no jumps, flat
+post-peak plateaus, terminal collapse, or level-high mismatch; BFEC panels have
+no total-volume payload and show the merchantable prior only as a dashed
+reference.
 
 ## Export and publication
 
@@ -93,41 +171,31 @@ there is no local total-volume evidence there, and BFEC is not a total curve.
 - Local curves: `tmp/qc_casebook/qc_local_curves.csv`
 - Summary: `tmp/qc_casebook/qc_casebook_summary.json`
 - Exporter: `workflows/ui/export_qc_casebook_ui.py`
-- `v2_qc.json` is rewritten from the snapshot: 81 operational payloads,
-  593 no-payload curves.
-- `v2_status.json` QC records are graded: 81 operational, 437 review,
-  156 BFEC prior/no-model. BC remains v4.11 (13 operational / 267 review /
-  205 no_model).
-- No operational curve is emitted without a v2 payload.
+- `v2_qc.json` is rewritten from the snapshot: 156 operational 5-parameter
+  payloads, 518 no-payload curves.
+- `v2_status.json` QC records: 129 GROUP + 27 PROVISIONAL operational, 362
+  review, 156 BFEC prior/no-model. BC remains v4.11 (13 operational / 267
+  review / 205 no_model, 4 verified 771/1117/1125/2424).
+- No REVIEW/BFEC_PRIOR curve carries a total v2 payload, and no BFEC
+  merchantable curve is emitted as total.
 
 ## Publication
 
-- v4.12 static publication path: `ui_publications/national-portal-v4.12`
+- v4.13 static publication path: `ui_publications/national-portal-v4.13`
 - Live origin: `http://127.0.0.1:8131/`
-- QC grades are shown in the QC status/badge; the page reports QC group,
-  review, and BFEC-prior counts. BC remains v4.11.
-
-## Commit, tag, and live verification
-
-- QC casebook/export source commit: `3baea11`
-- v4.12 publication commit: `d2ab1bd`
-- Annotated tag: `ui-national-portal-v4.12`
-- Static service: `clews-ledger-static.service` points at
-  `ui_publications/national-portal-v4.12`
-- `http://127.0.0.1:8131/` returns **200**
-- `PUBLICATION.json`, `v2_status.json`, and `v2_qc.json` return **200**
-- Headless Chromium: header badge reads **v4.12 · ui-national-portal-v4.12**;
-  no JavaScript console errors. The only network log entry is `/favicon.ico`
-  404 (the publication does not ship a favicon); no app exception or failed
-  status/payload fetch.
-- No unexpected `D` entries in `git status`.
+- QC grades are shown with `OPERATIONAL — GROUP` badges, `GROUP` basis badges,
+  `NO TOTAL MODEL — BFEC PRIOR` labels, and operational/review/prior coverage
+  counts. BC remains v4.11.
 
 ## Verification
 
 - `python scripts/analysis/qc_casebook.py --write`
+- `python workflows/ui/export_v2_status_ui.py`
 - `python workflows/ui/export_qc_casebook_ui.py`
-- `python workflows/ui/export_v2_status_ui.py --check`
-- `pytest tests/test_qc_casebook.py tests/test_ui_v2_status.py`
+- `pytest tests/test_qc_casebook.py tests/test_ui_v2_status.py tests/test_ui_yield_curves_v2.py`
 - `node --check ui/app.js`
+- Operational payload audit: 156/156 have 200-point 5-parameter payloads;
+  362 REVIEW and 156 BFEC_PRIOR have no payload; gate re-evaluation of all 156
+  operational curves returns zero hard/level failures.
 - No unexpected deletions (`D`) in `git status`; no WS4/OSeCAN/chain/data
   submodule changes.

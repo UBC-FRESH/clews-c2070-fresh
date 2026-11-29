@@ -4384,6 +4384,13 @@ tr.zone-row--national .zone-heat-cell { border-top: 3px solid var(--amber); }
   font-weight: 600;
   letter-spacing: 0.08em;
 }
+.yield-meta .badge--yield-group {
+  border-color: #1c5c4a;
+  background: #dcece4;
+  color: #123f32;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
 .yield-meta-item--v2 { background: #eef3f8; }
 .yield-meta-item--status { background: #e8eef4; box-shadow: inset 0 2px 0 rgba(29, 79, 134, 0.35); }
 .yield-meta-item--coverage { background: #f4efe4; }
