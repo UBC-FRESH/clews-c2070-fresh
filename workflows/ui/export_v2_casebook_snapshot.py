@@ -338,7 +338,7 @@ def build_snapshot(root: Path) -> dict[str, Any]:
         )
     vdyp_passed = sorted(uid for uid, result in vdyp_gate.items() if result["gate_pass"])
     _require(
-        set(int(uid) for uid in vdyp_passed) == VDYP_PRIOR_UIDS,
+        {int(uid) for uid in vdyp_passed} == VDYP_PRIOR_UIDS,
         "VDYP-prior gate passers changed; refusing to force a rescue",
     )
 
