@@ -173,6 +173,31 @@ the pre-registered peak-prominence gate (one prominent peak), is group display,
 and is inside the local cloud, so it was not treated as a disqualifying double
 peak.
 
+### Entry: EL-20261129-007
+**Claim**: P4.1 was committed, the P4 branch was pushed without force, and the
+P4.1 evidence comment was posted to issue #34 and read back.
+**Status Symbol**: ✅
+**Evidence Type**: Git commit, remote head, and GitHub read-back
+**Command**: `git commit -m "P4.1 freeze BC at 26/254/205, QC v4.16"`;
+`git push origin feature/p4-bc-qc-yield-curve`;
+`gh issue comment 34 --body-file tmp/p4_1/issue34_comment.md`;
+`gh issue view 34 --comments --json comments`
+**Exit Code**: 0
+**Output Summary**:
+```
+7190f35d01309fff9fb6c460daa051f661e9eb1c P4.1 freeze BC at 26/254/205, QC v4.16
+0fec561..7190f35 feature/p4-bc-qc-yield-curve -> feature/p4-bc-qc-yield-curve
+issue #34 comment 7263382461 read back with the live header, 182/616/361,
+BC 26/254/205, QC 156/362/156, audit path, test results, and the commit hash
+```
+**Verification Timestamp**: 2026-11-29
+**Verified By**: Coder agent session
+**Artifact Reference**: commit `7190f35`;
+https://github.com/UBC-FRESH/clews-c2070-fresh/issues/34#issuecomment-7263382461
+**Limit**: No tag, GitHub release, merge, or force push. The OSeCAN failure
+named in the P4.0 note did not reproduce; that deviation is recorded in the
+issue comment and entry EL-20261129-004.
+
 ## 2026-08-09 — v0.1.0a1 Conceptual Alpha Release Verification
 
 ### Entry: EL-20260809-001
