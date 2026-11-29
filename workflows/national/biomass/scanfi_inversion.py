@@ -254,7 +254,9 @@ def load_ecozone_lookup(path: Path) -> EcozoneLookup:
 
 
 def validate_species_ecozone_support(
-    species_codes: Iterable[str], ecozone_codes: Iterable[int]
+    species_codes: Iterable[str],
+    ecozone_codes: Iterable[int],
+    jurisdiction: str = "BC",
 ) -> None:
     """Fail closed if any mapped species/ecozone pair lacks a published model."""
     parameters = load_parameters()
@@ -265,29 +267,31 @@ def validate_species_ecozone_support(
                 genus, spp = parts[0], parts[1]
                 variety = parts[2] if len(parts) > 2 else None
                 keys = (
-                    ("BC", str(ecozone), genus, spp, variety),
-                    ("BC", str(ecozone), genus, spp, None),
+                    (jurisdiction, str(ecozone), genus, spp, variety),
+                    (jurisdiction, str(ecozone), genus, spp, None),
                 )
                 if not any(key in parameters.tables[table] for key in keys):
                     raise ScanfiInversionError(
-                        f"no {table} parameters for {species} in BC/ecozone "
-                        f"{ecozone}"
+                        f"no {table} parameters for {species} in "
+                        f"{jurisdiction}/ecozone {ecozone}"
                     )
 
 
 @lru_cache(maxsize=None)
-def _pair_is_monotone(species: str, ecozone: int, caps: bool) -> bool:
+def _pair_is_monotone(
+    species: str, ecozone: int, caps: bool, jurisdiction: str
+) -> bool:
     """Scan the published biomass curve once per species/ecozone/caps pair."""
 
     def biomass(volume: float) -> float:
-        return v2b(volume, species, "BC", ecozone, caps=caps)["b_total"]
+        return v2b(volume, species, jurisdiction, ecozone, caps=caps)["b_total"]
 
     return _is_monotone(biomass, INVERSION_BOUNDS[0], INVERSION_BOUNDS[1])
 
 
 @lru_cache(maxsize=None)
 def _merchantable_inversion(
-    agb: float, species: str, ecozone: int, caps: bool
+    agb: float, species: str, ecozone: int, caps: bool, jurisdiction: str
 ) -> tuple[float, float, bool, bool, bool, str]:
     """Cached merchantable inversion.
 
@@ -296,12 +300,15 @@ def _merchantable_inversion(
     override.  The bisection itself uses the module's ``check_monotonic=False``
     path after that scan, and the caller still verifies the AGB round trip.
     """
-    monotonic = _pair_is_monotone(species, ecozone, caps)
+    try:
+        monotonic = _pair_is_monotone(species, ecozone, caps, jurisdiction)
+    except NFIModelError as error:
+        return (math.nan, math.nan, False, False, False, str(error))
     try:
         result = invert_agb_to_volume(
             agb,
             species,
-            "BC",
+            jurisdiction,
             ecozone,
             caps=caps,
             lower=INVERSION_BOUNDS[0],
@@ -321,12 +328,14 @@ def _merchantable_inversion(
 
 
 @lru_cache(maxsize=None)
-def _total_pair_is_monotone(species: str, ecozone: int) -> bool:
+def _total_pair_is_monotone(
+    species: str, ecozone: int, jurisdiction: str
+) -> bool:
     """Scan the Table 14 merchantable proportion once per genus/ecozone."""
 
     def merchantable(volume: float) -> float:
         return vol_total_to_merchantable(
-            volume, species, "BC", ecozone
+            volume, species, jurisdiction, ecozone
         )["vol_merchantable"]
 
     return _is_monotone(merchantable, INVERSION_BOUNDS[0], INVERSION_BOUNDS[1])
@@ -334,10 +343,14 @@ def _total_pair_is_monotone(species: str, ecozone: int) -> bool:
 
 @lru_cache(maxsize=None)
 def _total_inversion(
-    vol_merch: float, species: str, ecozone: int
+    vol_merch: float, species: str, ecozone: int, jurisdiction: str
 ) -> tuple[float, float, bool, str]:
     """Cached total-volume inversion for a merchantable volume."""
-    if not _total_pair_is_monotone(species, ecozone):
+    try:
+        monotonic = _total_pair_is_monotone(species, ecozone, jurisdiction)
+    except NFIModelError as error:
+        return (math.nan, math.nan, False, str(error))
+    if not monotonic:
         return (
             math.nan,
             math.nan,
@@ -348,7 +361,7 @@ def _total_inversion(
         result = invert_total_to_merchantable(
             vol_merch,
             species,
-            "BC",
+            jurisdiction,
             ecozone,
             lower=INVERSION_BOUNDS[0],
             upper=INVERSION_BOUNDS[1],
@@ -370,6 +383,7 @@ def invert_biomass(
     ecozone: int,
     *,
     caps: bool = True,
+    jurisdiction: str = "BC",
 ) -> dict[str, Any]:
     """Invert one biomass value to merchantable and total volume.
 
@@ -387,7 +401,7 @@ def invert_biomass(
             f"biomass must be finite and non-negative, got {agb!r}"
         )
     vol_merch, value_check, converged, monotonic, override, error = (
-        _merchantable_inversion(target, species, ecozone, caps)
+        _merchantable_inversion(target, species, ecozone, caps, jurisdiction)
     )
     if not converged or not math.isfinite(vol_merch):
         return {
@@ -416,7 +430,7 @@ def invert_biomass(
             ),
         }
     vol_total, total_check, total_converged, total_error = _total_inversion(
-        vol_merch, species, ecozone
+        vol_merch, species, ecozone, jurisdiction
     )
     if not total_converged or not math.isfinite(vol_total):
         return {
@@ -485,6 +499,7 @@ def build_inversion_rows(
     *,
     caps: bool = True,
     strict: bool = True,
+    jurisdiction: str = "BC",
 ) -> InversionSummary:
     """Invert a SCANFI sample and return rows plus explicit exclusion counts.
 
@@ -555,7 +570,13 @@ def build_inversion_rows(
                 )
             continue
 
-        inverted = invert_biomass(biomass, species_code, ecozone_code, caps=caps)
+        inverted = invert_biomass(
+            biomass,
+            species_code,
+            ecozone_code,
+            caps=caps,
+            jurisdiction=jurisdiction,
+        )
         pair = f"{species_code}@ecozone{ecozone_code}"
         if not inverted["converged"]:
             if math.isfinite(inverted["roundtrip_agb"]):

@@ -34,10 +34,15 @@ INDEX_FILE = "index.json"
 MANIFEST_FILE = "manifest.json"
 PROVINCE_DIR = "province"
 PSP_FILE = "psp_bc.json"
+PSP_QC_FILE = "psp_qc.json"
 NFI_FILE = "nfi_knn_bc.json"
+NFI_QC_FILE = "nfi_knn_qc.json"
 NFI_ARTIFACT = "ui_yield_curves_nfi_knn_bc_v1"
+NFI_QC_ARTIFACT = "ui_yield_curves_nfi_knn_qc_v1"
 SCANFI_FILE = "scanfi_2025_bc.json"
+SCANFI_QC_FILE = "scanfi_2025_qc.json"
 SCANFI_ARTIFACT = "ui_yield_curves_scanfi_2025_bc_v1"
+SCANFI_QC_ARTIFACT = "ui_yield_curves_scanfi_2025_qc_v1"
 V2_SCHEMA_VERSION = "yield-curves/v2/1"
 V2_ARTIFACT = "ui_yield_curves_v2_bc_qc"
 V2_FILES = {"BC": "v2_bc.json", "QC": "v2_qc.json"}
@@ -46,6 +51,9 @@ V2_EXPECTED = {
     "BC": {"count": 485, "modelled": 297},
     "QC": {"count": 674, "modelled": 190},
 }
+SANE_SCHEMA_VERSION = "yield-curves/sane/1"
+SANE_ARTIFACT = "ui_yield_curves_v_sane_bc_qc_v1"
+SANE_FILES = {"BC": "sane_bc.json", "QC": "sane_qc.json"}
 
 RAW_LIBRARY = Path(
     "data/derived/national/assortments/rsyc_tile_production/rsyc_tile_production_library.csv"
@@ -593,14 +601,120 @@ def _build_curve(
     }
 
 
+def _load_optional_psp_qc(out_dir: Path) -> dict[str, Any] | None:
+    path = out_dir / PSP_QC_FILE
+    if not path.is_file():
+        return None
+    payload = _load_json(path)
+    _require(payload.get("schema_version") == SCHEMA_VERSION, "QC PEP payload schema mismatch")
+    _require(payload.get("artifact") == "ui_yield_curves_qc_pep_v1", "QC PEP payload artifact mismatch")
+    _require(payload.get("province") == "QC", "QC PEP payload province mismatch")
+    _require(payload.get("basis_note"), "QC PEP basis note is missing")
+    _require(payload.get("age_definition"), "QC PEP age definition is missing")
+    _require(isinstance(payload.get("count"), int) and payload["count"] > 0, "QC PEP count is invalid")
+    _require(
+        isinstance(payload.get("points"), list)
+        and len(payload["points"]) == payload["count"],
+        "QC PEP point count mismatch",
+    )
+    _require(
+        isinstance(payload.get("tiles"), list)
+        and len(payload["tiles"]) == payload["tile_count"],
+        "QC PEP tile list mismatch",
+    )
+    return payload
+
+
+def _load_optional_sane(out_dir: Path) -> dict[str, dict[str, Any]] | None:
+    present = {
+        code: path
+        for code, path in ((code, out_dir / name) for code, name in SANE_FILES.items())
+        if path.is_file()
+    }
+    if not present:
+        return None
+    _require(
+        set(present) == set(SANE_FILES),
+        f"V_sane payloads must be complete: found {sorted(present)}",
+    )
+    payloads: dict[str, dict[str, Any]] = {}
+    for code in sorted(SANE_FILES):
+        payload = _load_json(present[code])
+        _validate_sane_payload(payload, code)
+        payloads[code] = payload
+    return payloads
+
+
+def _validate_sane_payload(payload: dict[str, Any], code: str) -> None:
+    _require(payload.get("schema_version") == SANE_SCHEMA_VERSION, f"V_sane {code} schema mismatch")
+    _require(payload.get("artifact") == SANE_ARTIFACT, f"V_sane {code} artifact mismatch")
+    _require(payload.get("province") == code, f"V_sane {code} province mismatch")
+    _require(payload.get("volume_basis") == "total", f"V_sane {code} basis must be total")
+    _require(payload.get("ages") == [1, 200], f"V_sane {code} age span mismatch")
+    anchors = payload.get("anchors")
+    _require(isinstance(anchors, list) and anchors, f"V_sane {code} anchors are missing")
+    _require(payload.get("count") == len(anchors), f"V_sane {code} count does not match its anchors")
+    for anchor in anchors:
+        context = f"V_sane {code} anchor {anchor.get('anchor_id')}"
+        _require(isinstance(anchor.get("anchor_id"), str), context + " has no id")
+        _require(isinstance(anchor.get("v_sane"), list) and len(anchor["v_sane"]) == 200, context + " v_sane is not 200 ages")
+        _require(anchor.get("ages") == [1, 200], context + " age span mismatch")
+        _require(isinstance(anchor.get("coefficients"), dict) and anchor["coefficients"], context + " coefficients are missing")
+        _require(isinstance(anchor.get("observed"), list), context + " observed bins are missing")
+        _require(anchor.get("volume_basis") == "total", context + " basis must be total")
+        _require(anchor.get("domain_level") is True, context + " must declare domain_level")
+        portal = anchor.get("portal") or {}
+        _require(isinstance(portal.get("matched_curve_uids"), list), context + " portal mapping is missing")
+        _require(isinstance(portal.get("matched_tiles"), list), context + " matched tiles are missing")
+    metadata = payload.get("metadata") or {}
+    _require(metadata.get("not_production") is True, f"V_sane {code} not-production flag is missing")
+    _require(isinstance(metadata.get("caveats"), list) and metadata["caveats"], f"V_sane {code} caveats are missing")
+
+
+def _sane_summary(
+    payload: dict[str, Any], digest: str, filename: str
+) -> dict[str, Any]:
+    anchors = payload["anchors"]
+    mapped: set[int] = set()
+    for anchor in anchors:
+        mapped.update(int(uid) for uid in anchor["portal"]["matched_curve_uids"])
+    quality: dict[str, int] = {}
+    for anchor in anchors:
+        quality[anchor["quality"]] = quality.get(anchor["quality"], 0) + 1
+    return {
+        "province": payload["province"],
+        "schema_version": payload["schema_version"],
+        "artifact": payload["artifact"],
+        "path": f"yield_curves/{filename}",
+        "count": payload["count"],
+        "anchor_count": len(anchors),
+        "mapped_curve_count": len(mapped),
+        "observed_bin_count": sum(len(anchor["observed"]) for anchor in anchors),
+        "quality_counts": dict(sorted(quality.items())),
+        "source": payload["source"],
+        "age_definition": payload["age_definition"],
+        "volume_basis": payload["volume_basis"],
+        "note": payload["metadata"]["status"],
+        "caveat": payload["metadata"]["caveats"][0],
+        "sha256": digest,
+    }
+
+
 def _load_optional_nfi(out_dir: Path) -> dict[str, Any] | None:
-    path = out_dir / NFI_FILE
+    return _load_optional_nfi_file(out_dir / NFI_FILE, NFI_ARTIFACT, PSP_PROVINCE)
+
+
+def _load_optional_nfi_qc(out_dir: Path) -> dict[str, Any] | None:
+    return _load_optional_nfi_file(out_dir / NFI_QC_FILE, NFI_QC_ARTIFACT, "QC")
+
+
+def _load_optional_nfi_file(path: Path, artifact: str, province: str) -> dict[str, Any] | None:
     if not path.is_file():
         return None
     payload = _load_json(path)
     _require(payload.get("schema_version") == SCHEMA_VERSION, "NFI kNN payload schema mismatch")
-    _require(payload.get("artifact") == NFI_ARTIFACT, "NFI kNN payload artifact mismatch")
-    _require(payload.get("province") == PSP_PROVINCE, "NFI kNN payload province mismatch")
+    _require(payload.get("artifact") == artifact, "NFI kNN payload artifact mismatch")
+    _require(payload.get("province") == province, "NFI kNN payload province mismatch")
     _require(isinstance(payload.get("count"), int) and payload["count"] > 0, "NFI kNN payload count is invalid")
     _require(isinstance(payload.get("points"), list) and len(payload["points"]) == payload["count"], "NFI kNN point count mismatch")
     _require(isinstance(payload.get("tile_count"), int) and payload["tile_count"] > 0, "NFI kNN tile count is invalid")
@@ -614,13 +728,18 @@ def _load_optional_nfi(out_dir: Path) -> dict[str, Any] | None:
     return payload
 
 
-def _nfi_summary(payload: dict[str, Any], digest: str) -> dict[str, Any]:
+def _nfi_summary(
+    payload: dict[str, Any], digest: str, filename: str = NFI_FILE
+) -> dict[str, Any]:
+    province_tile_count = payload.get("qc_tile_count", payload.get("bc_tile_count"))
     return {
         "province": payload["province"],
-        "path": f"yield_curves/{NFI_FILE}",
+        "artifact": payload["artifact"],
+        "path": f"yield_curves/{filename}",
         "count": payload["count"],
         "tile_count": payload["tile_count"],
-        "bc_tile_count": payload["bc_tile_count"],
+        "province_tile_count": province_tile_count,
+        "bc_tile_count": payload.get("bc_tile_count"),
         "valid_pixel_count": payload["valid_pixel_count"],
         "unmasked_valid_pixel_count": payload["unmasked_valid_pixel_count"],
         "excluded_nonforest_pixel_count": payload["excluded_nonforest_pixel_count"],
@@ -640,13 +759,22 @@ def _nfi_summary(payload: dict[str, Any], digest: str) -> dict[str, Any]:
 
 
 def _load_optional_scanfi(out_dir: Path) -> dict[str, Any] | None:
-    path = out_dir / SCANFI_FILE
+    return _load_optional_scanfi_file(out_dir / SCANFI_FILE, SCANFI_ARTIFACT, PSP_PROVINCE)
+
+
+def _load_optional_scanfi_qc(out_dir: Path) -> dict[str, Any] | None:
+    return _load_optional_scanfi_file(out_dir / SCANFI_QC_FILE, SCANFI_QC_ARTIFACT, "QC")
+
+
+def _load_optional_scanfi_file(
+    path: Path, artifact: str, province: str
+) -> dict[str, Any] | None:
     if not path.is_file():
         return None
     payload = _load_json(path)
     _require(payload.get("schema_version") == SCHEMA_VERSION, "SCANFI payload schema mismatch")
-    _require(payload.get("artifact") == SCANFI_ARTIFACT, "SCANFI payload artifact mismatch")
-    _require(payload.get("province") == PSP_PROVINCE, "SCANFI payload province mismatch")
+    _require(payload.get("artifact") == artifact, "SCANFI payload artifact mismatch")
+    _require(payload.get("province") == province, "SCANFI payload province mismatch")
     _require(isinstance(payload.get("count"), int) and payload["count"] > 0, "SCANFI payload count is invalid")
     _require(isinstance(payload.get("points"), list) and len(payload["points"]) == payload["count"], "SCANFI point count mismatch")
     _require(isinstance(payload.get("tile_count"), int) and payload["tile_count"] > 0, "SCANFI tile count is invalid")
@@ -656,10 +784,13 @@ def _load_optional_scanfi(out_dir: Path) -> dict[str, Any] | None:
     return payload
 
 
-def _scanfi_summary(payload: dict[str, Any], digest: str) -> dict[str, Any]:
+def _scanfi_summary(
+    payload: dict[str, Any], digest: str, filename: str = SCANFI_FILE
+) -> dict[str, Any]:
     return {
         "province": payload["province"],
-        "path": f"yield_curves/{SCANFI_FILE}",
+        "artifact": payload["artifact"],
+        "path": f"yield_curves/{filename}",
         "count": payload["count"],
         "tile_count": payload["tile_count"],
         "ages": payload["ages"],
@@ -772,12 +903,43 @@ def _v2_summary(payloads: dict[str, dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _psp_summary(
+    payload: dict[str, Any], digest: str, filename: str = PSP_FILE
+) -> dict[str, Any]:
+    return {
+        "province": payload["province"],
+        "observed": True,
+        "artifact": payload["artifact"],
+        "path": f"yield_curves/{filename}",
+        "count": payload["count"],
+        "tile_count": payload["tile_count"],
+        "mature_tile_count": sum(
+            1 for tile in payload["tiles"] if tile["mature_median_m3ha"] is not None
+        ),
+        "basis": payload["basis"],
+        "basis_note": payload["basis_note"],
+        "age_definition": payload.get("age_definition"),
+        "source": payload["source"],
+        "source_csv": payload["source_csv"],
+        "source_sha256": payload["source_sha256"],
+        "license": payload.get("license"),
+        "ages": payload["ages"],
+        "mature_ages": payload["mature_ages"],
+        "fallback_min_points": payload["fallback_min_points"],
+        "envelope_ratio": payload["envelope_ratio"],
+        "sha256": digest,
+    }
+
+
 def _build_payload(
     root: Path,
     psp_source: Path | None = None,
     nfi_payload: dict[str, Any] | None = None,
     scanfi_payload: dict[str, Any] | None = None,
     v2_payloads: dict[str, dict[str, Any]] | None = None,
+    psp_qc_payload: dict[str, Any] | None = None,
+    nfi_qc_payload: dict[str, Any] | None = None,
+    scanfi_qc_payload: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, Any]]:
     root = root.resolve()
     manifest = _load_json(root / TRANSFORM_MANIFEST)
@@ -864,14 +1026,27 @@ def _build_payload(
     psp_payload, psp_source_record = _build_psp_payload(root, psp_source)
     psp_text = _dump_json(psp_payload)
     psp_sha256 = _sha256_bytes(psp_text.encode("utf-8"))
+    psp_summary = _psp_summary(psp_payload, psp_sha256)
+    psp_qc_summary = None
+    if psp_qc_payload is not None:
+        psp_qc_sha256 = _sha256_bytes(_dump_json(psp_qc_payload).encode("utf-8"))
+        psp_qc_summary = _psp_summary(psp_qc_payload, psp_qc_sha256, PSP_QC_FILE)
     nfi_summary = None
     if nfi_payload is not None:
         nfi_sha256 = _sha256_bytes(_dump_json(nfi_payload).encode("utf-8"))
         nfi_summary = _nfi_summary(nfi_payload, nfi_sha256)
+    nfi_qc_summary = None
+    if nfi_qc_payload is not None:
+        nfi_qc_sha256 = _sha256_bytes(_dump_json(nfi_qc_payload).encode("utf-8"))
+        nfi_qc_summary = _nfi_summary(nfi_qc_payload, nfi_qc_sha256, NFI_QC_FILE)
     scanfi_summary = None
     if scanfi_payload is not None:
         scanfi_sha256 = _sha256_bytes(_dump_json(scanfi_payload).encode("utf-8"))
         scanfi_summary = _scanfi_summary(scanfi_payload, scanfi_sha256)
+    scanfi_qc_summary = None
+    if scanfi_qc_payload is not None:
+        scanfi_qc_sha256 = _sha256_bytes(_dump_json(scanfi_qc_payload).encode("utf-8"))
+        scanfi_qc_summary = _scanfi_summary(scanfi_qc_payload, scanfi_qc_sha256, SCANFI_QC_FILE)
     if v2_payloads is None:
         v2_payloads = _load_optional_v2(root / OUTPUT_DIR)
     v2_summary = _v2_summary(v2_payloads) if v2_payloads is not None else None
@@ -892,6 +1067,16 @@ def _build_payload(
         "sha256": psp_source_record["sha256"],
         "bytes": psp_source_record["bytes"],
     }
+    if psp_qc_payload is not None:
+        qc_path = psp_qc_payload["source_csv"]
+        _require(
+            qc_path not in source_hashes,
+            f"QC PEP source collides with another source: {qc_path}",
+        )
+        source_hashes[qc_path] = {
+            "sha256": psp_qc_payload["source_sha256"],
+            "bytes": psp_qc_payload["source_bytes"],
+        }
 
     generated_utc = datetime.now(UTC).replace(microsecond=0).isoformat()
     index = {
@@ -903,33 +1088,37 @@ def _build_payload(
         "labels": LABELS,
         "caveats": CAVEATS,
         "source_hashes": source_hashes,
-        "psp": {
-            "province": PSP_PROVINCE,
-            "observed": True,
-            "path": f"yield_curves/{PSP_FILE}",
-            "count": psp_payload["count"],
-            "tile_count": psp_payload["tile_count"],
-            "mature_tile_count": sum(
-                1 for tile in psp_payload["tiles"] if tile["mature_median_m3ha"] is not None
-            ),
-            "basis": psp_payload["basis"],
-            "basis_note": psp_payload["basis_note"],
-            "source": psp_payload["source"],
-            "source_csv": psp_payload["source_csv"],
-            "source_sha256": psp_payload["source_sha256"],
-            "ages": psp_payload["ages"],
-            "mature_ages": psp_payload["mature_ages"],
-            "fallback_min_points": psp_payload["fallback_min_points"],
-            "envelope_ratio": psp_payload["envelope_ratio"],
-            "sha256": psp_sha256,
-        },
+        "psp": psp_summary,
         "provinces": provinces,
         "curves": curves,
     }
+    if psp_qc_summary is not None:
+        index["psp_qc"] = psp_qc_summary
     if nfi_summary is not None:
         index["nfi_knn"] = nfi_summary
+    if nfi_qc_summary is not None:
+        index["nfi_knn_qc"] = nfi_qc_summary
     if scanfi_summary is not None:
         index["scanfi_2025"] = scanfi_summary
+    if scanfi_qc_summary is not None:
+        index["scanfi_2025_qc"] = scanfi_qc_summary
+    index["overlays"] = {
+        "psp": [
+            summary
+            for summary in (psp_summary, psp_qc_summary)
+            if summary is not None
+        ],
+        "scanfi_2025": [
+            summary
+            for summary in (scanfi_summary, scanfi_qc_summary)
+            if summary is not None
+        ],
+        "nfi_knn": [
+            summary
+            for summary in (nfi_summary, nfi_qc_summary)
+            if summary is not None
+        ],
+    }
     if v2_summary is not None:
         index["v2"] = v2_summary
     province_payloads = {
@@ -956,6 +1145,9 @@ def _validation_checks(
     nfi: dict[str, Any] | None = None,
     scanfi: dict[str, Any] | None = None,
     v2: dict[str, dict[str, Any]] | None = None,
+    psp_qc: dict[str, Any] | None = None,
+    nfi_qc: dict[str, Any] | None = None,
+    scanfi_qc: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     curves = index["curves"]
     uids = [curve["curve_uid"] for curve in curves]
@@ -1072,6 +1264,45 @@ def _validation_checks(
                 "detail": {"points": scanfi["count"], "tiles": scanfi["tile_count"]},
             }
         )
+    if psp_qc is not None:
+        checks.append(
+            {
+                "name": "psp_qc_count",
+                "ok": psp_qc["count"] == len(psp_qc["points"])
+                and psp_qc["tile_count"] == len(psp_qc["tiles"])
+                and psp_qc["province"] == "QC",
+                "detail": {"points": psp_qc["count"], "tiles": psp_qc["tile_count"]},
+            }
+        )
+        checks.append(
+            {
+                "name": "psp_qc_age_definition",
+                "ok": "core height" in psp_qc["age_definition"],
+                "detail": psp_qc["age_definition"],
+            }
+        )
+    if nfi_qc is not None:
+        checks.append(
+            {
+                "name": "nfi_knn_qc_count",
+                "ok": nfi_qc["count"] == len(nfi_qc["points"])
+                and nfi_qc["tile_count"] == len(nfi_qc["tiles"])
+                and nfi_qc["province"] == "QC"
+                and nfi_qc["landcover"]["threshold_pct"] == 25,
+                "detail": {"points": nfi_qc["count"], "tiles": nfi_qc["tile_count"]},
+            }
+        )
+    if scanfi_qc is not None:
+        checks.append(
+            {
+                "name": "scanfi_2025_qc_count",
+                "ok": scanfi_qc["count"] == len(scanfi_qc["points"])
+                and scanfi_qc["tile_count"] == len(scanfi_qc["tiles"])
+                and scanfi_qc["province"] == "QC"
+                and scanfi_qc["model"]["caps"] is True,
+                "detail": {"points": scanfi_qc["count"], "tiles": scanfi_qc["tile_count"]},
+            }
+        )
     if v2 is not None:
         checks.append(
             {
@@ -1118,10 +1349,29 @@ def build_bundle(
     nfi_payload = _load_optional_nfi(out_dir)
     scanfi_payload = _load_optional_scanfi(out_dir)
     v2_payloads = _load_optional_v2(out_dir)
+    psp_qc_payload = _load_optional_psp_qc(out_dir)
+    nfi_qc_payload = _load_optional_nfi_qc(out_dir)
+    scanfi_qc_payload = _load_optional_scanfi_qc(out_dir)
     index, province_payloads, psp_payload = _build_payload(
-        root, psp_source, nfi_payload, scanfi_payload, v2_payloads
+        root,
+        psp_source,
+        nfi_payload,
+        scanfi_payload,
+        v2_payloads,
+        psp_qc_payload,
+        nfi_qc_payload,
+        scanfi_qc_payload,
     )
-    checks = _validation_checks(index, psp_payload, nfi_payload, scanfi_payload, v2_payloads)
+    checks = _validation_checks(
+        index,
+        psp_payload,
+        nfi_payload,
+        scanfi_payload,
+        v2_payloads,
+        psp_qc_payload,
+        nfi_qc_payload,
+        scanfi_qc_payload,
+    )
     index["validation"] = {"ok": all(check["ok"] for check in checks), "checks": checks}
     _require(index["validation"]["ok"], "yield-curve export validation failed")
 
@@ -1169,6 +1419,20 @@ def build_bundle(
             "points": psp_payload["count"],
         }
     )
+    if psp_qc_payload is not None:
+        psp_qc_bytes = (out_dir / PSP_QC_FILE).read_bytes()
+        _require(
+            _sha256_bytes(psp_qc_bytes) == index["psp_qc"]["sha256"],
+            "QC PEP payload hash does not match the index",
+        )
+        generated.append(
+            {
+                "path": f"yield_curves/{PSP_QC_FILE}",
+                "bytes": len(psp_qc_bytes),
+                "sha256": index["psp_qc"]["sha256"],
+                "points": psp_qc_payload["count"],
+            }
+        )
     if nfi_payload is not None:
         nfi_path = out_dir / NFI_FILE
         nfi_bytes = nfi_path.read_bytes()
@@ -1184,6 +1448,20 @@ def build_bundle(
                 "points": nfi_payload["count"],
             }
         )
+    if nfi_qc_payload is not None:
+        nfi_qc_bytes = (out_dir / NFI_QC_FILE).read_bytes()
+        _require(
+            _sha256_bytes(nfi_qc_bytes) == index["nfi_knn_qc"]["sha256"],
+            "QC NFI kNN payload hash does not match the index",
+        )
+        generated.append(
+            {
+                "path": f"yield_curves/{NFI_QC_FILE}",
+                "bytes": len(nfi_qc_bytes),
+                "sha256": index["nfi_knn_qc"]["sha256"],
+                "points": nfi_qc_payload["count"],
+            }
+        )
     if scanfi_payload is not None:
         scanfi_path = out_dir / SCANFI_FILE
         scanfi_bytes = scanfi_path.read_bytes()
@@ -1197,6 +1475,20 @@ def build_bundle(
                 "bytes": len(scanfi_bytes),
                 "sha256": index["scanfi_2025"]["sha256"],
                 "points": scanfi_payload["count"],
+            }
+        )
+    if scanfi_qc_payload is not None:
+        scanfi_qc_bytes = (out_dir / SCANFI_QC_FILE).read_bytes()
+        _require(
+            _sha256_bytes(scanfi_qc_bytes) == index["scanfi_2025_qc"]["sha256"],
+            "QC SCANFI payload hash does not match the index",
+        )
+        generated.append(
+            {
+                "path": f"yield_curves/{SCANFI_QC_FILE}",
+                "bytes": len(scanfi_qc_bytes),
+                "sha256": index["scanfi_2025_qc"]["sha256"],
+                "points": scanfi_qc_payload["count"],
             }
         )
     if v2_payloads is not None:
@@ -1230,10 +1522,17 @@ def build_bundle(
         "psp": index["psp"],
         "validation": index["validation"],
     }
+    if psp_qc_payload is not None:
+        manifest["psp_qc"] = index["psp_qc"]
+        manifest["overlays"] = index["overlays"]
     if nfi_payload is not None:
         manifest["nfi_knn"] = index["nfi_knn"]
+    if nfi_qc_payload is not None:
+        manifest["nfi_knn_qc"] = index["nfi_knn_qc"]
     if scanfi_payload is not None:
         manifest["scanfi_2025"] = index["scanfi_2025"]
+    if scanfi_qc_payload is not None:
+        manifest["scanfi_2025_qc"] = index["scanfi_2025_qc"]
     if v2_payloads is not None:
         manifest["v2"] = index["v2"]
     (out_dir / MANIFEST_FILE).write_text(_dump_json(manifest), encoding="utf-8")
@@ -1254,8 +1553,18 @@ def check_bundle(
     nfi_payload = _load_optional_nfi(out_dir)
     scanfi_payload = _load_optional_scanfi(out_dir)
     v2_payloads = _load_optional_v2(out_dir)
+    psp_qc_payload = _load_optional_psp_qc(out_dir)
+    nfi_qc_payload = _load_optional_nfi_qc(out_dir)
+    scanfi_qc_payload = _load_optional_scanfi_qc(out_dir)
     fresh, province_payloads, fresh_psp = _build_payload(
-        root, psp_source, nfi_payload, scanfi_payload, v2_payloads
+        root,
+        psp_source,
+        nfi_payload,
+        scanfi_payload,
+        v2_payloads,
+        psp_qc_payload,
+        nfi_qc_payload,
+        scanfi_qc_payload,
     )
     committed_core = {key: value for key, value in committed.items() if key != "validation"}
     fresh_core = {key: value for key, value in fresh.items() if key != "validation"}
@@ -1272,6 +1581,27 @@ def check_bundle(
     _require(psp_path.is_file(), f"missing exported PSP payload: {psp_path}")
     committed_psp = json.loads(psp_path.read_text(encoding="utf-8"))
     _require(committed_psp == fresh_psp, "exported PSP payload is stale versus its source CSV")
+    committed_psp_qc = None
+    if psp_qc_payload is not None:
+        committed_psp_qc = json.loads((out_dir / PSP_QC_FILE).read_text(encoding="utf-8"))
+    if psp_qc_payload is not None:
+        psp_qc_path = out_dir / PSP_QC_FILE
+        _require(
+            _sha256_bytes(psp_qc_path.read_bytes()) == committed["psp_qc"]["sha256"],
+            "QC PEP payload hash does not match the index",
+        )
+        _require(
+            committed_psp_qc == psp_qc_payload,
+            "exported QC PEP payload is stale versus its source CSV",
+        )
+        _require(
+            committed_manifest.get("psp_qc") == committed["psp_qc"],
+            "QC PEP manifest summary does not match the index",
+        )
+        _require(
+            committed_manifest.get("overlays") == committed["overlays"],
+            "overlay manifest summary does not match the index",
+        )
     if nfi_payload is not None:
         nfi_path = out_dir / NFI_FILE
         nfi_bytes = nfi_path.read_bytes()
@@ -1283,6 +1613,16 @@ def check_bundle(
             committed_manifest.get("nfi_knn") == committed["nfi_knn"],
             "NFI kNN manifest summary does not match the index",
         )
+    if nfi_qc_payload is not None:
+        _require(
+            _sha256_bytes((out_dir / NFI_QC_FILE).read_bytes())
+            == committed["nfi_knn_qc"]["sha256"],
+            "QC NFI kNN payload hash does not match the index",
+        )
+        _require(
+            committed_manifest.get("nfi_knn_qc") == committed["nfi_knn_qc"],
+            "QC NFI kNN manifest summary does not match the index",
+        )
     if scanfi_payload is not None:
         scanfi_path = out_dir / SCANFI_FILE
         scanfi_bytes = scanfi_path.read_bytes()
@@ -1293,6 +1633,16 @@ def check_bundle(
         _require(
             committed_manifest.get("scanfi_2025") == committed["scanfi_2025"],
             "SCANFI manifest summary does not match the index",
+        )
+    if scanfi_qc_payload is not None:
+        _require(
+            _sha256_bytes((out_dir / SCANFI_QC_FILE).read_bytes())
+            == committed["scanfi_2025_qc"]["sha256"],
+            "QC SCANFI payload hash does not match the index",
+        )
+        _require(
+            committed_manifest.get("scanfi_2025_qc") == committed["scanfi_2025_qc"],
+            "QC SCANFI manifest summary does not match the index",
         )
 
     if v2_payloads is not None:
@@ -1318,8 +1668,11 @@ def check_bundle(
     expected_generated = (
         EXPECTED_PROVINCES
         + 2
+        + (1 if psp_qc_payload is not None else 0)
         + (1 if nfi_payload is not None else 0)
+        + (1 if nfi_qc_payload is not None else 0)
         + (1 if scanfi_payload is not None else 0)
+        + (1 if scanfi_qc_payload is not None else 0)
         + (len(v2_payloads) if v2_payloads is not None else 0)
     )
     _require(len(generated) == expected_generated, "manifest generated file count changed")
@@ -1340,10 +1693,16 @@ def check_bundle(
         "provinces": len(province_payloads),
         "psp_points": committed_psp["count"],
         "psp_tiles": committed_psp["tile_count"],
+        "psp_qc_points": committed.get("psp_qc", {}).get("count"),
+        "psp_qc_tiles": committed.get("psp_qc", {}).get("tile_count"),
         "nfi_knn_points": committed.get("nfi_knn", {}).get("count"),
         "nfi_knn_tiles": committed.get("nfi_knn", {}).get("tile_count"),
+        "nfi_knn_qc_points": committed.get("nfi_knn_qc", {}).get("count"),
+        "nfi_knn_qc_tiles": committed.get("nfi_knn_qc", {}).get("tile_count"),
         "scanfi_2025_points": committed.get("scanfi_2025", {}).get("count"),
         "scanfi_2025_tiles": committed.get("scanfi_2025", {}).get("tile_count"),
+        "scanfi_2025_qc_points": committed.get("scanfi_2025_qc", {}).get("count"),
+        "scanfi_2025_qc_tiles": committed.get("scanfi_2025_qc", {}).get("tile_count"),
         "v2_curves": committed.get("v2", {}).get("counts", {}).get("curves"),
         "v2_modelled": committed.get("v2", {}).get("counts", {}).get("modelled"),
         "index_sha256": generated[f"yield_curves/{INDEX_FILE}"]["sha256"],

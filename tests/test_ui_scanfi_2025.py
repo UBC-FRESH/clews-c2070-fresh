@@ -276,8 +276,8 @@ def test_scanfi_toggle_tile_filter_tooltip_and_basis_are_wired() -> None:
     assert "showScanfi: true" in app
     assert "showNfiKnn: false" in app
     assert "yield-show-scanfi" in app
-    assert "loadJSON(yc.index.scanfi_2025.path)" in app
-    assert "function validateYieldScanfi(data)" in app
+    assert "loadJSON(summary.path)" in app
+    assert "function validateYieldScanfi(data, summary)" in app
     assert "function yieldScanfiSelection(meta)" in app
     assert "yc.scanfiByTile.get(meta.tile_id)" in app
     assert "id: 'scanfi_2025'" in app
@@ -287,11 +287,12 @@ def test_scanfi_toggle_tile_filter_tooltip_and_basis_are_wired() -> None:
     assert "point.biomass_t_ha" in app
     assert "point.species_share" in app
     assert "point.ecozone" in app
-    assert "SCANFI 2025 pixels are only available for BC" in app
+    assert "SCANFI 2025 pixels are not published for " in app
     assert "No SCANFI 2025 pixels in tile" in app
     assert "SCANFI vs forest-masked kNN: merchantable median ratio" in app
     assert "Previous unmasked frame" in app
-    assert "PSP vs kNN total" in app
+    assert "' vs kNN total '" in app
+    assert "summary.province === 'QC' ? 'QC PEP' : 'PSP'" in app
     assert "age-shifted" in app
     assert "chart-tip-scanfi" in css
     assert "yield-scanfi-notes" in css

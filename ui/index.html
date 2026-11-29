@@ -7,12 +7,12 @@
   <meta name="description" content="Static, provisional FRESH-side explorer for CLEWS/C2070 forest-biomass scenarios. Iteration 0 with an optional live screening runner.">
   <link rel="stylesheet" href="vendor/fonts.css">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
-  <link rel="stylesheet" href="styles.css?v=705e75fc0634">
+  <link rel="stylesheet" href="styles.css?v=4dc06a8a493f">
   <script defer src="vendor/echarts.min.js"></script>
   <script defer src="vendor/maplibre-gl.js"></script>
   <script defer src="publication-mode.js?v=7c6ba3951b75"></script>
   <script defer src="api.js"></script>
-  <script defer src="app.js?v=745a9f455af1"></script>
+  <script defer src="app.js?v=8462272d8e10"></script>
 </head>
 <body>
   <a class="skip-link" href="#scenario-navigator">Skip to scenario navigator</a>
@@ -452,7 +452,7 @@
             <p class="kicker">RSYC volume curves · natural 5-parameter transform</p>
             <h2>Yield curve explorer</h2>
           </div>
-          <p class="panel-deck">One RSYC tile × province × species curve at a time. Raw Chapman-Richards volume and the natural-only transformed curve share the same V100. Managed-basis source cells are rebuilt with natural donors and flagged; they are never presented as managed AAC curves. Read-only, static payload.</p>
+          <p class="panel-deck">One RSYC tile × province × species curve at a time. Raw Chapman-Richards volume and the v1 experimental transform (not validated) share the same V100. Managed-basis source cells are rebuilt with natural donors and flagged; they are never presented as managed AAC curves. Read-only, static payload.</p>
         </div>
 
         <div class="control-deck yield-controls" role="group" aria-label="Yield curve selection">
@@ -469,7 +469,7 @@
           <fieldset class="segmented yield-source-toggle">
             <legend>Source</legend>
             <label><input type="checkbox" id="yield-show-raw" checked><span>Raw RSYC</span></label>
-            <label><input type="checkbox" id="yield-show-transformed" checked><span>Transformed natural</span></label>
+            <label><input type="checkbox" id="yield-show-transformed" checked><span>v1 experimental (not validated)</span></label>
             <label><input type="checkbox" id="yield-show-v2"><span>V2 provisional</span></label>
           </fieldset>
           <fieldset class="segmented yield-v2-mode" id="yield-v2-mode-fieldset" disabled>
@@ -479,20 +479,21 @@
           </fieldset>
           <fieldset class="segmented yield-psp-toggle">
             <legend>Observations &amp; pixels</legend>
-            <label><input type="checkbox" id="yield-show-psp" checked><span>PSP points</span></label>
-            <label><input type="checkbox" id="yield-show-scanfi" checked><span>SCANFI 2025 pixels</span></label>
-            <label><input type="checkbox" id="yield-show-nfi"><span>NFI kNN pixels</span></label>
+            <label><input type="checkbox" id="yield-show-psp" checked><span id="yield-psp-label">PSP points</span></label>
+            <label><input type="checkbox" id="yield-show-scanfi" checked><span id="yield-scanfi-label">SCANFI 2025 pixels</span></label>
+            <label><input type="checkbox" id="yield-show-nfi"><span id="yield-nfi-label">NFI kNN pixels</span></label>
           </fieldset>
+          <p class="yield-overlay-note" id="yield-overlay-note" hidden></p>
           <p class="yield-control-note" id="yield-control-note" aria-live="polite">Yield curves load when this tab opens.</p>
         </div>
 
         <div class="yield-psp-notes" id="yield-psp-notes" hidden>
-          <p class="yield-psp-basis" id="yield-psp-basis">PSP = whole-stem live total (7.5 cm+), not VDYP merchantable. Raw RSYC total is the comparable curve.</p>
+          <p class="yield-psp-basis" id="yield-psp-basis">Observed plot visits; the basis note is filled per province.</p>
           <p class="yield-psp-status" id="yield-psp-status" aria-live="polite"></p>
         </div>
 
         <div class="yield-knn-notes" id="yield-nfi-notes" hidden>
-          <p class="yield-knn-basis" id="yield-nfi-basis">NFI kNN 250 m, 2011, forest-masked (2011 VegTreed &gt;= 25%); age is leading-species age; total includes dead/decayed wood; merchantable is separate. Not SCANFI 2025 age and not PSP.</p>
+          <p class="yield-knn-basis" id="yield-nfi-basis">NFI kNN 250 m, 2011, forest-masked (2011 VegTreed &gt;= 25%); age is leading-species age; total includes dead/decayed wood; merchantable is separate.</p>
           <p class="yield-knn-caveat" id="yield-nfi-caveat">NFI kNN 2011 is forest-masked (2011 VegTreed &gt;= 25%); age is leading-species age; total includes dead/decayed wood.</p>
           <p class="yield-knn-status" id="yield-nfi-status" aria-live="polite"></p>
         </div>
@@ -503,11 +504,12 @@
           <p class="yield-scanfi-status" id="yield-scanfi-status" aria-live="polite"></p>
         </div>
 
+        <p class="yield-v1-note" id="yield-v1-note"><strong>v1 experimental:</strong> v1 is an experimental hand-made transform with no fitted regression; it is not a validation baseline or production curve. Compare QC PEP/SCANFI/kNN to raw RSYC and v2 where applicable.</p>
         <p class="yield-v2-note" id="yield-v2-note" hidden></p>
         <p class="yield-v2-status" id="yield-v2-status" aria-live="polite" hidden></p>
 
         <div class="chart-frame chart-frame--yield">
-          <div class="chart" id="yield-chart" role="img" aria-label="Line chart of raw and transformed RSYC volume by age, with PSP observations, SCANFI 2025 inverted pixels, NFI kNN 250 m pixel points, and CMAI markers on a secondary axis"></div>
+          <div class="chart" id="yield-chart" role="img" aria-label="Line chart of raw RSYC volume, v1 experimental transform, observations, SCANFI 2025 inverted pixels, NFI kNN 250 m pixel points, and CMAI markers on a secondary axis"></div>
           <div class="chart-loading" id="yield-loading">Loading yield curves…</div>
           <div class="empty-state" id="yield-state" hidden>Choose a province, species, and curve.</div>
         </div>
@@ -524,13 +526,18 @@
             <strong id="yield-meta-v2">—</strong>
             <small id="yield-meta-v2-sub">—</small>
           </div>
+          <div class="yield-meta-item" id="yield-meta-anchor-item">
+            <span>V100 anchor</span>
+            <strong id="yield-meta-anchor">—</strong>
+            <small id="yield-meta-anchor-sub">V2 only</small>
+          </div>
           <div class="yield-meta-item">
             <span>Raw CMAI</span>
             <strong id="yield-meta-raw-cmai">—</strong>
             <small id="yield-meta-raw-cmai-sub">—</small>
           </div>
           <div class="yield-meta-item">
-            <span>Transformed CMAI</span>
+            <span>v1 CMAI (experimental)</span>
             <strong id="yield-meta-transformed-cmai">—</strong>
             <small id="yield-meta-transformed-cmai-sub">—</small>
           </div>
@@ -561,7 +568,7 @@
           </div>
         </div>
 
-        <p class="method-note yield-foot" id="yield-foot">Left axis: volume m³/ha. Right axis: MAI m³/ha/yr. Raw is dashed grey; transformed is solid rust; provisional v2 is blue dotted. Grey dots are PSP visits in the selected tile; amber open squares are NFI kNN 2011 250 m pixels plotted on total volume, with merchantable volume in the tooltip. Diamonds and circles mark raw and transformed CMAI. The raw RSYC catalogue is operational to age 150; 151–200 is the same equation shown for comparison. V2 is BC/QC-only and provisional; it is not a national yield.</p>
+        <p class="method-note yield-foot" id="yield-foot">Left axis: volume m³/ha. Right axis: MAI m³/ha/yr. Raw is dashed grey; v1 experimental (not validated) is solid rust; provisional v2 is blue dotted. Grey dots are PSP/PEP visits in the selected tile; amber open squares are NFI kNN 2011 250 m pixels plotted on total volume, with merchantable volume in the tooltip. Diamonds and circles mark raw and v1 CMAI. The raw RSYC catalogue is operational to age 150; 151–200 is the same equation shown for comparison. V2 is BC/QC-only and provisional; it is not a national yield.</p>
       </section>
 
       <section class="panel" id="panel-zones" role="tabpanel" aria-labelledby="tab-zones" tabindex="0" hidden>

@@ -213,8 +213,8 @@ def test_nfi_toggle_tile_filter_and_tooltip_are_wired() -> None:
     assert "VegTreed" in html
     assert "showNfiKnn: false" in app
     assert "yield-show-nfi" in app
-    assert "loadJSON(yc.index.nfi_knn.path)" in app
-    assert "function validateYieldNfi(data)" in app
+    assert "loadJSON(summary.path)" in app
+    assert "function validateYieldNfi(data, summary)" in app
     assert "function yieldNfiSelection(meta)" in app
     assert "yc.nfiByTile.get(meta.tile_id)" in app
     assert "id: 'nfi_knn'" in app
@@ -223,7 +223,7 @@ def test_nfi_toggle_tile_filter_and_tooltip_are_wired() -> None:
     assert "point.vol_merch" in app
     assert "point.forest" in app
     assert "point.treed_pct" in app
-    assert "NFI kNN 2011 pixels are only available for BC" in app
+    assert "NFI kNN 2011 pixels are not published for " in app
     assert "No NFI kNN pixels in tile" in app
     assert "yield-knn-notes" in css
     assert "chart-tip-nfi" in css

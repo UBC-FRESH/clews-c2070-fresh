@@ -290,14 +290,20 @@
       pspData: null,
       pspByTile: null,
       pspPromise: null,
+      pspPromiseProvince: null,
+      pspProvince: null,
       pspError: null,
       scanfiData: null,
       scanfiByTile: null,
       scanfiPromise: null,
+      scanfiPromiseProvince: null,
+      scanfiProvince: null,
       scanfiError: null,
       nfiData: null,
       nfiByTile: null,
       nfiPromise: null,
+      nfiPromiseProvince: null,
+      nfiProvince: null,
       nfiError: null,
       ageMin: 1,
       ageMax: 200,
@@ -8376,6 +8382,48 @@
 
   /* ---------------- Yield curves ---------------- */
 
+  function yieldOverlaySummaries(kind) {
+    var yc = state.yieldCurves;
+    if (!yc.index) return [];
+    var listed = yc.index.overlays && yc.index.overlays[kind];
+    if (Array.isArray(listed)) return listed;
+    var legacy = yc.index[kind];
+    return legacy ? [legacy] : [];
+  }
+
+  function yieldOverlaySummary(kind, code) {
+    var summaries = yieldOverlaySummaries(kind);
+    for (var i = 0; i < summaries.length; i += 1) {
+      if (summaries[i] && summaries[i].province === code) return summaries[i];
+    }
+    return null;
+  }
+
+  function yieldOverlayProvinces(kind) {
+    return yieldOverlaySummaries(kind).map(function (summary) { return summary.province; });
+  }
+
+  function validateYieldQcSummary(summary, kind, label) {
+    if (!summary) return;
+    requireTrue(summary && typeof summary === 'object', 'yield-curve ' + label + ' summary is malformed');
+    requireTrue(summary.province === 'QC', 'yield-curve ' + label + ' summary must be QC');
+    requireTrue(typeof summary.artifact === 'string' && summary.artifact.length > 0, 'yield-curve ' + label + ' artifact is missing');
+    requireTrue(
+      typeof summary.path === 'string' && summary.path.indexOf('yield_curves/') === 0 && /\.json$/.test(summary.path),
+      'yield-curve ' + label + ' path is invalid'
+    );
+    requireTrue(Number.isInteger(summary.count) && summary.count > 0, 'yield-curve ' + label + ' count is invalid');
+    requireTrue(
+      Number.isInteger(summary.tile_count) && summary.tile_count > 0 && summary.tile_count <= summary.count,
+      'yield-curve ' + label + ' tile count is invalid'
+    );
+    requireTrue(typeof summary.basis_note === 'string' && summary.basis_note.length > 0, 'yield-curve ' + label + ' basis note is missing');
+    requireTrue(/^[0-9a-f]{64}$/.test(String(summary.sha256)), 'yield-curve ' + label + ' hash is invalid');
+    if (kind !== 'psp_qc') {
+      requireTrue(summary.vintage === 2011 || summary.vintage === 2025, 'yield-curve ' + label + ' vintage is invalid');
+    }
+  }
+
   function validateYieldIndex(index) {
     requireTrue(index && typeof index === 'object', 'yield-curve index is missing');
     requireTrue(index.schema_version === 'yield-curves/1', 'unexpected yield-curve schema');
@@ -8486,6 +8534,33 @@
     requireTrue(index.scanfi_2025.validation.psp_vs_knn_same_age && Number.isFinite(index.scanfi_2025.validation.psp_vs_knn_same_age.median_ratio), 'yield-curve SCANFI 2025 PSP vs kNN same-age comparison is missing');
     requireTrue(index.scanfi_2025.validation.psp_vs_knn_age_shifted && Number.isFinite(index.scanfi_2025.validation.psp_vs_knn_age_shifted.median_ratio), 'yield-curve SCANFI 2025 PSP vs kNN age-shifted comparison is missing');
     requireTrue(/^[0-9a-f]{64}$/.test(String(index.scanfi_2025.sha256)), 'yield-curve SCANFI 2025 payload hash is invalid');
+    validateYieldQcSummary(index.psp_qc, 'psp_qc', 'QC PEP');
+    validateYieldQcSummary(index.nfi_knn_qc, 'nfi_knn_qc', 'NFI kNN QC');
+    validateYieldQcSummary(index.scanfi_2025_qc, 'scanfi_2025_qc', 'SCANFI 2025 QC');
+    if (index.psp_qc) {
+      requireTrue(/core height/i.test(String(index.psp_qc.age_definition || '')), 'QC PEP age definition must say core height');
+    }
+    if (index.scanfi_2025_qc) {
+      requireTrue(index.scanfi_2025_qc.caps === true, 'QC SCANFI 2025 must use caps=True');
+      requireTrue(/invert/i.test(String(index.scanfi_2025_qc.basis_note || '')), 'QC SCANFI 2025 basis note must label the inversion');
+    }
+    if (index.nfi_knn_qc) {
+      requireTrue(/leading-species age/i.test(String(index.nfi_knn_qc.basis_note || '')), 'QC NFI kNN basis note must label leading-species age');
+    }
+    var overlayKinds = ['psp', 'scanfi_2025', 'nfi_knn'];
+    overlayKinds.forEach(function (kind) {
+      var summaries = yieldOverlaySummaries(kind);
+      var provinces = summaries.map(function (summary) { return summary.province; });
+      requireTrue(new Set(provinces).size === provinces.length, 'duplicate ' + kind + ' overlay province');
+      summaries.forEach(function (summary) {
+        requireTrue(
+          typeof summary.path === 'string' && summary.path.indexOf('yield_curves/') === 0 && /\.json$/.test(summary.path),
+          kind + ' overlay path is invalid'
+        );
+        requireTrue(Number.isInteger(summary.count) && summary.count > 0, kind + ' overlay count is invalid');
+        requireTrue(/^[0-9a-f]{64}$/.test(String(summary.sha256)), kind + ' overlay hash is invalid');
+      });
+    });
     validateYieldV2Summary(index);
 
     var uids = new Set();
@@ -8655,12 +8730,11 @@
     });
   }
 
-  function validateYieldPsp(data) {
+  function validateYieldPsp(data, summary) {
     var yc = state.yieldCurves;
-    var summary = yc.index.psp;
     requireTrue(data && typeof data === 'object', 'PSP payload is missing');
     requireTrue(data.schema_version === yc.index.schema_version, 'PSP payload schema mismatch');
-    requireTrue(data.artifact === yc.index.artifact, 'PSP payload artifact mismatch');
+    requireTrue(data.artifact === summary.artifact, 'PSP payload artifact mismatch');
     requireTrue(data.province === summary.province, 'PSP payload province mismatch');
     requireTrue(data.labels && data.labels.observed === true, 'PSP observed label is missing');
     requireTrue(data.basis === summary.basis, 'PSP basis mismatch');
@@ -8670,9 +8744,13 @@
     requireTrue(data.source_sha256 === summary.source_sha256, 'PSP source hash mismatch');
     requireTrue(Number.isInteger(data.count) && data.count === summary.count, 'PSP count mismatch');
     requireTrue(Number.isInteger(data.tile_count) && data.tile_count === summary.tile_count, 'PSP tile count mismatch');
-    requireTrue(Number.isInteger(data.eligible_rows) && data.eligible_rows === data.count, 'PSP eligible count mismatch');
-    requireTrue(Number.isInteger(data.source_rows) && data.source_rows >= data.count, 'PSP source row count is invalid');
-    requireTrue(Number.isInteger(data.excluded_rows) && data.excluded_rows === data.source_rows - data.count, 'PSP exclusion count mismatch');
+    requireTrue(Number.isInteger(data.eligible_rows) && data.eligible_rows >= data.count, 'PSP eligible count mismatch');
+    requireTrue(Number.isInteger(data.source_rows) && data.source_rows >= data.eligible_rows, 'PSP source row count is invalid');
+    requireTrue(Number.isInteger(data.excluded_rows) && data.excluded_rows >= 0, 'PSP exclusion count is invalid');
+    if (data.province !== 'QC') {
+      requireTrue(data.eligible_rows === data.count, 'PSP eligible count mismatch');
+      requireTrue(data.excluded_rows === data.source_rows - data.count, 'PSP exclusion count mismatch');
+    }
     requireTrue(
       Array.isArray(data.ages) && data.ages[0] === summary.ages[0] && data.ages[1] === summary.ages[1],
       'PSP age span mismatch'
@@ -8721,22 +8799,35 @@
       requireTrue(!seenVisits.has(visitKey), 'duplicate PSP visit ' + visitKey);
       seenVisits.add(visitKey);
       requireTrue(typeof point.tile_id === 'string' && tileById.has(point.tile_id), context + ' has an unknown tile');
-      requireTrue(typeof point.tsa === 'string' && point.tsa.length > 0, context + ' has no TSA');
       requireTrue(typeof point.bec === 'string' && point.bec.length > 0, context + ' has no BEC label');
       requireTrue(typeof point.species === 'string' && point.species.length > 0, context + ' has no species');
       requireTrue(typeof point.group === 'string' && point.group.length > 0, context + ' has no species group');
       requireTrue(
-        Number.isInteger(point.age) && point.age >= data.ages[0] && point.age <= data.ages[1],
+        Number.isFinite(point.age) && point.age >= data.ages[0] && point.age <= data.ages[1],
         context + ' has an age outside the payload span'
       );
-      requireTrue(Number.isFinite(point.volume_wsV) && point.volume_wsV >= 0, context + ' has an invalid whole-stem volume');
-      ['volume_mer', 'volume_dwb'].forEach(function (field) {
+      if (data.province === 'QC') {
+        requireTrue(Number.isFinite(point.volume_total) && point.volume_total >= 0, context + ' has an invalid total volume');
         requireTrue(
-          point[field] === null || (Number.isFinite(point[field]) && point[field] >= 0),
-          context + ' has an invalid ' + field
+          point.volume_merch === null || (Number.isFinite(point.volume_merch) && point.volume_merch >= 0),
+          context + ' has an invalid merchantable volume'
         );
-      });
-      requireTrue(Number.isInteger(point.n_trees) && point.n_trees >= 0, context + ' has an invalid tree count');
+        requireTrue(typeof point.dom_bio === 'string' && point.dom_bio.length > 0, context + ' has no dom_bio label');
+        requireTrue(
+          point.n_trees === null || (Number.isInteger(point.n_trees) && point.n_trees >= 0),
+          context + ' has an invalid tree count'
+        );
+      } else {
+        requireTrue(typeof point.tsa === 'string' && point.tsa.length > 0, context + ' has no TSA');
+        requireTrue(Number.isFinite(point.volume_wsV) && point.volume_wsV >= 0, context + ' has an invalid whole-stem volume');
+        ['volume_mer', 'volume_dwb'].forEach(function (field) {
+          requireTrue(
+            point[field] === null || (Number.isFinite(point[field]) && point[field] >= 0),
+            context + ' has an invalid ' + field
+          );
+        });
+        requireTrue(Number.isInteger(point.n_trees) && point.n_trees >= 0, context + ' has an invalid tree count');
+      }
 
       var bucket = tileById.get(point.tile_id);
       bucket.count += 1;
@@ -8759,12 +8850,11 @@
     requireTrue(total === data.count, 'PSP tile totals do not sum to the payload count');
   }
 
-  function validateYieldNfi(data) {
+  function validateYieldNfi(data, summary) {
     var yc = state.yieldCurves;
-    var summary = yc.index.nfi_knn;
     requireTrue(data && typeof data === 'object', 'NFI kNN payload is missing');
     requireTrue(data.schema_version === yc.index.schema_version, 'NFI kNN payload schema mismatch');
-    requireTrue(data.artifact === 'ui_yield_curves_nfi_knn_bc_v1', 'NFI kNN payload artifact mismatch');
+    requireTrue(data.artifact === summary.artifact, 'NFI kNN payload artifact mismatch');
     requireTrue(data.province === summary.province, 'NFI kNN payload province mismatch');
     requireTrue(data.species === 'all species', 'NFI kNN payload must be all species');
     requireTrue(data.basis && data.basis.plotted === 'total', 'NFI kNN plotted basis must be total');
@@ -8773,7 +8863,12 @@
     requireTrue(data.resolution_m === summary.resolution_m, 'NFI kNN resolution mismatch');
     requireTrue(Number.isInteger(data.count) && data.count === summary.count, 'NFI kNN count mismatch');
     requireTrue(Number.isInteger(data.tile_count) && data.tile_count === summary.tile_count, 'NFI kNN tile count mismatch');
-    requireTrue(Number.isInteger(data.bc_tile_count) && data.bc_tile_count === summary.bc_tile_count, 'NFI kNN BC tile count mismatch');
+    var dataProvinceTiles = Number.isInteger(data.province_tile_count) ? data.province_tile_count : data.bc_tile_count;
+    var summaryProvinceTiles = Number.isInteger(summary.province_tile_count) ? summary.province_tile_count : summary.bc_tile_count;
+    requireTrue(
+      Number.isInteger(dataProvinceTiles) && dataProvinceTiles >= data.tile_count && dataProvinceTiles === summaryProvinceTiles,
+      'NFI kNN province tile count mismatch'
+    );
     requireTrue(Number.isInteger(data.valid_pixel_count) && data.valid_pixel_count === summary.valid_pixel_count, 'NFI kNN valid pixel count mismatch');
     requireTrue(
       Array.isArray(data.ages) && data.ages[0] === summary.ages[0] && data.ages[1] === summary.ages[1],
@@ -8831,12 +8926,11 @@
     requireTrue(strataTotal === data.count, 'NFI kNN stratum counts do not sum to the payload count');
   }
 
-  function validateYieldScanfi(data) {
+  function validateYieldScanfi(data, summary) {
     var yc = state.yieldCurves;
-    var summary = yc.index.scanfi_2025;
     requireTrue(data && typeof data === 'object', 'SCANFI 2025 payload is missing');
     requireTrue(data.schema_version === yc.index.schema_version, 'SCANFI 2025 payload schema mismatch');
-    requireTrue(data.artifact === SCANFI_2025_ARTIFACT, 'SCANFI 2025 payload artifact mismatch');
+    requireTrue(data.artifact === summary.artifact, 'SCANFI 2025 payload artifact mismatch');
     requireTrue(data.province === summary.province, 'SCANFI 2025 payload province mismatch');
     requireTrue(data.model && data.model.caps === true, 'SCANFI 2025 payload must use caps=True');
     requireTrue(data.model.bounds_m3ha && data.model.bounds_m3ha.length === 2, 'SCANFI 2025 inversion bounds are missing');
@@ -8864,9 +8958,20 @@
     requireTrue(data.validation && data.validation.primary_basis === 'merchantable', 'SCANFI 2025 validation basis is invalid');
     requireTrue(data.validation.primary_comparison === 'age_shifted', 'SCANFI 2025 validation comparison is invalid');
     requireTrue(Number.isFinite(data.validation.age_shifted.median_ratio), 'SCANFI 2025 validation ratio is invalid');
-    requireTrue(data.validation.reference_frame && Number.isFinite(data.validation.reference_frame.previous_age_shifted_median_ratio), 'SCANFI 2025 previous-frame comparison is missing');
-    requireTrue(data.validation.psp_vs_knn_same_age && Number.isFinite(data.validation.psp_vs_knn_same_age.median_ratio), 'SCANFI 2025 PSP vs kNN same-age comparison is missing');
-    requireTrue(data.validation.psp_vs_knn_age_shifted && Number.isFinite(data.validation.psp_vs_knn_age_shifted.median_ratio), 'SCANFI 2025 PSP vs kNN age-shifted comparison is missing');
+    requireTrue(data.validation.reference_frame && typeof data.validation.reference_frame === 'object', 'SCANFI 2025 reference-frame metadata is missing');
+    var previousShifted = data.validation.reference_frame.previous_age_shifted_median_ratio;
+    requireTrue(
+      previousShifted === null || previousShifted === undefined || Number.isFinite(previousShifted),
+      'SCANFI 2025 previous-frame ratio is invalid'
+    );
+    [['psp_vs_knn_same_age', data.validation.psp_vs_knn_same_age],
+      ['psp_vs_knn_age_shifted', data.validation.psp_vs_knn_age_shifted]].forEach(function (pair) {
+      var value = pair[1] && pair[1].median_ratio;
+      requireTrue(
+        pair[1] && (value === null || value === undefined || Number.isFinite(value)),
+        'SCANFI 2025 ' + pair[0] + ' comparison is invalid'
+      );
+    });
     requireTrue(data.species_mapping && data.species_mapping.broadleaf && data.species_mapping.otherConiferous, 'SCANFI 2025 generic species mappings are missing');
     requireTrue(data.ecozone_mapping && data.ecozone_mapping.by_name, 'SCANFI 2025 ecozone mapping is missing');
     requireTrue(data.source_hashes && data.source_hashes.sample_csv && /^[0-9a-f]{64}$/.test(String(data.source_hashes.sample_csv.sha256)), 'SCANFI 2025 sample hash is invalid');
@@ -8961,13 +9066,17 @@
 
   async function loadYieldPsp() {
     var yc = state.yieldCurves;
-    if (yc.pspData) return yc.pspData;
-    if (yc.pspPromise) return yc.pspPromise;
+    var summary = yieldOverlaySummary('psp', yc.province);
+    if (!summary) return null;
+    if (yc.pspData && yc.pspProvince === yc.province) return yc.pspData;
+    if (yc.pspPromise && yc.pspPromiseProvince === yc.province) return yc.pspPromise;
+    yc.pspPromiseProvince = yc.province;
     yc.pspPromise = (async function () {
       try {
-        var data = await loadJSON(yc.index.psp.path);
-        validateYieldPsp(data);
+        var data = await loadJSON(summary.path);
+        validateYieldPsp(data, summary);
         yc.pspData = data;
+        yc.pspProvince = yc.province;
         yc.pspByTile = indexPspPoints(data);
         yc.pspError = null;
         return data;
@@ -8981,22 +9090,52 @@
     return yc.pspPromise;
   }
 
+  function updateYieldOverlayNote() {
+    var yc = state.yieldCurves;
+    var note = $('yield-overlay-note');
+    if (!note || !yc.index || !yc.province) return;
+    var coverage = [];
+    ['psp', 'scanfi_2025', 'nfi_knn'].forEach(function (kind) {
+      var provinces = yieldOverlayProvinces(kind);
+      if (provinces.length) coverage.push(kind + ': ' + provinces.join('/'));
+    });
+    var supported = ['psp', 'scanfi_2025', 'nfi_knn'].filter(function (kind) {
+      return !!yieldOverlaySummary(kind, yc.province);
+    });
+    note.hidden = false;
+    if (supported.length === 3) {
+      note.textContent = 'Clouds for ' + yc.province + ': ' + coverage.join(' · ') + '.';
+    } else if (supported.length > 0) {
+      note.textContent = 'For ' + yc.province + ', only ' + supported.join(', ') +
+        ' has a published cloud. Other overlays are disabled. All published: ' + coverage.join(' · ') + '.';
+    } else {
+      note.textContent = 'No observed or pixel cloud is published for ' + yc.province +
+        '. Available: ' + coverage.join(' · ') + '. The RSYC and v2 curves remain available.';
+    }
+  }
+
   function updateYieldPspControls() {
     var yc = state.yieldCurves;
     var input = $('yield-show-psp');
     if (!input) return;
-    var available = !!(yc.index && yc.index.psp && yc.province === yc.index.psp.province);
+    var summary = yieldOverlaySummary('psp', yc.province);
+    var available = !!summary;
     input.disabled = !available;
     input.checked = available && !!yc.showPsp;
     var field = input.closest ? input.closest('fieldset') : null;
+    if (field) field.classList.toggle('is-disabled', !available);
     if (field) {
-      field.classList.toggle('is-disabled', !available);
-      field.title = available ? '' : 'PSP observations are only available for ' + (yc.index && yc.index.psp ? yc.index.psp.province : 'one province') + '.';
+      field.title = available
+        ? ''
+        : 'PSP/PEP observations are not available for ' + yc.province + '.';
     }
+    var label = $('yield-psp-label');
+    if (label && summary) label.textContent = summary.province === 'QC' ? 'QC PEP observations' : 'PSP points';
     var notes = $('yield-psp-notes');
     if (notes) notes.hidden = !available;
     var basis = $('yield-psp-basis');
-    if (basis && yc.index && yc.index.psp) basis.textContent = yc.index.psp.basis_note;
+    if (basis && summary) basis.textContent = summary.basis_note;
+    updateYieldOverlayNote();
   }
 
   function yieldPspEnvelopeWarning(bucket, curvePoints) {
@@ -9021,14 +9160,25 @@
     };
   }
 
+  function yieldPspGroupsForCurve(meta, summary) {
+    var group = meta && meta.species_group ? String(meta.species_group) : '';
+    if (!summary || summary.province !== 'QC') return group ? [group] : [];
+    if (group === 'spruce' || group === 'fir' || group === 'conifer_mixed') return ['spruce_fir'];
+    if (group === 'deciduous') return ['tolerant_hardwood', 'intolerant_hardwood'];
+    if (group === 'pine') return ['pine'];
+    if (group === 'larch') return ['other_conifer'];
+    return group ? [group] : [];
+  }
+
   function yieldPspSelection(meta, curvePoints) {
     var yc = state.yieldCurves;
+    var summary = yieldOverlaySummary('psp', yc.province);
     var empty = { points: [], note: '', warning: null, bucket: null, mode: 'empty' };
-    if (!meta || !yc.index || !yc.index.psp || yc.province !== yc.index.psp.province) return empty;
-    if (!yc.pspByTile) {
+    if (!meta || !summary) return empty;
+    if (!yc.pspByTile || yc.pspProvince !== yc.province) {
       return {
         points: [],
-        note: yc.pspError ? 'PSP overlay unavailable: ' + yc.pspError : 'Loading PSP points…',
+        note: yc.pspError ? 'Observation overlay unavailable: ' + yc.pspError : 'Loading observation points…',
         warning: null,
         bucket: null,
         mode: 'loading'
@@ -9038,22 +9188,24 @@
     if (!bucket) {
       return {
         points: [],
-        note: 'No PSP visits in tile ' + meta.tile_id + '.',
+        note: 'No observed visits in tile ' + meta.tile_id + '.',
         warning: null,
         bucket: null,
         mode: 'missing'
       };
     }
     var warning = yieldPspEnvelopeWarning(bucket, curvePoints);
+    var sourceLabel = summary.province === 'QC' ? 'QC PEP' : 'PSP';
     if (!yc.showPsp) {
-      return { points: [], note: 'PSP points hidden.', warning: warning, bucket: bucket, mode: 'hidden' };
+      return { points: [], note: sourceLabel + ' points hidden.', warning: warning, bucket: bucket, mode: 'hidden' };
     }
-    var group = meta.species_group;
-    var groupPoints = bucket.points.filter(function (point) { return point.group === group; });
-    if (groupPoints.length >= yc.pspData.fallback_min_points) {
+    var groups = yieldPspGroupsForCurve(meta, summary);
+    var groupPoints = bucket.points.filter(function (point) { return groups.indexOf(point.group) !== -1; });
+    if (groups.length && groupPoints.length >= yc.pspData.fallback_min_points) {
       return {
         points: groupPoints,
-        note: 'PSP: ' + fmt(groupPoints.length, 0) + ' ' + group + ' visits in tile ' + meta.tile_id + '.',
+        note: sourceLabel + ': ' + fmt(groupPoints.length, 0) + ' ' + groups.join('/') +
+          ' visits in tile ' + meta.tile_id + '.',
         warning: warning,
         bucket: bucket,
         mode: 'group'
@@ -9061,8 +9213,8 @@
     }
     return {
       points: bucket.points,
-      note: 'PSP: only ' + fmt(groupPoints.length, 0) + ' ' + group + ' visits; showing all ' +
-        fmt(bucket.points.length, 0) + ' species in tile ' + meta.tile_id + '.',
+      note: sourceLabel + ': only ' + fmt(groupPoints.length, 0) + ' ' + groups.join('/') +
+        ' visits; showing all ' + fmt(bucket.points.length, 0) + ' groups in tile ' + meta.tile_id + '.',
       warning: warning,
       bucket: bucket,
       mode: 'all'
@@ -9073,7 +9225,8 @@
     var status = $('yield-psp-status');
     if (!status) return;
     var yc = state.yieldCurves;
-    if (!yc.index || !yc.index.psp || yc.province !== yc.index.psp.province) {
+    var summary = yieldOverlaySummary('psp', yc.province);
+    if (!summary) {
       status.textContent = '';
       return;
     }
@@ -9081,7 +9234,8 @@
     if (psp.note) parts.push(psp.note);
     if (psp.warning) {
       parts.push(
-        'PSP mature median ' + fmt(psp.warning.median, 1) + ' m³/ha; transform peak ' +
+        (summary.province === 'QC' ? 'QC PEP' : 'PSP') + ' mature median ' +
+        fmt(psp.warning.median, 1) + ' m³/ha; v1 experimental transform peak ' +
         fmt(psp.warning.peak, 1) + ' = ' + fmt(psp.warning.ratio, 2) + '× median.'
       );
     }
@@ -9102,13 +9256,17 @@
 
   async function loadYieldNfi() {
     var yc = state.yieldCurves;
-    if (yc.nfiData) return yc.nfiData;
-    if (yc.nfiPromise) return yc.nfiPromise;
+    var summary = yieldOverlaySummary('nfi_knn', yc.province);
+    if (!summary) return null;
+    if (yc.nfiData && yc.nfiProvince === yc.province) return yc.nfiData;
+    if (yc.nfiPromise && yc.nfiPromiseProvince === yc.province) return yc.nfiPromise;
+    yc.nfiPromiseProvince = yc.province;
     yc.nfiPromise = (async function () {
       try {
-        var data = await loadJSON(yc.index.nfi_knn.path);
-        validateYieldNfi(data);
+        var data = await loadJSON(summary.path);
+        validateYieldNfi(data, summary);
         yc.nfiData = data;
+        yc.nfiProvince = yc.province;
         yc.nfiByTile = indexNfiPoints(data);
         yc.nfiError = null;
         return data;
@@ -9126,35 +9284,36 @@
     var yc = state.yieldCurves;
     var input = $('yield-show-nfi');
     if (!input) return;
-    var summary = yc.index && yc.index.nfi_knn;
-    var isBc = !!(summary && yc.province === summary.province);
+    var summary = yieldOverlaySummary('nfi_knn', yc.province);
     var hasTile = !meta || !yc.nfiByTile || yc.nfiByTile.has(meta.tile_id);
-    var available = isBc && hasTile;
+    var available = !!summary && hasTile;
     input.disabled = !available;
     input.checked = available && !!yc.showNfiKnn;
     var field = input.closest ? input.closest('fieldset') : null;
     if (field) {
-      field.classList.toggle('is-disabled', !available);
+      field.classList.toggle('is-disabled', !summary);
       field.title = available
         ? ''
-        : (!isBc ? 'NFI kNN 2011 pixels are only available for BC.' : 'No NFI kNN pixels in this tile.');
+        : (!summary ? 'NFI kNN 2011 pixels are not published for ' + yc.province + '.' : 'No NFI kNN pixels in this tile.');
     }
+    var label = $('yield-nfi-label');
+    if (label) label.textContent = 'NFI kNN pixels';
     var notes = $('yield-nfi-notes');
-    if (notes) notes.hidden = !isBc;
+    if (notes) notes.hidden = !summary;
     var basis = $('yield-nfi-basis');
     if (basis && summary) basis.textContent = summary.basis_note;
+    updateYieldOverlayNote();
   }
 
   function yieldNfiSelection(meta) {
     var yc = state.yieldCurves;
+    var summary = yieldOverlaySummary('nfi_knn', yc.province);
     var empty = { points: [], note: '', mode: 'empty' };
-    if (!meta || !yc.index || !yc.index.nfi_knn || yc.province !== yc.index.nfi_knn.province) {
-      return empty;
-    }
+    if (!meta || !summary) return empty;
     if (!yc.showNfiKnn) {
       return { points: [], note: 'NFI kNN pixels hidden.', mode: 'hidden' };
     }
-    if (!yc.nfiByTile) {
+    if (!yc.nfiByTile || yc.nfiProvince !== yc.province) {
       return {
         points: [],
         note: yc.nfiError ? 'NFI kNN overlay unavailable: ' + yc.nfiError : 'Loading NFI kNN pixels…',
@@ -9167,7 +9326,8 @@
     }
     return {
       points: bucket.points,
-      note: 'NFI kNN 2011: ' + fmt(bucket.points.length, 0) + ' sampled 250 m pixels in tile ' + meta.tile_id +
+      note: 'NFI kNN 2011 ' + summary.province + ': ' + fmt(bucket.points.length, 0) +
+        ' sampled 250 m pixels in tile ' + meta.tile_id +
         ' (all species, plotted on total volume; merchantable volume in the tooltip).',
       mode: 'shown'
     };
@@ -9177,7 +9337,8 @@
     var status = $('yield-nfi-status');
     if (!status) return;
     var yc = state.yieldCurves;
-    if (!yc.index || !yc.index.nfi_knn || yc.province !== yc.index.nfi_knn.province) {
+    var summary = yieldOverlaySummary('nfi_knn', yc.province);
+    if (!summary) {
       status.textContent = '';
       return;
     }
@@ -9198,13 +9359,17 @@
 
   async function loadYieldScanfi() {
     var yc = state.yieldCurves;
-    if (yc.scanfiData) return yc.scanfiData;
-    if (yc.scanfiPromise) return yc.scanfiPromise;
+    var summary = yieldOverlaySummary('scanfi_2025', yc.province);
+    if (!summary) return null;
+    if (yc.scanfiData && yc.scanfiProvince === yc.province) return yc.scanfiData;
+    if (yc.scanfiPromise && yc.scanfiPromiseProvince === yc.province) return yc.scanfiPromise;
+    yc.scanfiPromiseProvince = yc.province;
     yc.scanfiPromise = (async function () {
       try {
-        var data = await loadJSON(yc.index.scanfi_2025.path);
-        validateYieldScanfi(data);
+        var data = await loadJSON(summary.path);
+        validateYieldScanfi(data, summary);
         yc.scanfiData = data;
+        yc.scanfiProvince = yc.province;
         yc.scanfiByTile = indexScanfiPoints(data);
         yc.scanfiError = null;
         return data;
@@ -9222,21 +9387,22 @@
     var yc = state.yieldCurves;
     var input = $('yield-show-scanfi');
     if (!input) return;
-    var summary = yc.index && yc.index.scanfi_2025;
-    var isBc = !!(summary && yc.province === summary.province);
+    var summary = yieldOverlaySummary('scanfi_2025', yc.province);
     var hasTile = !meta || !yc.scanfiByTile || yc.scanfiByTile.has(meta.tile_id);
-    var available = isBc && hasTile;
+    var available = !!summary && hasTile;
     input.disabled = !available;
     input.checked = available && !!yc.showScanfi;
     var field = input.closest ? input.closest('fieldset') : null;
     if (field) {
-      field.classList.toggle('is-disabled', !isBc);
-      field.title = isBc
-        ? (hasTile ? '' : 'No SCANFI 2025 pixels in this tile.')
-        : 'SCANFI 2025 pixels are only available for BC.';
+      field.classList.toggle('is-disabled', !summary);
+      field.title = available
+        ? ''
+        : (!summary ? 'SCANFI 2025 pixels are not published for ' + yc.province + '.' : 'No SCANFI 2025 pixels in this tile.');
     }
+    var label = $('yield-scanfi-label');
+    if (label) label.textContent = 'SCANFI 2025 pixels';
     var notes = $('yield-scanfi-notes');
-    if (notes) notes.hidden = !isBc;
+    if (notes) notes.hidden = !summary;
     var basis = $('yield-scanfi-basis');
     if (basis && summary) basis.textContent = summary.basis_note;
     var validation = $('yield-scanfi-validation');
@@ -9246,32 +9412,38 @@
       var frame = summary.validation.reference_frame || {};
       var pspSame = summary.validation.psp_vs_knn_same_age || {};
       var pspShifted = summary.validation.psp_vs_knn_age_shifted || {};
+      var previousText = Number.isFinite(Number(frame.previous_age_shifted_median_ratio))
+        ? 'Previous unmasked frame ' + fmt(frame.previous_age_shifted_median_ratio, 2) +
+          '/' + fmt(frame.previous_same_age_median_ratio, 2) + '. '
+        : 'First forest-masked ' + summary.province + ' frame; no previous unmasked ratio. ';
       validation.textContent =
         'SCANFI vs forest-masked kNN: merchantable median ratio ' + fmt(shifted.median_ratio, 2) +
         ' (age-shifted, n=' + fmt(shifted.n_cells, 0) + ' cells); same-age ' +
         fmt(same.median_ratio, 2) + ' (n=' + fmt(same.n_cells, 0) + ' cells). ' +
-        'Previous unmasked frame ' + fmt(frame.previous_age_shifted_median_ratio, 2) +
-        '/' + fmt(frame.previous_same_age_median_ratio, 2) + '. ' +
-        'PSP vs kNN total ' + fmt(pspShifted.median_ratio, 2) + ' (age+14) / ' +
+        previousText +
+        (summary.province === 'QC' ? 'QC PEP' : 'PSP') + ' vs kNN total ' +
+        fmt(pspShifted.median_ratio, 2) + ' (age+14) / ' +
         fmt(pspSame.median_ratio, 2) + ' (same age), different basis.';
       validation.title =
         'Primary comparison: SCANFI 2025 age vs forest-masked kNN 2011 age + ' +
         summary.validation.age_shift_years + ' years. Merchantable volume only. ' +
         'The forest mask uses 2011 VegTreed >= 25%; the remaining gap is basis ' +
-        'and age-definition, not the sample frame. PSP is whole-stem live total.';
+        'and age-definition, not the sample frame. ' +
+        (summary.province === 'QC'
+          ? 'QC PEP is taper-integrated total; it is not a BC PSP basis.'
+          : 'PSP is whole-stem live total.');
     }
   }
 
   function yieldScanfiSelection(meta) {
     var yc = state.yieldCurves;
+    var summary = yieldOverlaySummary('scanfi_2025', yc.province);
     var empty = { points: [], note: '', mode: 'empty' };
-    if (!meta || !yc.index || !yc.index.scanfi_2025 || yc.province !== yc.index.scanfi_2025.province) {
-      return empty;
-    }
+    if (!meta || !summary) return empty;
     if (!yc.showScanfi) {
       return { points: [], note: 'SCANFI 2025 pixels hidden.', mode: 'hidden' };
     }
-    if (!yc.scanfiByTile) {
+    if (!yc.scanfiByTile || yc.scanfiProvince !== yc.province) {
       return {
         points: [],
         note: yc.scanfiError ? 'SCANFI 2025 overlay unavailable: ' + yc.scanfiError : 'Loading SCANFI 2025 pixels…',
@@ -9284,7 +9456,8 @@
     }
     return {
       points: bucket.points,
-      note: 'SCANFI 2025: ' + fmt(bucket.points.length, 0) + ' sampled 30 m pixels in tile ' + meta.tile_id +
+      note: 'SCANFI 2025 ' + summary.province + ': ' + fmt(bucket.points.length, 0) +
+        ' sampled 30 m pixels in tile ' + meta.tile_id +
         ' (plotted on inverted total live-tree volume; merchantable and biomass in the tooltip).',
       mode: 'shown'
     };
@@ -9294,7 +9467,8 @@
     var status = $('yield-scanfi-status');
     if (!status) return;
     var yc = state.yieldCurves;
-    if (!yc.index || !yc.index.scanfi_2025 || yc.province !== yc.index.scanfi_2025.province) {
+    var summary = yieldOverlaySummary('scanfi_2025', yc.province);
+    if (!summary) {
       status.textContent = '';
       return;
     }
@@ -9546,22 +9720,22 @@
     updateYieldNfiControls();
     updateYieldV2Controls();
     var overlays = [];
-    if (code === yc.index.psp.province) overlays.push('PSP points');
-    if (code === yc.index.scanfi_2025.province) overlays.push('SCANFI 2025 pixels');
-    if (code === yc.index.nfi_knn.province && yc.showNfiKnn) overlays.push('NFI kNN 2011 pixels');
+    if (yieldOverlaySummary('psp', code) && yc.showPsp) overlays.push(code === 'QC' ? 'QC PEP observations' : 'PSP points');
+    if (yieldOverlaySummary('scanfi_2025', code) && yc.showScanfi) overlays.push('SCANFI 2025 pixels');
+    if (yieldOverlaySummary('nfi_knn', code) && yc.showNfiKnn) overlays.push('NFI kNN 2011 pixels');
     showYieldLoading('Loading ' + code + ' yield curves' + (overlays.length ? ' and ' + overlays.join(' and ') : '') + '…');
     var token = ++yc.loadToken;
     var pspRequest = null;
     var scanfiRequest = null;
     var nfiRequest = null;
     var v2Request = null;
-    if (code === yc.index.psp.province) {
+    if (yieldOverlaySummary('psp', code)) {
       pspRequest = loadYieldPsp().catch(function () { return null; });
     }
-    if (code === yc.index.scanfi_2025.province && yc.showScanfi) {
+    if (yieldOverlaySummary('scanfi_2025', code) && yc.showScanfi) {
       scanfiRequest = loadYieldScanfi().catch(function () { return null; });
     }
-    if (code === yc.index.nfi_knn.province && yc.showNfiKnn) {
+    if (yieldOverlaySummary('nfi_knn', code) && yc.showNfiKnn) {
       nfiRequest = loadYieldNfi().catch(function () { return null; });
     }
     if (yc.showV2 && yieldV2ProvinceSummary(code)) {
@@ -9673,7 +9847,7 @@
     );
     $('yield-show-psp').addEventListener('change', function (event) {
       yc.showPsp = event.target.checked;
-      if (yc.showPsp && !yc.pspByTile && yc.province === yc.index.psp.province) {
+      if (yc.showPsp && (!yc.pspByTile || yc.pspProvince !== yc.province) && yieldOverlaySummary('psp', yc.province)) {
         showYieldLoading('Loading PSP points…');
         loadYieldPsp().then(function () {
           updateYieldPspControls();
@@ -9687,7 +9861,7 @@
     });
     $('yield-show-scanfi').addEventListener('change', function (event) {
       yc.showScanfi = event.target.checked;
-      if (yc.showScanfi && !yc.scanfiByTile && yc.province === yc.index.scanfi_2025.province) {
+      if (yc.showScanfi && (!yc.scanfiByTile || yc.scanfiProvince !== yc.province) && yieldOverlaySummary('scanfi_2025', yc.province)) {
         showYieldLoading('Loading SCANFI 2025 pixels…');
         loadYieldScanfi().then(function () {
           updateYieldScanfiControls();
@@ -9701,7 +9875,7 @@
     });
     $('yield-show-nfi').addEventListener('change', function (event) {
       yc.showNfiKnn = event.target.checked;
-      if (yc.showNfiKnn && !yc.nfiByTile && yc.province === yc.index.nfi_knn.province) {
+      if (yc.showNfiKnn && (!yc.nfiByTile || yc.nfiProvince !== yc.province) && yieldOverlaySummary('nfi_knn', yc.province)) {
         showYieldLoading('Loading NFI kNN 2011 pixels…');
         loadYieldNfi().then(function () {
           updateYieldNfiControls();
@@ -9774,8 +9948,8 @@
     text('yield-meta-transformed-cmai-sub', 'age ' + fmt(meta.transformed_cmai_age, 0) + ' · volume peak age ' + fmt(meta.peak_age, 0));
     text('yield-meta-v100', fmt(meta.v100, 1) + ' m³/ha');
     text('yield-meta-v100-sub', 'raw volume at age 100');
-    longText('yield-meta-transform', meta.transform_class);
-    longText('yield-meta-transform-sub', meta.transform_style + ' · source ' + meta.source_transform_style);
+    longText('yield-meta-transform', 'v1 experimental · ' + meta.transform_class);
+    longText('yield-meta-transform-sub', 'not validated · ' + meta.transform_style + ' · source ' + meta.source_transform_style);
     longText('yield-meta-donor', meta.donor_class);
     text('yield-meta-donor-sub', 'donor distance ' + fmt(meta.donor_distance, 0) + ' · natural donor');
     text('yield-meta-qc', meta.qc_status + ' · ' + (meta.usable ? 'usable' : 'not usable'));
@@ -9808,6 +9982,39 @@
       text('yield-meta-v2-sub', v2Summary ? 'turn on V2 provisional' : 'BC/QC only');
     }
 
+    var anchorStrong = $('yield-meta-anchor');
+    var anchorSub = $('yield-meta-anchor-sub');
+    if (v2Summary && v2 && v2.curve) {
+      if (v2.quality === 'no_ratio_model') {
+        text('yield-meta-anchor', 'No v2 model');
+        text('yield-meta-anchor-sub', 'no anchor marker');
+      } else {
+        var anchorAge = Number.isInteger(v2.curve.anchor_age) ? v2.curve.anchor_age : 100;
+        var anchorRatio = Number(yc.v2Mode === 'landscape' ? v2.curve.r100_landscape : v2.curve.r100_potential);
+        var provincePayload = yc.provinceData[meta.province];
+        var selectedRaw = provincePayload && provincePayload.curves[String(meta.curve_uid)]
+          ? Number(provincePayload.curves[String(meta.curve_uid)].raw[anchorAge - 1][1])
+          : NaN;
+        var anchorVolume = Number.isFinite(selectedRaw) && Number.isFinite(anchorRatio)
+          ? selectedRaw * anchorRatio
+          : NaN;
+        text('yield-meta-anchor', 'age ' + fmt(anchorAge, 0) + ' · R100 ' + fmt(anchorRatio, 4) +
+          ' · ' + String(v2.curve.anchor_source || 'unknown').replace(/_/g, ' '));
+        if (anchorStrong) anchorStrong.title = 'V100 anchor · age ' + anchorAge + ' · R100 ' + anchorRatio +
+          ' · ' + String(v2.curve.anchor_source || 'unknown');
+        if (anchorSub) {
+          anchorSub.textContent = 'raw @100 ' + fmt(selectedRaw, 1) + ' → v2 @100 ' +
+            fmt(anchorVolume, 1) + ' m³/ha · ' + yc.v2Mode;
+        }
+      }
+    } else if (v2Summary && yc.showV2) {
+      text('yield-meta-anchor', 'loading…');
+      text('yield-meta-anchor-sub', 'age 100 · R100');
+    } else {
+      text('yield-meta-anchor', 'not shown');
+      text('yield-meta-anchor-sub', v2Summary ? 'turn on V2 provisional' : 'V2 is BC/QC only');
+    }
+
     var badges = $('yield-meta-badges');
     if (badges) {
       var items = [];
@@ -9816,7 +10023,7 @@
       }
       if (v2 && v2.quality === 'fail') items.push('<span class="badge badge--yield-danger">v2 domain fail</span>');
       if (warning) {
-        var title = 'Transformed peak ' + fmt(warning.peak, 1) + ' m³/ha is ' + fmt(warning.ratio, 2) +
+        var title = 'v1 experimental transform peak ' + fmt(warning.peak, 1) + ' m³/ha is ' + fmt(warning.ratio, 2) +
           '× the PSP mature median (' + fmt(warning.median, 1) + ' m³/ha, age 120–200); threshold ' +
           fmt(warning.threshold, 1) + '×. PSP mature points are a chronosequence, not a growth trajectory; ' +
           'repeat visits show +2–4 m3/ha/yr after age 100 in IDF/ICH.';
@@ -9828,6 +10035,17 @@
       badges.innerHTML = items.join('');
       badges.hidden = items.length === 0;
     }
+  }
+
+  function yieldPspVolume(point) {
+    if (Number.isFinite(Number(point.volume_wsV))) return Number(point.volume_wsV);
+    if (Number.isFinite(Number(point.volume_total))) return Number(point.volume_total);
+    return 0;
+  }
+
+  function yieldPspLabel() {
+    var summary = yieldOverlaySummary('psp', state.yieldCurves.province);
+    return summary && summary.province === 'QC' ? 'QC PEP observations' : 'PSP observations';
   }
 
   function yieldChartSeries(meta, points, pspPoints, nfiPoints, scanfiPoints, v2) {
@@ -9848,7 +10066,7 @@
     }
     if (yc.showTransformed) {
       series.push({
-        name: 'Transformed',
+        name: 'v1 experimental (not validated)',
         type: 'line',
         yAxisIndex: 0,
         data: points.transformed,
@@ -9860,6 +10078,12 @@
       });
     }
     if (v2 && v2.shown && v2.values && v2.values.length) {
+      var anchorAge = v2.curve && Number.isInteger(v2.curve.anchor_age) ? v2.curve.anchor_age : 100;
+      var r100 = v2.curve
+        ? Number(yc.v2Mode === 'landscape' ? v2.curve.r100_landscape : v2.curve.r100_potential)
+        : NaN;
+      var rawAnchor = points.raw[anchorAge - 1] ? Number(points.raw[anchorAge - 1][1]) : NaN;
+      var v2Anchor = Number.isFinite(r100) && Number.isFinite(rawAnchor) ? rawAnchor * r100 : NaN;
       series.push({
         id: 'v2',
         name: yc.v2Mode === 'landscape' ? 'V2 landscape (provisional)' : 'V2 potential (provisional)',
@@ -9872,17 +10096,57 @@
         lineStyle: { color: '#2f6fb0', width: 2.3, type: 'dotted' },
         itemStyle: { color: '#2f6fb0' },
         emphasis: { focus: 'series' },
+        markLine: Number.isFinite(v2Anchor) ? {
+          silent: true,
+          symbol: 'none',
+          animation: false,
+          lineStyle: { color: '#2f6fb0', type: 'dashed', width: 1, opacity: 0.42 },
+          label: {
+            show: true,
+            formatter: 'V100 anchor',
+            position: 'insideEndTop',
+            color: '#2f6fb0',
+            fontFamily: 'IBM Plex Mono, monospace',
+            fontSize: 9,
+            opacity: 0.9
+          },
+          data: [{ xAxis: anchorAge }]
+        } : undefined,
         z: 4
       });
+      if (Number.isFinite(v2Anchor)) {
+        series.push({
+          id: 'v2_anchor',
+          name: 'V100 anchor',
+          type: 'scatter',
+          yAxisIndex: 0,
+          data: [{
+            value: [anchorAge, v2Anchor],
+            anchor: {
+              age: anchorAge,
+              raw: rawAnchor,
+              v2: v2Anchor,
+              r100: r100,
+              source: v2.curve.anchor_source || '',
+              mode: yc.v2Mode
+            }
+          }],
+          symbol: 'diamond',
+          symbolSize: 9,
+          itemStyle: { color: '#2f6fb0', borderColor: '#fbf6e9', borderWidth: 1.2 },
+          emphasis: { scale: 1.4 },
+          z: 8
+        });
+      }
     }
     if (pspPoints && pspPoints.length) {
       series.push({
         id: 'psp',
-        name: 'PSP observations',
+        name: yieldPspLabel(),
         type: 'scatter',
         yAxisIndex: 0,
         data: pspPoints.map(function (point) {
-          return { value: [point.age, point.volume_wsV], psp: point };
+          return { value: [point.age, yieldPspVolume(point)], psp: point };
         }),
         symbolSize: 6.5,
         itemStyle: { color: '#66746c', opacity: 0.72, borderColor: '#fbf6e9', borderWidth: 0.6 },
@@ -10006,7 +10270,7 @@
     }
     pspPoints.forEach(function (point) {
       if (point.age > xMax) xMax = point.age;
-      if (Number(point.volume_wsV) > volumeMax) volumeMax = Number(point.volume_wsV);
+      if (yieldPspVolume(point) > volumeMax) volumeMax = yieldPspVolume(point);
     });
     nfiPoints.forEach(function (point) {
       if (point.age > xMax) xMax = point.age;
@@ -10056,27 +10320,61 @@
           var pspParams = params.filter(function (param) { return param.seriesId === 'psp'; });
           var nfiParams = params.filter(function (param) { return param.seriesId === 'nfi_knn'; });
           var scanfiParams = params.filter(function (param) { return param.seriesId === 'scanfi_2025'; });
+          var anchorParams = params.filter(function (param) { return param.seriesId === 'v2_anchor'; });
           var curveRows = params.filter(function (param) {
-            return param.seriesId !== 'psp' && param.seriesId !== 'nfi_knn' && param.seriesId !== 'scanfi_2025';
+            return param.seriesId !== 'psp' && param.seriesId !== 'nfi_knn' &&
+              param.seriesId !== 'scanfi_2025' && param.seriesId !== 'v2_anchor';
           }).map(function (param) {
             var value = Array.isArray(param.value) ? param.value[1] : param.value;
             var unit = String(param.seriesName).indexOf('CMAI') !== -1 ? ' m³/ha/yr' : ' m³/ha';
             return kv(param.seriesName, fmt(value, 1) + unit);
           }).join('');
+          var anchorRows = anchorParams.map(function (param) {
+            var anchor = param.data && param.data.anchor;
+            if (!anchor) return '';
+            var ratio = anchor.raw > 0 ? anchor.v2 / anchor.raw : NaN;
+            return [
+              '<div class="chart-tip-anchor">',
+              '<div class="chart-tip-anchor-head">V100 anchor · age ' + fmt(anchor.age, 0) + '</div>',
+              kv('Raw @100', fmt(anchor.raw, 1) + ' m³/ha'),
+              kv('V2 @100', fmt(anchor.v2, 1) + ' m³/ha'),
+              kv('V2 / raw', fmt(ratio, 4)),
+              kv('R100', fmt(anchor.r100, 4)),
+              anchor.source ? kv('Anchor source', String(anchor.source).replace(/_/g, ' ')) : '',
+              '</div>'
+            ].join('');
+          }).join('');
+          var pspSummary = yieldOverlaySummary('psp', yc.province);
+          var pspTitle = pspSummary && pspSummary.province === 'QC' ? 'QC PEP' : 'PSP';
           var pspRows = pspParams.slice(0, 6).map(function (param) {
             var point = param.data && param.data.psp;
             if (!point) return '';
             var rows = [
               '<div class="chart-tip-psp">',
-              '<div class="chart-tip-psp-head">PSP plot ' + esc(point.plot_id) + ' · visit ' + esc(point.visit) + '</div>',
-              kv('Species', point.species + ' · ' + point.group),
-              kv('BEC · TSA', point.bec + ' · TSA ' + point.tsa),
-              kv('Age', point.age + ' yr'),
-              kv('Whole-stem volume', fmt(point.volume_wsV, 1) + ' m³/ha')
+              '<div class="chart-tip-psp-head">' + pspTitle + ' plot ' + esc(point.plot_id) +
+                ' · visit ' + esc(point.visit) + '</div>',
+              kv('Species', point.species + ' · ' + point.group)
             ];
-            if (point.volume_mer !== null) rows.push(kv('Merchantable', fmt(point.volume_mer, 1) + ' m³/ha'));
-            if (point.volume_dwb !== null) rows.push(kv('Net merchantable', fmt(point.volume_dwb, 1) + ' m³/ha'));
-            rows.push(kv('Live trees ≥7.5 cm', fmt(point.n_trees, 0)));
+            if (point.tsa) {
+              rows.push(kv('BEC · TSA', point.bec + ' · TSA ' + point.tsa));
+            } else {
+              rows.push(kv('BEC · region', point.bec + ' · ' + point.reg_eco));
+              rows.push(kv('Dom_bio', point.dom_bio + (point.dom_bio_name ? ' · ' + point.dom_bio_name : '')));
+            }
+            rows.push(kv('Age' + (pspSummary && pspSummary.province === 'QC' ? ' (core height)' : ''), point.age + ' yr'));
+            rows.push(kv(
+              pspSummary && pspSummary.province === 'QC' ? 'Total stem volume' : 'Whole-stem volume',
+              fmt(yieldPspVolume(point), 1) + ' m³/ha'
+            ));
+            if (point.volume_mer !== null && point.volume_mer !== undefined) {
+              rows.push(kv('Merchantable', fmt(point.volume_mer, 1) + ' m³/ha'));
+            }
+            if (point.volume_dwb !== null && point.volume_dwb !== undefined) {
+              rows.push(kv('Net merchantable', fmt(point.volume_dwb, 1) + ' m³/ha'));
+            }
+            if (Number.isFinite(Number(point.n_trees))) {
+              rows.push(kv(pspSummary && pspSummary.province === 'QC' ? 'Live trees' : 'Live trees ≥7.5 cm', fmt(point.n_trees, 0)));
+            }
             rows.push('</div>');
             return rows.join('');
           }).join('');
@@ -10120,7 +10418,7 @@
             scanfiRows += '<div class="chart-tip-note">+' + fmt(scanfiParams.length - 5, 0) + ' more SCANFI 2025 pixels at this age</div>';
           }
           return '<div class="chart-tip"><div class="chart-tip-head">Age ' + esc(params[0].axisValue) +
-            ' years</div>' + curveRows + pspRows + scanfiRows + nfiRows + '</div>';
+            ' years</div>' + curveRows + anchorRows + pspRows + scanfiRows + nfiRows + '</div>';
         }
       },
       xAxis: {

@@ -85,6 +85,7 @@ def test_export_has_3948_curves_and_all_13_provinces(index: dict) -> None:
         exporter.TRANSFORMED_CURVES.as_posix(),
         exporter.TRANSFORM_MANIFEST.as_posix(),
         exporter.PSP_OBSERVATIONS.as_posix(),
+        "tmp/qc_pep/qc_plot_observations.csv",
     }
 
     uids = [curve["curve_uid"] for curve in index["curves"]]
@@ -268,25 +269,31 @@ def test_manifest_hashes_cover_payload_and_sources(
     assert manifest["validation"]["ok"] is True
     assert manifest["labels"] == index["labels"]
     assert manifest["psp"] == index["psp"]
-    assert len(manifest["generated"]) == 17 + (2 if "v2" in index else 0)
+    assert len(manifest["generated"]) == 20 + (2 if "v2" in index else 0)
     paths = {item["path"] for item in manifest["generated"]}
     assert "yield_curves/index.json" in paths
     assert "yield_curves/psp_bc.json" in paths
     assert "yield_curves/nfi_knn_bc.json" in paths
     assert "yield_curves/scanfi_2025_bc.json" in paths
+    assert "yield_curves/psp_qc.json" in paths
+    assert "yield_curves/nfi_knn_qc.json" in paths
+    assert "yield_curves/scanfi_2025_qc.json" in paths
     if "v2" in index:
         assert "yield_curves/v2_bc.json" in paths
         assert "yield_curves/v2_qc.json" in paths
         assert manifest["v2"] == index["v2"]
     assert manifest["nfi_knn"] == index["nfi_knn"]
     assert manifest["scanfi_2025"] == index["scanfi_2025"]
+    assert manifest["psp_qc"] == index["psp_qc"]
+    assert manifest["nfi_knn_qc"] == index["nfi_knn_qc"]
+    assert manifest["scanfi_2025_qc"] == index["scanfi_2025_qc"]
     assert {f"yield_curves/province/{province['code']}.json" for province in index["provinces"]} <= paths
     for item in manifest["generated"]:
         path = ROOT / "ui/public/data" / item["path"]
         assert path.is_file()
         assert item["bytes"] == path.stat().st_size
         assert item["sha256"] == _sha256(path)
-    assert len(manifest["sources"]) == 5
+    assert len(manifest["sources"]) == 6
     source_csv = ROOT / exporter.PSP_OBSERVATIONS
     for source in manifest["sources"]:
         path = ROOT / source["path"]
@@ -350,7 +357,7 @@ def test_ui_is_lazy_static_and_wired_after_facilities() -> None:
     ):
         assert control in panel
     assert "PSP points" in panel
-    assert exporter.PSP_BASIS_NOTE in panel
+    assert 'id="yield-psp-basis"' in panel
     for numeric in ("3948", "3,948", "20419", "20,419", "4.28408", "147.342", "1.48095", "2.91", "151.2"):
         assert numeric not in panel
     assert "YIELD_INDEX_PATH = 'yield_curves/index.json'" in app
@@ -523,11 +530,10 @@ def test_psp_toggle_basis_and_warning_are_wired() -> None:
     assert "PSP points" in html
     assert 'id="yield-psp-notes"' in html
     assert 'id="yield-psp-basis"' in html
-    assert exporter.PSP_BASIS_NOTE in html
     assert "showPsp: true" in app
     assert "yield-show-psp" in app
-    assert "loadJSON(yc.index.psp.path)" in app
-    assert "function validateYieldPsp(data)" in app
+    assert "loadJSON(summary.path)" in app
+    assert "function validateYieldPsp(data, summary)" in app
     assert "function yieldPspSelection(meta, curvePoints)" in app
     assert "function yieldPspEnvelopeWarning(bucket, curvePoints)" in app
     assert "bucket.meta.mature_median_m3ha" in app
@@ -552,8 +558,16 @@ def test_export_is_not_stale_against_sources(
         pytest.skip("PSP observation CSV is not materialized")
     nfi = exporter._load_optional_nfi(BUNDLE)
     scanfi = exporter._load_optional_scanfi(BUNDLE)
+    psp_qc = exporter._load_optional_psp_qc(BUNDLE)
+    nfi_qc = exporter._load_optional_nfi_qc(BUNDLE)
+    scanfi_qc = exporter._load_optional_scanfi_qc(BUNDLE)
     fresh_index, fresh_provinces, fresh_psp = exporter._build_payload(
-        ROOT, nfi_payload=nfi, scanfi_payload=scanfi
+        ROOT,
+        nfi_payload=nfi,
+        scanfi_payload=scanfi,
+        psp_qc_payload=psp_qc,
+        nfi_qc_payload=nfi_qc,
+        scanfi_qc_payload=scanfi_qc,
     )
     committed_core = {key: value for key, value in index.items() if key not in {"validation", "generated_utc"}}
     fresh_core = {key: value for key, value in fresh_index.items() if key not in {"validation", "generated_utc"}}
