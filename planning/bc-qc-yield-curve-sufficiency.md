@@ -237,11 +237,12 @@ Additional P4 gates:
 ## 7. Branch, merge, and publication deviation
 
 - P4 branches from `feature/osecan-zonal-bc-supply` HEAD `1cdf9a7`, not `main`.
-  The old branch is 24 commits ahead of its remote before preservation and is
-  not rewritten, reset, or force-pushed.
-- The P4 branch therefore carries the 24 prepared commits plus P4.0. The P4 PR
-  will include them and must be reviewed as one history; no cherry-pick or
-  rewrite is attempted.
+  The old branch was 24 commits ahead of its own remote before preservation and
+  is not rewritten, reset, or force-pushed.
+- The P4 branch therefore carries the 25 preserved/old-branch commits plus P4.0.
+  Relative to `main`, the base commit is 495 commits ahead because the branch
+  also carries earlier portal and WS4 history; the P4 PR will show 497 commits
+  and must be reviewed as one history. No cherry-pick or rewrite is attempted.
 - The old branch is not pushed in P4.0 and is not deleted. The P4 branch is
   pushed without force.
 - The portal is not published. Publication is an external-visible action that

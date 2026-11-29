@@ -33,9 +33,11 @@ phases whose identifiers and metadata predate the UBC-FRESH workflow surface.
    `docs/agent-integrity-protocol.md`. A change that supports a gate or claim
    updates both in the same change set; neither substitutes for the other.
 4. Branch P4 from `feature/osecan-zonal-bc-supply` HEAD `1cdf9a7`, not `main`.
-   The base branch has 24 prepared commits that are not rewritten, reset, or
-   force-pushed. The P4 branch and its pull request carry those commits plus
-   P4.0, and the maintainer reviews the combined history.
+   The base branch had 24 commits not yet on its own remote; those are not
+   rewritten, reset, or force-pushed. Relative to `main`, the base is 495
+   commits ahead because it also carries earlier portal and WS4 history. The
+   P4 branch and its pull request carry that whole history plus P4.0 (497
+   commits at scaffold), and the maintainer reviews the combined history.
 5. Record a no-green-dashboard exception. This project may not report the
    phase as "green" under the seed workflow and may not claim a canonical
    dashboard result. It reports the project gate commands and their actual
