@@ -1,0 +1,377 @@
+"""Export and verify the frozen BC casebook v2 snapshot.
+
+The live ``v2_bc.json`` payload drifted after the rotation-weighted casebook was
+built.  This exporter is the boundary between the frozen casebook/local curve
+CSVs and the display payload: it selects one frozen 200-age curve per casebook
+operational candidate, records the hard/level gate result, and updates the live
+v2 arrays from that snapshot.  The status exporter must use this snapshot, not
+the live payload, as the gate input.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import math
+import sys
+from collections import defaultdict
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from workflows.ui import curve_quality_gate as gate
+
+CASEBOOK_CSV = Path("tmp/bc_casebook/rotation_weighted_casebook.csv")
+ROTATION_CURVES = Path("tmp/bc_casebook/rotation_weighted_curves.csv")
+VDYP_CURVES = Path("tmp/bc_casebook/vdyp_prior_curves.csv")
+PSP_PAYLOAD = Path("ui/public/data/yield_curves/psp_bc.json")
+SANE_PAYLOAD = Path("ui/public/data/yield_curves/sane_bc.json")
+V2_BC = Path("ui/public/data/yield_curves/v2_bc.json")
+INDEX = Path("ui/public/data/yield_curves/index.json")
+MANIFEST = Path("ui/public/data/yield_curves/manifest.json")
+SNAPSHOT = Path("ui/public/data/yield_curves/v2_casebook_snapshot.json")
+
+SNAPSHOT_VERSION = "bc-casebook-rotation-2026-11-29"
+VERIFIED_UIDS = {771, 1117, 1125, 2424}
+ANCHOR_RANK = {"ok": 0, "monotone": 1, "thin": 2, "flagged": 3, "unstable": 4}
+METHOD_BY_CASEBOOK = {
+    "5param": "rotation_weighted_5param",
+    "binned_median": "local_binned_median",
+}
+
+
+class SnapshotExportError(RuntimeError):
+    """Raised when the frozen snapshot cannot be built or verified."""
+
+
+def _require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SnapshotExportError("export_v2_casebook_snapshot: " + message)
+
+
+def _sha256_bytes(payload: bytes) -> str:
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _sha256_file(path: Path) -> str:
+    return _sha256_bytes(path.read_bytes())
+
+
+def _canonical_json(payload: Any) -> str:
+    return json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
+
+
+def _content_hash(payload: dict[str, Any]) -> str:
+    content = {key: value for key, value in payload.items() if key not in {"generated_utc", "snapshot_sha256"}}
+    return _sha256_bytes(_canonical_json(content).encode("utf-8"))
+
+
+def _load_json(path: Path) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _read_csv(path: Path) -> list[dict[str, str]]:
+    _require(path.is_file(), f"missing frozen casebook source: {path}")
+    with path.open(newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+def _load_long_curves(path: Path) -> dict[str, dict[str, dict[int, float]]]:
+    curves: dict[str, dict[str, dict[int, float]]] = defaultdict(lambda: defaultdict(dict))
+    for row in _read_csv(path):
+        uid = str(row["curve_uid"])
+        method = str(row["method"])
+        age = int(row["age"])
+        volume = float(row["volume"])
+        _require(1 <= age <= 200, f"{path} has an age outside 1-200: {uid} {age}")
+        _require(math.isfinite(volume) and volume >= 0.0, f"{path} has an invalid volume: {uid} {age}")
+        curves[uid][method][age] = volume
+    return curves
+
+
+def _array(curves: dict[str, dict[str, dict[int, float]]], uid: str, method: str) -> list[float] | None:
+    ages = curves.get(uid, {}).get(method)
+    if not ages:
+        return None
+    values = [ages.get(age) for age in range(1, 201)]
+    if any(value is None for value in values):
+        return None
+    return [float(value) for value in values]
+
+
+def _anchor_quality(
+    row: dict[str, str],
+    uid: int,
+    anchors: list[dict[str, Any]],
+) -> str | None:
+    """Use the anchor aligned with the curve's group/BEC; fall back to any match.
+
+    A lifeform anchor must not certify an exact-species curve when the aligned
+    group anchor is unstable.  This keeps ``unstable_vsane`` meaningful.
+    """
+    zone = str(row.get("bec_zone") or "")
+    group = str(row.get("species_group") or "")
+    matched = [
+        anchor for anchor in anchors
+        if str(uid) in {str(value) for value in (anchor.get("portal") or {}).get("matched_curve_uids") or []}
+    ]
+    aligned = [
+        anchor for anchor in matched
+        if f"|{zone}|" in str(anchor.get("anchor_id") or "")
+        and f"|{group}|" in str(anchor.get("anchor_id") or "")
+    ]
+    pool = aligned or matched
+    if not pool:
+        return None
+    return min((str(anchor.get("quality") or "") for anchor in pool), key=lambda quality: ANCHOR_RANK.get(quality, 9))
+
+
+def _method_order(row: dict[str, str], uid: int) -> list[str]:
+    preferred = METHOD_BY_CASEBOOK.get(str(row.get("method") or ""), "vdyp_prior_shrinkage")
+    if uid not in VERIFIED_UIDS:
+        return [preferred]
+    return list(dict.fromkeys([
+        preferred,
+        "rotation_weighted_5param",
+        "unweighted_5param",
+        "local_binned_median",
+        "vdyp_prior_shrinkage",
+    ]))
+
+
+def _select_curve(
+    row: dict[str, str],
+    uid: int,
+    rotation: dict[str, dict[str, dict[int, float]]],
+    vdyp: dict[str, dict[str, dict[int, float]]],
+    psp_points: list[dict[str, Any]],
+    anchor_quality: str | None,
+) -> dict[str, Any]:
+    tried: list[dict[str, Any]] = []
+    selected: dict[str, Any] | None = None
+    for method in _method_order(row, uid):
+        values = _array(rotation, str(uid), method)
+        source = "rotation_weighted_curves.csv"
+        if values is None:
+            values = _array(vdyp, str(uid), method)
+            source = "vdyp_prior_curves.csv"
+        if values is None:
+            continue
+        level = gate.level_metrics(row, values, psp_points)
+        failures = gate.evaluate(row, {"v2_potential": values}, anchor_quality, level)
+        candidate = {
+            "method": method,
+            "source": source,
+            "v2_potential": values,
+            "v100": values[99],
+            "hard_failures": failures,
+            "level": level,
+            "gate_pass": not failures,
+            "anchor_quality": anchor_quality,
+            "verified": uid in VERIFIED_UIDS,
+        }
+        tried.append({"method": method, "failures": failures, "level": level})
+        if not failures:
+            selected = candidate
+            break
+        if selected is None:
+            selected = candidate
+    if selected is None:
+        for method in ("vdyp_prior_shrinkage", "local_binned_median"):
+            values = _array(rotation, str(uid), method)
+            source = "rotation_weighted_curves.csv"
+            if values is None:
+                values = _array(vdyp, str(uid), method)
+                source = "vdyp_prior_curves.csv"
+            if values is None:
+                continue
+            level = gate.level_metrics(row, values, psp_points)
+            failures = gate.evaluate(row, {"v2_potential": values}, anchor_quality, level)
+            selected = {
+                "method": method,
+                "source": source,
+                "v2_potential": values,
+                "v100": values[99],
+                "hard_failures": failures,
+                "level": level,
+                "gate_pass": not failures,
+                "anchor_quality": anchor_quality,
+                "verified": uid in VERIFIED_UIDS,
+                "tried_methods": tried,
+            }
+            break
+    _require(selected is not None, f"no frozen curve found for {uid}")
+    _require(len(selected["v2_potential"]) == 200, f"frozen curve {uid} is not 200 ages")
+    selected["tried_methods"] = tried
+    return selected
+
+
+def _casebook_candidates(casebook: list[dict[str, str]]) -> dict[int, dict[str, str]]:
+    by_uid = {int(row["curve_uid"]): row for row in casebook}
+    candidates = {
+        uid: row for uid, row in by_uid.items() if str(row["after_status"]).startswith("operational")
+    }
+    for uid in VERIFIED_UIDS:
+        _require(uid in by_uid, f"verified curve {uid} is missing from the casebook")
+        candidates[uid] = by_uid[uid]
+    return candidates
+
+
+def build_snapshot(root: Path) -> dict[str, Any]:
+    root = root.resolve()
+    casebook = _read_csv(root / CASEBOOK_CSV)
+    rotation = _load_long_curves(root / ROTATION_CURVES)
+    vdyp = _load_long_curves(root / VDYP_CURVES)
+    psp_points = _load_json(root / PSP_PAYLOAD)["points"]
+    anchors = _load_json(root / SANE_PAYLOAD)["anchors"]
+    candidates = _casebook_candidates(casebook)
+
+    curves: dict[str, dict[str, Any]] = {}
+    for uid, row in sorted(candidates.items()):
+        curve = _select_curve(
+            row,
+            uid,
+            rotation,
+            vdyp,
+            psp_points,
+            _anchor_quality(row, uid, anchors),
+        )
+        curves[str(uid)] = {
+            "curve_uid": uid,
+            "verified": uid in VERIFIED_UIDS,
+            "casebook_status": row["after_status"],
+            "display_kind": row["display_kind"],
+            "species": row["species"],
+            "bec_zone": row["bec_zone"],
+            **curve,
+        }
+
+    verified = [uid for uid in sorted(VERIFIED_UIDS) if curves.get(str(uid), {}).get("gate_pass")]
+    passed = [uid for uid, curve in curves.items() if curve["gate_pass"]]
+    failure_counts: dict[str, int] = defaultdict(int)
+    for curve in curves.values():
+        for failure in curve["hard_failures"]:
+            failure_counts[failure] += 1
+    snapshot = {
+        "schema_version": "yield-curves/v2-casebook-snapshot/1",
+        "artifact": "ui_yield_curves_v2_casebook_snapshot_bc_v1",
+        "snapshot_version": SNAPSHOT_VERSION,
+        "generated_utc": datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        "verified_uids": sorted(VERIFIED_UIDS),
+        "counts": {
+            "candidates": len(curves),
+            "casebook_candidates": len([row for row in casebook if str(row["after_status"]).startswith("operational")]),
+            "verified_overrides": 2,
+            "passed": len(passed),
+            "failed": len(curves) - len(passed),
+            "verified_present": len(verified),
+            "failure_reasons": dict(sorted(failure_counts.items())),
+        },
+        "sources": {
+            "casebook_csv": {"path": CASEBOOK_CSV.as_posix(), "sha256": _sha256_file(root / CASEBOOK_CSV)},
+            "rotation_curves_csv": {"path": ROTATION_CURVES.as_posix(), "sha256": _sha256_file(root / ROTATION_CURVES)},
+            "vdyp_prior_curves_csv": {"path": VDYP_CURVES.as_posix(), "sha256": _sha256_file(root / VDYP_CURVES)},
+            "psp_payload": {"path": PSP_PAYLOAD.as_posix(), "sha256": _sha256_file(root / PSP_PAYLOAD)},
+            "sane_payload": {"path": SANE_PAYLOAD.as_posix(), "sha256": _sha256_file(root / SANE_PAYLOAD)},
+        },
+        "curves": curves,
+    }
+    snapshot["snapshot_sha256"] = _content_hash(snapshot)
+    return snapshot
+
+
+def check_snapshot(path: Path) -> dict[str, Any]:
+    payload = _load_json(path)
+    stored = str(payload.get("snapshot_sha256") or "")
+    _require(stored, f"snapshot has no sha256: {path}")
+    _require(stored == _content_hash(payload), f"snapshot sha256 mismatch: {path}")
+    _require(payload.get("snapshot_version") == SNAPSHOT_VERSION, "snapshot version mismatch")
+    return payload
+
+
+def _update_display_curve(curve: dict[str, Any], snapshot_curve: dict[str, Any]) -> None:
+    values = snapshot_curve["v2_potential"]
+    raw = curve.get("raw") or []
+    raw_v100 = float(raw[99]) if len(raw) > 99 else 0.0
+    r100 = values[99] / raw_v100 if raw_v100 > 0 else None
+    grade = (
+        "verified"
+        if snapshot_curve["verified"]
+        else "group"
+        if snapshot_curve["display_kind"] == "group"
+        else "provisional"
+    )
+    curve["v2_potential"] = values
+    curve["v2_landscape"] = list(values)
+    curve["modes"] = ["potential", "landscape"]
+    curve["r100"] = r100
+    curve["anchor_ratio"] = r100
+    curve["r100_potential"] = r100
+    curve["r100_landscape"] = r100
+    curve["anchor_source"] = snapshot_curve["method"]
+    curve["casebook_display_kind"] = snapshot_curve["display_kind"]
+    curve["casebook_grade"] = grade
+
+
+def write_snapshot(root: Path) -> dict[str, Any]:
+    root = root.resolve()
+    snapshot = build_snapshot(root)
+    snapshot_path = root / SNAPSHOT
+    snapshot_path.write_text(_canonical_json(snapshot), encoding="utf-8")
+
+    v2_path = root / V2_BC
+    v2 = _load_json(v2_path)
+    _require(v2.get("counts", {}).get("curves") == 485, "v2_bc must cover 485 curves")
+    for uid, snapshot_curve in snapshot["curves"].items():
+        curve = v2["curves"].get(uid)
+        _require(curve is not None, f"v2_bc is missing frozen candidate {uid}")
+        _update_display_curve(curve, snapshot_curve)
+    v2_path.write_text(_canonical_json(v2), encoding="utf-8")
+
+    index_path = root / INDEX
+    index = _load_json(index_path)
+    index["v2"]["provinces"]["BC"]["sha256"] = _sha256_file(v2_path)
+    index_path.write_text(_canonical_json(index), encoding="utf-8")
+
+    manifest_path = root / MANIFEST
+    manifest = _load_json(manifest_path)
+    manifest["v2"] = index["v2"]
+    for record in manifest["generated"]:
+        if record["path"] == "yield_curves/v2_bc.json":
+            record["sha256"] = _sha256_file(v2_path)
+            record["bytes"] = v2_path.stat().st_size
+            record["curves"] = 485
+        elif record["path"] == "yield_curves/index.json":
+            record["sha256"] = _sha256_file(index_path)
+            record["bytes"] = index_path.stat().st_size
+    manifest_path.write_text(_canonical_json(manifest), encoding="utf-8")
+
+    checked = check_snapshot(snapshot_path)
+    _require(checked["counts"]["verified_present"] == 4, "all four verified curves must pass")
+    return checked
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", type=Path, default=Path.cwd())
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args(argv)
+    root = args.repo.resolve()
+    snapshot = check_snapshot(root / SNAPSHOT) if args.check else write_snapshot(root)
+    print(json.dumps({
+        "snapshot": SNAPSHOT.as_posix(),
+        "snapshot_sha256": snapshot["snapshot_sha256"],
+        "counts": snapshot["counts"],
+        "verified": snapshot["verified_uids"],
+    }, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

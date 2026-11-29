@@ -7,6 +7,9 @@ review/no_model; thresholds are fixed and must not be tuned to keep counts.
 from __future__ import annotations
 
 import math
+from collections import defaultdict
+from collections.abc import Iterable, Mapping
+from statistics import median
 from typing import Any
 
 JUMP_ABS_MAX = 100.0
@@ -27,6 +30,11 @@ PEAK_TO_V100_MIN = 0.8
 PEAK_TO_V100_MAX = 1.8
 LEVEL_RATIO_MIN = 0.5
 LEVEL_RATIO_MAX = 2.0
+AGE_BIN_WIDTH = 10
+LEVEL_MIN_BIN_N = 10
+LEVEL_MIN_BINS = 2
+LEVEL_MEDIAN_ABS_LOG_MAX = 0.20
+LEVEL_IQR_SHARE_MIN = 0.60
 
 
 def _local_peaks(values: list[float]) -> int:
@@ -87,10 +95,93 @@ def _terminal_collapse(values: list[float]) -> bool:
     return terminal < TERMINAL_COLLAPSE_FRACTION * peak
 
 
+def _quantile(values: list[float], fraction: float) -> float:
+    ordered = sorted(values)
+    if not ordered:
+        return math.nan
+    position = (len(ordered) - 1) * fraction
+    lower = math.floor(position)
+    upper = min(lower + 1, len(ordered) - 1)
+    weight = position - lower
+    return ordered[lower] * (1.0 - weight) + ordered[upper] * weight
+
+
+def level_metrics(
+    row: Mapping[str, Any],
+    values: list[float],
+    psp_points: Iterable[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Compare a curve with the local PSP median in 10-year bins with n>=10.
+
+    Exact curves use the exact species key; group curves use the group code.
+    A bin is evaluable when it contains at least ``LEVEL_MIN_BIN_N`` positive
+    PSP observations at ages 1-199.  The curve value is read at the bin
+    midpoint.  The gate passes when the median absolute log ratio is <=0.20 or
+    the curve sits inside the local IQR in at least 60% of evaluable bins.
+    """
+    display = str(row.get("display_kind") or "")
+    zone = str(row.get("bec_zone") or "")
+    species_group = str(row.get("species_group") or "")
+    species_key = str(row.get("species_key") or "")
+
+    bins: dict[int, list[float]] = defaultdict(list)
+    for point in psp_points:
+        if not str(point.get("bec") or "").startswith(zone):
+            continue
+        if display == "group":
+            if str(point.get("group") or "") != species_group:
+                continue
+        elif str(point.get("species") or "") != species_key:
+            continue
+        age = float(point.get("age") or 0.0)
+        volume = float(point.get("volume_wsV") or 0.0)
+        if age < 1.0 or age >= 200.0 or not math.isfinite(volume) or volume <= 0.0:
+            continue
+        bins[int(age // AGE_BIN_WIDTH) * AGE_BIN_WIDTH].append(volume)
+
+    evaluable = {start: values_ for start, values_ in bins.items() if len(values_) >= LEVEL_MIN_BIN_N}
+    if len(evaluable) < LEVEL_MIN_BINS:
+        return {
+            "status": "level_support",
+            "passed": False,
+            "bins": len(evaluable),
+            "median_abs_log": None,
+            "iqr_share": None,
+        }
+
+    log_errors: list[float] = []
+    inside = 0
+    for start, observed in sorted(evaluable.items()):
+        local_median = median(observed)
+        q25 = _quantile(observed, 0.25)
+        q75 = _quantile(observed, 0.75)
+        curve_value = float(values[min(start + AGE_BIN_WIDTH // 2, 200) - 1])
+        if curve_value <= 0.0 or local_median <= 0.0:
+            log_errors.append(math.inf)
+            continue
+        log_errors.append(abs(math.log(curve_value / local_median)))
+        inside += int(q25 <= curve_value <= q75)
+
+    median_abs_log = median(log_errors) if log_errors else math.inf
+    iqr_share = inside / len(evaluable)
+    passed = bool(
+        math.isfinite(median_abs_log)
+        and (median_abs_log <= LEVEL_MEDIAN_ABS_LOG_MAX or iqr_share >= LEVEL_IQR_SHARE_MIN)
+    )
+    return {
+        "status": "pass" if passed else "fail",
+        "passed": passed,
+        "bins": len(evaluable),
+        "median_abs_log": float(median_abs_log),
+        "iqr_share": float(iqr_share),
+    }
+
+
 def evaluate(
     row: dict[str, Any],
     curve: dict[str, Any],
     anchor_quality: str | None,
+    level: Mapping[str, Any] | None = None,
 ) -> list[str]:
     """Return hard-gate failure codes for one casebook row and v2 curve."""
     failures: list[str] = []
@@ -155,4 +246,9 @@ def evaluate(
                 failures.append("level")
     if row.get("cross_species") not in (None, "", "False"):
         failures.append("cross_species")
+    if level is not None:
+        if level.get("status") == "level_support":
+            failures.append("level_support")
+        elif not level.get("passed"):
+            failures.append("level_local_median")
     return failures

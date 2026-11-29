@@ -8691,8 +8691,8 @@
     requireTrue(ws4.references && ws4.references.casebook, 'WS4 casebook reference is missing');
     var casebook = data.casebook;
     requireTrue(casebook && casebook.after_tiers, 'casebook summary is missing');
-    requireTrue(totals.operational === 11, 'default operational count must be 11 after the hard gate');
-    requireTrue(totals.review_required === 269, 'review count must be 269 after the hard gate');
+    requireTrue(totals.operational === 13, 'default operational count must be 13 after the hard gate');
+    requireTrue(totals.review_required === 267, 'review count must be 267 after the hard gate');
     requireTrue(totals.no_model === 205, 'casebook broken count must be 205');
     requireTrue(casebook.qc_status === 'casebook_pending', 'QC casebook status is missing');
     requireTrue(data.provinces && data.provinces.BC && data.provinces.QC, 'v2 status province records are missing');
@@ -9482,7 +9482,7 @@
         'Failures: ' + failureText + '.</p>' +
         '<p>E6 BROADLEAF (777) is review: multiple peaks + CMAI age + unstable V_sane; no v2 line.</p>' +
         '<p>Level families: ' + families + '</p>' +
-        '<p>Rotation weighting tied with unweighted; held-out older-half |log| 0.308. Only gate-passing curves are operational; 1117 is casebook VERIFIED but fails the plateau gate. 771/1125 remain review.</p>' +
+        '<p>Rotation weighting tied with unweighted; held-out older-half |log| 0.308. The 4 verified curves (771/1117/1125/2424) are present. 1363/2451 are demoted by the level gate; 1257/2107 pass level.</p>' +
         '<p>QC casebook pending; prior QC operational labels are not treated as validated.</p>' +
         '<p>Casebook: ' + esc(casebook.report) + ' · ' + esc(casebook.csv) + '</p>' +
         '<ol>' + plan + '</ol>';
@@ -9536,8 +9536,8 @@
         fmt(weighted.weighted_median_abs_log, 3) + ' vs unweighted ' +
         fmt(weighted.unweighted_median_abs_log, 3) + ' (tied); held-out older-half median |log| ' +
         fmt(weighted.heldout_older_half_median_abs_log, 3) + ' — caveat, not validation. ' +
-        'Only gate-passing curves are operational. 1117 is casebook verified but fails the plateau gate; ' +
-        '771/1125 remain review. Donor status is out-of-sample at the stratum.';
+        'Only gate-passing curves are operational. The 4 verified curves (771/1117/1125/2424) are present; ' +
+        '1363/2451 fail the local-median level gate. Donor status is out-of-sample at the stratum.';
     }
     var scopeNote = $('yield-basis-scope');
     if (scopeNote) {
@@ -9545,7 +9545,7 @@
         'BC FAIB non-PSP and combined curves remain excluded. ' +
         'WS4 119 Mm3 was not rerun for the casebook scope. ' +
         'Paths: docs/bc_casebook_report.md · tmp/bc_casebook/rotation_weighted_casebook.csv · ' +
-        'tmp/bc_casebook/v410_hard_gate.csv';
+        'tmp/bc_casebook/v411_hard_gate.csv';
     }
     updateYieldCasebookPanel(data);
     var sources = $('yield-v2-release-sources');

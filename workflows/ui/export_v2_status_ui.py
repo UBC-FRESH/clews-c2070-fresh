@@ -32,6 +32,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from workflows.ui import curve_quality_gate
+from workflows.ui import export_v2_casebook_snapshot as snapshot_exporter
 
 OUTPUT_FILE = Path("ui/public/data/yield_curves/v2_status.json")
 AUDIT_CSV = Path("tmp/v2_audit/v2_curve_audit.csv")
@@ -43,6 +44,7 @@ LOCAL_STATUS = Path("tmp/v2_missing_data/local_calibration_qc_pep_full/v2_status
 CASEBOOK_CSV = Path("tmp/bc_casebook/rotation_weighted_casebook.csv")
 CASEBOOK_SUMMARY = Path("tmp/bc_casebook/rotation_weighted_summary.json")
 CASEBOOK_FAMILIES = Path("tmp/bc_casebook/rotation_weighted_families.csv")
+SNAPSHOT_FILE = Path("ui/public/data/yield_curves/v2_casebook_snapshot.json")
 WS4_REPORT = Path("docs/ws4-v2-operational-119m.md")
 WS4_SOURCE_MIX = Path("tmp/ws4_v2_operational/curve_source_mix.csv")
 
@@ -501,24 +503,42 @@ def _apply_local_status(
             })
 
 
+def _apply_snapshot_fields(record: dict[str, Any], snapshot_curve: dict[str, Any]) -> None:
+    level = snapshot_curve.get("level") or {}
+    record.update({
+        "snapshot_method": snapshot_curve.get("method"),
+        "snapshot_verified": bool(snapshot_curve.get("verified")),
+        "snapshot_gate_pass": bool(snapshot_curve.get("gate_pass")),
+        "level_status": level.get("status"),
+        "level_bins": level.get("bins"),
+        "level_median_abs_log": level.get("median_abs_log"),
+        "level_iqr_share": level.get("iqr_share"),
+        "v2_v100": snapshot_curve.get("v100"),
+    })
+
+
 def _apply_casebook(
     records: dict[str, dict[str, dict[str, Any]]],
     rows: list[dict[str, str]],
-    summary: dict[str, Any],
-    curves: dict[str, dict[str, Any]],
-    anchor_qualities: dict[str, str],
+    snapshot_curves: dict[str, dict[str, Any]],
 ) -> None:
     bc = {str(row["curve_uid"]): row for row in rows}
     _require(len(bc) == 485, "BC casebook must cover 485 curves")
     for uid_text, record in records["BC"].items():
         row = bc.get(str(uid_text))
         _require(row is not None, f"BC casebook is missing curve {uid_text}")
-        tier = row["after_status"]
-        payload = float(record.get("v2_v100") or 0.0) > 0.0
+        snapshot_curve = snapshot_curves.get(str(uid_text))
+        verified = int(uid_text) in snapshot_exporter.VERIFIED_UIDS
+        tier = "operational_local_median_exact" if verified else row["after_status"]
+        payload = bool(snapshot_curve and snapshot_curve.get("v2_potential"))
         if tier.startswith("operational"):
-            _require(payload, f"operational casebook curve {uid_text} has no v2 payload")
+            _require(snapshot_curve is not None, f"snapshot is missing operational candidate {uid_text}")
+            _require(payload, f"snapshot candidate {uid_text} has no v2 payload")
             failures = curve_quality_gate.evaluate(
-                row, curves.get(str(uid_text), {}), anchor_qualities.get(str(uid_text))
+                row,
+                {"v2_potential": snapshot_curve["v2_potential"]},
+                snapshot_curve.get("anchor_quality"),
+                snapshot_curve.get("level"),
             )
             if failures:
                 record.update({
@@ -530,20 +550,21 @@ def _apply_casebook(
                     "reason": "hard quality gate: " + "+".join(failures),
                     "payload_available": payload,
                 })
+                _apply_snapshot_fields(record, snapshot_curve)
                 continue
+            display = str(row.get("display_kind") or "")
             if tier == "operational_donor":
                 operational_tier = "casebook_donor"
                 grade = "donor"
                 reason_code = "casebook_donor"
                 reason = "validated donor; out-of-sample at the stratum, not tile-local validation"
-            elif tier == "operational_local_median_group":
+            elif display == "group":
                 operational_tier = "casebook_group"
                 grade = "group"
                 reason_code = "casebook_group"
                 reason = "local group median; explicit group display, not exact-species validation"
             else:
                 operational_tier = "casebook_exact"
-                verified = str(uid_text) in {"771", "1117", "1125"}
                 grade = "verified" if verified else "provisional"
                 reason_code = "casebook_verified" if verified else "casebook_provisional"
                 reason = "verified exact-species casebook curve" if verified else "provisional exact-species casebook curve"
@@ -575,12 +596,14 @@ def _apply_casebook(
                 "payload_available": payload,
             })
         record.update({
-            "casebook_tier": tier,
+            "casebook_tier": row["after_status"],
             "casebook_cause": row.get("after_reason") or None,
             "casebook_fix": row.get("method") or None,
             "v2_raw_ratio_v100": row.get("v2_raw_ratio_v100") or None,
             "level_family": row.get("current_level_family") or None,
         })
+        if snapshot_curve is not None:
+            _apply_snapshot_fields(record, snapshot_curve)
     for record in records["QC"].values():
         record.update({
             "coverage": "casebook_pending",
@@ -831,21 +854,13 @@ def build_status(
     casebook_rows = _read_casebook(casebook_path)
     casebook_summary = _load_json(casebook_summary_path)
     casebook_families = _read_casebook(_resolve(root, CASEBOOK_FAMILIES))
-    curve_map = {
-        str(curve["curve_uid"]): curve
-        for payload in (_load_json(root / "ui/public/data/yield_curves" / f"v2_{code.lower()}.json") for code in PROVINCES)
-        for curve in payload["curves"].values()
-    }
-    anchor_qualities: dict[str, str] = {}
-    sane_bc = _load_json(root / "ui/public/data/yield_curves/sane_bc.json")
-    for anchor in sane_bc.get("anchors", []):
-        quality = str(anchor.get("quality") or "")
-        for matched in (anchor.get("portal") or {}).get("matched_curve_uids") or []:
-            uid = str(matched)
-            if quality in {"unstable", "flagged"} or uid not in anchor_qualities:
-                anchor_qualities[uid] = quality
-    _apply_casebook(records, casebook_rows, casebook_summary, curve_map, anchor_qualities)
+    snapshot = snapshot_exporter.check_snapshot(root / SNAPSHOT_FILE)
+    _apply_casebook(records, casebook_rows, snapshot["curves"])
     counts = _counts(records)
+    _require(
+        counts["totals"]["operational"] == snapshot["counts"]["passed"],
+        "status operational count does not match the frozen snapshot",
+    )
     for province in PROVINCES:
         expected = provinces[province]
         observed = counts["by_province"][province]
@@ -873,18 +888,14 @@ def build_status(
         "commits": {"ws4": "6cc1baf", "casebook": "3817ae8"},
     }
 
-    gate_failures: dict[str, int] = {}
-    for record in records["BC"].values():
-        if record.get("reason_code") != "quality_gate":
-            continue
-        for failure in str(record.get("reason") or "").removeprefix("hard quality gate: ").split("+"):
-            if failure:
-                gate_failures[failure] = gate_failures.get(failure, 0) + 1
     gate = {
-        "candidates": int((casebook_summary.get("after") or {}).get("operational", 0)),
-        "passed": int(counts["totals"]["operational"]),
-        "demoted": int((casebook_summary.get("after") or {}).get("operational", 0)) - int(counts["totals"]["operational"]),
-        "failures": dict(sorted(gate_failures.items())),
+        "candidates": int(snapshot["counts"]["candidates"]),
+        "casebook_candidates": int(snapshot["counts"]["casebook_candidates"]),
+        "verified_overrides": int(snapshot["counts"]["verified_overrides"]),
+        "passed": int(snapshot["counts"]["passed"]),
+        "demoted": int(snapshot["counts"]["failed"]),
+        "verified_present": int(snapshot["counts"]["verified_present"]),
+        "failures": dict(sorted((snapshot["counts"].get("failure_reasons") or {}).items())),
         "thresholds": {
             "jump_fraction_max": curve_quality_gate.JUMP_FRACTION_MAX,
             "jump_abs_max_m3": curve_quality_gate.JUMP_ABS_MAX,
@@ -897,9 +908,19 @@ def build_status(
             "peak_age": [curve_quality_gate.PEAK_AGE_MIN, curve_quality_gate.PEAK_AGE_MAX],
             "peak_to_v100": [curve_quality_gate.PEAK_TO_V100_MIN, curve_quality_gate.PEAK_TO_V100_MAX],
             "level_ratio": [curve_quality_gate.LEVEL_RATIO_MIN, curve_quality_gate.LEVEL_RATIO_MAX],
+            "level_median_abs_log_max": curve_quality_gate.LEVEL_MEDIAN_ABS_LOG_MAX,
+            "level_iqr_share_min": curve_quality_gate.LEVEL_IQR_SHARE_MIN,
+            "level_min_bin_n": curve_quality_gate.LEVEL_MIN_BIN_N,
+            "level_min_bins": curve_quality_gate.LEVEL_MIN_BINS,
         },
-        "table": "tmp/bc_casebook/v410_hard_gate.csv",
-        "contact_sheet": "tmp/bc_casebook/v410_operational_contact_sheet.png",
+        "table": "tmp/bc_casebook/v411_hard_gate.csv",
+        "contact_sheet": "tmp/bc_casebook/v411_operational_contact_sheet.png",
+        "snapshot": {
+            "path": SNAPSHOT_FILE.as_posix(),
+            "version": snapshot["snapshot_version"],
+            "sha256": snapshot["snapshot_sha256"],
+            "verified_uids": snapshot["verified_uids"],
+        },
     }
 
     return {
@@ -923,6 +944,7 @@ def build_status(
             "vdyp_prior": casebook_summary.get("vdyp_prior"),
             "level_families": casebook_families,
             "gate": gate,
+            "snapshot": gate["snapshot"],
             "qc_status": "casebook_pending",
             "p0_p5": [
                 "P0 operational => v2 payload; no_model => no v2 line",
@@ -943,6 +965,7 @@ def build_status(
             "ws4_raw": WS4_RAW.as_posix(),
             "casebook": CASEBOOK_CSV.as_posix(),
             "quality_gate": "workflows/ui/curve_quality_gate.py",
+            "quality_gate_snapshot": SNAPSHOT_FILE.as_posix(),
             "quality_gate_table": gate["table"],
             "casebook_families": CASEBOOK_FAMILIES.as_posix(),
         },

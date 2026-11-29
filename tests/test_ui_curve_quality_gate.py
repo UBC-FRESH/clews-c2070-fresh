@@ -93,3 +93,49 @@ def test_thin_exact_and_group_evidence_fail() -> None:
 
 def test_missing_payload_fails() -> None:
     assert gate.evaluate(base_row(), {"v2_potential": None}, "ok") == ["payload_missing"]
+
+
+def psp_points(species: str = "FD", zone: str = "CWH", low: float = 90, high: float = 110) -> list[dict[str, object]]:
+    values = [low + (high - low) * index / 9 for index in range(10)]
+    return [
+        {"species": species, "bec": zone + "vm1", "group": "fir", "age": start + index + 0.5, "volume_wsV": value}
+        for start in range(10, 111, 10)
+        for index, value in enumerate(values)
+    ]
+
+
+def test_level_metrics_requires_enough_local_bins() -> None:
+    row = base_row(species_key="FD", bec_zone="CWH")
+    metrics = gate.level_metrics(row, [100.0] * 200, psp_points()[:4])
+    assert metrics["status"] == "level_support"
+    assert metrics["passed"] is False
+
+
+def test_level_metrics_passes_at_local_median() -> None:
+    row = base_row(species_key="FD", bec_zone="CWH")
+    metrics = gate.level_metrics(row, [100.0] * 200, psp_points())
+    assert metrics["status"] == "pass"
+    assert metrics["median_abs_log"] == 0.0
+
+
+def test_level_metrics_fails_when_curve_is_above_local_median() -> None:
+    row = base_row(species_key="FD", bec_zone="CWH")
+    metrics = gate.level_metrics(row, [150.0] * 200, psp_points())
+    assert metrics["status"] == "fail"
+    assert metrics["median_abs_log"] > 0.20
+
+
+def test_level_metrics_accepts_local_iqr_share() -> None:
+    row = base_row(species_key="FD", bec_zone="CWH")
+    points = psp_points(low=20, high=180)
+    metrics = gate.level_metrics(row, [130.0] * 200, points)
+    assert metrics["status"] == "pass"
+    assert metrics["iqr_share"] == 1.0
+
+
+def test_evaluate_appends_level_failure() -> None:
+    row = base_row(species_key="FD", bec_zone="CWH")
+    level = gate.level_metrics(row, [150.0] * 200, psp_points())
+    assert "level_local_median" in gate.evaluate(
+        row, {"v2_potential": [150.0] * 200}, "ok", level
+    )
