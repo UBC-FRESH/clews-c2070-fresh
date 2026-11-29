@@ -8691,9 +8691,9 @@
     requireTrue(ws4.references && ws4.references.casebook, 'WS4 casebook reference is missing');
     var casebook = data.casebook;
     requireTrue(casebook && casebook.after_tiers, 'casebook summary is missing');
-    requireTrue(casebook.after_tiers.operational === 11, 'casebook operational count must be 11');
-    requireTrue(casebook.after_tiers.fixable === 54, 'casebook review count must be 54');
-    requireTrue(casebook.after_tiers.broken === 420, 'casebook broken count must be 420');
+    requireTrue(totals.operational === 11, 'default operational count must be 11 after the hard gate');
+    requireTrue(totals.review_required === 269, 'review count must be 269 after the hard gate');
+    requireTrue(totals.no_model === 205, 'casebook broken count must be 205');
     requireTrue(casebook.qc_status === 'casebook_pending', 'QC casebook status is missing');
     requireTrue(data.provinces && data.provinces.BC && data.provinces.QC, 'v2 status province records are missing');
     var recordCount = 0;
@@ -9388,10 +9388,11 @@
       return;
     }
     if (status.disposition === 'operational') {
-      el.textContent = status.operational_tier === 'casebook' ? 'OPERATIONAL — CASEBOOK'
-        : status.operational_tier === 'donor' ? 'OPERATIONAL — DONOR'
-        : status.operational_tier === 'local' ? 'OPERATIONAL — LOCAL' : 'OPERATIONAL';
-      el.classList.add('is-operational-' + (status.operational_tier || 'unclassified'));
+      el.textContent = status.grade === 'verified' ? 'VERIFIED'
+        : status.operational_tier === 'casebook_group' ? 'OPERATIONAL — GROUP'
+        : status.operational_tier === 'casebook_donor' ? 'OPERATIONAL — DONOR'
+        : status.grade === 'provisional' ? 'PROVISIONAL' : 'OPERATIONAL';
+      el.classList.add('is-' + (status.grade || status.operational_tier || 'operational'));
     } else {
       el.textContent = status.disposition === 'review_required' ? 'REVIEW REQUIRED'
         : status.disposition === 'casebook_pending' ? 'CASEBOOK PENDING'
@@ -9448,12 +9449,18 @@
     panel.hidden = !casebook;
     if (!casebook) return;
     var after = casebook.after_tiers || {};
+    var totals = data.counts.totals;
+    var tiers = data.counts.operational_tiers || {};
+    var gate = casebook.gate || {};
     var counts = $('yield-casebook-counts');
     if (counts) {
-      counts.textContent = fmt(after.operational_works || 0, 0) + ' works well · ' +
-        fmt(after.operational_fixed || 0, 0) + ' promoted · ' +
-        fmt(after.fixable || 0, 0) + ' review · ' +
-        fmt(after.broken || 0, 0) + ' broken';
+      counts.textContent = fmt(after.operational || 0, 0) + ' casebook operational (' +
+        fmt(after.operational_local_median_exact || 0, 0) + ' exact · ' +
+        fmt(after.operational_local_median_group || 0, 0) + ' group · ' +
+        fmt(after.operational_donor || 0, 0) + ' donor) · ' +
+        fmt(gate.passed || 0, 0) + ' gate-passing · ' +
+        fmt(after.review || 0, 0) + ' review · ' +
+        fmt(after.broken_no_model || 0, 0) + ' broken';
     }
     var body = $('yield-casebook-body');
     if (body) {
@@ -9461,10 +9468,21 @@
         return '<li>' + esc(item) + '</li>';
       }).join('');
       var families = (casebook.level_families || []).map(function (row) {
-        return esc(row.species + ' / ' + row.domain + ' · x' + fmt(row.ratio_family, 2) + ' · ' + row.curves + ' curves');
+        return esc(row.family + ' · ' + row.curves + ' curves · ' + row.operational_local + ' local op');
       }).join('; ');
-      body.innerHTML = '<p>BC works well: 3 (LARI.LAR / ICH: 771, 1117, 1125). Promoted exact-species fixes: 8. Review/fixable: 54. Broken/no-model: 420.</p>' +
-        '<p>Quarantined level families: ' + families + '. v2-level-extreme broken curves: ' + fmt(casebook.v2_level_extreme_curves || 0, 0) + '.</p>' +
+      var failureText = Object.keys(gate.failures || {}).map(function (key) {
+        return esc(key) + ' ' + fmt(gate.failures[key], 0);
+      }).join(', ');
+      body.innerHTML = '<p>Rotation-weighted BC casebook: ' + fmt(after.operational || 0, 0) + ' operational (' +
+        fmt(after.operational_local_median_exact || 0, 0) + ' exact + ' +
+        fmt(after.operational_local_median_group || 0, 0) + ' group + ' +
+        fmt(after.operational_donor || 0, 0) + ' donor); ' +
+        fmt(after.review || 0, 0) + ' review; ' + fmt(after.broken_no_model || 0, 0) + ' broken/no-model. ' +
+        'Hard display gate: ' + fmt(gate.passed || 0, 0) + ' pass, ' + fmt(gate.demoted || 0, 0) + ' demoted. ' +
+        'Failures: ' + failureText + '.</p>' +
+        '<p>E6 BROADLEAF (777) is review: multiple peaks + CMAI age + unstable V_sane; no v2 line.</p>' +
+        '<p>Level families: ' + families + '</p>' +
+        '<p>Rotation weighting tied with unweighted; held-out older-half |log| 0.308. Only gate-passing curves are operational; 1117 is casebook VERIFIED but fails the plateau gate. 771/1125 remain review.</p>' +
         '<p>QC casebook pending; prior QC operational labels are not treated as validated.</p>' +
         '<p>Casebook: ' + esc(casebook.report) + ' · ' + esc(casebook.csv) + '</p>' +
         '<ol>' + plan + '</ol>';
@@ -9486,9 +9504,13 @@
     var after = casebook.after_tiers || {};
     var counts = $('yield-v2-release-counts');
     if (counts) {
-      counts.textContent = 'BC V2 ' + fmt(after.operational || 0, 0) + ' operational / ' +
-        fmt(after.fixable || 0, 0) + ' review / ' + fmt(after.broken || 0, 0) +
-        ' broken · QC casebook pending · WS4 not rerun';
+      var tiers = data.counts.operational_tiers || {};
+      counts.textContent = 'BC V2 ' + fmt(totals.operational, 0) + ' operational (' +
+        fmt(tiers.casebook_exact || 0, 0) + ' exact + ' +
+        fmt(tiers.casebook_group || 0, 0) + ' group + ' +
+        fmt(tiers.casebook_donor || 0, 0) + ' donor) / ' +
+        fmt(totals.review_required, 0) + ' review / ' +
+        fmt(totals.no_model, 0) + ' broken · QC casebook pending · WS4 not rerun';
     }
     var strip = $('yield-v2-release-ws4');
     if (strip) {
@@ -9497,29 +9519,33 @@
     }
     var note = $('yield-v2-release-note');
     if (note) {
-      note.textContent = 'BC casebook: ' + fmt(after.operational_works || 0, 0) + ' works well + ' +
-        fmt(after.operational_fixed || 0, 0) + ' promoted; ' + fmt(after.fixable || 0, 0) +
-        ' fixable review; ' + fmt(after.broken || 0, 0) + ' broken. ' +
+      var tiers = data.counts.operational_tiers || {};
+      note.textContent = 'BC rotation-weighted casebook: ' +
+        fmt(totals.operational, 0) + ' operational (' +
+        fmt(tiers.casebook_exact || 0, 0) + ' exact + ' +
+        fmt(tiers.casebook_group || 0, 0) + ' group + ' +
+        fmt(tiers.casebook_donor || 0, 0) + ' donor); ' +
+        fmt(totals.review_required, 0) + ' review; ' +
+        fmt(totals.no_model, 0) + ' broken/no-model. E6 BROADLEAF (777) fails the hard quality gate. ' +
         'QC casebook audit pending; 302 prior operational labels are not re-asserted.';
     }
     var localNote = $('yield-basis-local');
     if (localNote) {
-      var before = casebook.bias_before || {};
-      var fixed = casebook.bias_after_fixed || {};
-      localNote.textContent = 'Casebook gates: exact species + same BEC + local n>=20; ' +
-        'v2/raw V100 0.5–2.0; |median log bias| <= 0.2; plausible CMAI. ' +
-        'BC bias before: median |log| ' + fmt(before.median_abs_log, 3) + ', ' +
-        fmtPct(before.within_20, 1) + ' within ±20%. ' +
-        'After the 8 promoted fixes: median ' + fmt(fixed.median_abs_log, 3) + ', ' +
-        fmtPct(fixed.within_20, 1) + ' within ±20%. ' +
-        'These are diagnostic, not a national validation.';
+      var weighted = casebook.weighted_vs_unweighted || {};
+      localNote.textContent = 'Rotation-weighted local curves: weighted median |log| ' +
+        fmt(weighted.weighted_median_abs_log, 3) + ' vs unweighted ' +
+        fmt(weighted.unweighted_median_abs_log, 3) + ' (tied); held-out older-half median |log| ' +
+        fmt(weighted.heldout_older_half_median_abs_log, 3) + ' — caveat, not validation. ' +
+        'Only gate-passing curves are operational. 1117 is casebook verified but fails the plateau gate; ' +
+        '771/1125 remain review. Donor status is out-of-sample at the stratum.';
     }
     var scopeNote = $('yield-basis-scope');
     if (scopeNote) {
       scopeNote.textContent = 'QC: casebook pending (full QC PEP not yet audited); ' +
         'BC FAIB non-PSP and combined curves remain excluded. ' +
         'WS4 119 Mm3 was not rerun for the casebook scope. ' +
-        'Paths: docs/bc_casebook_report.md · tmp/bc_casebook/casebook.csv';
+        'Paths: docs/bc_casebook_report.md · tmp/bc_casebook/rotation_weighted_casebook.csv · ' +
+        'tmp/bc_casebook/v410_hard_gate.csv';
     }
     updateYieldCasebookPanel(data);
     var sources = $('yield-v2-release-sources');
@@ -10195,6 +10221,16 @@
       });
     }
     var statusRecord = yieldV2StatusRecord(meta);
+    if (statusRecord && (statusRecord.reason_code === 'quality_gate' || statusRecord.reason_code === 'sanity_gate')) {
+      return Object.assign({}, empty, {
+        available: false,
+        shown: true,
+        noModel: true,
+        quality: 'no_ratio_model',
+        curve: Object.assign({}, curve, { quality: 'no_ratio_model' }),
+        status: 'Hard quality gate: no operational v2 line'
+      });
+    }
     if (statusRecord && statusRecord.disposition === 'casebook_pending') {
       return Object.assign({}, empty, {
         available: false,
@@ -10735,9 +10771,10 @@
         text('yield-meta-status', 'V2 STATUS: CASEBOOK PENDING');
         text('yield-meta-status-sub', 'QC not audited; v2 not validated');
       } else {
-        var tierLabel = status.operational_tier === 'casebook' ? 'OPERATIONAL — CASEBOOK'
-          : status.operational_tier === 'donor' ? 'OPERATIONAL — DONOR'
-          : status.operational_tier === 'local' ? 'OPERATIONAL — LOCAL' : 'OPERATIONAL';
+        var tierLabel = status.grade === 'verified' ? 'VERIFIED'
+          : status.operational_tier === 'casebook_group' ? 'OPERATIONAL — GROUP'
+          : status.operational_tier === 'casebook_donor' ? 'OPERATIONAL — DONOR'
+          : status.grade === 'provisional' ? 'PROVISIONAL' : 'OPERATIONAL';
         text('yield-meta-status', 'V2 STATUS: ' + tierLabel);
         statusFlags.unshift(status.operational_tier === 'donor'
           ? 'validated donor tier · out-of-sample at the stratum'
@@ -10850,7 +10887,9 @@
     var badges = $('yield-meta-badges');
     if (badges) {
       var items = [];
-      if (yc.showV2 && v2Summary) {
+      var v2Blocked = status && (status.reason_code === 'quality_gate' || status.reason_code === 'sanity_gate' ||
+        status.disposition === 'no_model' || status.disposition === 'casebook_pending');
+      if (yc.showV2 && v2Summary && !v2Blocked) {
         items.push('<span class="badge badge--yield-provisional">PROVISIONAL</span>');
       }
       if (status && status.disposition === 'review_required') {

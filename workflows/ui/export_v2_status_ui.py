@@ -21,12 +21,18 @@ import csv
 import hashlib
 import json
 import math
+import sys
 from collections.abc import Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from workflows.ui import curve_quality_gate
+
 OUTPUT_FILE = Path("ui/public/data/yield_curves/v2_status.json")
 AUDIT_CSV = Path("tmp/v2_audit/v2_curve_audit.csv")
 AUDIT_REPORT = Path("tmp/v2_audit/REPORT.md")
@@ -34,8 +40,9 @@ WS4_AUDITED = Path("tmp/ws4_v2_operational/cases_audited/summary.json")
 WS4_RAW = Path("tmp/ws4_v2_operational/cases_raw/summary.json")
 WS4_STATUS = Path("tmp/ws4_v2_operational/ws4_119m_status.json")
 LOCAL_STATUS = Path("tmp/v2_missing_data/local_calibration_qc_pep_full/v2_status_local.json")
-CASEBOOK_CSV = Path("tmp/bc_casebook/casebook.csv")
-CASEBOOK_SUMMARY = Path("tmp/bc_casebook/summary.json")
+CASEBOOK_CSV = Path("tmp/bc_casebook/rotation_weighted_casebook.csv")
+CASEBOOK_SUMMARY = Path("tmp/bc_casebook/rotation_weighted_summary.json")
+CASEBOOK_FAMILIES = Path("tmp/bc_casebook/rotation_weighted_families.csv")
 WS4_REPORT = Path("docs/ws4-v2-operational-119m.md")
 WS4_SOURCE_MIX = Path("tmp/ws4_v2_operational/curve_source_mix.csv")
 
@@ -498,31 +505,64 @@ def _apply_casebook(
     records: dict[str, dict[str, dict[str, Any]]],
     rows: list[dict[str, str]],
     summary: dict[str, Any],
+    curves: dict[str, dict[str, Any]],
+    anchor_qualities: dict[str, str],
 ) -> None:
     bc = {str(row["curve_uid"]): row for row in rows}
     _require(len(bc) == 485, "BC casebook must cover 485 curves")
     for uid_text, record in records["BC"].items():
         row = bc.get(str(uid_text))
         _require(row is not None, f"BC casebook is missing curve {uid_text}")
-        tier = row["after_tier"]
+        tier = row["after_status"]
         payload = float(record.get("v2_v100") or 0.0) > 0.0
         if tier.startswith("operational"):
             _require(payload, f"operational casebook curve {uid_text} has no v2 payload")
+            failures = curve_quality_gate.evaluate(
+                row, curves.get(str(uid_text), {}), anchor_qualities.get(str(uid_text))
+            )
+            if failures:
+                record.update({
+                    "coverage": "modelled",
+                    "disposition": "review_required",
+                    "operational_tier": None,
+                    "grade": None,
+                    "reason_code": "quality_gate",
+                    "reason": "hard quality gate: " + "+".join(failures),
+                    "payload_available": payload,
+                })
+                continue
+            if tier == "operational_donor":
+                operational_tier = "casebook_donor"
+                grade = "donor"
+                reason_code = "casebook_donor"
+                reason = "validated donor; out-of-sample at the stratum, not tile-local validation"
+            elif tier == "operational_local_median_group":
+                operational_tier = "casebook_group"
+                grade = "group"
+                reason_code = "casebook_group"
+                reason = "local group median; explicit group display, not exact-species validation"
+            else:
+                operational_tier = "casebook_exact"
+                verified = str(uid_text) in {"771", "1117", "1125"}
+                grade = "verified" if verified else "provisional"
+                reason_code = "casebook_verified" if verified else "casebook_provisional"
+                reason = "verified exact-species casebook curve" if verified else "provisional exact-species casebook curve"
             record.update({
                 "coverage": "modelled",
                 "disposition": "operational",
-                "operational_tier": "casebook",
-                "reason_code": "casebook_works_well" if tier == "operational_works" else "casebook_promoted",
-                "reason": "casebook approved: works well" if tier == "operational_works" else "casebook approved: data-supported fix",
+                "operational_tier": operational_tier,
+                "grade": grade,
+                "reason_code": reason_code,
+                "reason": reason,
                 "payload_available": payload,
             })
-        elif tier == "fixable":
+        elif tier == "review":
             record.update({
                 "coverage": "modelled",
                 "disposition": "review_required",
                 "operational_tier": None,
-                "reason_code": "casebook_fixable",
-                "reason": "casebook fixable: " + str(row.get("cause") or "review"),
+                "reason_code": "casebook_review",
+                "reason": "casebook review: " + str(row.get("after_reason") or "gate"),
                 "payload_available": payload,
             })
         else:
@@ -531,15 +571,15 @@ def _apply_casebook(
                 "disposition": "no_model",
                 "operational_tier": None,
                 "reason_code": "casebook_broken",
-                "reason": "casebook broken: " + str(row.get("cause") or "unsupported"),
+                "reason": "casebook broken: " + str(row.get("after_reason") or "unsupported"),
                 "payload_available": payload,
             })
         record.update({
             "casebook_tier": tier,
-            "casebook_cause": row.get("cause") or None,
-            "casebook_fix": row.get("fix") or None,
+            "casebook_cause": row.get("after_reason") or None,
+            "casebook_fix": row.get("method") or None,
             "v2_raw_ratio_v100": row.get("v2_raw_ratio_v100") or None,
-            "level_family": row.get("v2_raw_ratio_v100") or None,
+            "level_family": row.get("current_level_family") or None,
         })
     for record in records["QC"].values():
         record.update({
@@ -562,6 +602,7 @@ def _counts(records: dict[str, dict[str, dict[str, Any]]]) -> dict[str, Any]:
         "no_model": 0,
         "casebook_pending": 0,
     }
+    operational_tiers = {}
     by_province: dict[str, dict[str, int]] = {}
     reasons: dict[str, int] = {}
     review_reasons: dict[str, int] = {}
@@ -594,6 +635,9 @@ def _counts(records: dict[str, dict[str, dict[str, Any]]]) -> dict[str, Any]:
             totals[record["disposition"]] += 1
             if record["disposition"] == "excluded":
                 reasons[record["reason_code"]] = reasons.get(record["reason_code"], 0) + 1
+            if record["disposition"] == "operational":
+                tier_name = record.get("operational_tier") or "unclassified"
+                operational_tiers[tier_name] = operational_tiers.get(tier_name, 0) + 1
             if record["disposition"] == "review_required":
                 review_reasons[record["reason_code"]] = (
                     review_reasons.get(record["reason_code"], 0) + 1
@@ -617,6 +661,7 @@ def _counts(records: dict[str, dict[str, dict[str, Any]]]) -> dict[str, Any]:
         "by_province": by_province,
         "exclusion_reasons": dict(sorted(reasons.items())),
         "review_reasons": dict(sorted(review_reasons.items())),
+        "operational_tiers": dict(sorted(operational_tiers.items())),
         "qc_delay_flags": dict(sorted(qc_delay.items())),
         "qc_midage_hump_curves": qc_hump,
     }
@@ -785,7 +830,21 @@ def build_status(
 
     casebook_rows = _read_casebook(casebook_path)
     casebook_summary = _load_json(casebook_summary_path)
-    _apply_casebook(records, casebook_rows, casebook_summary)
+    casebook_families = _read_casebook(_resolve(root, CASEBOOK_FAMILIES))
+    curve_map = {
+        str(curve["curve_uid"]): curve
+        for payload in (_load_json(root / "ui/public/data/yield_curves" / f"v2_{code.lower()}.json") for code in PROVINCES)
+        for curve in payload["curves"].values()
+    }
+    anchor_qualities: dict[str, str] = {}
+    sane_bc = _load_json(root / "ui/public/data/yield_curves/sane_bc.json")
+    for anchor in sane_bc.get("anchors", []):
+        quality = str(anchor.get("quality") or "")
+        for matched in (anchor.get("portal") or {}).get("matched_curve_uids") or []:
+            uid = str(matched)
+            if quality in {"unstable", "flagged"} or uid not in anchor_qualities:
+                anchor_qualities[uid] = quality
+    _apply_casebook(records, casebook_rows, casebook_summary, curve_map, anchor_qualities)
     counts = _counts(records)
     for province in PROVINCES:
         expected = provinces[province]
@@ -809,9 +868,38 @@ def build_status(
         "references": {
             "report": WS4_REPORT.as_posix(),
             "casebook": "docs/bc_casebook_report.md",
-            "casebook_csv": "tmp/bc_casebook/casebook.csv",
+            "casebook_csv": "tmp/bc_casebook/rotation_weighted_casebook.csv",
         },
-        "commits": {"ws4": "6cc1baf", "casebook": "0be6dd4"},
+        "commits": {"ws4": "6cc1baf", "casebook": "3817ae8"},
+    }
+
+    gate_failures: dict[str, int] = {}
+    for record in records["BC"].values():
+        if record.get("reason_code") != "quality_gate":
+            continue
+        for failure in str(record.get("reason") or "").removeprefix("hard quality gate: ").split("+"):
+            if failure:
+                gate_failures[failure] = gate_failures.get(failure, 0) + 1
+    gate = {
+        "candidates": int((casebook_summary.get("after") or {}).get("operational", 0)),
+        "passed": int(counts["totals"]["operational"]),
+        "demoted": int((casebook_summary.get("after") or {}).get("operational", 0)) - int(counts["totals"]["operational"]),
+        "failures": dict(sorted(gate_failures.items())),
+        "thresholds": {
+            "jump_fraction_max": curve_quality_gate.JUMP_FRACTION_MAX,
+            "jump_abs_max_m3": curve_quality_gate.JUMP_ABS_MAX,
+            "peak_prominence_fraction": curve_quality_gate.PEAK_PROMINENCE_FRACTION,
+            "plateau_fraction": curve_quality_gate.PLATEAU_FRACTION,
+            "plateau_min_ages": curve_quality_gate.PLATEAU_MIN_AGES,
+            "plateau_drop_fraction": curve_quality_gate.PLATEAU_DROP_FRACTION,
+            "cmai_age": [curve_quality_gate.CMAI_AGE_MIN, curve_quality_gate.CMAI_AGE_MAX],
+            "cmai_value": [curve_quality_gate.CMAI_VALUE_MIN, curve_quality_gate.CMAI_VALUE_MAX],
+            "peak_age": [curve_quality_gate.PEAK_AGE_MIN, curve_quality_gate.PEAK_AGE_MAX],
+            "peak_to_v100": [curve_quality_gate.PEAK_TO_V100_MIN, curve_quality_gate.PEAK_TO_V100_MAX],
+            "level_ratio": [curve_quality_gate.LEVEL_RATIO_MIN, curve_quality_gate.LEVEL_RATIO_MAX],
+        },
+        "table": "tmp/bc_casebook/v410_hard_gate.csv",
+        "contact_sheet": "tmp/bc_casebook/v410_operational_contact_sheet.png",
     }
 
     return {
@@ -823,31 +911,25 @@ def build_status(
         "counts": counts,
         "ws4_119m": casebook_ws4,
         "casebook": {
-            "status": "BC casebook",
-            "commit": "0be6dd4",
+            "status": "BC rotation-weighted casebook",
+            "commit": "3817ae8",
             "report": "docs/bc_casebook_report.md",
-            "csv": "tmp/bc_casebook/casebook.csv",
-            "before_tiers": casebook_summary.get("before_tiers"),
-            "after_tiers": casebook_summary.get("after_tiers"),
-            "presented_status": casebook_summary.get("presented_status"),
-            "status_payload": casebook_summary.get("status_payload"),
-            "bias_before": casebook_summary.get("bias_before"),
-            "bias_after_fixed": casebook_summary.get("bias_after_fixed"),
-            "level_families": [
-                row for row in casebook_summary.get("ratio_families", [])
-                if float(row.get("ratio_family", 0)) in {2.27, 2.28, 2.62, 3.85}
-            ],
-            "v2_level_extreme_curves": next(
-                (row.get("curves") for row in casebook_summary.get("causes", [])
-                 if row.get("cause") == "v2_level_extreme"), 0
-            ),
+            "csv": "tmp/bc_casebook/rotation_weighted_casebook.csv",
+            "before_tiers": casebook_summary.get("before"),
+            "after_tiers": casebook_summary.get("after"),
+            "after_reasons": casebook_summary.get("after_reasons"),
+            "weighted_vs_unweighted": casebook_summary.get("weighted_vs_unweighted"),
+            "fit_metrics": casebook_summary.get("fit_metrics"),
+            "vdyp_prior": casebook_summary.get("vdyp_prior"),
+            "level_families": casebook_families,
+            "gate": gate,
             "qc_status": "casebook_pending",
             "p0_p5": [
-                "P0 repair status/payload consistency",
-                "P1 stop group-cloud certification",
-                "P2 quarantine level families 2.27 / 2.62 / 3.85",
-                "P3 same-BEC anchor or keep review",
-                "P4 keep 8 approved fixes; 54 fixable remain review",
+                "P0 operational => v2 payload; no_model => no v2 line",
+                "P1 exact local median; group display is explicit",
+                "P2 quarantine 2.27 / 2.62 / 3.85 level families",
+                "P3 held-out older-half |log| 0.308 caveat",
+                "P4 rotation weighting tied with unweighted",
                 "P5 donor is out-of-sample, not tile validation",
             ],
         },
@@ -860,6 +942,9 @@ def build_status(
             "ws4_audited": WS4_AUDITED.as_posix(),
             "ws4_raw": WS4_RAW.as_posix(),
             "casebook": CASEBOOK_CSV.as_posix(),
+            "quality_gate": "workflows/ui/curve_quality_gate.py",
+            "quality_gate_table": gate["table"],
+            "casebook_families": CASEBOOK_FAMILIES.as_posix(),
         },
         "provinces": {
             province: {

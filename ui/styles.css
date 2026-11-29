@@ -4099,6 +4099,27 @@ tr.zone-row--national .zone-heat-cell { border-top: 3px solid var(--amber); }
   background: #f0d59a;
   color: #4b3208;
 }
+.yield-selected-status.is-verified {
+  border-color: #1f6b45;
+  background: #d9ead9;
+  color: #123d25;
+  font-weight: 700;
+}
+.yield-selected-status.is-provisional {
+  border-color: #9a7a2f;
+  background: #f5e3b8;
+  color: #55350a;
+}
+.yield-selected-status.is-casebook_group {
+  border-color: #2f5f7f;
+  background: #e3edf3;
+  color: #173f58;
+}
+.yield-selected-status.is-casebook_donor {
+  border-color: #6b4f8a;
+  background: #ece4f2;
+  color: #3d2855;
+}
 .yield-selected-status.is-casebook_pending {
   border-color: #7a5a1e;
   background: #efe3c4;
