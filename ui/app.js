@@ -9501,6 +9501,20 @@
     }
   }
 
+  function yieldBcTierCounts(data) {
+    var counts = { verified: 0, provisional: 0, group: 0, donor: 0 };
+    var records = (data && data.provinces && data.provinces.BC && data.provinces.BC.curves) || {};
+    Object.keys(records).forEach(function (uid) {
+      var record = records[uid];
+      if (!record || record.disposition !== 'operational') return;
+      if (record.grade === 'verified') counts.verified += 1;
+      else if (record.operational_tier === 'casebook_group') counts.group += 1;
+      else if (record.operational_tier === 'casebook_donor') counts.donor += 1;
+      else if (record.grade === 'provisional') counts.provisional += 1;
+    });
+    return counts;
+  }
+
   function updateYieldV2StatusPanel(status) {
     var yc = state.yieldCurves;
     var panel = $('yield-v2-release');
@@ -9516,20 +9530,20 @@
     var after = casebook.after_tiers || {};
     var counts = $('yield-v2-release-counts');
     if (counts) {
-      var tiers = data.counts.operational_tiers || {};
       var qcCounts = (data.counts.by_province && data.counts.by_province.QC) || {};
       var qcGrades = data.qc_grades || {};
       var bcCounts = (data.counts.by_province && data.counts.by_province.BC) || {};
+      var bcTiers = yieldBcTierCounts(data);
+      var bcDonorText = bcTiers.donor ? ' + ' + fmt(bcTiers.donor, 0) + ' donor' : '';
+      var qcDonorText = (qcGrades.DONOR || 0) ? ' + ' + fmt(qcGrades.DONOR, 0) + ' donor' : '';
       counts.textContent = 'V2 ' + fmt(totals.operational, 0) + ' operational (BC ' +
-        fmt(bcCounts.operational, 0) + ' + QC ' + fmt(qcCounts.operational, 0) + '; ' +
-        fmt(tiers.casebook_exact || 0, 0) + ' exact + ' +
-        fmt(tiers.casebook_group || 0, 0) + ' group + ' +
-        fmt(tiers.casebook_donor || 0, 0) + ' donor) / ' +
-        fmt(totals.review_required, 0) + ' review / ' +
-        fmt(totals.no_model, 0) + ' broken · QC ' +
-        fmt(qcCounts.operational, 0) + ' operational · ' +
-        fmt(qcCounts.review_required, 0) + ' review · ' +
-        fmt(qcGrades.BFEC_PRIOR || 0, 0) + ' BFEC prior · WS4 not rerun';
+        fmt(bcCounts.operational, 0) + ': ' + fmt(bcTiers.verified, 0) + ' verified + ' +
+        fmt(bcTiers.provisional, 0) + ' provisional exact + ' + fmt(bcTiers.group, 0) + ' group' + bcDonorText +
+        ' · QC ' + fmt(qcCounts.operational, 0) + ': ' + fmt(qcGrades.GROUP || 0, 0) + ' group + ' +
+        fmt(qcGrades.PROVISIONAL || 0, 0) + ' provisional' + qcDonorText + ') / ' +
+        fmt(totals.review_required, 0) + ' review / ' + fmt(totals.no_model, 0) + ' broken · QC ' +
+        fmt(qcCounts.review_required, 0) + ' review · ' + fmt(qcGrades.BFEC_PRIOR || 0, 0) +
+        ' BFEC prior · WS4 not rerun';
     }
     var strip = $('yield-v2-release-ws4');
     if (strip) {
@@ -9538,18 +9552,20 @@
     }
     var note = $('yield-v2-release-note');
     if (note) {
-      var tiers = data.counts.operational_tiers || {};
-      note.textContent = 'BC rotation-weighted casebook: ' +
-        fmt(totals.operational, 0) + ' operational (' +
-        fmt(tiers.casebook_exact || 0, 0) + ' exact + ' +
-        fmt(tiers.casebook_group || 0, 0) + ' group + ' +
-        fmt(tiers.casebook_donor || 0, 0) + ' donor); ' +
-        fmt(totals.review_required, 0) + ' review; ' +
-        fmt(totals.no_model, 0) + ' broken/no-model. E6 BROADLEAF (777) fails the hard quality gate. ' +
-        'QC casebook: ' + fmt((data.qc_grades || {}).GROUP || 0, 0) + ' group operational, ' +
-        fmt((data.qc_grades || {}).REVIEW || 0, 0) + ' review, ' +
-        fmt(((data.qc_grades || {}).BFEC_PRIOR || 0) + ((data.qc_grades || {}).NO_MODEL || 0), 0) +
-        ' prior/no-model; 0 exact-species VERIFIED (QC PEP is group-level).';
+      var bcCountsNote = (data.counts.by_province && data.counts.by_province.BC) || {};
+      var bcTiersNote = yieldBcTierCounts(data);
+      var qcGradesNote = data.qc_grades || {};
+      note.textContent = 'BC v4.11: ' + fmt(bcCountsNote.operational, 0) + ' operational (' +
+        fmt(bcTiersNote.verified, 0) + ' verified + ' +
+        fmt(bcTiersNote.provisional, 0) + ' provisional exact + ' +
+        fmt(bcTiersNote.group, 0) + ' group); ' +
+        fmt(bcCountsNote.review_required, 0) + ' review; ' +
+        fmt(bcCountsNote.no_model, 0) + ' no-model. QC casebook v4.13: ' +
+        fmt(qcGradesNote.GROUP || 0, 0) + ' group + ' +
+        fmt(qcGradesNote.PROVISIONAL || 0, 0) + ' provisional; ' +
+        fmt(qcGradesNote.REVIEW || 0, 0) + ' review; ' +
+        fmt(qcGradesNote.BFEC_PRIOR || 0, 0) + ' BFEC prior; ' +
+        '0 exact-species verified (QC PEP is group-level; ages are core-height).';
     }
     var localNote = $('yield-basis-local');
     if (localNote) {

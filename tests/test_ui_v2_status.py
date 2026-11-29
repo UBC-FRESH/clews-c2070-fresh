@@ -194,6 +194,35 @@ def test_status_and_v2_payloads_are_strict_json() -> None:
         json.loads(text)
 
 
+def test_header_breakdown_sums_and_basis_note_uses_bc_counts(status: dict) -> None:
+    tiers = status["counts"]["operational_tiers"]
+    total = status["counts"]["totals"]["operational"]
+    assert (
+        tiers["casebook_exact"]
+        + tiers["casebook_group"]
+        + tiers["casebook_provisional"]
+        + tiers["casebook_donor"]
+        == total
+        == 169
+    )
+    bc = status["provinces"]["BC"]["curves"]
+    operational = [record for record in bc.values() if record["disposition"] == "operational"]
+    assert len(operational) == 13
+    bc_verified = sum(1 for record in operational if record["grade"] == "verified")
+    bc_provisional = sum(1 for record in operational if record["grade"] == "provisional")
+    bc_group = sum(1 for record in operational if record["operational_tier"] == "casebook_group")
+    bc_donor = sum(1 for record in operational if record["operational_tier"] == "casebook_donor")
+    assert bc_verified + bc_provisional + bc_group + bc_donor == 13
+
+    app = APP_JS.read_text(encoding="utf-8")
+    assert "qcGrades.PROVISIONAL" in app
+    assert "yieldBcTierCounts(data)" in app
+    assert "'BC v4.11: ' + fmt(bcCountsNote.operational, 0)" in app
+    assert "bcCountsNote.review_required" in app
+    assert "bcCountsNote.no_model" in app
+    assert "BC rotation-weighted casebook: ' +" not in app
+
+
 def test_group_badge_priority_and_bfec_prior_copy() -> None:
     app = APP_JS.read_text(encoding="utf-8")
     assert "status.operational_tier === 'casebook_group' ? 'OPERATIONAL — GROUP'" in app
