@@ -9412,7 +9412,7 @@
       var frame = summary.validation.reference_frame || {};
       var pspSame = summary.validation.psp_vs_knn_same_age || {};
       var pspShifted = summary.validation.psp_vs_knn_age_shifted || {};
-      var previousText = Number.isFinite(Number(frame.previous_age_shifted_median_ratio))
+      var previousText = Number.isFinite(frame.previous_age_shifted_median_ratio)
         ? 'Previous unmasked frame ' + fmt(frame.previous_age_shifted_median_ratio, 2) +
           '/' + fmt(frame.previous_same_age_median_ratio, 2) + '. '
         : 'First forest-masked ' + summary.province + ' frame; no previous unmasked ratio. ';
@@ -9421,9 +9421,11 @@
         ' (age-shifted, n=' + fmt(shifted.n_cells, 0) + ' cells); same-age ' +
         fmt(same.median_ratio, 2) + ' (n=' + fmt(same.n_cells, 0) + ' cells). ' +
         previousText +
-        (summary.province === 'QC' ? 'QC PEP' : 'PSP') + ' vs kNN total ' +
-        fmt(pspShifted.median_ratio, 2) + ' (age+14) / ' +
-        fmt(pspSame.median_ratio, 2) + ' (same age), different basis.';
+        (Number.isFinite(pspShifted.median_ratio) && Number.isFinite(pspSame.median_ratio)
+          ? (summary.province === 'QC' ? 'QC PEP' : 'PSP') + ' vs kNN total ' +
+            fmt(pspShifted.median_ratio, 2) + ' (age+14) / ' +
+            fmt(pspSame.median_ratio, 2) + ' (same age), different basis.'
+          : (summary.province === 'QC' ? 'QC PEP' : 'PSP') + ' vs kNN total unavailable in pooled cells.');
       validation.title =
         'Primary comparison: SCANFI 2025 age vs forest-masked kNN 2011 age + ' +
         summary.validation.age_shift_years + ' years. Merchantable volume only. ' +
