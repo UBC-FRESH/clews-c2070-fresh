@@ -48,8 +48,8 @@ V2_ARTIFACT = "ui_yield_curves_v2_bc_qc"
 V2_FILES = {"BC": "v2_bc.json", "QC": "v2_qc.json"}
 V2_CORE_COMMIT_PREFIX = "f7a1540"
 V2_EXPECTED = {
-    "BC": {"count": 485, "modelled": 310},
-    "QC": {"count": 674, "modelled": 190},
+    "BC": {"count": 485, "modelled": 311},
+    "QC": {"count": 674, "modelled": 156},
 }
 SANE_SCHEMA_VERSION = "yield-curves/sane/1"
 SANE_ARTIFACT = "ui_yield_curves_v_sane_bc_qc_v1"

@@ -156,7 +156,7 @@ def test_v2_anchor_ratio_matches_r100() -> None:
                     rel_tol=0,
                     abs_tol=tolerance_rounded,
                 ), f"{uid} {key} drifts from {ratio_key} beyond the 0.1 rounding tolerance"
-    assert checked == 500
+    assert checked == 175
 
 
 def test_qc_pep_exporter_check() -> None:

@@ -45,18 +45,18 @@ def test_status_counts_match_the_audited_operational_set(status: dict) -> None:
     assert status["counts"]["totals"] == {
         "curves": 1159,
         "modelled": 798,
-        "operational": 169,
-        "review_required": 629,
+        "operational": 175,
+        "review_required": 623,
         "excluded": 0,
         "no_model": 361,
         "casebook_pending": 0,
     }
     assert status["counts"]["by_province"] == {
-        "BC": {"curves": 485, "modelled": 280, "operational": 13, "review_required": 267, "excluded": 0, "no_model": 205, "casebook_pending": 0},
+        "BC": {"curves": 485, "modelled": 280, "operational": 19, "review_required": 261, "excluded": 0, "no_model": 205, "casebook_pending": 0},
         "QC": {"curves": 674, "modelled": 518, "operational": 156, "review_required": 362, "excluded": 0, "no_model": 156, "casebook_pending": 0},
     }
     assert status["counts"]["exclusion_reasons"] == {}
-    assert status["counts"]["review_reasons"] == {"casebook_review": 223, "qc_casebook_review": 362, "quality_gate": 44}
+    assert status["counts"]["review_reasons"] == {"casebook_review": 217, "qc_casebook_review": 362, "quality_gate": 44}
     assert status["counts"]["qc_delay_flags"] == {}
     assert status["counts"]["qc_midage_hump_curves"] == 0
 
@@ -112,7 +112,7 @@ def test_every_curve_has_a_disposition_and_excluded_curves_stay_visible(
 def test_review_and_no_model_status_are_rendered(status: dict) -> None:
     review = [r for code in ("BC", "QC") for r in status["provinces"][code]["curves"].values() if r["disposition"] == "review_required"]
     no_model = [r for code in ("BC", "QC") for r in status["provinces"][code]["curves"].values() if r["disposition"] == "no_model"]
-    assert len(review) == 629
+    assert len(review) == 623
     assert len(no_model) == 361
     assert not any(r["disposition"] == "excluded" for r in status["provinces"]["BC"]["curves"].values())
     app = APP_JS.read_text(encoding="utf-8")
@@ -166,19 +166,26 @@ def test_ws4_is_marked_not_rerun_for_casebook(status: dict) -> None:
     assert casebook["qc_status"] == "qc_casebook_graded"
     assert {row["family"] for row in casebook["level_families"]} == {"pice_3.85", "pinu_2.27", "pseu_2.62"}
     gate = casebook["gate"]
-    assert gate["candidates"] == 57
+    assert gate["candidates"] == 63
     assert gate["casebook_candidates"] == 55
     assert gate["verified_overrides"] == 2
-    assert gate["passed"] == 13
+    assert gate["passed"] == 19
     assert gate["demoted"] == 44
     assert gate["verified_present"] == 4
     assert gate["failures"]["multiple_peaks"] == 16
     assert gate["failures"]["flat_plateau"] == 15
     assert gate["failures"]["level_local_median"] == 13
     assert gate["failures"]["unstable_vsane"] == 15
-    assert gate["table"].endswith("v411_hard_gate.csv")
-    assert gate["contact_sheet"].endswith("v411_operational_contact_sheet.png")
-    assert gate["snapshot"]["version"] == "bc-casebook-rotation-2026-11-29"
+    assert gate["vdyp_prior"] == {
+        "candidates": 15,
+        "passed": 6,
+        "failed": 9,
+        "pass_uids": [1128, 1601, 1777, 1945, 778, 783],
+        "fail_uids": [795, 801, 905, 1108, 1438, 1764, 1769, 1772, 2646],
+    }
+    assert gate["table"].endswith("v416_hard_gate.csv")
+    assert gate["contact_sheet"].endswith("v416_operational_contact_sheet.png")
+    assert gate["snapshot"]["version"] == "bc-casebook-vdyp-prior-2026-11-29"
     assert gate["snapshot"]["verified_uids"] == [771, 1117, 1125, 2424]
     app = APP_JS.read_text(encoding="utf-8")
     assert "WS4 119 Mm3: not rerun for casebook scope." in app
@@ -203,16 +210,18 @@ def test_header_breakdown_sums_and_basis_note_uses_bc_counts(status: dict) -> No
         + tiers["casebook_provisional"]
         + tiers["casebook_donor"]
         == total
-        == 169
+        == 175
     )
     bc = status["provinces"]["BC"]["curves"]
     operational = [record for record in bc.values() if record["disposition"] == "operational"]
-    assert len(operational) == 13
+    assert len(operational) == 19
     bc_verified = sum(1 for record in operational if record["grade"] == "verified")
     bc_provisional = sum(1 for record in operational if record["grade"] == "provisional")
     bc_group = sum(1 for record in operational if record["operational_tier"] == "casebook_group")
     bc_donor = sum(1 for record in operational if record["operational_tier"] == "casebook_donor")
-    assert bc_verified + bc_provisional + bc_group + bc_donor == 13
+    assert (bc_verified, bc_provisional, bc_group, bc_donor) == (4, 8, 7, 0)
+    assert bc_verified + bc_provisional + bc_group + bc_donor == 19
+    assert sum(1 for record in operational if record.get("vdyp_prior")) == 6
 
     app = APP_JS.read_text(encoding="utf-8")
     assert "qcGrades.PROVISIONAL" in app
@@ -262,6 +271,48 @@ def test_group_badge_priority_and_bfec_prior_copy() -> None:
     assert badges.index("NO TOTAL MODEL — BFEC PRIOR") < badges.index("V2 NO MODEL")
 
 
+def test_vdyp_prior_badge_and_labels_are_visible_and_not_verified(status: dict) -> None:
+    app = APP_JS.read_text(encoding="utf-8")
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    css = STYLES_CSS.read_text(encoding="utf-8")
+    assert "badge--yield-vdyp" in app
+    assert "badge--yield-vdyp" in css
+    assert "? 'vdyp_prior'" in app
+    assert "is-vdyp_prior" in css
+    assert "PROVISIONAL — VDYP PRIOR" in app
+    assert "OPERATIONAL — GROUP · VDYP PRIOR" in app
+    assert "VDYP-shape prior + local PSP level" in app
+    assert "not exact-species observed evidence" in app
+    assert 'id="yield-meta-badges"' in html
+    for uid in ("1601", "1128", "1777", "783", "778", "1945"):
+        record = status["provinces"]["BC"]["curves"][uid]
+        assert record["vdyp_prior"] is True
+        assert record["grade"] != "verified"
+        assert record["reason_code"].startswith("casebook_vdyp_prior")
+
+
+def test_header_breakdown_is_175_623_361(status: dict) -> None:
+    totals = status["counts"]["totals"]
+    assert (totals["operational"], totals["review_required"], totals["no_model"]) == (175, 623, 361)
+    bc = status["counts"]["by_province"]["BC"]
+    assert (bc["operational"], bc["review_required"], bc["no_model"]) == (19, 261, 205)
+    assert status["casebook"]["live_tiers"] == {
+        "operational": 19,
+        "verified": 4,
+        "provisional_exact": 8,
+        "group": 7,
+        "donor": 0,
+        "vdyp_prior": 6,
+    }
+    app = APP_JS.read_text(encoding="utf-8")
+    assert "fmt(bcTiers.verified, 0) + ' verified + '" in app
+    assert "fmt(bcTiers.provisional, 0) + ' provisional exact + '" in app
+    assert "fmt(bcTiers.group, 0) + ' group' + bcDonorText" in app
+    assert "'BC v4.11: ' + fmt(bcCountsNote.operational, 0)" in app
+    assert "QC casebook: ' +" in app
+    assert "0 exact-species verified.'" in app
+
+
 def test_status_copy_does_not_hardcode_the_audit_counts() -> None:
     app = APP_JS.read_text(encoding="utf-8")
     for literal in ("54 operational", "226 review", "205 broken", "465 operational", "29.5", "+0.119", "-1.032", "+21.01"):
@@ -304,8 +355,8 @@ def test_casebook_counts_and_payload_consistency(status: dict) -> None:
     assert casebook["p0_p5"][0].startswith("P0")
     assert casebook["p0_p5"][-1].startswith("P5")
     bc = status["provinces"]["BC"]["curves"]
-    assert sum(1 for r in bc.values() if r["disposition"] == "operational") == 13
-    assert sum(1 for r in bc.values() if r["disposition"] == "review_required") == 267
+    assert sum(1 for r in bc.values() if r["disposition"] == "operational") == 19
+    assert sum(1 for r in bc.values() if r["disposition"] == "review_required") == 261
     assert sum(1 for r in bc.values() if r["disposition"] == "no_model") == 205
     qc = status["provinces"]["QC"]["curves"]
     assert sum(1 for r in qc.values() if r["disposition"] == "operational") == 156
@@ -325,20 +376,39 @@ def test_operational_bc_curves_have_v2_arrays() -> None:
         uid for uid, record in status["provinces"]["BC"]["curves"].items()
         if record["disposition"] == "operational"
     ]
-    assert len(operational) == 13
+    assert len(operational) == 19
     for uid in ("771", "1117", "1125", "2424"):
         assert status["provinces"]["BC"]["curves"][uid]["disposition"] == "operational"
         assert status["provinces"]["BC"]["curves"][uid]["grade"] == "verified"
+    for uid in ("1601", "1128", "1777", "783"):
+        record = status["provinces"]["BC"]["curves"][uid]
+        assert record["disposition"] == "operational"
+        assert record["grade"] == "provisional"
+        assert record["vdyp_prior"] is True
+        assert record["vdyp_prior_label"] == "PROVISIONAL — VDYP PRIOR"
+        assert record["reason_code"] == "casebook_vdyp_prior"
+    for uid in ("778", "1945"):
+        record = status["provinces"]["BC"]["curves"][uid]
+        assert record["disposition"] == "operational"
+        assert record["grade"] == "group"
+        assert record["vdyp_prior"] is True
+        assert record["vdyp_prior_label"] == "OPERATIONAL — GROUP · VDYP PRIOR"
+        assert record["reason_code"] == "casebook_vdyp_prior_group"
     for uid in operational:
         curve = v2["curves"][uid]
         assert curve.get("v2_potential") is not None, uid
         assert len(curve["v2_potential"]) == 200, uid
         assert curve.get("v2_landscape") is not None, uid
         assert curve["modes"] == ["potential", "landscape"], uid
-    for uid in ("1144", "2411"):
+    for uid in ("1601", "1128", "778", "1777", "1945", "783"):
         curve = v2["curves"][uid]
         assert curve["v2_potential"][99] > 0
-        assert curve["anchor_source"] in {"rotation_weighted_5param", "local_binned_median", "casebook_local_level"}
+        assert curve["anchor_source"] == "vdyp_prior_shrinkage"
+        assert curve["vdyp_prior"] is True
+    for uid in ("1144", "2411"):
+        curve = v2["curves"][uid]
+        assert curve["v2_potential"] is None
+        assert curve["modes"] == []
     manifest = json.loads((BUNDLE / "manifest.json").read_text(encoding="utf-8"))
     index = json.loads((BUNDLE / "index.json").read_text(encoding="utf-8"))
     import hashlib
@@ -354,7 +424,7 @@ def test_e6_broadleaf_777_is_review_not_operational(status: dict) -> None:
     assert record["reason_code"] == "quality_gate"
     assert "multiple_peaks" in record["reason"]
     assert "unstable_vsane" in record["reason"]
-    assert record["payload_available"] is True
+    assert record["payload_available"] is False
 
 
 def test_uid1023_is_no_model_casebook_broken(status: dict) -> None:

@@ -8692,8 +8692,8 @@
     var casebook = data.casebook;
     requireTrue(casebook && casebook.after_tiers, 'casebook summary is missing');
     var bcCounts = (data.counts.by_province && data.counts.by_province.BC) || {};
-    requireTrue(bcCounts.operational === 13, 'default BC operational count must be 13 after the hard gate');
-    requireTrue(bcCounts.review_required === 267, 'BC review count must be 267 after the hard gate');
+    requireTrue(bcCounts.operational === 19, 'default BC operational count must be 19 after the hard gate');
+    requireTrue(bcCounts.review_required === 261, 'BC review count must be 261 after the hard gate');
     requireTrue(bcCounts.no_model === 205, 'BC casebook broken count must be 205');
     requireTrue(casebook.qc_status === 'casebook_pending' || casebook.qc_status === 'qc_casebook_graded', 'QC casebook status is missing');
     requireTrue(data.provinces && data.provinces.BC && data.provinces.QC, 'v2 status province records are missing');
@@ -9389,11 +9389,15 @@
       return;
     }
     if (status.disposition === 'operational') {
-      el.textContent = status.grade === 'verified' ? 'VERIFIED'
+      el.textContent = status.vdyp_prior
+        ? (status.vdyp_prior_label || (status.operational_tier === 'casebook_group'
+          ? 'OPERATIONAL — GROUP · VDYP PRIOR' : 'PROVISIONAL — VDYP PRIOR'))
+        : status.grade === 'verified' ? 'VERIFIED'
         : status.operational_tier === 'casebook_group' ? 'OPERATIONAL — GROUP'
         : status.operational_tier === 'casebook_donor' ? 'OPERATIONAL — DONOR'
         : status.grade === 'provisional' ? 'PROVISIONAL' : 'OPERATIONAL';
-      el.classList.add('is-' + (status.grade || status.operational_tier || 'operational'));
+      el.classList.add('is-' + (status.vdyp_prior ? 'vdyp_prior'
+        : status.grade || status.operational_tier || 'operational'));
     } else if (status.grade === 'bfec_prior') {
       el.textContent = 'BFEC MERCHANTABLE PRIOR';
       el.classList.add('is-no_model');
@@ -9480,16 +9484,17 @@
       var failureText = Object.keys(gate.failures || {}).map(function (key) {
         return esc(key) + ' ' + fmt(gate.failures[key], 0);
       }).join(', ');
-      body.innerHTML = '<p>Rotation-weighted BC casebook: ' + fmt(after.operational || 0, 0) + ' operational (' +
+      body.innerHTML = '<p>Rotation-weighted BC casebook scope: ' + fmt(after.operational || 0, 0) + ' casebook operational (' +
         fmt(after.operational_local_median_exact || 0, 0) + ' exact + ' +
         fmt(after.operational_local_median_group || 0, 0) + ' group + ' +
         fmt(after.operational_donor || 0, 0) + ' donor); ' +
-        fmt(after.review || 0, 0) + ' review; ' + fmt(after.broken_no_model || 0, 0) + ' broken/no-model. ' +
-        'Hard display gate: ' + fmt(gate.passed || 0, 0) + ' pass, ' + fmt(gate.demoted || 0, 0) + ' demoted. ' +
+        fmt(after.review || 0, 0) + ' casebook review; ' + fmt(after.broken_no_model || 0, 0) + ' broken/no-model. ' +
+        'Live/default after the hard gate: ' + fmt(gate.passed || 0, 0) + ' operational; ' +
+        fmt(gate.demoted || 0, 0) + ' casebook candidates demoted. ' +
         'Failures: ' + failureText + '.</p>' +
         '<p>E6 BROADLEAF (777) is review: multiple peaks + CMAI age + unstable V_sane; no v2 line.</p>' +
         '<p>Level families: ' + families + '</p>' +
-        '<p>Rotation weighting tied with unweighted; held-out older-half |log| 0.308. The 4 verified curves (771/1117/1125/2424) are present. 1363/2451 are demoted by the level gate; 1257/2107 pass level.</p>' +
+        '<p>Rotation weighting tied with unweighted; held-out older-half |log| 0.308. The 4 verified curves (771/1117/1125/2424) are present. Four exact and two group VDYP-prior curves are newly live (1601/1128/1777/783 and 778/1945); 795/801/905/1108/1438/2646 and 1764/1769/1772 fail the rescue gate. 1363/2451 are demoted by the level gate; 1257/2107 pass level.</p>' +
         '<p>QC casebook: ' + fmt(((data.qc_grades || {}).GROUP || 0), 0) + ' group operational; ' +
         fmt(((data.qc_grades || {}).PROVISIONAL || 0), 0) + ' provisional; ' +
         fmt(((data.qc_grades || {}).REVIEW || 0), 0) + ' review; ' +
@@ -9565,12 +9570,12 @@
         fmt(bcTiersNote.provisional, 0) + ' provisional exact + ' +
         fmt(bcTiersNote.group, 0) + ' group); ' +
         fmt(bcCountsNote.review_required, 0) + ' review; ' +
-        fmt(bcCountsNote.no_model, 0) + ' no-model. QC casebook v4.13: ' +
+        fmt(bcCountsNote.no_model, 0) + ' no-model. QC casebook: ' +
         fmt(qcGradesNote.GROUP || 0, 0) + ' group + ' +
         fmt(qcGradesNote.PROVISIONAL || 0, 0) + ' provisional; ' +
         fmt(qcGradesNote.REVIEW || 0, 0) + ' review; ' +
         fmt(qcGradesNote.BFEC_PRIOR || 0, 0) + ' BFEC prior; ' +
-        '0 exact-species verified (QC PEP is group-level; ages are core-height).';
+        '0 exact-species verified.';
     }
     var localNote = $('yield-basis-local');
     if (localNote) {
@@ -10310,6 +10315,16 @@
         status: 'No v2 model for this curve (applicability gate)'
       });
     }
+    if (statusRecord && statusRecord.payload_available === false) {
+      return Object.assign({}, empty, {
+        available: false,
+        shown: true,
+        noModel: true,
+        quality: 'no_ratio_model',
+        curve: Object.assign({}, curve, { quality: 'no_ratio_model' }),
+        status: 'No operational v2 payload for this curve (' + statusRecord.disposition.replace(/_/g, ' ') + ')'
+      });
+    }
     if (curve.quality === 'no_ratio_model' || !curve.modes.length) {
       return Object.assign({}, empty, {
         available: false,
@@ -10833,18 +10848,23 @@
         text('yield-meta-status', 'V2 STATUS: CASEBOOK PENDING');
         text('yield-meta-status-sub', 'QC not audited; v2 not validated');
       } else {
-        var tierLabel = status.grade === 'verified' ? 'VERIFIED'
+        var tierLabel = status.vdyp_prior
+          ? (status.vdyp_prior_label || (status.operational_tier === 'casebook_group'
+            ? 'OPERATIONAL — GROUP · VDYP PRIOR' : 'PROVISIONAL — VDYP PRIOR'))
+          : status.grade === 'verified' ? 'VERIFIED'
           : status.operational_tier === 'casebook_group' ? 'OPERATIONAL — GROUP'
           : status.operational_tier === 'casebook_donor' ? 'OPERATIONAL — DONOR'
           : status.grade === 'provisional' ? 'PROVISIONAL' : 'OPERATIONAL';
         text('yield-meta-status', 'V2 STATUS: ' + tierLabel);
-        statusFlags.unshift(status.operational_tier === 'casebook_group'
-          ? 'QC group median · not species-specific · core-height age'
-          : status.operational_tier === 'casebook_donor'
-            ? 'validated donor tier · out-of-sample at the stratum'
-            : status.operational_tier === 'donor' || status.operational_tier === 'local'
-              ? 'local calibration · in-sample fit'
-              : 'in the operational set');
+        statusFlags.unshift(status.vdyp_prior
+          ? 'VDYP-shape prior + local PSP level · held-out older-half pass · not exact-species observed evidence'
+          : status.operational_tier === 'casebook_group'
+            ? 'QC group median · not species-specific · core-height age'
+            : status.operational_tier === 'casebook_donor'
+              ? 'validated donor tier · out-of-sample at the stratum'
+              : status.operational_tier === 'donor' || status.operational_tier === 'local'
+                ? 'local calibration · in-sample fit'
+                : 'in the operational set');
         text('yield-meta-status-sub', statusFlags.join(' · '));
       }
       var statusStrong = $('yield-meta-status');
@@ -10963,7 +10983,11 @@
       if (status && grade === 'bfec_prior') {
         items.push('<span class="badge badge--yield-no-model" title="merchantable managed/AAC prior; not total-volume truth">NO TOTAL MODEL — BFEC PRIOR</span>');
       } else if (status && status.disposition === 'operational' && (yc.showV2 || v2Summary)) {
-        if (grade === 'verified') {
+        if (status.vdyp_prior) {
+          var vdypLabel = status.vdyp_prior_label || (tier === 'casebook_group'
+            ? 'OPERATIONAL — GROUP · VDYP PRIOR' : 'PROVISIONAL — VDYP PRIOR');
+          items.push('<span class="badge badge--yield-vdyp" title="VDYP-shape prior + local PSP level; held-out older-half pass. Not exact-species observed evidence.">' + esc(vdypLabel) + '</span>');
+        } else if (grade === 'verified') {
           items.push('<span class="badge badge--yield-provisional">VERIFIED</span>');
         } else if (tier === 'casebook_group') {
           items.push('<span class="badge badge--yield-group" title="group median; not species-specific">OPERATIONAL — GROUP</span>');

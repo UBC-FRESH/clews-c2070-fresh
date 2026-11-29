@@ -2,6 +2,8 @@
 
 Diagnostic analysis of all 485 BC curves. No national/WS4, OSeCAN, chain, or data-submodule state is changed.
 
+> **Published v4.16 status (2026-11-29):** BC live is **19 operational** = 4 verified + 8 provisional exact (4 existing + 4 VDYP prior) + 7 group (5 existing + 2 VDYP prior) + 0 donor; **261 review**; **205 no-model**. The 6 new VDYP rescues are gate-passing only as `PROVISIONAL — VDYP PRIOR` (exact) or `OPERATIONAL — GROUP · VDYP PRIOR` (group), never VERIFIED. Sections below are the pre-publication casebook analysis; the v4.16 rescue gate is recorded at the end.
+
 ## Headline
 
 - Tiers before fixes: **works_well 3**, **fixable 62**, **broken 420** (total 485).
@@ -432,4 +434,36 @@ The 2.62 family gains four provisional curves; the 2.27 family gains none becaus
 - The held-out test uses younger-bin medians only; it cannot validate ages outside local support.
 - Thresholds are fixed in `config/bc_vdyp_prior.json`; no tuning was performed.
 - No portal, WS4, OSeCAN, chain, or data-submodule state is changed.
+
+### v4.16 hard-gate rescue: 13 -> 19 operational
+
+The frozen `tmp/bc_casebook/vdyp_prior_curves.csv` curves for the 15 VDYP-prior rescues absent from the 57-row v4.11 gate were re-run through `workflows/ui/curve_quality_gate.py` with the frozen `psp_bc.json` and `sane_bc.json`. Six pass and nine fail; none was forced. Curve 771 is a 16th VDYP rescue already in the 13-curve v4.11 set, and 1125 is a non-rescue verified override; neither is double-counted.
+
+| curve_uid | species / BEC | display | gate | failure | V100 | level median |log| | level IQR | held-out median |log| |
+|---|---|---|---|---|---|---|---|---|
+| 1601 | PSEU.MEN / CWH | exact | **PASS** | — | 1049.2 | 0.247 | 0.867 | 0.044 |
+| 1128 | PINU.CON / ICH | exact | **PASS** | — | 379.6 | 0.130 | 0.556 | 0.077 |
+| 1777 | PSEU.MEN / SBS | exact | **PASS** | — | 544.3 | 0.081 | 0.750 | 0.172 |
+| 783 | PSEU.MEN / ICH | exact | **PASS** | — | 467.5 | 0.199 | 0.667 | 0.159 |
+| 778 | CONIFEROUS / ICH | group | **PASS** | — | 450.2 | 0.172 | 0.714 | 0.251 |
+| 1945 | CONIFEROUS / CWH | group | **PASS** | — | 807.3 | 0.093 | 0.842 | 0.255 |
+| 795 | CONIFEROUS / CWH | group | fail | level_local_median | 313.8 | 0.461 | 0.529 | 0.095 |
+| 801 | PSEU.MEN / IDF | exact | fail | level_local_median | 325.3 | 0.517 | 0.471 | 0.149 |
+| 905 | CONIFEROUS / CWH | group | fail | level_local_median | 1404.8 | 0.408 | 0.368 | 0.067 |
+| 1108 | CONIFEROUS / CWH | group | fail | level_local_median | 639.6 | 0.345 | 0.579 | 0.104 |
+| 1438 | CONIFEROUS / ICH | group | fail | level_local_median | 764.2 | 0.551 | 0.214 | 0.108 |
+| 2646 | CONIFEROUS / CWH | group | fail | unstable_vsane + level_local_median | 280.4 | 0.463 | 0.000 | 0.134 |
+| 1764 | CONIFEROUS / CWH | group | fail | multiple_peaks + peak_v100 + level_local_median | 150.7 | 0.316 | 0.529 | 0.110 |
+| 1769 | PSEU.MEN / IDF | exact | fail | multiple_peaks + peak_v100 + level_local_median | 150.1 | 0.306 | 0.529 | 0.094 |
+| 1772 | CONIFEROUS / CWH | group | fail | unstable_vsane | 546.5 | 0.155 | 0.875 | 0.134 |
+
+Labels and counts:
+
+- Exact rescues are **`PROVISIONAL — VDYP PRIOR`**. Group rescues are **`OPERATIONAL — GROUP · VDYP PRIOR`**. None is `VERIFIED`, and none is exact-species observed evidence. The basis is a VDYP-shape prior plus a local PSP level and a held-out older-half pass.
+- BC live operational moves **13 -> 19**: 4 verified + 8 provisional exact (4 existing + 4 new) + 7 group (5 existing + 2 new) + 0 donor.
+- BC review moves **267 -> 261**; no-model stays **205**. Combined stays conserved at **175 operational / 623 review / 361 broken**.
+- The 6 new payloads are 200-point frozen `vdyp_prior_shrinkage` arrays; review and no-model curves carry no new payload. The BC snapshot version is `bc-casebook-vdyp-prior-2026-11-29`.
+
+Visual QA: `tmp/bc_casebook/v416_operational_contact_sheet.png` shows the 19 live/default curves with tile PSP cloud, IQR, raw, v2, V_sane, V100, CMAI/level and held-out diagnostics. No new curve has a double peak, adjacent jump, flat plateau, or empty panel. 1945 is level-supported at age 100 (v2 V100 807 vs local PSP V100 772) and 1601 at 1049 vs 984; 783 is tight (level median |log| 0.199) but passes both the median and IQR criteria. Old-age extrapolation beyond sparse local support remains the stated caveat.
+
 <!-- END VDYP_PRIOR -->

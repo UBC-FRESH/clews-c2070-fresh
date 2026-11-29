@@ -2,6 +2,22 @@
 
 ## 2026-11-29
 
+- **Published national portal v4.16 with 6 gate-passing BC VDYP-prior rescues.**
+  Re-ran the pre-registered hard display gate on the 15 frozen
+  `vdyp_prior_shrinkage` rescues absent from the v4.11 57-row gate: 6 pass
+  (1601, 1128, 1777, 783, 778, 1945), 9 fail (795, 801, 905, 1108, 1438,
+  2646, 1764, 1769, 1772), and 771 is already in the existing 13. Published BC
+  live is **19 operational** = 4 verified + 8 provisional exact (4 existing +
+  4 VDYP prior) + 7 group (5 existing + 2 VDYP prior); **261 review**; **205
+  no-model**. Exact rescues are labelled `PROVISIONAL — VDYP PRIOR`; group
+  rescues `OPERATIONAL — GROUP · VDYP PRIOR`; none is VERIFIED. Rebuilt the
+  BC snapshot as `bc-casebook-vdyp-prior-2026-11-29` and stripped display v2
+  payloads from BC review/no-model curves (19 operational payloads remain,
+  each 200 points). Combined: 175 operational / 623 review / 361 broken.
+  Docs: `docs/bc_casebook_report.md`; QA:
+  `tmp/bc_casebook/v416_operational_contact_sheet.png`. No WS4, OSeCAN,
+  chain, or data-submodule change; no unexpected `D`.
+
 - **Published national portal v3.10 with QC observed and pixel clouds and a
   visible V100 anchor.** Added QC PEP observed visits (53,632 source visits;
   42,640 age/volume-eligible; 8,602 sampled visits across 56 QC tiles, up to 12

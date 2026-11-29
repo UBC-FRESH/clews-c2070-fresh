@@ -515,6 +515,10 @@ def _apply_snapshot_fields(record: dict[str, Any], snapshot_curve: dict[str, Any
         "level_median_abs_log": level.get("median_abs_log"),
         "level_iqr_share": level.get("iqr_share"),
         "v2_v100": snapshot_curve.get("v100"),
+        "vdyp_prior": bool(snapshot_curve.get("vdyp_prior")),
+        "vdyp_prior_label": snapshot_curve.get("vdyp_prior_label"),
+        "vdyp_prior_reason": snapshot_curve.get("vdyp_prior_reason"),
+        "vdyp_prior_heldout_median_abs_log": snapshot_curve.get("vdyp_prior_heldout_median_abs_log"),
     })
 
 
@@ -529,8 +533,14 @@ def _apply_casebook(
         row = bc.get(str(uid_text))
         _require(row is not None, f"BC casebook is missing curve {uid_text}")
         snapshot_curve = snapshot_curves.get(str(uid_text))
-        verified = int(uid_text) in snapshot_exporter.VERIFIED_UIDS
-        tier = "operational_local_median_exact" if verified else row["after_status"]
+        uid = int(uid_text)
+        verified = uid in snapshot_exporter.VERIFIED_UIDS
+        is_vdyp_prior = uid in snapshot_exporter.VDYP_PRIOR_UIDS
+        if is_vdyp_prior:
+            _require(snapshot_curve is not None, f"snapshot is missing VDYP-prior candidate {uid_text}")
+            tier = str(snapshot_curve["casebook_status"])
+        else:
+            tier = "operational_local_median_exact" if verified else row["after_status"]
         payload = bool(snapshot_curve and snapshot_curve.get("v2_potential"))
         if tier.startswith("operational"):
             _require(snapshot_curve is not None, f"snapshot is missing operational candidate {uid_text}")
@@ -549,12 +559,25 @@ def _apply_casebook(
                     "grade": None,
                     "reason_code": "quality_gate",
                     "reason": "hard quality gate: " + "+".join(failures),
-                    "payload_available": payload,
+                    "payload_available": False,
                 })
                 _apply_snapshot_fields(record, snapshot_curve)
                 continue
             display = str(row.get("display_kind") or "")
-            if tier == "operational_donor":
+            heldout = snapshot_curve.get("vdyp_prior_heldout_median_abs_log")
+            if is_vdyp_prior:
+                operational_tier = "casebook_group" if display == "group" else "casebook_exact"
+                grade = "group" if display == "group" else "provisional"
+                reason_code = (
+                    "casebook_vdyp_prior_group" if display == "group"
+                    else "casebook_vdyp_prior"
+                )
+                reason = (
+                    "VDYP-shape prior + local PSP level; held-out older-half pass"
+                    + (f" (median |log| {heldout:.3f})" if heldout is not None else "")
+                    + "; not exact-species observed evidence"
+                )
+            elif tier == "operational_donor":
                 operational_tier = "casebook_donor"
                 grade = "donor"
                 reason_code = "casebook_donor"
@@ -585,7 +608,7 @@ def _apply_casebook(
                 "operational_tier": None,
                 "reason_code": "casebook_review",
                 "reason": "casebook review: " + str(row.get("after_reason") or "gate"),
-                "payload_available": payload,
+                "payload_available": False,
             })
         else:
             record.update({
@@ -594,14 +617,21 @@ def _apply_casebook(
                 "operational_tier": None,
                 "reason_code": "casebook_broken",
                 "reason": "casebook broken: " + str(row.get("after_reason") or "unsupported"),
-                "payload_available": payload,
+                "payload_available": False,
             })
         record.update({
-            "casebook_tier": row["after_status"],
-            "casebook_cause": row.get("after_reason") or None,
+            "casebook_tier": (
+                snapshot_curve["casebook_status"] if is_vdyp_prior and snapshot_curve else row["after_status"]
+            ),
+            "casebook_cause": (
+                snapshot_curve.get("vdyp_prior_reason")
+                if is_vdyp_prior and snapshot_curve
+                else row.get("after_reason") or None
+            ),
             "casebook_fix": row.get("method") or None,
             "v2_raw_ratio_v100": row.get("v2_raw_ratio_v100") or None,
             "level_family": row.get("current_level_family") or None,
+            "vdyp_prior": is_vdyp_prior,
         })
         if snapshot_curve is not None:
             _apply_snapshot_fields(record, snapshot_curve)
@@ -914,8 +944,15 @@ def build_status(
             "level_min_bin_n": curve_quality_gate.LEVEL_MIN_BIN_N,
             "level_min_bins": curve_quality_gate.LEVEL_MIN_BINS,
         },
-        "table": "tmp/bc_casebook/v411_hard_gate.csv",
-        "contact_sheet": "tmp/bc_casebook/v411_operational_contact_sheet.png",
+        "table": "tmp/bc_casebook/v416_hard_gate.csv",
+        "contact_sheet": "tmp/bc_casebook/v416_operational_contact_sheet.png",
+        "vdyp_prior": {
+            "candidates": int(snapshot["counts"]["vdyp_prior_candidates"]),
+            "passed": int(snapshot["counts"]["vdyp_prior_passed"]),
+            "failed": int(snapshot["counts"]["vdyp_prior_failed"]),
+            "pass_uids": snapshot["vdyp_prior"]["passed_uids"],
+            "fail_uids": snapshot["vdyp_prior"]["failed_uids"],
+        },
         "snapshot": {
             "path": SNAPSHOT_FILE.as_posix(),
             "version": snapshot["snapshot_version"],
@@ -923,6 +960,39 @@ def build_status(
             "verified_uids": snapshot["verified_uids"],
         },
     }
+
+    bc_operational = [
+        record for record in records["BC"].values() if record["disposition"] == "operational"
+    ]
+    live_tiers = {
+        "operational": len(bc_operational),
+        "verified": sum(1 for record in bc_operational if record["grade"] == "verified"),
+        "provisional_exact": sum(
+            1 for record in bc_operational
+            if record["grade"] == "provisional"
+        ),
+        "group": sum(
+            1 for record in bc_operational
+            if record.get("operational_tier") == "casebook_group"
+        ),
+        "donor": sum(
+            1 for record in bc_operational
+            if record.get("operational_tier") == "casebook_donor"
+        ),
+        "vdyp_prior": sum(1 for record in bc_operational if record.get("vdyp_prior")),
+    }
+    vdyp_casebook_summary = dict(casebook_summary.get("vdyp_prior") or {})
+    vdyp_casebook_summary.update({
+        "gate": gate["vdyp_prior"],
+        "labels": {
+            "exact": "PROVISIONAL — VDYP PRIOR",
+            "group": "OPERATIONAL — GROUP · VDYP PRIOR",
+        },
+        "reason": (
+            "VDYP-shape prior + local PSP level, held-out older-half pass; "
+            "not exact-species observed evidence"
+        ),
+    })
 
     payload = {
         "schema_version": SCHEMA_VERSION,
@@ -942,7 +1012,9 @@ def build_status(
             "after_reasons": casebook_summary.get("after_reasons"),
             "weighted_vs_unweighted": casebook_summary.get("weighted_vs_unweighted"),
             "fit_metrics": casebook_summary.get("fit_metrics"),
-            "vdyp_prior": casebook_summary.get("vdyp_prior"),
+            "vdyp_prior": vdyp_casebook_summary,
+            "live_operational": live_tiers["operational"],
+            "live_tiers": live_tiers,
             "level_families": casebook_families,
             "gate": gate,
             "snapshot": gate["snapshot"],

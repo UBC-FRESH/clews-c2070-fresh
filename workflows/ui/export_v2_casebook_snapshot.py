@@ -29,6 +29,7 @@ from workflows.ui import curve_quality_gate as gate
 
 CASEBOOK_CSV = Path("tmp/bc_casebook/rotation_weighted_casebook.csv")
 ROTATION_CURVES = Path("tmp/bc_casebook/rotation_weighted_curves.csv")
+VDYP_CASEBOOK = Path("tmp/bc_casebook/vdyp_prior_casebook.csv")
 VDYP_CURVES = Path("tmp/bc_casebook/vdyp_prior_curves.csv")
 PSP_PAYLOAD = Path("ui/public/data/yield_curves/psp_bc.json")
 SANE_PAYLOAD = Path("ui/public/data/yield_curves/sane_bc.json")
@@ -37,8 +38,15 @@ INDEX = Path("ui/public/data/yield_curves/index.json")
 MANIFEST = Path("ui/public/data/yield_curves/manifest.json")
 SNAPSHOT = Path("ui/public/data/yield_curves/v2_casebook_snapshot.json")
 
-SNAPSHOT_VERSION = "bc-casebook-rotation-2026-11-29"
+SNAPSHOT_VERSION = "bc-casebook-vdyp-prior-2026-11-29"
 VERIFIED_UIDS = {771, 1117, 1125, 2424}
+# VDYP-shape prior + local PSP level rescues that pass the hard display gate.
+VDYP_PRIOR_UIDS = {783, 778, 1128, 1601, 1777, 1945}
+# The 15 VDYP rescues absent from the 57-row v4.11 gate. 771 is already in that
+# gate; 1125 is a verified override. Neither belongs in this audit set.
+VDYP_PRIOR_RESCUE_UIDS = {
+    778, 783, 795, 801, 905, 1108, 1128, 1438, 1601, 1764, 1769, 1772, 1777, 1945, 2646,
+}
 ANCHOR_RANK = {"ok": 0, "monotone": 1, "thin": 2, "flagged": 3, "unstable": 4}
 METHOD_BY_CASEBOOK = {
     "5param": "rotation_weighted_5param",
@@ -133,6 +141,8 @@ def _anchor_quality(
 
 
 def _method_order(row: dict[str, str], uid: int) -> list[str]:
+    if uid in VDYP_PRIOR_UIDS:
+        return ["vdyp_prior_shrinkage"]
     preferred = METHOD_BY_CASEBOOK.get(str(row.get("method") or ""), "vdyp_prior_shrinkage")
     if uid not in VERIFIED_UIDS:
         return [preferred]
@@ -223,14 +233,114 @@ def _casebook_candidates(casebook: list[dict[str, str]]) -> dict[int, dict[str, 
     return candidates
 
 
+def _vdyp_prior_label(display_kind: str) -> str:
+    return (
+        "OPERATIONAL — GROUP · VDYP PRIOR"
+        if display_kind == "group"
+        else "PROVISIONAL — VDYP PRIOR"
+    )
+
+
+def _merge_vdyp_prior_row(
+    rotation_row: dict[str, str],
+    vdyp_row: dict[str, str],
+) -> dict[str, str]:
+    """Attach the VDYP-prior metadata without dropping gate inputs.
+
+    The rotation casebook carries the local evidence fields used by the gate;
+    the VDYP casebook carries the prior fit/held-out fields.  The gate row must
+    keep the former and relabel only the disposition.
+    """
+    merged = dict(rotation_row)
+    for field in (
+        "vdyp_prior_status",
+        "vdyp_prior_reason",
+        "vdyp_prior_heldout_median_abs_log",
+        "vdyp_prior_heldout_train_bins",
+        "vdyp_prior_heldout_test_bins",
+        "vdyp_prior_level_log_ratio",
+    ):
+        value = str(vdyp_row.get(field) or "").strip()
+        if value:
+            merged[field] = value
+    display_kind = str(merged.get("display_kind") or "")
+    merged["after_status"] = (
+        "operational_vdyp_prior_group" if display_kind == "group" else "operational_vdyp_prior_exact"
+    )
+    merged["after_reason"] = str(vdyp_row.get("vdyp_prior_reason") or "vdyp_prior_gate")
+    merged["vdyp_prior_label"] = _vdyp_prior_label(display_kind)
+    return merged
+
+
+def _vdyp_prior_gate(
+    row: dict[str, str],
+    uid: int,
+    vdyp: dict[str, dict[str, dict[int, float]]],
+    psp_points: list[dict[str, Any]],
+    anchor_quality: str | None,
+) -> dict[str, Any]:
+    values = _array(vdyp, str(uid), "vdyp_prior_shrinkage")
+    _require(values is not None, f"VDYP-prior curve {uid} is missing or incomplete")
+    level = gate.level_metrics(row, values, psp_points)
+    failures = gate.evaluate(row, {"v2_potential": values}, anchor_quality, level)
+    return {
+        "curve_uid": uid,
+        "display_kind": row.get("display_kind"),
+        "vdyp_prior_label": _vdyp_prior_label(str(row.get("display_kind") or "")),
+        "vdyp_prior_reason": row.get("vdyp_prior_reason"),
+        "method": "vdyp_prior_shrinkage",
+        "v100": values[99],
+        "level": level,
+        "hard_failures": failures,
+        "gate_pass": not failures,
+        "heldout_median_abs_log": _optional_float(row.get("vdyp_prior_heldout_median_abs_log")),
+        "level_log_ratio": _optional_float(row.get("vdyp_prior_level_log_ratio")),
+    }
+
+
+def _optional_float(value: Any) -> float | None:
+    if value in (None, ""):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def build_snapshot(root: Path) -> dict[str, Any]:
     root = root.resolve()
     casebook = _read_csv(root / CASEBOOK_CSV)
+    vdyp_casebook = _read_csv(root / VDYP_CASEBOOK)
     rotation = _load_long_curves(root / ROTATION_CURVES)
     vdyp = _load_long_curves(root / VDYP_CURVES)
     psp_points = _load_json(root / PSP_PAYLOAD)["points"]
     anchors = _load_json(root / SANE_PAYLOAD)["anchors"]
     candidates = _casebook_candidates(casebook)
+    rotation_by_uid = {int(row["curve_uid"]): row for row in casebook}
+    vdyp_by_uid = {int(row["curve_uid"]): row for row in vdyp_casebook}
+
+    for uid in VDYP_PRIOR_UIDS:
+        _require(uid in rotation_by_uid, f"VDYP-prior rescue {uid} is missing from the rotation casebook")
+        _require(uid in vdyp_by_uid, f"VDYP-prior rescue {uid} is missing from the VDYP casebook")
+        candidates[uid] = _merge_vdyp_prior_row(rotation_by_uid[uid], vdyp_by_uid[uid])
+
+    vdyp_gate: dict[str, Any] = {}
+    for uid in sorted(VDYP_PRIOR_RESCUE_UIDS):
+        _require(uid in rotation_by_uid, f"VDYP-prior rescue {uid} is missing from the rotation casebook")
+        _require(uid in vdyp_by_uid, f"VDYP-prior rescue {uid} is missing from the VDYP casebook")
+        row = _merge_vdyp_prior_row(rotation_by_uid[uid], vdyp_by_uid[uid])
+        vdyp_gate[str(uid)] = _vdyp_prior_gate(
+            row,
+            uid,
+            vdyp,
+            psp_points,
+            _anchor_quality(row, uid, anchors),
+        )
+    vdyp_passed = sorted(uid for uid, result in vdyp_gate.items() if result["gate_pass"])
+    _require(
+        set(int(uid) for uid in vdyp_passed) == VDYP_PRIOR_UIDS,
+        "VDYP-prior gate passers changed; refusing to force a rescue",
+    )
 
     curves: dict[str, dict[str, Any]] = {}
     for uid, row in sorted(candidates.items()):
@@ -249,6 +359,12 @@ def build_snapshot(root: Path) -> dict[str, Any]:
             "display_kind": row["display_kind"],
             "species": row["species"],
             "bec_zone": row["bec_zone"],
+            "vdyp_prior": uid in VDYP_PRIOR_UIDS,
+            "vdyp_prior_label": row.get("vdyp_prior_label") if uid in VDYP_PRIOR_UIDS else None,
+            "vdyp_prior_reason": row.get("vdyp_prior_reason") if uid in VDYP_PRIOR_UIDS else None,
+            "vdyp_prior_heldout_median_abs_log": _optional_float(
+                row.get("vdyp_prior_heldout_median_abs_log")
+            ) if uid in VDYP_PRIOR_UIDS else None,
             **curve,
         }
 
@@ -267,15 +383,27 @@ def build_snapshot(root: Path) -> dict[str, Any]:
         "counts": {
             "candidates": len(curves),
             "casebook_candidates": len([row for row in casebook if str(row["after_status"]).startswith("operational")]),
+            "vdyp_prior_candidates": len(VDYP_PRIOR_RESCUE_UIDS),
+            "vdyp_prior_passed": len(vdyp_passed),
+            "vdyp_prior_failed": len(VDYP_PRIOR_RESCUE_UIDS) - len(vdyp_passed),
             "verified_overrides": 2,
             "passed": len(passed),
             "failed": len(curves) - len(passed),
             "verified_present": len(verified),
             "failure_reasons": dict(sorted(failure_counts.items())),
         },
+        "vdyp_prior": {
+            "status": "gate_evaluated",
+            "passed_uids": [int(uid) for uid in vdyp_passed],
+            "failed_uids": sorted(
+                int(uid) for uid, result in vdyp_gate.items() if not result["gate_pass"]
+            ),
+            "curves": vdyp_gate,
+        },
         "sources": {
             "casebook_csv": {"path": CASEBOOK_CSV.as_posix(), "sha256": _sha256_file(root / CASEBOOK_CSV)},
             "rotation_curves_csv": {"path": ROTATION_CURVES.as_posix(), "sha256": _sha256_file(root / ROTATION_CURVES)},
+            "vdyp_prior_casebook_csv": {"path": VDYP_CASEBOOK.as_posix(), "sha256": _sha256_file(root / VDYP_CASEBOOK)},
             "vdyp_prior_curves_csv": {"path": VDYP_CURVES.as_posix(), "sha256": _sha256_file(root / VDYP_CURVES)},
             "psp_payload": {"path": PSP_PAYLOAD.as_posix(), "sha256": _sha256_file(root / PSP_PAYLOAD)},
             "sane_payload": {"path": SANE_PAYLOAD.as_posix(), "sha256": _sha256_file(root / SANE_PAYLOAD)},
@@ -317,6 +445,11 @@ def _update_display_curve(curve: dict[str, Any], snapshot_curve: dict[str, Any])
     curve["anchor_source"] = snapshot_curve["method"]
     curve["casebook_display_kind"] = snapshot_curve["display_kind"]
     curve["casebook_grade"] = grade
+    curve["vdyp_prior"] = bool(snapshot_curve.get("vdyp_prior"))
+    if curve.get("quality") == "no_ratio_model":
+        curve["quality"] = "thin"
+    if curve.get("model_age_range") is None:
+        curve["model_age_range"] = [1, 200]
 
 
 def write_snapshot(root: Path) -> dict[str, Any]:
@@ -332,11 +465,63 @@ def write_snapshot(root: Path) -> dict[str, Any]:
         curve = v2["curves"].get(uid)
         _require(curve is not None, f"v2_bc is missing frozen candidate {uid}")
         _update_display_curve(curve, snapshot_curve)
+    operational_uids = {
+        uid for uid, snapshot_curve in snapshot["curves"].items() if snapshot_curve["gate_pass"]
+    }
+    for uid, curve in v2["curves"].items():
+        if uid in operational_uids:
+            continue
+        curve["v2_potential"] = None
+        curve["v2_landscape"] = None
+        curve["modes"] = []
+        curve["r100"] = None
+        curve["r100_potential"] = None
+        curve["r100_landscape"] = None
+        curve["anchor_ratio"] = None
+    quality_counts = {"ok": 0, "thin": 0, "fail": 0, "no_ratio_model": 0}
+    for curve in v2["curves"].values():
+        quality_counts[curve["quality"]] = quality_counts.get(curve["quality"], 0) + 1
+    modelled = len(v2["curves"]) - quality_counts["no_ratio_model"]
+    v2["counts"] = {
+        **v2["counts"],
+        "curves": len(v2["curves"]),
+        "modelled": modelled,
+        "no_model": quality_counts["no_ratio_model"],
+        "quality": quality_counts,
+        "operational_payloads": len(operational_uids),
+    }
+    v2["hashes"]["curves_sha256"] = _sha256_bytes(
+        _canonical_json(v2["curves"]).encode("utf-8")
+    )
     v2_path.write_text(_canonical_json(v2), encoding="utf-8")
 
     index_path = root / INDEX
     index = _load_json(index_path)
-    index["v2"]["provinces"]["BC"]["sha256"] = _sha256_file(v2_path)
+    bc_index = index["v2"]["provinces"]["BC"]
+    bc_index.update({
+        "sha256": _sha256_file(v2_path),
+        "modelled_count": modelled,
+        "no_model_count": quality_counts["no_ratio_model"],
+        "expected_modelled": modelled,
+    })
+    index_counts = index["v2"].setdefault("counts", {})
+    by_province = index_counts.setdefault("by_province", {}).setdefault("BC", {})
+    by_province.update({
+        "modelled": modelled,
+        "no_model": quality_counts["no_ratio_model"],
+        "quality": quality_counts,
+        "operational_payloads": len(operational_uids),
+    })
+    if all(code in index_counts["by_province"] for code in ("BC", "QC")):
+        index_counts["modelled"] = sum(
+            row["modelled"] for row in index_counts["by_province"].values()
+        )
+        index_counts["no_model"] = sum(
+            row["no_model"] for row in index_counts["by_province"].values()
+        )
+        index_counts["curves"] = sum(
+            row["curves"] for row in index_counts["by_province"].values()
+        )
     index_path.write_text(_canonical_json(index), encoding="utf-8")
 
     manifest_path = root / MANIFEST
@@ -346,7 +531,7 @@ def write_snapshot(root: Path) -> dict[str, Any]:
         if record["path"] == "yield_curves/v2_bc.json":
             record["sha256"] = _sha256_file(v2_path)
             record["bytes"] = v2_path.stat().st_size
-            record["curves"] = 485
+            record["curves"] = len(v2["curves"])
         elif record["path"] == "yield_curves/index.json":
             record["sha256"] = _sha256_file(index_path)
             record["bytes"] = index_path.stat().st_size

@@ -64,7 +64,7 @@ def _sha256(path: Path) -> str:
 
 def test_payload_counts_match_the_reviewed_bc_qc_core(payloads: dict[str, dict]) -> None:
     expected = {
-        "BC": {"count": 485, "modelled": 310, "no_model": 175, "ok": 163, "thin": 145, "fail": 2},
+        "BC": {"count": 485, "modelled": 311, "no_model": 174, "ok": 163, "thin": 146, "fail": 2},
         "QC": {"count": 674, "modelled": 156, "no_model": 518, "ok": 129, "thin": 27, "fail": 0},
     }
     for code, payload in payloads.items():
@@ -99,10 +99,15 @@ def test_payload_counts_match_the_reviewed_bc_qc_core(payloads: dict[str, dict])
 
 
 def test_curve_arrays_match_the_v1_curve_set_and_are_finite(payloads: dict[str, dict]) -> None:
+    status = json.loads((BUNDLE / "v2_status.json").read_text(encoding="utf-8"))
     for code, payload in payloads.items():
         v1_payload = json.loads((BUNDLE / "province" / f"{code}.json").read_text(encoding="utf-8"))
         assert set(payload["curves"]) == set(v1_payload["curves"])
         assert len(payload["curves"]) == payload["count"]
+        operational = {
+            uid for uid, record in status["provinces"][code]["curves"].items()
+            if record["disposition"] == "operational"
+        }
         for uid, curve in payload["curves"].items():
             assert curve["curve_uid"] == int(uid)
             assert len(curve["raw"]) == 200
@@ -114,6 +119,12 @@ def test_curve_arrays_match_the_v1_curve_set_and_are_finite(payloads: dict[str, 
                 assert curve["v2_potential"] is None
                 assert curve["v2_landscape"] is None
                 assert curve["r100"] is None
+                continue
+            if code == "BC" and uid not in operational:
+                assert curve["modes"] == [], uid
+                assert curve["v2_potential"] is None, uid
+                assert curve["v2_landscape"] is None, uid
+                assert curve["r100"] is None, uid
                 continue
             assert curve["modes"] == ["potential", "landscape"]
             assert len(curve["v2_potential"]) == 200
@@ -161,8 +172,8 @@ def test_index_and_manifest_carry_v2_hashes(
     assert v2["core_commit"] == exporter.CORE_COMMIT
     assert v2["note"] == NOTE
     assert v2["counts"]["curves"] == 1159
-    assert v2["counts"]["modelled"] == 466
-    assert v2["counts"]["no_model"] == 693
+    assert v2["counts"]["modelled"] == 467
+    assert v2["counts"]["no_model"] == 692
     assert v2["domains"] == {
         "pass": PASS_DOMAINS,
         "fail": FAIL_DOMAINS,
@@ -199,8 +210,8 @@ def test_export_check_is_not_stale(payloads: dict[str, dict]) -> None:
     committed_bc = payloads["BC"]
     rebuilt_bc = fresh["BC"]
     assert set(committed_bc["curves"]) == set(rebuilt_bc["curves"])
-    assert committed_bc["counts"]["modelled"] == rebuilt_bc["counts"]["modelled"] + 13
-    assert committed_bc["counts"]["no_model"] == rebuilt_bc["counts"]["no_model"] - 13
+    assert committed_bc["counts"]["modelled"] == rebuilt_bc["counts"]["modelled"] + 14
+    assert committed_bc["counts"]["no_model"] == rebuilt_bc["counts"]["no_model"] - 14
     operational = [uid for uid, r in json.loads((BUNDLE / "v2_status.json").read_text())["provinces"]["BC"]["curves"].items() if r["disposition"] == "operational"]
     for uid in operational:
         assert committed_bc["curves"][uid]["v2_potential"] is not None

@@ -18,12 +18,15 @@ def test_snapshot_hash_and_verified_set() -> None:
 
     checked = check_snapshot(SNAPSHOT)
     assert checked["snapshot_sha256"] == snapshot["snapshot_sha256"]
-    assert snapshot["snapshot_version"] == "bc-casebook-rotation-2026-11-29"
+    assert snapshot["snapshot_version"] == "bc-casebook-vdyp-prior-2026-11-29"
     assert snapshot["verified_uids"] == [771, 1117, 1125, 2424]
-    assert snapshot["counts"]["candidates"] == 57
-    assert snapshot["counts"]["passed"] == 13
+    assert snapshot["counts"]["candidates"] == 63
+    assert snapshot["counts"]["passed"] == 19
     assert snapshot["counts"]["failed"] == 44
     assert snapshot["counts"]["verified_present"] == 4
+    assert snapshot["counts"]["vdyp_prior_candidates"] == 15
+    assert snapshot["counts"]["vdyp_prior_passed"] == 6
+    assert snapshot["counts"]["vdyp_prior_failed"] == 9
     for uid in ("771", "1117", "1125", "2424"):
         assert snapshot["curves"][str(uid)]["verified"] is True
         assert snapshot["curves"][str(uid)]["gate_pass"] is True
@@ -50,7 +53,7 @@ def test_every_operational_curve_matches_the_frozen_snapshot() -> None:
         uid for uid, record in status["provinces"]["BC"]["curves"].items()
         if record["disposition"] == "operational"
     ]
-    assert len(operational) == 13
+    assert len(operational) == 19
     for uid in operational:
         curve = snapshot["curves"][uid]
         assert curve["gate_pass"] is True
@@ -61,3 +64,62 @@ def test_every_operational_curve_matches_the_frozen_snapshot() -> None:
         uid for uid in operational if not v2["curves"][uid].get("v2_potential")
     ]
     assert operating_without_payload == []
+    review_or_no_model_with_payload = [
+        uid for uid, record in status["provinces"]["BC"]["curves"].items()
+        if record["disposition"] in {"review_required", "no_model"}
+        and record.get("payload_available") is True
+    ]
+    assert review_or_no_model_with_payload == []
+    assert v2["counts"]["operational_payloads"] == 19
+    non_operational_with_array = [
+        uid for uid, record in status["provinces"]["BC"]["curves"].items()
+        if record["disposition"] != "operational"
+        and v2["curves"][uid].get("v2_potential") is not None
+    ]
+    assert non_operational_with_array == []
+    assert all(
+        len(v2["curves"][uid]["v2_potential"]) == 200
+        for uid in operational
+    )
+
+
+def test_vdyp_prior_gate_passes_six_and_rejects_nine() -> None:
+    snapshot = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
+    audit = snapshot["vdyp_prior"]
+    assert set(audit["passed_uids"]) == {778, 783, 1128, 1601, 1777, 1945}
+    assert set(audit["failed_uids"]) == {795, 801, 905, 1108, 1438, 1764, 1769, 1772, 2646}
+    for uid in audit["passed_uids"]:
+        curve = audit["curves"][str(uid)]
+        assert curve["gate_pass"] is True
+        assert curve["hard_failures"] == []
+        assert curve["method"] == "vdyp_prior_shrinkage"
+        assert curve["vdyp_prior_label"] in {
+            "PROVISIONAL — VDYP PRIOR",
+            "OPERATIONAL — GROUP · VDYP PRIOR",
+        }
+        assert snapshot["curves"][str(uid)]["gate_pass"] is True
+    for uid in audit["failed_uids"]:
+        curve = audit["curves"][str(uid)]
+        assert curve["gate_pass"] is False
+        assert curve["hard_failures"]
+        assert "vdyp_prior" not in snapshot["curves"].get(str(uid), {})
+
+
+def test_vdyp_prior_labels_are_never_verified() -> None:
+    snapshot = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
+    status = json.loads(STATUS.read_text(encoding="utf-8"))
+    for uid in ("1601", "1128", "1777", "783"):
+        record = status["provinces"]["BC"]["curves"][uid]
+        assert record["grade"] == "provisional"
+        assert record["vdyp_prior_label"] == "PROVISIONAL — VDYP PRIOR"
+        assert snapshot["curves"][uid]["verified"] is False
+    for uid in ("778", "1945"):
+        record = status["provinces"]["BC"]["curves"][uid]
+        assert record["operational_tier"] == "casebook_group"
+        assert record["vdyp_prior_label"] == "OPERATIONAL — GROUP · VDYP PRIOR"
+        assert snapshot["curves"][uid]["verified"] is False
+    assert not any(
+        record["grade"] == "verified"
+        for uid, record in status["provinces"]["BC"]["curves"].items()
+        if uid in {"1601", "1128", "1777", "783", "778", "1945"}
+    )
