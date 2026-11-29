@@ -33,6 +33,7 @@ BASE = REPO_ROOT / "tmp/bc_all/all"
 OUT = REPO_ROOT / "tmp/bc_all/final"
 PUBLIC = REPO_ROOT / "ui/public/data/yield_curves"
 REPLACEMENTS = REPO_ROOT / "tmp/bc_all/final_evidence/replacements.json"
+PRIOR_REPLACEMENTS = REPO_ROOT / "tmp/bc_all/prior_evidence/replacements_full.json"
 VERIFIED = [771, 1117, 1125, 2424]
 TAIL = [781, 1113, 1145, 1945, 2020, 2401, 2451]
 T778_OLD = {"v100": 433.0, "peak": 599.0, "peak_age": 71.0}
@@ -189,6 +190,13 @@ def main() -> int:
     if REPLACEMENTS.exists():
         replacements = json.loads(REPLACEMENTS.read_text(encoding="utf-8"))
         for uid, replacement in replacements.items():
+            curves[uid] = [round(float(value), 4) for value in replacement["curve"]]
+            meta[uid].update(replacement["meta"])
+            meta[uid]["verified_benchmark"] = uid in VERIFIED
+
+    if PRIOR_REPLACEMENTS.exists():
+        prior_replacements = json.loads(PRIOR_REPLACEMENTS.read_text(encoding="utf-8"))
+        for uid, replacement in prior_replacements.items():
             curves[uid] = [round(float(value), 4) for value in replacement["curve"]]
             meta[uid].update(replacement["meta"])
             meta[uid]["verified_benchmark"] = uid in VERIFIED
