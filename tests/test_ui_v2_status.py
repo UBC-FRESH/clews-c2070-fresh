@@ -1,0 +1,201 @@
+"""Contract tests for the provisional v2 operational-status portal payload."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from workflows.ui import export_v2_status_ui as exporter
+
+BUNDLE = ROOT / "ui/public/data/yield_curves"
+STATUS_PATH = BUNDLE / "v2_status.json"
+APP_JS = ROOT / "ui/app.js"
+INDEX_HTML = ROOT / "ui/index.html"
+STYLES_CSS = ROOT / "ui/styles.css"
+
+
+@pytest.fixture(scope="module")
+def status() -> dict:
+    return json.loads(STATUS_PATH.read_text(encoding="utf-8"))
+
+
+@pytest.fixture(scope="module")
+def payloads() -> dict[str, dict]:
+    return {
+        code: json.loads((BUNDLE / f"v2_{code.lower()}.json").read_text(encoding="utf-8"))
+        for code in ("BC", "QC")
+    }
+
+
+def test_status_counts_match_the_audited_operational_set(status: dict) -> None:
+    assert status["schema_version"] == "yield-curves/v2-status/1"
+    assert status["artifact"] == "ui_yield_curves_v2_status_bc_qc_v1"
+    assert status["provisional"] is True
+    assert status["labels"]["provisional"] is True
+    assert status["labels"]["national_yield"] is False
+    assert status["labels"]["v1_baseline"] is False
+    assert status["labels"]["v1_experimental_no_fit"] is True
+    assert status["counts"]["totals"] == {
+        "curves": 1159,
+        "modelled": 487,
+        "operational": 273,
+        "excluded": 214,
+        "no_model": 672,
+    }
+    assert status["counts"]["by_province"] == {
+        "BC": {"curves": 485, "modelled": 297, "operational": 160, "excluded": 137, "no_model": 188},
+        "QC": {"curves": 674, "modelled": 190, "operational": 113, "excluded": 77, "no_model": 484},
+    }
+    assert status["counts"]["exclusion_reasons"] == {
+        "invalid_zero_extrapolated_rounding": 6,
+        "invalid_zero_in_fitted_range": 192,
+        "juvenile_ratio_extreme_harmful": 16,
+    }
+    assert sum(status["counts"]["exclusion_reasons"].values()) == 214
+    assert status["counts"]["qc_delay_flags"] == {
+        "qc_young_delay_exaggerated": 115,
+        "qc_young_delay_supported": 75,
+    }
+    assert status["counts"]["qc_midage_hump_curves"] == 45
+
+
+def test_every_curve_has_a_disposition_and_excluded_curves_stay_visible(
+    status: dict, payloads: dict[str, dict]
+) -> None:
+    total = 0
+    for code, payload in payloads.items():
+        records = status["provinces"][code]["curves"]
+        assert set(records) == set(payload["curves"])
+        total += len(records)
+        for uid, curve in payload["curves"].items():
+            record = records[uid]
+            assert record["curve_uid"] == int(uid)
+            assert record["province"] == code
+            assert record["reason"]
+            assert record["coverage"] in {"modelled", "no_model"}
+            assert record["disposition"] in {"operational", "excluded", "no_model"}
+            if curve["quality"] == "no_ratio_model":
+                assert record["coverage"] == "no_model"
+                assert record["disposition"] == "no_model"
+                assert record["reason_code"] == "no_ratio_model"
+                assert record["qc_delay"] is None
+                assert record["qc_hump"] is False
+                continue
+            assert record["coverage"] == "modelled"
+            assert record["disposition"] in {"operational", "excluded"}
+            assert record["qc_delay_flag"] in {
+                None,
+                "qc_young_delay_supported",
+                "qc_young_delay_exaggerated",
+            }
+            assert isinstance(record["qc_hump"], bool)
+            if record["disposition"] == "excluded":
+                assert record["reason_code"] in {
+                    "invalid_zero_extrapolated_rounding",
+                    "invalid_zero_in_fitted_range",
+                    "juvenile_ratio_extreme_harmful",
+                }
+                assert record["reason"] != "operational with review flags"
+    assert total == status["counts"]["totals"]["curves"]
+
+
+def test_excluded_status_is_rendered_rather_than_hidden(status: dict) -> None:
+    excluded = [
+        record
+        for code in ("BC", "QC")
+        for record in status["provinces"][code]["curves"].values()
+        if record["disposition"] == "excluded"
+    ]
+    assert len(excluded) == 214
+    assert {record["reason_code"] for record in excluded} == {
+        "invalid_zero_extrapolated_rounding",
+        "invalid_zero_in_fitted_range",
+        "juvenile_ratio_extreme_harmful",
+    }
+    app = APP_JS.read_text(encoding="utf-8")
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    css = STYLES_CSS.read_text(encoding="utf-8")
+    assert "V2 STATUS: EXCLUDED — " in app
+    assert "V2 STATUS: OPERATIONAL" in app
+    assert "V2 STATUS: NO MODEL" in app
+    assert "curve remains visible" in app
+    assert "badge--yield-excluded" in app
+    assert "V2 EXCLUDED" in app
+    assert "badge--yield-no-model" in app
+    assert "badge--yield-excluded" in css
+    assert "badge--yield-no-model" in css
+    assert 'id="yield-meta-status"' in html
+    assert 'id="yield-meta-status-sub"' in html
+    assert 'id="yield-meta-coverage"' in html
+    assert 'id="yield-v2-release"' in html
+    assert 'id="yield-v2-release-counts"' in html
+    assert 'id="yield-v2-release-ws4"' in html
+
+
+def test_ws4_diagnostic_strip_is_payload_driven(status: dict) -> None:
+    ws4 = status["ws4_119m"]
+    assert ws4["status"] == "diagnostic"
+    assert ws4["not_national_yield"] is True
+    assert ws4["national_holdout"] == "failed"
+    assert ws4["ws4_mapped_area_share_v2"] == pytest.approx(0.2953217525, abs=1e-9)
+    assert ws4["global_area_share_v2"] == pytest.approx(0.4166698098, abs=1e-9)
+    assert ws4["sustainable_delta_pct"] == pytest.approx(0.1187593392, abs=1e-9)
+    assert ws4["operable_delta_pct"] == pytest.approx(-1.0323260774, abs=1e-9)
+    assert ws4["shortfall_delta_pct"] == pytest.approx(21.0122790467, abs=1e-9)
+    assert ws4["max_operable_delta_pct"] == pytest.approx(22.3801663981, abs=1e-9)
+    assert ws4["osecan"] == {
+        "sustainable_primary_matches": 7,
+        "sustainable_positions": 7,
+        "operable_primary_matches": 7,
+        "operable_positions": 7,
+        "operable_secondary_matches": 6,
+        "official_unchanged": True,
+    }
+    assert ws4["operational_curves"] == 273
+    assert ws4["excluded_curves"] == 214
+    assert ws4["v1_status"] == "experimental_no_fit_not_baseline"
+    assert ws4["references"]["report"] == "docs/ws4-v2-operational-119m.md"
+    assert ws4["references"]["audit_report"] == "tmp/v2_audit/REPORT.md"
+    assert ws4["references"]["source_mix"] == "tmp/ws4_v2_operational/curve_source_mix.csv"
+    app = APP_JS.read_text(encoding="utf-8")
+    assert "119 Mm3 diagnostic: " in app
+    assert "national holdout " in app
+    assert "not a national yield." in app
+    assert "fmtSignedPct" in app
+    assert "ws4_mapped_area_share_v2" in app
+    assert "sustainable_delta_pct" in app
+    assert "operable_delta_pct" in app
+    assert "shortfall_delta_pct" in app
+    assert "YIELD_V2_STATUS_PATH" in app
+    assert "yield_curves/v2_status.json" in app
+    assert "validateYieldV2StatusPayload" in app
+    assert "yieldV2StatusRecord" in app
+    assert "updateYieldV2StatusPanel" in app
+    assert "loadYieldV2Status" in app
+
+
+def test_status_copy_does_not_hardcode_the_audit_counts() -> None:
+    app = APP_JS.read_text(encoding="utf-8")
+    for literal in ("273", "214", "672", "29.5", "+0.119", "-1.032", "+21.01"):
+        assert literal not in app
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    panel = html[html.index('id="yield-v2-release"') : html.index('id="yield-sane-note"')]
+    for literal in ("273", "214", "672"):
+        assert literal not in panel
+    assert "PROVISIONAL" in panel
+    assert "Status sources and audit paths" in panel
+
+
+def test_status_export_is_not_stale(status: dict) -> None:
+    audit = exporter._resolve(ROOT, exporter.AUDIT_CSV)
+    if not audit.is_file():
+        pytest.skip("audit table is not materialized in this workspace")
+    fresh = exporter.build_status(ROOT)
+    assert exporter.check_status(STATUS_PATH, fresh)["ok"] is True

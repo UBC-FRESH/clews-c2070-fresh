@@ -40,6 +40,9 @@
   var YIELD_DEFAULT_PROVINCE = 'BC';
   var YIELD_V2_SCHEMA = 'yield-curves/v2/1';
   var YIELD_V2_ARTIFACT = 'ui_yield_curves_v2_bc_qc';
+  var YIELD_V2_STATUS_SCHEMA = 'yield-curves/v2-status/1';
+  var YIELD_V2_STATUS_ARTIFACT = 'ui_yield_curves_v2_status_bc_qc_v1';
+  var YIELD_V2_STATUS_PATH = 'yield_curves/v2_status.json';
   var YIELD_SANE_SCHEMA = 'yield-curves/sane/1';
   var YIELD_SANE_ARTIFACT = 'ui_yield_curves_v_sane_bc_qc_v1';
   var SCANFI_2025_ARTIFACT = 'ui_yield_curves_scanfi_2025_bc_v1';
@@ -290,6 +293,10 @@
       v2Data: {},
       v2Promises: {},
       v2Error: null,
+      v2StatusData: null,
+      v2StatusByUid: {},
+      v2StatusPromise: null,
+      v2StatusError: null,
       saneData: {},
       sanePromises: {},
       saneByUid: {},
@@ -8655,6 +8662,58 @@
     requireTrue(noModel === v2.counts.no_model, 'yield-curve v2 no-model counts do not sum to the total');
   }
 
+  function validateYieldV2StatusPayload(data) {
+    requireTrue(data && typeof data === 'object', 'v2 status payload is missing');
+    requireTrue(data.schema_version === YIELD_V2_STATUS_SCHEMA, 'v2 status schema mismatch');
+    requireTrue(data.artifact === YIELD_V2_STATUS_ARTIFACT, 'v2 status artifact mismatch');
+    requireTrue(data.provisional === true, 'v2 status must be provisional');
+    requireTrue(data.labels && data.labels.v1_baseline === false, 'v2 status must reject a v1 baseline');
+    requireTrue(data.labels.v1_experimental_no_fit === true, 'v2 status must label v1 experimental');
+    requireTrue(data.labels.national_yield === false, 'v2 status must reject a national yield');
+    var totals = data.counts && data.counts.totals;
+    requireTrue(totals && Number.isInteger(totals.curves) && totals.curves > 0, 'v2 status total count is invalid');
+    ['modelled', 'operational', 'excluded', 'no_model'].forEach(function (field) {
+      requireTrue(Number.isInteger(totals[field]) && totals[field] >= 0, 'v2 status ' + field + ' count is invalid');
+    });
+    requireTrue(totals.curves === totals.modelled + totals.no_model, 'v2 status curve counts do not conserve');
+    requireTrue(totals.modelled === totals.operational + totals.excluded, 'v2 status modelled counts do not conserve');
+    requireTrue(totals.operational > 0 && totals.excluded > 0, 'v2 status must carry both operational and excluded curves');
+    var byProvince = data.counts.by_province;
+    requireTrue(byProvince && byProvince.BC && byProvince.QC, 'v2 status province counts are missing');
+    ['BC', 'QC'].forEach(function (code) {
+      var bucket = byProvince[code];
+      requireTrue(bucket.curves === bucket.modelled + bucket.no_model, 'v2 status ' + code + ' curve counts do not conserve');
+      requireTrue(bucket.modelled === bucket.operational + bucket.excluded, 'v2 status ' + code + ' modelled counts do not conserve');
+    });
+    var ws4 = data.ws4_119m;
+    requireTrue(ws4 && ws4.status === 'diagnostic', 'v2 status WS4 diagnostic is missing');
+    requireTrue(ws4.not_national_yield === true, 'v2 status WS4 must reject a national yield');
+    requireTrue(ws4.national_holdout === 'failed', 'v2 status WS4 national holdout must be failed');
+    ['global_area_share_v2', 'ws4_mapped_area_share_v2', 'sustainable_delta_pct', 'operable_delta_pct', 'shortfall_delta_pct', 'max_operable_delta_pct'].forEach(function (field) {
+      requireTrue(Number.isFinite(Number(ws4[field])), 'v2 status WS4 field is invalid: ' + field);
+    });
+    requireTrue(ws4.osecan && ws4.osecan.sustainable_positions === 7 && ws4.osecan.operable_positions === 7, 'v2 status OSeCAN positions are invalid');
+    requireTrue(ws4.references && ws4.references.report && ws4.references.audit_report && ws4.references.source_mix, 'v2 status reference paths are missing');
+    requireTrue(data.provinces && data.provinces.BC && data.provinces.QC, 'v2 status province records are missing');
+    var recordCount = 0;
+    ['BC', 'QC'].forEach(function (code) {
+      var records = data.provinces[code].curves;
+      requireTrue(records && typeof records === 'object', 'v2 status ' + code + ' records are missing');
+      Object.keys(records).forEach(function (uid) {
+        var record = records[uid];
+        var modelled = record.coverage === 'modelled';
+        var missing = record.coverage === 'no_model';
+        requireTrue(modelled || missing, 'v2 status ' + code + ' curve ' + uid + ' has an unknown coverage');
+        requireTrue(record.disposition === 'operational' || record.disposition === 'excluded' || record.disposition === 'no_model', 'v2 status ' + code + ' curve ' + uid + ' has an unknown disposition');
+        requireTrue(!missing || record.disposition === 'no_model', 'v2 status ' + code + ' curve ' + uid + ' coverage/disposition mismatch');
+        requireTrue(!modelled || record.disposition === 'operational' || record.disposition === 'excluded', 'v2 status ' + code + ' curve ' + uid + ' coverage/disposition mismatch');
+        requireTrue(typeof record.reason === 'string' && record.reason.length > 0, 'v2 status ' + code + ' curve ' + uid + ' has no reason');
+        recordCount += 1;
+      });
+    });
+    requireTrue(recordCount === totals.curves, 'v2 status record count does not match its total');
+  }
+
   function validateYieldSaneSummary(index) {
     var sane = index.sane;
     requireTrue(sane && typeof sane === 'object', 'yield-curve V_sane summary is missing');
@@ -9277,6 +9336,95 @@
     var yc = state.yieldCurves;
     if (!meta || yc.cloudFitProvince !== meta.province || !yc.cloudFitByUid) return null;
     return yc.cloudFitByUid.get(String(meta.curve_uid)) || null;
+  }
+
+  async function loadYieldV2Status() {
+    var yc = state.yieldCurves;
+    if (yc.v2StatusData) return yc.v2StatusData;
+    if (yc.v2StatusPromise) return yc.v2StatusPromise;
+    yc.v2StatusPromise = (async function () {
+      try {
+        var data = await loadJSON(YIELD_V2_STATUS_PATH);
+        validateYieldV2StatusPayload(data);
+        yc.v2StatusByUid = {};
+        ['BC', 'QC'].forEach(function (code) {
+          yc.v2StatusByUid[code] = new Map();
+          Object.keys(data.provinces[code].curves).forEach(function (uid) {
+            yc.v2StatusByUid[code].set(String(uid), data.provinces[code].curves[uid]);
+          });
+        });
+        yc.v2StatusData = data;
+        yc.v2StatusError = null;
+        return data;
+      } catch (error) {
+        yc.v2StatusError = error && error.message ? error.message : String(error);
+        throw error;
+      } finally {
+        yc.v2StatusPromise = null;
+      }
+    })();
+    return yc.v2StatusPromise;
+  }
+
+  function yieldV2StatusRecord(meta) {
+    var yc = state.yieldCurves;
+    if (!meta || !yc.v2StatusByUid[meta.province]) return null;
+    return yc.v2StatusByUid[meta.province].get(String(meta.curve_uid)) || null;
+  }
+
+  function fmtSignedPct(value, digits) {
+    if (!Number.isFinite(Number(value))) return '—';
+    var number = Number(value);
+    return (number >= 0 ? '+' : '') + fmt(number, digits) + '%';
+  }
+
+  function updateYieldV2StatusPanel(status) {
+    var yc = state.yieldCurves;
+    var panel = $('yield-v2-release');
+    var data = yc.v2StatusData;
+    var summary = yieldV2ProvinceSummary(yc.province);
+    var visible = !!(panel && data && summary && data.provinces[yc.province]);
+    if (panel) panel.hidden = !visible;
+    if (!visible) return;
+    var totals = data.counts.totals;
+    var province = data.counts.by_province[yc.province];
+    var ws4 = data.ws4_119m;
+    var counts = $('yield-v2-release-counts');
+    if (counts) {
+      counts.textContent = fmt(totals.operational, 0) + ' operational · ' +
+        fmt(totals.excluded, 0) + ' excluded · ' + fmt(totals.no_model, 0) + ' no-model v2 curves';
+    }
+    var strip = $('yield-v2-release-ws4');
+    if (strip) {
+      strip.textContent = '119 Mm3 diagnostic: ' +
+        fmt(Number(ws4.ws4_mapped_area_share_v2) * 100, 1) + '% WS4-mapped area v2; sustainable ' +
+        fmtSignedPct(ws4.sustainable_delta_pct, 3) + '; operable ' +
+        fmtSignedPct(ws4.operable_delta_pct, 3) + '; shortfall ' +
+        fmtSignedPct(ws4.shortfall_delta_pct, 2) + '; national holdout ' +
+        String(ws4.national_holdout).replace(/_/g, ' ') + '; not a national yield.';
+    }
+    var note = $('yield-v2-release-note');
+    if (note) {
+      note.textContent = yc.province + ': ' + fmt(province.operational, 0) + ' operational · ' +
+        fmt(province.excluded, 0) + ' excluded · ' + fmt(province.no_model, 0) + ' no-model. ' +
+        'OSeCAN ' + fmt(ws4.osecan.sustainable_primary_matches, 0) + '/' + fmt(ws4.osecan.sustainable_positions, 0) +
+        ' sustainable, ' + fmt(ws4.osecan.operable_primary_matches, 0) + '/' + fmt(ws4.osecan.operable_positions, 0) +
+        ' primary operable, ' + fmt(ws4.osecan.operable_secondary_matches, 0) + '/' + fmt(ws4.osecan.operable_positions, 0) +
+        ' achieved. v1 is experimental and is not a baseline or fallback. Excluded curves remain selectable and are badged.';
+    }
+    var sources = $('yield-v2-release-sources');
+    if (sources) {
+      sources.textContent = [
+        'WS4 report: ' + ws4.references.report,
+        'Audit report: ' + ws4.references.audit_report,
+        'Audit table: ' + ws4.references.audit_table,
+        'Source mix: ' + ws4.references.source_mix,
+        'Model flags: ' + ws4.references.model_flags
+      ].join(' · ');
+    }
+    if (status && status.disposition === 'no_model' && note) {
+      note.textContent += ' Selected curve has no v2 model; its coverage is a gap, not zero volume.';
+    }
   }
 
   function yieldFlagLabel(value) {
@@ -10203,6 +10351,11 @@
       validateYieldIndex(index);
       yc.index = index;
       yc.byUid = new Map(index.curves.map(function (curve) { return [String(curve.curve_uid), curve]; }));
+      try {
+        await loadYieldV2Status();
+      } catch (statusError) {
+        yc.v2StatusError = statusError && statusError.message ? statusError.message : String(statusError);
+      }
       yc.ageMin = index.ages[0];
       yc.ageMax = index.ages[1];
       yc.province = YIELD_DEFAULT_PROVINCE;
@@ -10367,7 +10520,7 @@
     return true;
   }
 
-  function updateYieldMeta(meta, warning, v2, sane, cloud) {
+  function updateYieldMeta(meta, warning, v2, sane, cloud, status) {
     var yc = state.yieldCurves;
     function text(id, value) {
       var el = $(id);
@@ -10419,6 +10572,44 @@
     } else {
       text('yield-meta-v2', 'not shown');
       text('yield-meta-v2-sub', v2Summary ? 'turn on V2 provisional' : 'BC/QC only');
+    }
+
+    if (status) {
+      var statusFlags = [];
+      if (status.qc_delay) statusFlags.push('QC delay ' + status.qc_delay);
+      if (status.qc_hump) statusFlags.push('QC mid-age hump flattened');
+      if (status.disposition === 'no_model') {
+        text('yield-meta-status', 'V2 STATUS: NO MODEL');
+        text('yield-meta-status-sub', 'coverage gap · no v2 volume emitted');
+      } else if (status.disposition === 'excluded') {
+        text('yield-meta-status', 'V2 STATUS: EXCLUDED — ' + status.reason);
+        statusFlags.unshift('not in the operational set · curve remains visible');
+        text('yield-meta-status-sub', statusFlags.join(' · '));
+      } else {
+        text('yield-meta-status', 'V2 STATUS: OPERATIONAL');
+        statusFlags.unshift('in the audited operational subset');
+        text('yield-meta-status-sub', statusFlags.join(' · '));
+      }
+      var statusStrong = $('yield-meta-status');
+      if (statusStrong) {
+        statusStrong.title = status.reason + (status.model_flags && status.model_flags.length
+          ? ' · model flags: ' + status.model_flags.join(', ')
+          : '');
+      }
+    } else if (v2Summary) {
+      text('yield-meta-status', 'V2 STATUS: loading…');
+      text('yield-meta-status-sub', yc.v2StatusError || 'audited BC/QC disposition');
+    } else {
+      text('yield-meta-status', 'V2 STATUS: unavailable');
+      text('yield-meta-status-sub', 'BC/QC audit payload only');
+    }
+    var coverage = yc.v2StatusData && yc.v2StatusData.counts.by_province[meta.province];
+    if (coverage) {
+      text('yield-meta-coverage', fmt(coverage.operational, 0) + ' op · ' + fmt(coverage.excluded, 0) + ' excluded');
+      text('yield-meta-coverage-sub', fmt(coverage.no_model, 0) + ' no-model · ' + fmt(coverage.curves, 0) + ' total · provisional');
+    } else {
+      text('yield-meta-coverage', '—');
+      text('yield-meta-coverage-sub', 'audit counts unavailable');
     }
 
     var anchorStrong = $('yield-meta-anchor');
@@ -10505,6 +10696,12 @@
       var items = [];
       if (yc.showV2 && v2Summary) {
         items.push('<span class="badge badge--yield-provisional">PROVISIONAL</span>');
+      }
+      if (status && status.disposition === 'excluded') {
+        items.push('<span class="badge badge--yield-excluded" title="' + esc(status.reason) + '">V2 EXCLUDED</span>');
+      }
+      if (status && status.disposition === 'no_model') {
+        items.push('<span class="badge badge--yield-no-model">V2 NO MODEL</span>');
       }
       if (v2 && v2.quality === 'fail') items.push('<span class="badge badge--yield-danger">v2 domain fail</span>');
       if (cloud && cloud.poor_flag) {
@@ -11116,11 +11313,13 @@
     var v2 = yieldV2Selection(meta);
     var sane = yieldSaneSelection(meta);
     var cloud = yieldCloudFitRecord(meta);
-    updateYieldMeta(meta, psp.warning, v2, sane, cloud);
+    var status = yieldV2StatusRecord(meta);
+    updateYieldMeta(meta, psp.warning, v2, sane, cloud, status);
     updateYieldPspNotes(psp);
     updateYieldScanfiNotes(scanfi);
     updateYieldNfiNotes(nfi);
     updateYieldV2Notes(v2);
+    updateYieldV2StatusPanel(status);
     updateYieldSaneNotes(sane);
     updateYieldScanfiControls(meta);
     updateYieldNfiControls(meta);

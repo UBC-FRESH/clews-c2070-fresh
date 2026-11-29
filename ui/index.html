@@ -7,12 +7,12 @@
   <meta name="description" content="Static, provisional FRESH-side explorer for CLEWS/C2070 forest-biomass scenarios. Iteration 0 with an optional live screening runner.">
   <link rel="stylesheet" href="vendor/fonts.css">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
-  <link rel="stylesheet" href="styles.css?v=84e6dba68b56">
+  <link rel="stylesheet" href="styles.css?v=df0425e18296">
   <script defer src="vendor/echarts.min.js"></script>
   <script defer src="vendor/maplibre-gl.js"></script>
   <script defer src="publication-mode.js?v=7c6ba3951b75"></script>
   <script defer src="api.js"></script>
-  <script defer src="app.js?v=cb03a3cc27aa"></script>
+  <script defer src="app.js?v=66c662351a97"></script>
 </head>
 <body>
   <a class="skip-link" href="#scenario-navigator">Skip to scenario navigator</a>
@@ -452,7 +452,7 @@
             <p class="kicker">RSYC volume curves · natural 5-parameter transform</p>
             <h2>Yield curve explorer</h2>
           </div>
-          <p class="panel-deck">One RSYC tile × province × species curve at a time. Raw Chapman-Richards volume and the v1 experimental transform (not validated) share the same V100. Managed-basis source cells are rebuilt with natural donors and flagged; they are never presented as managed AAC curves. Read-only, static payload.</p>
+          <p class="panel-deck">One RSYC tile × province × species curve at a time. Raw Chapman-Richards volume and the v1 experimental transform (not validated) share the same V100. Managed-basis source cells are rebuilt with natural donors and flagged; they are never presented as managed AAC curves. The v2 audit status is shown per curve; excluded curves stay visible for inspection and are badged. Read-only, static payload.</p>
         </div>
 
         <div class="control-deck yield-controls" role="group" aria-label="Yield curve selection">
@@ -511,6 +511,18 @@
         <p class="yield-v1-note" id="yield-v1-note"><strong>v1 experimental:</strong> v1 is an experimental hand-made transform with no fitted regression; it is not a validation baseline or production curve. Compare QC PEP/SCANFI/kNN to raw RSYC and v2 where applicable.</p>
         <p class="yield-v2-note" id="yield-v2-note" hidden></p>
         <p class="yield-v2-status" id="yield-v2-status" aria-live="polite" hidden></p>
+        <div class="yield-v2-release" id="yield-v2-release" aria-label="Provisional v2 operational status" hidden>
+          <p class="yield-v2-release-head">
+            <span class="badge badge--yield-provisional">PROVISIONAL</span>
+            <strong id="yield-v2-release-counts">Loading audit counts…</strong>
+          </p>
+          <p class="yield-v2-release-ws4" id="yield-v2-release-ws4">119 Mm3 diagnostic status loads with the yield-curve payload.</p>
+          <p class="yield-v2-release-note" id="yield-v2-release-note">Audited v2 status. v1 is experimental and is not a baseline or fallback.</p>
+          <details class="yield-v2-release-sources">
+            <summary>Status sources and audit paths</summary>
+            <p class="mono" id="yield-v2-release-sources"></p>
+          </details>
+        </div>
         <p class="yield-sane-note" id="yield-sane-note" hidden></p>
         <p class="yield-sane-status" id="yield-sane-status" aria-live="polite" hidden></p>
 
@@ -531,6 +543,16 @@
             <span>V2 provisional</span>
             <strong id="yield-meta-v2">—</strong>
             <small id="yield-meta-v2-sub">—</small>
+          </div>
+          <div class="yield-meta-item yield-meta-item--status">
+            <span>V2 status</span>
+            <strong id="yield-meta-status">—</strong>
+            <small id="yield-meta-status-sub">—</small>
+          </div>
+          <div class="yield-meta-item yield-meta-item--coverage">
+            <span>V2 coverage</span>
+            <strong id="yield-meta-coverage">—</strong>
+            <small id="yield-meta-coverage-sub">—</small>
           </div>
           <div class="yield-meta-item" id="yield-meta-anchor-item">
             <span>V100 anchor</span>
