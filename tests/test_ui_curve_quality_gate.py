@@ -144,12 +144,13 @@ def test_level_metrics_fails_when_curve_is_above_local_median() -> None:
     assert metrics["median_abs_log"] > 0.20
 
 
-def test_level_metrics_accepts_local_iqr_share() -> None:
+def test_level_metrics_requires_both_median_and_iqr() -> None:
     row = base_row(species_key="FD", bec_zone="CWH")
     points = psp_points(low=20, high=180)
-    metrics = gate.level_metrics(row, [130.0] * 200, points)
-    assert metrics["status"] == "pass"
+    metrics = gate.level_metrics(row, [130.0] * 200, points, strict=True)
+    assert metrics["status"] == "fail"
     assert metrics["iqr_share"] == 1.0
+    assert metrics["median_abs_log"] > gate.LEVEL_MEDIAN_ABS_LOG_MAX
 
 
 def test_evaluate_appends_level_failure() -> None:

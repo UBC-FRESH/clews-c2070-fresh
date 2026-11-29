@@ -6,6 +6,29 @@ CLEWS-C2070 FRESH project. Each entry follows the format defined in
 
 ---
 
+## 2026-11-29 — P4.2 evidence-supported BC default and v4.20
+
+### Entry: EL-20261129-002
+**Claim**: BC now ships only the scientifically supported subset: 11 operational
+curves (771, 796, 1117, 1124, 1125, 1260, 1364, 1777, 1945, 2424, 2678), with
+269 review and 205 no-model; QC remains v4.16 156/362/156; combined 167/631/361.
+778, 783, 1113, 1128, 1257, 1596, 1601, 2107, 2421, 2452, 2661, 2672 and 2924
+were removed for evidence-backed population, level, or trajectory reasons.
+**Status Symbol**: ✅
+**Evidence Type**: Published payload, status audit, live static publication
+**Command**: `.venv/bin/python scripts/audit_yield_curve_bundle.py --bundle ui_publications/national-portal-v4.20 --out tmp/p4_2/p4_2_reason_audit.csv`; Playwright live QA on `http://127.0.0.1:8131/`
+**Exit Code**: 0
+**Output Summary**:
+```
+rows 1159, blank_reasons 0, blank_reason_codes 0
+BC 11/269/205; QC 156/362/156; total 167/631/361
+BC operational payloads 11/11; QC 156/156; non-operational payloads 0
+live header: V2 167 operational (BC 11 ... QC 156) / 631 review / 361 broken
+release: v4.20 · ui-national-portal-v4.20; 120/120 manifest; 0 console errors
+```
+**Verification Timestamp**: 2026-11-29
+
+---
 ## 2026-11-29 — P4.0 preservation and scaffold
 
 ### Entry: EL-20261129-001

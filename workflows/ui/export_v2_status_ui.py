@@ -526,6 +526,15 @@ def _apply_snapshot_fields(record: dict[str, Any], snapshot_curve: dict[str, Any
         "anchor_diagnostic_only": bool(snapshot_curve.get("anchor_diagnostic_only")),
         "heldout_older_half_median_abs_log": snapshot_curve.get("heldout_older_half_median_abs_log"),
     })
+    override_reason = snapshot_exporter.VERIFIED_OVERRIDE_REASONS.get(
+        int(record.get("curve_uid") or 0)
+    )
+    if override_reason and record.get("snapshot_verified"):
+        record["verified_override"] = True
+        record["override_reason"] = override_reason
+    else:
+        record.pop("verified_override", None)
+        record.pop("override_reason", None)
 
 
 def _apply_casebook(
@@ -540,6 +549,23 @@ def _apply_casebook(
         _require(row is not None, f"BC casebook is missing curve {uid_text}")
         snapshot_curve = snapshot_curves.get(str(uid_text))
         uid = int(uid_text)
+        if snapshot_curve and snapshot_curve.get("evidence_demotion_reason"):
+            record.update({
+                "coverage": "modelled",
+                "disposition": "review_required",
+                "operational_tier": None,
+                "grade": None,
+                "reason_code": "level_local_median",
+                "reason": "not scientifically supported: "
+                + str(snapshot_curve["evidence_demotion_reason"]),
+                "payload_available": False,
+                "casebook_tier": "review",
+                "casebook_cause": "level_high_local_median",
+                "vdyp_prior": False,
+                "unimodal": False,
+            })
+            _apply_snapshot_fields(record, snapshot_curve)
+            continue
         if snapshot_curve and snapshot_curve.get("visual_artifact"):
             record.update({
                 "coverage": "modelled",
@@ -579,6 +605,8 @@ def _apply_casebook(
                 {"v2_potential": snapshot_curve["v2_potential"]},
                 snapshot_curve.get("anchor_quality"),
                 snapshot_curve.get("level"),
+                verified,
+                display_checks=True,
             )
             failures, anchor_diagnostic = curve_quality_gate.apply_diagnostic_anchor_rule(
                 failures, snapshot_curve.get("method")
@@ -957,8 +985,8 @@ def build_status(
         provinces[province] = {
             "label": payload.get("province_label") or province,
             "curves": len(curves),
-            "modelled": int(payload["counts"]["modelled"]),
-            "no_model": int(payload["counts"]["no_model"]),
+            "with_operational_payload": int(payload["counts"]["with_operational_payload"]),
+            "without_operational_payload": int(payload["counts"]["without_operational_payload"]),
         }
 
     casebook_rows = _read_casebook(casebook_path)
@@ -1002,6 +1030,11 @@ def build_status(
         "candidates": int(snapshot["counts"]["candidates"]),
         "casebook_candidates": int(snapshot["counts"]["casebook_candidates"]),
         "verified_overrides": int(snapshot["counts"]["verified_overrides"]),
+        "verified_override_uids": sorted(snapshot_exporter.VERIFIED_OVERRIDE_REASONS),
+        "verified_override_reasons": {
+            str(uid): reason
+            for uid, reason in sorted(snapshot_exporter.VERIFIED_OVERRIDE_REASONS.items())
+        },
         "passed": int(snapshot["counts"]["passed"]),
         "demoted": int(snapshot["counts"]["failed"]),
         "verified_present": int(snapshot["counts"]["verified_present"]),

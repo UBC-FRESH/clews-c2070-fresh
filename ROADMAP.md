@@ -157,9 +157,14 @@ historical.
   (773/800), rendered and inspected the 24-curve BC contact sheet, and
   completed the 1,159-row payload/status audit. Published
   `national-portal-v4.18`; no tag, release, or merge.
-- [ ] P4.2 Make the BC review and no-model boundary explicit in the product (#35)
-  with 254 review and 205 no-model reasons, optional labelled VDYP-prior
-  display, metadata cleanup, and no new model.
+- [x] P4.2 Make the BC review and no-model boundary explicit in the product (#35).
+  Scientific-support review reduced BC to **11 operational / 269 review / 205
+  no-model** (771, 796, 1117, 1124, 1125, 1260, 1364, 1777, 1945, 2424, 2678);
+  QC stays v4.16 156/362/156; combined 167/631/361. Tightened the BC level
+  display contract to median |log| <= 0.15 AND IQR >= 0.60 for non-verified
+  curves, added mature decade-step and top-plateau evidence checks, fixed the
+  exact/group VDYP label, completed the metadata cleanup, and published
+  `national-portal-v4.20`. No new model, rescue, tag, release, or merge.
 - [ ] P4.3 Freeze QC at 148 operational / 370 review / 156 BFEC no-model only (#36)
   after the BC freeze. Record the 8 flat demotions and the
   179/21/88/19/55 dispositions; keep BFEC a labelled merchantable prior with no

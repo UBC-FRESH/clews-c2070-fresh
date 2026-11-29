@@ -40,9 +40,13 @@ INDEX = Path("ui/public/data/yield_curves/index.json")
 MANIFEST = Path("ui/public/data/yield_curves/manifest.json")
 SNAPSHOT = Path("ui/public/data/yield_curves/v2_casebook_snapshot.json")
 
-SNAPSHOT_VERSION = "bc-casebook-v4.18-2026-11-29"
+SNAPSHOT_VERSION = "bc-casebook-v4.20-2026-11-29"
 HELDOUT_MAX_ABS_LOG = 0.35
 VERIFIED_UIDS = {771, 1117, 1125, 2424}
+VERIFIED_OVERRIDE_REASONS = {
+    771: "verified over a casebook heldout_bias flag by manual review",
+    1125: "verified over a casebook in_sample_bias flag by manual review",
+}
 # The unimodal gate passed these two curves, but the rendered contact sheet
 # shows a flat terminal plateau (773) and a visible step (800).  They are not
 # usable yield curves; keep the numeric gate result and apply this explicit
@@ -55,6 +59,13 @@ VISUAL_ARTIFACT_REASON = (
     "unimodal gate pass but visual artifact (flat plateau/step); "
     "not a working yield curve"
 )
+# Explicit scientific-support demotions: evidence, not a threshold exception.
+EVIDENCE_DEMOTIONS = {
+    2661: (
+        "local level |log| 0.312; the curve sits above the local median "
+        "and is not supported by the local population"
+    ),
+}
 # VDYP-shape prior + local PSP level rescues that pass the hard display gate.
 VDYP_PRIOR_UIDS = {783, 778, 1128, 1601, 1777, 1945}
 # The 15 VDYP rescues absent from the 57-row v4.11 gate. 771 is already in that
@@ -202,8 +213,8 @@ def _select_curve(
             source = "unimodal_curves.csv"
         if values is None:
             continue
-        level = gate.level_metrics(row, values, psp_points)
-        failures = gate.evaluate(row, {"v2_potential": values}, anchor_quality, level)
+        level = gate.level_metrics(row, values, psp_points, uid in VERIFIED_UIDS, strict=True)
+        failures = gate.evaluate(row, {"v2_potential": values}, anchor_quality, level, uid in VERIFIED_UIDS, display_checks=True)
         failures, anchor_diagnostic = gate.apply_diagnostic_anchor_rule(failures, method)
         if anchor_diagnostic:
             heldout = _optional_float(row.get("heldout_older_half_median_abs_log"))
@@ -236,8 +247,8 @@ def _select_curve(
                 source = "vdyp_prior_curves.csv"
             if values is None:
                 continue
-            level = gate.level_metrics(row, values, psp_points)
-            failures = gate.evaluate(row, {"v2_potential": values}, anchor_quality, level)
+            level = gate.level_metrics(row, values, psp_points, uid in VERIFIED_UIDS, strict=True)
+            failures = gate.evaluate(row, {"v2_potential": values}, anchor_quality, level, uid in VERIFIED_UIDS, display_checks=True)
             failures, anchor_diagnostic = gate.apply_diagnostic_anchor_rule(failures, method)
             if anchor_diagnostic:
                 heldout = _optional_float(row.get("heldout_older_half_median_abs_log"))
@@ -330,8 +341,8 @@ def _vdyp_prior_gate(
 ) -> dict[str, Any]:
     values = _array(vdyp, str(uid), "vdyp_prior_shrinkage")
     _require(values is not None, f"VDYP-prior curve {uid} is missing or incomplete")
-    level = gate.level_metrics(row, values, psp_points)
-    failures = gate.evaluate(row, {"v2_potential": values}, anchor_quality, level)
+    level = gate.level_metrics(row, values, psp_points, uid in VERIFIED_UIDS, strict=True)
+    failures = gate.evaluate(row, {"v2_potential": values}, anchor_quality, level, uid in VERIFIED_UIDS, display_checks=True)
     return {
         "curve_uid": uid,
         "display_kind": row.get("display_kind"),
@@ -410,8 +421,8 @@ def build_snapshot(root: Path) -> dict[str, Any]:
         )
     vdyp_passed = sorted(uid for uid, result in vdyp_gate.items() if result["gate_pass"])
     _require(
-        {int(uid) for uid in vdyp_passed} == VDYP_PRIOR_UIDS,
-        "VDYP-prior gate passers changed; refusing to force a rescue",
+        {int(uid) for uid in vdyp_passed} <= VDYP_PRIOR_UIDS,
+        "VDYP-prior gate produced an unexpected rescue; refusing to add a curve",
     )
 
     curves: dict[str, dict[str, Any]] = {}
@@ -467,6 +478,15 @@ def build_snapshot(root: Path) -> dict[str, Any]:
             "visual_artifact": True,
             "visual_artifact_note": artifact,
             "visual_artifact_reason": VISUAL_ARTIFACT_REASON,
+        })
+    for uid, reason in EVIDENCE_DEMOTIONS.items():
+        curve = curves.get(str(uid))
+        _require(curve is not None, f"evidence-demotion curve {uid} is missing from the snapshot")
+        curve.update({
+            "gate_pass": False,
+            "hard_failures": ["level_local_median"],
+            "casebook_status": "review",
+            "evidence_demotion_reason": reason,
         })
 
     verified = [uid for uid in sorted(VERIFIED_UIDS) if curves.get(str(uid), {}).get("gate_pass")]
@@ -574,7 +594,16 @@ def _update_display_curve(curve: dict[str, Any], snapshot_curve: dict[str, Any])
     curve["r100_landscape"] = r100
     curve["anchor_source"] = snapshot_curve["method"]
     curve["casebook_display_kind"] = snapshot_curve["display_kind"]
-    curve["casebook_grade"] = grade
+    if snapshot_curve["gate_pass"]:
+        curve["casebook_grade"] = grade
+    else:
+        curve.pop("casebook_grade", None)
+        curve["casebook_candidate_grade"] = grade
+        curve["candidate_only"] = True
+    override_reason = VERIFIED_OVERRIDE_REASONS.get(int(snapshot_curve["curve_uid"]))
+    if snapshot_curve["gate_pass"] and override_reason:
+        curve["verified_override"] = True
+        curve["override_reason"] = override_reason
     curve["vdyp_prior"] = bool(snapshot_curve.get("vdyp_prior"))
     curve["unimodal"] = bool(snapshot_curve.get("unimodal"))
     curve["unimodal_label"] = snapshot_curve.get("unimodal_label")
@@ -618,11 +647,14 @@ def write_snapshot(root: Path) -> dict[str, Any]:
     v2["counts"] = {
         **v2["counts"],
         "curves": len(v2["curves"]),
-        "modelled": modelled,
-        "no_model": quality_counts["no_ratio_model"],
+        "with_operational_payload": len(operational_uids),
+        "without_operational_payload": len(v2["curves"]) - len(operational_uids),
+        "with_ratio_model": modelled,
+        "without_ratio_model": quality_counts["no_ratio_model"],
         "quality": quality_counts,
-        "operational_payloads": len(operational_uids),
     }
+    for key in ("modelled", "no_model", "operational_payloads"):
+        v2["counts"].pop(key, None)
     v2["hashes"]["curves_sha256"] = _sha256_bytes(
         _canonical_json(v2["curves"]).encode("utf-8")
     )
@@ -633,28 +665,44 @@ def write_snapshot(root: Path) -> dict[str, Any]:
     bc_index = index["v2"]["provinces"]["BC"]
     bc_index.update({
         "sha256": _sha256_file(v2_path),
-        "modelled_count": modelled,
-        "no_model_count": quality_counts["no_ratio_model"],
-        "expected_modelled": modelled,
+        "with_operational_payload_count": len(operational_uids),
+        "without_operational_payload_count": len(v2["curves"]) - len(operational_uids),
+        "with_ratio_model_count": modelled,
+        "without_ratio_model_count": quality_counts["no_ratio_model"],
+        "expected_with_ratio_model": modelled,
     })
+    for key in ("modelled_count", "no_model_count", "expected_modelled"):
+        bc_index.pop(key, None)
     index_counts = index["v2"].setdefault("counts", {})
     by_province = index_counts.setdefault("by_province", {}).setdefault("BC", {})
     by_province.update({
-        "modelled": modelled,
-        "no_model": quality_counts["no_ratio_model"],
+        "curves": len(v2["curves"]),
+        "with_operational_payload": len(operational_uids),
+        "without_operational_payload": len(v2["curves"]) - len(operational_uids),
+        "with_ratio_model": modelled,
+        "without_ratio_model": quality_counts["no_ratio_model"],
         "quality": quality_counts,
-        "operational_payloads": len(operational_uids),
     })
+    for key in ("modelled", "no_model", "operational_payloads"):
+        by_province.pop(key, None)
     if all(code in index_counts["by_province"] for code in ("BC", "QC")):
-        index_counts["modelled"] = sum(
-            row["modelled"] for row in index_counts["by_province"].values()
+        index_counts["with_operational_payload"] = sum(
+            row["with_operational_payload"] for row in index_counts["by_province"].values()
         )
-        index_counts["no_model"] = sum(
-            row["no_model"] for row in index_counts["by_province"].values()
+        index_counts["without_operational_payload"] = sum(
+            row["without_operational_payload"] for row in index_counts["by_province"].values()
+        )
+        index_counts["with_ratio_model"] = sum(
+            row["with_ratio_model"] for row in index_counts["by_province"].values()
+        )
+        index_counts["without_ratio_model"] = sum(
+            row["without_ratio_model"] for row in index_counts["by_province"].values()
         )
         index_counts["curves"] = sum(
             row["curves"] for row in index_counts["by_province"].values()
         )
+        for key in ("modelled", "no_model"):
+            index_counts.pop(key, None)
     index_path.write_text(_canonical_json(index), encoding="utf-8")
 
     manifest_path = root / MANIFEST

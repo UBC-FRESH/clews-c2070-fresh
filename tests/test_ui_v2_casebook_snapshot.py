@@ -18,19 +18,19 @@ def test_snapshot_hash_and_verified_set() -> None:
 
     checked = check_snapshot(SNAPSHOT)
     assert checked["snapshot_sha256"] == snapshot["snapshot_sha256"]
-    assert snapshot["snapshot_version"] == "bc-casebook-v4.18-2026-11-29"
+    assert snapshot["snapshot_version"] == "bc-casebook-v4.20-2026-11-29"
     assert snapshot["verified_uids"] == [771, 1117, 1125, 2424]
     assert snapshot["counts"]["candidates"] == 63
-    assert snapshot["counts"]["passed"] == 24
-    assert snapshot["counts"]["failed"] == 39
+    assert snapshot["counts"]["passed"] == 11
+    assert snapshot["counts"]["failed"] == 52
     assert snapshot["counts"]["verified_present"] == 4
     assert snapshot["counts"]["vdyp_prior_candidates"] == 15
-    assert snapshot["counts"]["vdyp_prior_passed"] == 6
-    assert snapshot["counts"]["vdyp_prior_failed"] == 9
+    assert snapshot["counts"]["vdyp_prior_passed"] == 2
+    assert snapshot["counts"]["vdyp_prior_failed"] == 13
     assert snapshot["counts"]["unimodal_candidates"] == 2
     assert snapshot["counts"]["unimodal_passed"] == 0
     assert snapshot["counts"]["unimodal_failed"] == 2
-    assert snapshot["counts"]["anchor_diagnostic_only"] == 5
+    assert snapshot["counts"]["anchor_diagnostic_only"] == 2
     for uid in ("771", "1117", "1125", "2424"):
         assert snapshot["curves"][str(uid)]["verified"] is True
         assert snapshot["curves"][str(uid)]["gate_pass"] is True
@@ -45,8 +45,8 @@ def test_level_gate_outcomes_for_the_level_family() -> None:
         assert curve["level"]["status"] == "fail"
     for uid in ("1257", "2107"):
         curve = snapshot["curves"][uid]
-        assert curve["gate_pass"] is True
-        assert curve["level"]["status"] == "pass"
+        assert curve["gate_pass"] is False
+        assert curve["level"]["status"] == "fail"
 
 
 def test_every_operational_curve_matches_the_frozen_snapshot() -> None:
@@ -57,7 +57,7 @@ def test_every_operational_curve_matches_the_frozen_snapshot() -> None:
         uid for uid, record in status["provinces"]["BC"]["curves"].items()
         if record["disposition"] == "operational"
     ]
-    assert len(operational) == 24
+    assert len(operational) == 11
     for uid in operational:
         curve = snapshot["curves"][uid]
         assert curve["gate_pass"] is True
@@ -74,7 +74,8 @@ def test_every_operational_curve_matches_the_frozen_snapshot() -> None:
         and record.get("payload_available") is True
     ]
     assert review_or_no_model_with_payload == []
-    assert v2["counts"]["operational_payloads"] == 24
+    assert v2["counts"]["with_operational_payload"] == 11
+    assert v2["counts"]["without_operational_payload"] == 474
     non_operational_with_array = [
         uid for uid, record in status["provinces"]["BC"]["curves"].items()
         if record["disposition"] != "operational"
@@ -98,14 +99,14 @@ def test_every_operational_curve_matches_the_frozen_snapshot() -> None:
 
 def test_anchor_diagnostic_only_promotes_only_unused_unstable_anchors() -> None:
     snapshot = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
-    expected = {796, 2421, 2672, 2678, 2924}
+    expected = {796, 2678}
     promoted = {
         int(uid)
         for uid, curve in snapshot["curves"].items()
         if curve.get("anchor_diagnostic_only")
     }
     assert promoted == expected
-    assert snapshot["counts"]["anchor_diagnostic_only"] == 5
+    assert snapshot["counts"]["anchor_diagnostic_only"] == 2
     for uid in expected:
         curve = snapshot["curves"][str(uid)]
         assert curve["gate_pass"] is True
@@ -123,8 +124,8 @@ def test_anchor_diagnostic_only_promotes_only_unused_unstable_anchors() -> None:
 def test_vdyp_prior_gate_passes_six_and_rejects_nine() -> None:
     snapshot = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     audit = snapshot["vdyp_prior"]
-    assert set(audit["passed_uids"]) == {778, 783, 1128, 1601, 1777, 1945}
-    assert set(audit["failed_uids"]) == {795, 801, 905, 1108, 1438, 1764, 1769, 1772, 2646}
+    assert set(audit["passed_uids"]) == {1777, 1945}
+    assert set(audit["failed_uids"]) == {778, 783, 795, 801, 905, 1108, 1128, 1438, 1601, 1764, 1769, 1772, 2646}
     for uid in audit["passed_uids"]:
         curve = audit["curves"][str(uid)]
         assert curve["gate_pass"] is True
@@ -139,21 +140,24 @@ def test_vdyp_prior_gate_passes_six_and_rejects_nine() -> None:
         curve = audit["curves"][str(uid)]
         assert curve["gate_pass"] is False
         assert curve["hard_failures"]
-        assert "vdyp_prior" not in snapshot["curves"].get(str(uid), {})
+        assert audit["curves"][str(uid)]["gate_pass"] is False
 
 
 def test_vdyp_prior_labels_are_never_verified() -> None:
     snapshot = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     status = json.loads(STATUS.read_text(encoding="utf-8"))
-    for uid in ("1601", "1128", "1777", "783"):
+    for uid in ("1777",):
         record = status["provinces"]["BC"]["curves"][uid]
         assert record["grade"] == "provisional"
         assert record["vdyp_prior_label"] == "PROVISIONAL — VDYP PRIOR"
         assert snapshot["curves"][uid]["verified"] is False
-    for uid in ("778", "1945"):
+    for uid in ("1945",):
         record = status["provinces"]["BC"]["curves"][uid]
         assert record["operational_tier"] == "casebook_group"
         assert record["vdyp_prior_label"] == "OPERATIONAL — GROUP · VDYP PRIOR"
+        assert snapshot["curves"][uid]["verified"] is False
+    for uid in ("778", "783", "1128", "1601"):
+        assert status["provinces"]["BC"]["curves"][uid]["disposition"] == "review_required"
         assert snapshot["curves"][uid]["verified"] is False
     assert not any(
         record["grade"] == "verified"

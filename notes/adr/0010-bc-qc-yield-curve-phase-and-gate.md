@@ -52,3 +52,19 @@ phases whose identifiers and metadata predate the UBC-FRESH workflow surface.
   roadmap Issue Tracker Map and the phase section must agree.
 - `EVIDENCE_LOG.md` and `CHANGE_LOG.md` both grow when gate evidence is
   recorded, so a reader can separate what changed from what was verified.
+
+## Amendment 2026-11-29 (P4.2): scientific support and the BC display contract
+
+BC default status is decided by scientific support, not by a threshold score.
+The level display contract for non-verified BC curves requires both a local
+median absolute log ratio `<= 0.15` and presence inside the local IQR in
+`>= 0.60` of evaluable bins. The four VERIFIED curves (771, 1117, 1125, 2424)
+remain explicit benchmark exceptions and are not demoted by this contract.
+Evidence diagnostics added with the contract are a mature decade-increment
+step (second difference, start age 80, `> 0.15 x V100`) and a top plateau
+(within 2% of peak for `>= 40` years with peak before age 150). These are
+reported as evidence, not as acceptance language. Curves that fail the
+scientific-support review are review/data-gap entries, not modelled zeros.
+The first application reduced BC to 11 operational / 269 review / 205
+no-model and published `national-portal-v4.20`; QC stayed v4.16 156/362/156.
+No model was refitted and no curve was newly rescued.

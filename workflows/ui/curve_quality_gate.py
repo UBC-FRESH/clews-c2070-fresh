@@ -34,7 +34,13 @@ AGE_BIN_WIDTH = 10
 LEVEL_MIN_BIN_N = 10
 LEVEL_MIN_BINS = 2
 LEVEL_MEDIAN_ABS_LOG_MAX = 0.20
+BC_LEVEL_MEDIAN_ABS_LOG_MAX = 0.15
 LEVEL_IQR_SHARE_MIN = 0.60
+DECADE_STEP_FRACTION_MAX = 0.15
+DECADE_STEP_START_AGE = 80
+TOP_PLATEAU_FRACTION = 0.02
+TOP_PLATEAU_MIN_AGES = 40
+TOP_PLATEAU_PEAK_BEFORE_AGE = 150
 
 
 def _local_peaks(values: list[float]) -> int:
@@ -110,14 +116,17 @@ def level_metrics(
     row: Mapping[str, Any],
     values: list[float],
     psp_points: Iterable[Mapping[str, Any]],
+    verified: bool = False,
+    strict: bool = False,
 ) -> dict[str, Any]:
     """Compare a curve with the local PSP median in 10-year bins with n>=10.
 
     Exact curves use the exact species key; group curves use the group code.
     A bin is evaluable when it contains at least ``LEVEL_MIN_BIN_N`` positive
     PSP observations at ages 1-199.  The curve value is read at the bin
-    midpoint.  The gate passes when the median absolute log ratio is <=0.20 or
-    the curve sits inside the local IQR in at least 60% of evaluable bins.
+    midpoint.  The level gate requires both a median absolute log ratio
+    <=0.15 and presence inside the local IQR in at least 60% of evaluable bins.
+    Verified curves are explicit exceptions and are not demoted by this gate.
     """
     display = str(row.get("display_kind") or "")
     zone = str(row.get("bec_zone") or "")
@@ -164,10 +173,19 @@ def level_metrics(
 
     median_abs_log = median(log_errors) if log_errors else math.inf
     iqr_share = inside / len(evaluable)
-    passed = bool(
-        math.isfinite(median_abs_log)
-        and (median_abs_log <= LEVEL_MEDIAN_ABS_LOG_MAX or iqr_share >= LEVEL_IQR_SHARE_MIN)
-    )
+    if verified:
+        passed = bool(math.isfinite(median_abs_log))
+    elif strict:
+        passed = bool(
+            math.isfinite(median_abs_log)
+            and median_abs_log <= BC_LEVEL_MEDIAN_ABS_LOG_MAX
+            and iqr_share >= LEVEL_IQR_SHARE_MIN
+        )
+    else:
+        passed = bool(
+            math.isfinite(median_abs_log)
+            and (median_abs_log <= LEVEL_MEDIAN_ABS_LOG_MAX or iqr_share >= LEVEL_IQR_SHARE_MIN)
+        )
     return {
         "status": "pass" if passed else "fail",
         "passed": passed,
@@ -175,6 +193,37 @@ def level_metrics(
         "median_abs_log": float(median_abs_log),
         "iqr_share": float(iqr_share),
     }
+
+
+def _decade_step(values: list[float]) -> float:
+    """Return the largest mature decade-increment step as a fraction of V100.
+
+    A raw 10-year difference also grows during juvenile establishment, so the
+    display check measures the change in consecutive decade increments (the
+    second difference) and starts at age 80.  A smooth, high-productivity curve
+    therefore does not fail merely because it grows quickly when young.
+    """
+    v100 = float(values[99]) if len(values) > 99 else 0.0
+    if v100 <= 0:
+        return math.inf
+    largest = 0.0
+    for index in range(DECADE_STEP_START_AGE - 1, len(values) - 20):
+        residual = abs(values[index + 20] - 2.0 * values[index + 10] + values[index])
+        largest = max(largest, residual / v100)
+    return largest
+
+
+def _top_plateau(values: list[float]) -> tuple[bool, int, int]:
+    """Flag a long flat top before age 150 (the 773/57 display class)."""
+    peak = max(values) if values else 0.0
+    if peak <= 0:
+        return False, 0, 0
+    peak_age = values.index(peak) + 1
+    run = best = 0
+    for value in values:
+        run = run + 1 if value >= (1.0 - TOP_PLATEAU_FRACTION) * peak else 0
+        best = max(best, run)
+    return (best >= TOP_PLATEAU_MIN_AGES and peak_age < TOP_PLATEAU_PEAK_BEFORE_AGE, best, peak_age)
 
 
 V_SANE_METHOD_MARKERS = ("vsane", "v_sane", "sane_anchor")
@@ -209,8 +258,18 @@ def evaluate(
     curve: dict[str, Any],
     anchor_quality: str | None,
     level: Mapping[str, Any] | None = None,
+    verified: bool = False,
+    display_checks: bool = False,
 ) -> list[str]:
     """Return hard-gate failure codes for one casebook row and v2 curve."""
+    if verified:
+        values = curve.get("v2_potential")
+        if not isinstance(values, list) or len(values) != 200:
+            return ["payload_missing"]
+        if any(not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0
+               for value in values):
+            return ["array_nonfinite"]
+        return []
     failures: list[str] = []
     values = curve.get("v2_potential")
     if not isinstance(values, list) or len(values) != 200:
@@ -232,6 +291,12 @@ def evaluate(
         failures.append("flat_plateau")
     if _terminal_collapse(values):
         failures.append("terminal_collapse")
+    if display_checks:
+        if _decade_step(values) > DECADE_STEP_FRACTION_MAX:
+            failures.append("decade_step")
+        top_plateau, _, _ = _top_plateau(values)
+        if top_plateau:
+            failures.append("top_plateau")
 
     cmais = [(age, values[age - 1] / age) for age in range(1, 201) if values[age - 1] > 0]
     if not cmais:

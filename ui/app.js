@@ -8622,10 +8622,16 @@
     requireTrue(typeof v2.note === 'string' && /v2 provisional/i.test(v2.note), 'yield-curve v2 provisional note is missing');
     requireTrue(/Not a national yield/i.test(v2.note), 'yield-curve v2 note must disclaim a national yield');
     requireTrue(v2.counts && Number.isInteger(v2.counts.curves) && v2.counts.curves > 0, 'yield-curve v2 total count is invalid');
-    requireTrue(Number.isInteger(v2.counts.modelled) && v2.counts.modelled >= 0, 'yield-curve v2 modelled count is invalid');
+    ['with_operational_payload', 'without_operational_payload', 'with_ratio_model', 'without_ratio_model'].forEach(function (field) {
+      requireTrue(Number.isInteger(v2.counts[field]) && v2.counts[field] >= 0, 'yield-curve v2 ' + field + ' count is invalid');
+    });
     requireTrue(
-      v2.counts.modelled + v2.counts.no_model === v2.counts.curves,
-      'yield-curve v2 counts do not conserve'
+      v2.counts.with_operational_payload + v2.counts.without_operational_payload === v2.counts.curves,
+      'yield-curve v2 operational-payload counts do not conserve'
+    );
+    requireTrue(
+      v2.counts.with_ratio_model + v2.counts.without_ratio_model === v2.counts.curves,
+      'yield-curve v2 ratio-model counts do not conserve'
     );
     requireTrue(v2.domains && v2.domains.pass && v2.domains.fail && v2.domains.no_model, 'yield-curve v2 domain lists are missing');
     [v2.domains.pass, v2.domains.fail, v2.domains.no_model].forEach(function (list) {
@@ -8638,8 +8644,10 @@
     var codes = Object.keys(v2.provinces || {});
     requireTrue(codes.length === 2 && codes.indexOf('BC') !== -1 && codes.indexOf('QC') !== -1, 'yield-curve v2 must be BC/QC-only');
     var curves = 0;
-    var modelled = 0;
-    var noModel = 0;
+    var withPayload = 0;
+    var withoutPayload = 0;
+    var withRatio = 0;
+    var withoutRatio = 0;
     codes.forEach(function (code) {
       var province = v2.provinces[code];
       requireTrue(province && province.province === code, 'yield-curve v2 province identity mismatch for ' + code);
@@ -8650,17 +8658,23 @@
         'yield-curve v2 payload path is invalid for ' + code
       );
       requireTrue(Number.isInteger(province.count) && province.count > 0, 'yield-curve v2 count is invalid for ' + code);
-      requireTrue(Number.isInteger(province.modelled_count) && province.modelled_count >= 0, 'yield-curve v2 modelled count is invalid for ' + code);
-      requireTrue(Number.isInteger(province.no_model_count) && province.no_model_count >= 0, 'yield-curve v2 no-model count is invalid for ' + code);
-      requireTrue(province.modelled_count + province.no_model_count === province.count, 'yield-curve v2 province counts do not conserve for ' + code);
+      ['with_operational_payload_count', 'without_operational_payload_count', 'with_ratio_model_count', 'without_ratio_model_count'].forEach(function (field) {
+        requireTrue(Number.isInteger(province[field]) && province[field] >= 0, 'yield-curve v2 ' + field + ' is invalid for ' + code);
+      });
+      requireTrue(province.with_operational_payload_count + province.without_operational_payload_count === province.count, 'yield-curve v2 province payload counts do not conserve for ' + code);
+      requireTrue(province.with_ratio_model_count + province.without_ratio_model_count === province.count, 'yield-curve v2 province ratio counts do not conserve for ' + code);
       requireTrue(/^[0-9a-f]{64}$/.test(String(province.sha256)), 'yield-curve v2 payload hash is invalid for ' + code);
       curves += province.count;
-      modelled += province.modelled_count;
-      noModel += province.no_model_count;
+      withPayload += province.with_operational_payload_count;
+      withoutPayload += province.without_operational_payload_count;
+      withRatio += province.with_ratio_model_count;
+      withoutRatio += province.without_ratio_model_count;
     });
     requireTrue(curves === v2.counts.curves, 'yield-curve v2 province counts do not sum to the total');
-    requireTrue(modelled === v2.counts.modelled, 'yield-curve v2 modelled counts do not sum to the total');
-    requireTrue(noModel === v2.counts.no_model, 'yield-curve v2 no-model counts do not sum to the total');
+    requireTrue(withPayload === v2.counts.with_operational_payload, 'yield-curve v2 operational-payload counts do not sum to the total');
+    requireTrue(withoutPayload === v2.counts.without_operational_payload, 'yield-curve v2 non-payload counts do not sum to the total');
+    requireTrue(withRatio === v2.counts.with_ratio_model, 'yield-curve v2 ratio-model counts do not sum to the total');
+    requireTrue(withoutRatio === v2.counts.without_ratio_model, 'yield-curve v2 no-ratio-model counts do not sum to the total');
   }
 
   function validateYieldV2StatusPayload(data) {
@@ -8692,8 +8706,8 @@
     var casebook = data.casebook;
     requireTrue(casebook && casebook.after_tiers, 'casebook summary is missing');
     var bcCounts = (data.counts.by_province && data.counts.by_province.BC) || {};
-    requireTrue(bcCounts.operational === 24, 'default BC operational count must be 24 after the visual correction');
-    requireTrue(bcCounts.review_required === 256, 'BC review count must be 256 after the visual correction');
+    requireTrue(bcCounts.operational === 11, 'default BC operational count must be 11 after the evidence review');
+    requireTrue(bcCounts.review_required === 269, 'BC review count must be 269 after the evidence review');
     requireTrue(bcCounts.no_model === 205, 'BC casebook broken count must be 205');
     requireTrue(casebook.qc_status === 'casebook_pending' || casebook.qc_status === 'qc_casebook_graded', 'QC casebook status is missing');
     requireTrue(data.provinces && data.provinces.BC && data.provinces.QC, 'v2 status province records are missing');
@@ -8868,13 +8882,16 @@
     requireTrue(data.metadata.note === yc.index.v2.note, 'v2 payload note mismatch for ' + code);
     requireTrue(Array.isArray(data.ages) && data.ages[0] === 1 && data.ages[1] === 200, 'v2 payload age span mismatch for ' + code);
     requireTrue(Number.isInteger(data.count) && data.count === summary.count, 'v2 payload count mismatch for ' + code);
-    requireTrue(data.counts && data.counts.modelled === summary.modelled_count, 'v2 payload modelled count mismatch for ' + code);
-    requireTrue(data.counts.no_model === summary.no_model_count, 'v2 payload no-model count mismatch for ' + code);
+    requireTrue(data.counts && data.counts.with_operational_payload === summary.with_operational_payload_count, 'v2 payload operational-payload count mismatch for ' + code);
+    requireTrue(data.counts.without_operational_payload === summary.without_operational_payload_count, 'v2 payload non-operational count mismatch for ' + code);
+    requireTrue(data.counts.with_ratio_model === summary.with_ratio_model_count, 'v2 payload ratio-model count mismatch for ' + code);
+    requireTrue(data.counts.without_ratio_model === summary.without_ratio_model_count, 'v2 payload no-ratio-model count mismatch for ' + code);
     requireTrue(data.curves && typeof data.curves === 'object', 'v2 payload curves are missing for ' + code);
     var uids = Object.keys(data.curves);
     requireTrue(uids.length === data.count, 'v2 payload curve object does not match its count for ' + code);
 
-    var modelled = 0;
+    var withRatioModel = 0;
+    var withOperationalPayload = 0;
     uids.forEach(function (uid) {
       var curve = data.curves[uid];
       var context = 'v2 curve ' + uid + ' (' + code + ')';
@@ -8894,13 +8911,16 @@
       });
       requireTrue(Array.isArray(curve.modes), context + ' mode availability is missing');
       requireTrue(Array.isArray(curve.age_range) && curve.age_range[0] === 1 && curve.age_range[1] === 200, context + ' age range is invalid');
+      if (curve.quality !== 'no_ratio_model') {
+        withRatioModel += 1;
+      }
       if (curve.quality === 'no_ratio_model' || curve.modes.length === 0) {
-        requireTrue(curve.modes.length === 0, context + ' no-model curve claims a mode');
-        requireTrue(curve.v2_potential === null && curve.v2_landscape === null, context + ' no-model curve carries v2 volume');
-        requireTrue(curve.r100 === null, context + ' no-model curve carries an R100');
+        requireTrue(curve.modes.length === 0, context + ' no-payload curve claims a mode');
+        requireTrue(curve.v2_potential === null && curve.v2_landscape === null, context + ' no-payload curve carries v2 volume');
+        requireTrue(curve.r100 === null, context + ' no-payload curve carries an R100');
         return;
       }
-      modelled += 1;
+      withOperationalPayload += 1;
       requireTrue(curve.modes.indexOf('potential') !== -1 && curve.modes.indexOf('landscape') !== -1, context + ' modes are incomplete');
       requireTrue(Number.isFinite(curve.r100) && curve.r100 > 0, context + ' R100 is invalid');
       requireTrue(Number.isInteger(curve.anchor_age) && curve.anchor_age === 100, context + ' anchor age is invalid');
@@ -8911,10 +8931,8 @@
         });
       });
     });
-    var expectedPayloads = Number.isInteger(data.counts.operational_payloads)
-      ? data.counts.operational_payloads
-      : data.counts.modelled;
-    requireTrue(modelled === expectedPayloads, 'v2 payload operational arrays do not conserve for ' + code);
+    requireTrue(withOperationalPayload === data.counts.with_operational_payload, 'v2 payload operational arrays do not conserve for ' + code);
+    requireTrue(withRatioModel === data.counts.with_ratio_model, 'v2 payload ratio-model arrays do not conserve for ' + code);
   }
 
   function validateYieldProvince(data, code) {
@@ -9577,7 +9595,7 @@
       var bcFeatureTextNote = (bcTiersNote.unimodal || bcTiersNote.anchor)
         ? ' + ' + fmt(bcTiersNote.unimodal, 0) + ' unimodal + ' + fmt(bcTiersNote.anchor, 0) + ' anchor'
         : '';
-      note.textContent = 'BC v4.18: ' + fmt(bcCountsNote.operational, 0) + ' operational (' +
+      note.textContent = 'BC v4.20: ' + fmt(bcCountsNote.operational, 0) + ' operational (' +
         fmt(bcTiersNote.verified, 0) + ' verified + ' +
         fmt(bcTiersNote.provisional, 0) + ' provisional exact + ' +
         fmt(bcTiersNote.group, 0) + ' group' + bcFeatureTextNote + '); ' +

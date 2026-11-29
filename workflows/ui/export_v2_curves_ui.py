@@ -496,8 +496,10 @@ def build_province(
         "modes": ["potential", "landscape"],
         "counts": {
             "curves": EXPECTED_CURVES[province],
-            "modelled": modelled,
-            "no_model": quality_counts["no_ratio_model"],
+            "with_operational_payload": modelled,
+            "without_operational_payload": quality_counts["no_ratio_model"],
+            "with_ratio_model": modelled,
+            "without_ratio_model": quality_counts["no_ratio_model"],
             "quality": quality_counts,
         },
         "domains": {
@@ -594,8 +596,10 @@ def main(argv: Iterable[str] | None = None) -> int:
         result["v2"] = {
             province: {
                 "curves": payload["counts"]["curves"],
-                "modelled": payload["counts"]["modelled"],
-                "no_model": payload["counts"]["no_model"],
+                "with_operational_payload": payload["counts"]["with_operational_payload"],
+                "without_operational_payload": payload["counts"]["without_operational_payload"],
+                "with_ratio_model": payload["counts"]["with_ratio_model"],
+                "without_ratio_model": payload["counts"]["without_ratio_model"],
                 "curves_sha256": payload["hashes"]["curves_sha256"],
             }
             for province, payload in sorted(payloads.items())
@@ -610,12 +614,12 @@ def main(argv: Iterable[str] | None = None) -> int:
             {
                 "v2_provinces": sorted(payloads),
                 "v2_curves": {province: payload["count"] for province, payload in payloads.items()},
-                "v2_modelled": {
-                    province: payload["counts"]["modelled"]
+                "v2_with_operational_payload": {
+                    province: payload["counts"]["with_operational_payload"]
                     for province, payload in payloads.items()
                 },
-                "v2_no_model": {
-                    province: payload["counts"]["no_model"]
+                "v2_without_operational_payload": {
+                    province: payload["counts"]["without_operational_payload"]
                     for province, payload in payloads.items()
                 },
                 "index_curves": index["count"],

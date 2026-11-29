@@ -134,12 +134,39 @@ def update_v2_qc(v2: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]
         for key, value in list(curve.items()):
             curve[key] = _finite_or_none(value)
     modelled = int(snapshot["summary"]["operational"])
+    def _has_dom_bio(record: dict[str, Any]) -> bool:
+        value = record.get("qc_dom_bio_name")
+        return isinstance(value, str) and bool(value.strip())
+
+    def _has_bec(record: dict[str, Any]) -> bool:
+        value = record.get("bec")
+        return isinstance(value, str) and bool(value.strip()) and value.strip().lower() != "nan"
+
+    missing_dom_bio = sum(1 for record in records.values() if not _has_dom_bio(record))
+    missing_bec = sorted(
+        int(uid)
+        for uid, record in records.items()
+        if not _has_dom_bio(record) and not _has_bec(record)
+    )
     v2["counts"] = {
         "curves": 674,
-        "modelled": modelled,
-        "no_model": 674 - modelled,
+        "with_operational_payload": modelled,
+        "without_operational_payload": 674 - modelled,
+        "with_ratio_model": modelled,
+        "without_ratio_model": 674 - modelled,
         "quality": quality,
     }
+    metadata = v2.setdefault("metadata", {})
+    metadata["missing_dom_bio_curves"] = missing_dom_bio
+    metadata["missing_bec_uids"] = missing_bec
+    metadata["missing_bec_note"] = (
+        "Curves without a BEC/dom_bio label are all BFEC merchantable prior; "
+        "no BEC/dom_bio was invented."
+    )
+    metadata["missing_dom_bio_note"] = (
+        "Curves without a qc_dom_bio label are either BFEC merchantable prior "
+        "or have a prior label only; no BEC/dom_bio was invented."
+    )
     domain_rows = []
     by_domain: dict[str, dict[str, Any]] = {}
     for uid, curve in v2["curves"].items():
@@ -338,13 +365,30 @@ def update_status(status: dict[str, Any], snapshot: dict[str, Any]) -> dict[str,
 
 def _update_bundle_index(index: dict[str, Any], v2: dict[str, Any], status: dict[str, Any]) -> dict[str, Any]:
     index["v2"]["counts"]["by_province"]["QC"] = v2["counts"]
-    index["v2"]["counts"]["curves"] = int(index["v2"]["counts"]["by_province"]["BC"]["curves"]) + 674
-    index["v2"]["counts"]["modelled"] = int(index["v2"]["counts"]["by_province"]["BC"]["modelled"]) + int(v2["counts"]["modelled"])
-    index["v2"]["counts"]["no_model"] = int(index["v2"]["counts"]["by_province"]["BC"]["no_model"]) + int(v2["counts"]["no_model"])
+    bc_counts = index["v2"]["counts"]["by_province"]["BC"]
+    index["v2"]["counts"]["curves"] = int(bc_counts["curves"]) + 674
+    index["v2"]["counts"]["with_operational_payload"] = int(
+        bc_counts["with_operational_payload"]
+    ) + int(v2["counts"]["with_operational_payload"])
+    index["v2"]["counts"]["without_operational_payload"] = int(
+        bc_counts["without_operational_payload"]
+    ) + int(v2["counts"]["without_operational_payload"])
+    index["v2"]["counts"]["with_ratio_model"] = int(
+        bc_counts["with_ratio_model"]
+    ) + int(v2["counts"]["with_ratio_model"])
+    index["v2"]["counts"]["without_ratio_model"] = int(
+        bc_counts["without_ratio_model"]
+    ) + int(v2["counts"]["without_ratio_model"])
     qc = index["v2"]["provinces"]["QC"]
-    qc["expected_modelled"] = int(v2["counts"]["modelled"])
-    qc["modelled_count"] = int(v2["counts"]["modelled"])
-    qc["no_model_count"] = int(v2["counts"]["no_model"])
+    qc["expected_with_ratio_model"] = int(v2["counts"]["with_ratio_model"])
+    qc["with_operational_payload_count"] = int(v2["counts"]["with_operational_payload"])
+    qc["without_operational_payload_count"] = int(
+        v2["counts"]["without_operational_payload"]
+    )
+    qc["with_ratio_model_count"] = int(v2["counts"]["with_ratio_model"])
+    qc["without_ratio_model_count"] = int(v2["counts"]["without_ratio_model"])
+    for key in ("expected_modelled", "modelled_count", "no_model_count"):
+        qc.pop(key, None)
     qc["sha256"] = _sha256_file(ROOT / V2_QC)
     index["v2"]["qc_casebook"] = status.get("qc_casebook")
     return index

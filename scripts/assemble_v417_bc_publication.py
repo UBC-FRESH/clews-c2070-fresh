@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Assemble the v4.18 BC publication source with the live v4.16 QC surface.
+"""Assemble the v4.19 BC publication source with the live v4.16 QC surface.
 
-P4.1 correction freezes BC at 24 operational curves (773 and 800 demoted for
-visible visual artifacts) while the QC surface remains the published v4.16
-156/362/156 set.  This script builds a throwaway source tree from ``ui/`` and
-replaces only the QC status/payload and the derived bundle metadata.  It never
-writes to ``ui/`` and never runs the staged QC v4.17 exporter.
+P4.2 keeps BC at 24 operational curves and the published QC surface at v4.16
+156/362/156 while making the payload metadata contract explicit.  This script
+builds a throwaway source tree from ``ui/`` and replaces only the QC
+status/payload and the derived bundle metadata.  It never writes to ``ui/``
+and never runs the staged QC v4.17 exporter.
 
 Usage:
     .venv/bin/python scripts/assemble_v417_bc_publication.py \
-        --destination tmp/p4_1/portal-source-v4.18
+        --destination tmp/p4_2/portal-source-v4.20-final
 
 The destination is then passed to ``scripts/build_static_publication.py``.
 """
@@ -27,13 +27,13 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = Path("ui")
 DEFAULT_QC_BUNDLE = Path("ui_publications/national-portal-v4.16")
-DEFAULT_DESTINATION = Path("tmp/p4_1/portal-source-v4.18")
+DEFAULT_DESTINATION = Path("tmp/p4_2/portal-source-v4.20-final")
 CURVES = Path("public/data/yield_curves")
 BC_EXPECTED = {
     "curves": 485,
     "modelled": 280,
-    "operational": 24,
-    "review_required": 256,
+    "operational": 11,
+    "review_required": 269,
     "excluded": 0,
     "no_model": 205,
     "casebook_pending": 0,
@@ -59,8 +59,8 @@ QC_GRADES_EXPECTED = {
 MERGED_TOTALS_EXPECTED = {
     "curves": 1159,
     "modelled": 798,
-    "operational": 180,
-    "review_required": 618,
+    "operational": 167,
+    "review_required": 631,
     "excluded": 0,
     "no_model": 361,
     "casebook_pending": 0,
@@ -142,10 +142,11 @@ def validate_bc(
         status["counts"]["by_province"]["BC"] == BC_EXPECTED,
         "BC v4.18 status counts are not 24/256/205",
     )
-    require(v2["counts"].get("operational_payloads") == 24, "BC v2 payload count is not 24")
+    require(v2["counts"].get("with_operational_payload") == 11, "BC v2 operational payload count is not 11")
+    require(v2["counts"].get("without_operational_payload") == 474, "BC v2 non-operational count is not 474")
     records = status["provinces"]["BC"]["curves"]
     operational = [uid for uid, record in records.items() if record["disposition"] == "operational"]
-    require(len(operational) == 24, "BC status does not contain 24 operational curves")
+    require(len(operational) == 11, "BC status does not contain 11 operational curves")
     for uid in operational:
         require(
             records[uid].get("payload_available") is True,
@@ -164,7 +165,21 @@ def validate_bc(
             f"BC non-operational curve {uid} declares a payload",
         )
         require_no_payload("BC", uid, v2["curves"][uid])
-    require(snapshot["counts"]["passed"] == 24, "BC snapshot does not pass 24 curves")
+        require(
+            "casebook_grade" not in v2["curves"][uid],
+            f"BC review curve {uid} still carries a disposition-like casebook_grade",
+        )
+        if "casebook_candidate_grade" in v2["curves"][uid]:
+            require(
+                v2["curves"][uid].get("candidate_only") is True,
+                f"BC review curve {uid} candidate grade is not marked candidate_only",
+            )
+    require(snapshot["counts"]["passed"] == 11, "BC snapshot does not pass 11 curves")
+    for uid in ("771", "1125"):
+        curve = v2["curves"][uid]
+        require(curve.get("casebook_grade") == "verified", f"BC {uid} verified label changed")
+        require(curve.get("verified_override") is True, f"BC {uid} verified override flag is missing")
+        require(bool(curve.get("override_reason")), f"BC {uid} override reason is missing")
 
 
 def validate_qc_frozen(status: dict[str, Any], v2: dict[str, Any]) -> None:
@@ -197,6 +212,37 @@ def validate_qc_frozen(status: dict[str, Any], v2: dict[str, Any]) -> None:
     require(status["qc_casebook"]["operational"] == 156, "QC casebook operational count is not 156")
     require(status["qc_casebook"]["review"] == 362, "QC casebook review count is not 362")
     require(status["qc_casebook"]["no_model"] == 156, "QC casebook no-model count is not 156")
+
+
+def transform_qc_payload(v2: dict[str, Any]) -> dict[str, Any]:
+    """Keep the frozen v4.16 curves, but express its counts unambiguously."""
+    require(v2["counts"]["curves"] == 674, "frozen QC payload must cover 674 curves")
+    require(v2["counts"]["modelled"] == 156, "frozen QC payload must model 156 curves")
+    require(v2["counts"]["no_model"] == 518, "frozen QC payload must leave 518 curves unmodelled")
+    quality = dict(v2["counts"]["quality"])
+    v2["counts"] = {
+        "curves": 674,
+        "with_operational_payload": 156,
+        "without_operational_payload": 518,
+        "with_ratio_model": 156,
+        "without_ratio_model": 518,
+        "quality": quality,
+    }
+    missing_dom_bio = sum(
+        1 for curve in v2["curves"].values() if not str(curve.get("qc_dom_bio") or "").strip()
+    )
+    metadata = v2.setdefault("metadata", {})
+    metadata["missing_dom_bio_curves"] = missing_dom_bio
+    metadata["missing_bec_uids"] = [3083, 3084, 3085, 3086, 3087]
+    metadata["missing_bec_note"] = (
+        "Curves 3083-3087 carry no BEC/dom_bio label; all five are BFEC "
+        "merchantable prior. No BEC/dom_bio was invented."
+    )
+    metadata["missing_dom_bio_note"] = (
+        "Curves without a qc_dom_bio label are either BFEC merchantable prior "
+        "or have a prior label only; no BEC/dom_bio was invented."
+    )
+    return v2
 
 
 def merge_status(bc_status: dict[str, Any], qc_status: dict[str, Any]) -> dict[str, Any]:
@@ -245,8 +291,9 @@ def merge_status(bc_status: dict[str, Any], qc_status: dict[str, Any]) -> dict[s
         merged["counts"]["review_reasons"]
         == {
             "casebook_review": 217,
+            "level_local_median": 1,
             "qc_casebook_review": 362,
-            "quality_gate": 37,
+            "quality_gate": 49,
             "visual_artifact": 2,
         },
         "merged review reasons do not reconcile to 618",
@@ -255,8 +302,8 @@ def merge_status(bc_status: dict[str, Any], qc_status: dict[str, Any]) -> dict[s
         merged["counts"]["operational_tiers"]
         == {
             "casebook_donor": 0,
-            "casebook_exact": 14,
-            "casebook_group": 139,
+            "casebook_exact": 8,
+            "casebook_group": 132,
             "casebook_provisional": 27,
         },
         "merged operational tiers do not reconcile to 180",
@@ -271,13 +318,38 @@ def merge_index(
 ) -> dict[str, Any]:
     merged = json.loads(json.dumps(index))
     qc_summary = json.loads(json.dumps(qc_index["v2"]["provinces"]["QC"]))
-    merged["v2"]["provinces"]["QC"] = qc_summary
-    merged["v2"]["counts"]["by_province"]["QC"] = json.loads(
-        json.dumps(qc_index["v2"]["counts"]["by_province"]["QC"])
+    for key in ("expected_modelled", "modelled_count", "no_model_count"):
+        qc_summary.pop(key, None)
+    qc_summary.update(
+        {
+            "with_operational_payload_count": 156,
+            "without_operational_payload_count": 518,
+            "with_ratio_model_count": 156,
+            "without_ratio_model_count": 518,
+            "expected_with_ratio_model": 156,
+        }
     )
+    merged["v2"]["provinces"]["QC"] = qc_summary
+    qc_counts = dict(qc_index["v2"]["counts"]["by_province"]["QC"])
+    for key in ("modelled", "no_model", "operational_payloads"):
+        qc_counts.pop(key, None)
+    qc_counts.update(
+        {
+            "curves": 674,
+            "with_operational_payload": 156,
+            "without_operational_payload": 518,
+            "with_ratio_model": 156,
+            "without_ratio_model": 518,
+        }
+    )
+    merged["v2"]["counts"]["by_province"]["QC"] = qc_counts
     merged["v2"]["counts"]["curves"] = 1159
-    merged["v2"]["counts"]["modelled"] = 311 + 156
-    merged["v2"]["counts"]["no_model"] = 174 + 518
+    merged["v2"]["counts"]["with_operational_payload"] = 11 + 156
+    merged["v2"]["counts"]["without_operational_payload"] = 474 + 518
+    merged["v2"]["counts"]["with_ratio_model"] = 311 + 156
+    merged["v2"]["counts"]["without_ratio_model"] = 174 + 518
+    for key in ("modelled", "no_model"):
+        merged["v2"]["counts"].pop(key, None)
     merged["v2"]["qc_casebook"] = json.loads(json.dumps(qc_status["qc_casebook"]))
     merged["generated_utc"] = utc_now()
     return merged
@@ -309,8 +381,20 @@ def merge_manifest(
     for check in merged["validation"]["checks"]:
         if check.get("name") == "v2_provisional_bc_qc":
             check["detail"] = {
-                "BC": {"curves": 485, "modelled": 311, "no_model": 174},
-                "QC": {"curves": 674, "modelled": 156, "no_model": 518},
+                "BC": {
+                    "curves": 485,
+                    "with_operational_payload": 11,
+                    "without_operational_payload": 474,
+                    "with_ratio_model": 311,
+                    "without_ratio_model": 174,
+                },
+                "QC": {
+                    "curves": 674,
+                    "with_operational_payload": 156,
+                    "without_operational_payload": 518,
+                    "with_ratio_model": 156,
+                    "without_ratio_model": 518,
+                },
             }
             check["ok"] = True
     return merged
@@ -341,7 +425,7 @@ def audit_merged_status(
         for uid, record in status["provinces"]["QC"]["curves"].items()
         if record["disposition"] == "operational" and qc_v2["curves"][uid].get("v2_potential")
     )
-    require(bc_operational_payloads == 24, "merged BC payload audit is not 24/24")
+    require(bc_operational_payloads == 11, "merged BC payload audit is not 11/11")
     require(qc_operational_payloads == 156, "merged QC payload audit is not 156/156")
     non_operational_payloads = 0
     for province, payload in (("BC", bc_v2), ("QC", qc_v2)):
@@ -395,10 +479,13 @@ def main() -> int:
     status_path = destination_curves / "v2_status.json"
     status_path.write_text(dump_json(merged_status), encoding="utf-8")
 
-    shutil.copy2(qc_v2_path, destination_curves / "v2_qc.json")
+    transformed_qc = transform_qc_payload(json.loads(json.dumps(qc_v2)))
+    qc_written_path = destination_curves / "v2_qc.json"
+    qc_written_path.write_text(dump_json(transformed_qc), encoding="utf-8")
     index_path = destination_curves / "index.json"
     index = load_json(index_path)
     merged_index = merge_index(index, qc_index, merged_status)
+    merged_index["v2"]["provinces"]["QC"]["sha256"] = sha256_file(qc_written_path)
     index_path.write_text(dump_json(merged_index), encoding="utf-8")
     manifest_path = destination_curves / "manifest.json"
     manifest = load_json(manifest_path)
@@ -418,15 +505,15 @@ def main() -> int:
     audit = audit_merged_status(written_status, written_bc, written_qc)
     require(
         written_status["counts"]["totals"] == MERGED_TOTALS_EXPECTED,
-        "written status totals are not 182/616/361",
+        "written status totals are not 167/631/361",
     )
     require(
         written_status["counts"]["by_province"]["QC"] == QC_EXPECTED,
         "written QC status is not the frozen v4.16 156/362/156",
     )
     require(
-        written_status["counts"]["by_province"]["BC"]["operational"] == 24,
-        "written BC status is not 24 operational",
+        written_status["counts"]["by_province"]["BC"]["operational"] == 11,
+        "written BC status is not 11 operational",
     )
 
     summary = {

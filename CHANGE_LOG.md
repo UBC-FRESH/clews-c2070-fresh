@@ -2,6 +2,28 @@
 
 ## 2026-11-29
 
+- **P4.2 corrected the BC default set on scientific evidence and published
+  national portal v4.20.** Demoted **778** (group curve with a visible
+  10-year step and a held-out error of 0.981), **783** (exact curve sitting
+  above the local median, level |log| 0.199), **1113** and **1128** (BEC mixing
+  at 0.56/0.61), **1257**, **1596**, **1601**, **2107**, **2452**, and
+  **2661** (level above the local median), and **2421**, **2672**, **2924**
+  (step/top-plateau trajectories, including diagnostic-anchor curves). BC is
+  now **11 operational / 269 review / 205 no-model**: 771, 796, 1117, 1124,
+  1125, 1260, 1364, 1777, 1945, 2424, 2678. QC remains the live v4.16
+  **156/362/156**; combined is **167 operational / 631 review / 361 broken**.
+  Replaced the level gate's IQR-OR with the BC display contract requiring both
+  level median |log| <= 0.15 and IQR presence >= 0.60, exempting the four
+  VERIFIED curves; added the mature decade-step and top-plateau display checks
+  as evidence diagnostics (documented in `docs/bc_qc_curve_evidence_v4_20.md`,
+  not as acceptance language). Fixed the exact/group VDYP label derivation and
+  recorded the metadata contract (`with_operational_payload` /
+  `without_operational_payload`, `casebook_candidate_grade` +
+  `candidate_only`, `verified_override` for 771/1125, and the five missing
+  BEC/dom_bio records). Rebuilt `ui_publications/national-portal-v4.20` and
+  verified 8131 HTTP 200, header 167/631/361, 120/120 manifest, and zero
+  console errors. No tag, release, merge, WS4, OSeCAN, chain, or data change.
+
 - **P4.1 corrected the BC visual artifacts and published national portal
   v4.18.** Demoted **773** (flat ~500 m3/ha plateau from age 125 to 200) and
   **800** (visible step at ~140 y) from operational to review with the exact

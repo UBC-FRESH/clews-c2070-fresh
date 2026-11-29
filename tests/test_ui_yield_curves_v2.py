@@ -64,8 +64,26 @@ def _sha256(path: Path) -> str:
 
 def test_payload_counts_match_the_reviewed_bc_qc_core(payloads: dict[str, dict]) -> None:
     expected = {
-        "BC": {"count": 485, "modelled": 311, "no_model": 174, "ok": 163, "thin": 146, "fail": 2},
-        "QC": {"count": 674, "modelled": 148, "no_model": 526, "ok": 121, "thin": 27, "fail": 0},
+        "BC": {
+            "count": 485,
+            "with_operational_payload": 11,
+            "without_operational_payload": 474,
+            "with_ratio_model": 311,
+            "without_ratio_model": 174,
+            "ok": 163,
+            "thin": 146,
+            "fail": 2,
+        },
+        "QC": {
+            "count": 674,
+            "with_operational_payload": 148,
+            "without_operational_payload": 526,
+            "with_ratio_model": 148,
+            "without_ratio_model": 526,
+            "ok": 121,
+            "thin": 27,
+            "fail": 0,
+        },
     }
     for code, payload in payloads.items():
         assert payload["schema_version"] == "yield-curves/v2/1"
@@ -76,13 +94,15 @@ def test_payload_counts_match_the_reviewed_bc_qc_core(payloads: dict[str, dict])
         assert payload["modes"] == ["potential", "landscape"]
         assert payload["count"] == expected[code]["count"]
         assert len(payload["curves"]) == expected[code]["count"]
-        assert payload["counts"]["modelled"] == expected[code]["modelled"]
-        assert payload["counts"]["no_model"] == expected[code]["no_model"]
+        assert payload["counts"]["with_operational_payload"] == expected[code]["with_operational_payload"]
+        assert payload["counts"]["without_operational_payload"] == expected[code]["without_operational_payload"]
+        assert payload["counts"]["with_ratio_model"] == expected[code]["with_ratio_model"]
+        assert payload["counts"]["without_ratio_model"] == expected[code]["without_ratio_model"]
         assert payload["counts"]["quality"] == {
             "ok": expected[code]["ok"],
             "thin": expected[code]["thin"],
             "fail": expected[code]["fail"],
-            "no_ratio_model": expected[code]["no_model"],
+            "no_ratio_model": expected[code]["without_ratio_model"],
         }
         assert payload["domains"]["pass_domains"] == PASS_DOMAINS
         assert payload["domains"]["fail_domains"] == FAIL_DOMAINS
@@ -146,7 +166,7 @@ def test_curve_arrays_match_the_v1_curve_set_and_are_finite(payloads: dict[str, 
 def test_no_model_curves_are_flagged_not_passed_through(payloads: dict[str, dict]) -> None:
     for payload in payloads.values():
         no_model = [curve for curve in payload["curves"].values() if curve["quality"] == "no_ratio_model"]
-        assert len(no_model) == payload["counts"]["no_model"]
+        assert len(no_model) == payload["counts"]["without_ratio_model"]
         assert no_model
         for curve in no_model:
             assert curve["modes"] == []
@@ -172,8 +192,10 @@ def test_index_and_manifest_carry_v2_hashes(
     assert v2["core_commit"] == exporter.CORE_COMMIT
     assert v2["note"] == NOTE
     assert v2["counts"]["curves"] == 1159
-    assert v2["counts"]["modelled"] == 459
-    assert v2["counts"]["no_model"] == 700
+    assert v2["counts"]["with_operational_payload"] == 159
+    assert v2["counts"]["without_operational_payload"] == 1000
+    assert v2["counts"]["with_ratio_model"] == 459
+    assert v2["counts"]["without_ratio_model"] == 700
     assert v2["domains"] == {
         "pass": PASS_DOMAINS,
         "fail": FAIL_DOMAINS,
@@ -188,8 +210,10 @@ def test_index_and_manifest_carry_v2_hashes(
         assert record["curves"] == payload["count"]
         assert v2["provinces"][code]["sha256"] == _sha256(path)
         assert v2["provinces"][code]["count"] == payload["count"]
-        assert v2["provinces"][code]["modelled_count"] == payload["counts"]["modelled"]
-        assert v2["provinces"][code]["no_model_count"] == payload["counts"]["no_model"]
+        assert v2["provinces"][code]["with_operational_payload_count"] == payload["counts"]["with_operational_payload"]
+        assert v2["provinces"][code]["without_operational_payload_count"] == payload["counts"]["without_operational_payload"]
+        assert v2["provinces"][code]["with_ratio_model_count"] == payload["counts"]["with_ratio_model"]
+        assert v2["provinces"][code]["without_ratio_model_count"] == payload["counts"]["without_ratio_model"]
     checks = {check["name"]: check for check in index["validation"]["checks"]}
     assert checks["v2_provisional_bc_qc"]["ok"] is True
     assert index["validation"]["ok"] is True
@@ -210,8 +234,9 @@ def test_export_check_is_not_stale(payloads: dict[str, dict]) -> None:
     committed_bc = payloads["BC"]
     rebuilt_bc = fresh["BC"]
     assert set(committed_bc["curves"]) == set(rebuilt_bc["curves"])
-    assert committed_bc["counts"]["modelled"] == rebuilt_bc["counts"]["modelled"] + 14
-    assert committed_bc["counts"]["no_model"] == rebuilt_bc["counts"]["no_model"] - 14
+    assert committed_bc["counts"]["with_ratio_model"] == rebuilt_bc["counts"]["with_ratio_model"] + 14
+    assert committed_bc["counts"]["without_ratio_model"] == rebuilt_bc["counts"]["without_ratio_model"] - 14
+    assert committed_bc["counts"]["with_operational_payload"] == 11
     operational = [uid for uid, r in json.loads((BUNDLE / "v2_status.json").read_text())["provinces"]["BC"]["curves"].items() if r["disposition"] == "operational"]
     for uid in operational:
         assert committed_bc["curves"][uid]["v2_potential"] is not None

@@ -902,8 +902,13 @@ def _validate_v2_payload(payload: dict[str, Any], code: str) -> None:
     expected = V2_EXPECTED[code]
     counts = payload.get("counts") or {}
     _require(payload.get("count") == expected["count"], f"v2 {code} curve count mismatch")
-    _require(counts.get("modelled") == expected["modelled"], f"v2 {code} modelled count mismatch")
-    _require(counts.get("no_model") == expected["count"] - expected["modelled"], f"v2 {code} no-model count mismatch")
+    _require(counts.get("with_ratio_model") == expected["modelled"], f"v2 {code} ratio-model count mismatch")
+    _require(counts.get("without_ratio_model") == expected["count"] - expected["modelled"], f"v2 {code} no-ratio-model count mismatch")
+    _require(
+        counts.get("with_operational_payload", 0) + counts.get("without_operational_payload", 0)
+        == expected["count"],
+        f"v2 {code} operational payload counts do not conserve",
+    )
     curves = payload.get("curves")
     _require(isinstance(curves, dict) and len(curves) == expected["count"], f"v2 {code} curves do not conserve")
     for needle in ("pass_domains", "fail_domains", "no_model_domains"):
@@ -913,7 +918,13 @@ def _validate_v2_payload(payload: dict[str, Any], code: str) -> None:
 
 def _v2_summary(payloads: dict[str, dict[str, Any]]) -> dict[str, Any]:
     provinces = {}
-    total = {"curves": 0, "modelled": 0, "no_model": 0}
+    total = {
+        "curves": 0,
+        "with_operational_payload": 0,
+        "without_operational_payload": 0,
+        "with_ratio_model": 0,
+        "without_ratio_model": 0,
+    }
     for code in sorted(payloads):
         payload = payloads[code]
         counts = payload["counts"]
@@ -921,15 +932,19 @@ def _v2_summary(payloads: dict[str, dict[str, Any]]) -> dict[str, Any]:
             "province": code,
             "path": f"yield_curves/{V2_FILES[code]}",
             "count": payload["count"],
-            "modelled_count": counts["modelled"],
-            "no_model_count": counts["no_model"],
+            "with_operational_payload_count": counts["with_operational_payload"],
+            "without_operational_payload_count": counts["without_operational_payload"],
+            "with_ratio_model_count": counts["with_ratio_model"],
+            "without_ratio_model_count": counts["without_ratio_model"],
             "expected_count": V2_EXPECTED[code]["count"],
-            "expected_modelled": V2_EXPECTED[code]["modelled"],
+            "expected_with_ratio_model": V2_EXPECTED[code]["modelled"],
             "sha256": _sha256_bytes(_dump_json(payload).encode("utf-8")),
         }
         total["curves"] += payload["count"]
-        total["modelled"] += counts["modelled"]
-        total["no_model"] += counts["no_model"]
+        total["with_operational_payload"] += counts["with_operational_payload"]
+        total["without_operational_payload"] += counts["without_operational_payload"]
+        total["with_ratio_model"] += counts["with_ratio_model"]
+        total["without_ratio_model"] += counts["without_ratio_model"]
     first = payloads[min(payloads)]
     metadata = first["metadata"]
     return {
@@ -1413,7 +1428,7 @@ def _validation_checks(
                 "name": "v2_provisional_bc_qc",
                 "ok": set(v2) == set(V2_FILES)
                 and all(
-                    payload["counts"]["modelled"] == V2_EXPECTED[code]["modelled"]
+                    payload["counts"]["with_ratio_model"] == V2_EXPECTED[code]["modelled"]
                     and payload["count"] == V2_EXPECTED[code]["count"]
                     and payload["provisional"] is True
                     for code, payload in v2.items()
@@ -1421,8 +1436,10 @@ def _validation_checks(
                 "detail": {
                     code: {
                         "curves": payload["count"],
-                        "modelled": payload["counts"]["modelled"],
-                        "no_model": payload["counts"]["no_model"],
+                        "with_operational_payload": payload["counts"]["with_operational_payload"],
+                        "without_operational_payload": payload["counts"]["without_operational_payload"],
+                        "with_ratio_model": payload["counts"]["with_ratio_model"],
+                        "without_ratio_model": payload["counts"]["without_ratio_model"],
                     }
                     for code, payload in sorted(v2.items())
                 },
