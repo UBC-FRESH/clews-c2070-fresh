@@ -62,6 +62,29 @@ QUALITY_SCAFI_UNSUPPORTED = "scafi_unsupported"
 QUALITY_NO_LEVEL = "no_level"
 QUALITY_NO_DOMAIN = "no_domain"
 QUALITY_NO_SHAPE = "no_shape"
+QUALITY_CORE_MISSING = "core_profile_missing"
+
+SOURCE_CORE = "v2_core"
+SOURCE_TRANSFER = "v2_transfer"
+SOURCE_FALLBACK = "v1_fallback"
+V1_MAX_AGE = 200
+
+PROTOTYPE_QUALITIES = frozenset(
+    {
+        QUALITY_OK,
+        QUALITY_THIN,
+        QUALITY_SCAFI_UNSUPPORTED,
+        QUALITY_NO_LEVEL,
+        QUALITY_NO_DOMAIN,
+        QUALITY_NO_SHAPE,
+        QUALITY_CORE_MISSING,
+        "ok_donor",
+        "managed_quarantined",
+        "merchantable_quarantined",
+        "source_qc_fail",
+    }
+)
+REGRESSION_SCOPES = frozenset({"province", "ecozone", "domain", "key"})
 
 _EXACT_BIN = re.compile(r"^(\d+)-(\d+)$")
 
@@ -100,6 +123,11 @@ def load_config(path: Path = CONFIG_PATH) -> dict[str, Any]:
         "curve_species_groups",
         "scanfi_species_groups",
         "shape_donors",
+        "core_provinces",
+        "transfer_provinces",
+        "core_precedence",
+        "operational_sources",
+        "regression_neutral_mdale_tol",
     }
     missing = required - set(config)
     if missing:
@@ -108,7 +136,82 @@ def load_config(path: Path = CONFIG_PATH) -> dict[str, Any]:
         raise NationalV2Error("min_cell_n must be positive")
     if config["mid_age_min"] > config["mid_age_max"]:
         raise NationalV2Error("mid-age range is inverted")
+    core = frozenset(str(value) for value in config["core_provinces"])
+    transfer = frozenset(str(value) for value in config["transfer_provinces"])
+    if not core or not transfer:
+        raise NationalV2Error("core and transfer province sets must be non-empty")
+    if core & transfer:
+        raise NationalV2Error(
+            f"provinces cannot be both core and transfer: {sorted(core & transfer)}"
+        )
+    if set(config["operational_sources"]) != {
+        SOURCE_CORE,
+        SOURCE_TRANSFER,
+        SOURCE_FALLBACK,
+    }:
+        raise NationalV2Error(
+            "operational_sources must be exactly "
+            f"{[SOURCE_CORE, SOURCE_TRANSFER, SOURCE_FALLBACK]}"
+        )
+    if config["core_precedence"] != "fitted_core_over_scafi":
+        raise NationalV2Error(
+            "core_precedence must be 'fitted_core_over_scafi'; "
+            "a SCANFI level may never override a fitted BC/QC core profile"
+        )
     return config
+
+
+def _provinces(config: Mapping[str, Any], key: str) -> frozenset[str]:
+    return frozenset(str(value) for value in config[key])
+
+
+def is_core_province(province: str, config: Mapping[str, Any]) -> bool:
+    """Return True when ``province`` is served by the validated v2 core."""
+    return str(province) in _provinces(config, "core_provinces")
+
+
+def is_core_key(
+    province: str,
+    domain: str,
+    group: str,
+    models: Mapping[tuple[str, str, str], Mapping[str, v2.RatioProfile]],
+    config: Mapping[str, Any],
+) -> bool:
+    """Return True only for a fitted BC/QC core domain x group profile."""
+    if not is_core_province(province, config):
+        return False
+    profiles = models.get((str(province), str(domain), str(group)))
+    return bool(profiles and "potential" in profiles)
+
+
+def _core_profile(
+    province: str,
+    domain: str,
+    group: str,
+    models: Mapping[tuple[str, str, str], Mapping[str, v2.RatioProfile]],
+    config: Mapping[str, Any],
+) -> v2.RatioProfile | None:
+    if not is_core_key(province, domain, group, models, config):
+        return None
+    return models[(str(province), str(domain), str(group))]["potential"]
+
+
+def core_key_mask(
+    frame: pd.DataFrame,
+    models: Mapping[tuple[str, str, str], Mapping[str, v2.RatioProfile]],
+    config: Mapping[str, Any],
+) -> np.ndarray:
+    """Boolean mask for rows whose province/domain/group has a core profile."""
+    provinces = frame["province"].astype(str).tolist()
+    domains = frame["domain"].astype(str).tolist()
+    groups = frame["group"].astype(str).tolist()
+    return np.asarray(
+        [
+            is_core_key(province, domain, group, models, config)
+            for province, domain, group in zip(provinces, domains, groups)
+        ],
+        dtype=bool,
+    )
 
 
 def _parse_flags(value: Any) -> frozenset[str]:
@@ -501,12 +604,15 @@ def shape_for_key(
 ) -> dict[str, Any] | None:
     """Return the fitted or explicit donor shape for one curve key.
 
-    A fitted BC/QC profile always wins.  Otherwise the config must name a
-    donor; there is no provincial or generic default.
+    A fitted BC/QC core profile always wins.  Otherwise the config must name
+    a donor; there is no provincial or generic default.  Transfer provinces
+    never reach their own key because only BC/QC have fitted core profiles.
     """
     own_key = (str(province), str(domain), str(group))
-    if own_key in models and "potential" in models[own_key]:
-        profile = models[own_key]["potential"]
+    if is_core_key(province, domain, group, models, config):
+        profile = _core_profile(province, domain, group, models, config)
+        if profile is None:  # pragma: no cover - guarded by is_core_key
+            raise NationalV2Error(f"missing core profile for {'|'.join(own_key)}")
         return {
             "profile": profile,
             "shape_source": "fitted_v2",
@@ -956,9 +1062,20 @@ def fit_level_multipliers(
     then province x domain x group, then national domain x group.  The broad
     scopes keep the historical behaviour; the exact scope is new and is used
     only where the denser sample actually supports it.
+
+    Level fitting is restricted to transfer provinces.  BC/QC are core
+    provinces: their curves keep the fitted core profile and neither
+    contribute to nor receive a SCANFI level multiplier.
     """
+    transfer = _provinces(config, "transfer_provinces")
+    fit_sample = sample[sample["province"].astype(str).isin(transfer)].copy()
+    if fit_sample.empty:
+        raise NationalV2Error(
+            "no SCANFI rows in the configured transfer provinces; "
+            "refusing to fit a level multiplier from core provinces"
+        )
     exact_cells = _scanfi_bin_cells(
-        sample,
+        fit_sample,
         keys=["province", "ecozone", "domain", "group"],
         config=config,
         curves=curves,
@@ -968,7 +1085,7 @@ def fit_level_multipliers(
         exact_cells, models, config, province_col="province"
     )
     province_cells = _scanfi_bin_cells(
-        sample,
+        fit_sample,
         keys=["province", "domain", "group"],
         config=config,
         curves=curves,
@@ -978,7 +1095,7 @@ def fit_level_multipliers(
         province_cells, models, config, province_col="province"
     )
     national_cells = _scanfi_bin_cells(
-        sample,
+        fit_sample,
         keys=["domain", "group"],
         config=config,
         curves=curves,
@@ -988,10 +1105,12 @@ def fit_level_multipliers(
         national_cells, models, config, province_col=None
     )
     exact_support = _support_table(
-        sample, ["province", "ecozone", "domain", "group", "age_bin"]
+        fit_sample, ["province", "ecozone", "domain", "group", "age_bin"]
     )
-    province_support = _support_table(sample, ["province", "domain", "group"])
-    national_support = _support_table(sample, ["domain", "group"])
+    province_support = _support_table(
+        fit_sample, ["province", "domain", "group"]
+    )
+    national_support = _support_table(fit_sample, ["domain", "group"])
     exact_fits = _fit_scope(
         exact_cells,
         exact_support,
@@ -1031,8 +1150,14 @@ def select_levels(
     curves: pd.DataFrame,
     fits: pd.DataFrame,
     models: Mapping[tuple[str, str, str], Mapping[str, v2.RatioProfile]],
+    config: dict[str, Any],
 ) -> pd.DataFrame:
-    """Choose one calibration row per curve key, never a silent fallback."""
+    """Choose one calibration row per curve key, never a silent fallback.
+
+    In core provinces the fitted core profile is the only level source.  A
+    BC/QC key without a core profile is recorded as ``core_profile_missing``
+    and receives no SCANFI level, even if a national-domain fit exists.
+    """
     keys = (
         curves[["province", "domain", "group"]]
         .drop_duplicates()
@@ -1057,7 +1182,49 @@ def select_levels(
         province = str(key.province)
         domain = str(key.domain)
         group = str(key.group)
-        own = (province, domain, group) in models
+        own = is_core_key(province, domain, group, models, config)
+        if is_core_province(province, config):
+            if own:
+                rows.append(
+                    {
+                        "province": province,
+                        "domain": domain,
+                        "group": group,
+                        "level_scope": "fitted_v2",
+                        "level_key": f"{province}|{domain}|{group}",
+                        "level_multiplier": 1.0,
+                        "level_lo": 1.0,
+                        "level_hi": 1.0,
+                        "level_sigma_log": 0.0,
+                        "level_n_rows": 0,
+                        "level_n_bins": 0,
+                        "level_quality": "core",
+                        "scafi_support_share": math.nan,
+                        "v100_multiplier": math.nan,
+                        "applies_to": "check_only",
+                    }
+                )
+            else:
+                rows.append(
+                    {
+                        "province": province,
+                        "domain": domain,
+                        "group": group,
+                        "level_scope": "none",
+                        "level_key": "",
+                        "level_multiplier": math.nan,
+                        "level_lo": math.nan,
+                        "level_hi": math.nan,
+                        "level_sigma_log": math.nan,
+                        "level_n_rows": 0,
+                        "level_n_bins": 0,
+                        "level_quality": QUALITY_CORE_MISSING,
+                        "scafi_support_share": math.nan,
+                        "v100_multiplier": math.nan,
+                        "applies_to": "excluded_core_province",
+                    }
+                )
+            continue
         chosen: Any = None
         fallback: Any = None
         for scope, row_province in (
@@ -1250,6 +1417,20 @@ def apply_national_v2(
         if shape is None:
             base["quality_flag"] = QUALITY_NO_SHAPE
             base["notes"] = "no fitted profile and no configured donor shape"
+            metadata_rows.append(base)
+            continue
+        if (
+            is_core_province(str(row.province), config)
+            and str(shape["shape_source"]) != "fitted_v2"
+        ):
+            base["shape_source"] = str(shape["shape_source"])
+            base["shape_key"] = str(shape["shape_key"])
+            base["shape_donor"] = str(shape["shape_donor"])
+            base["quality_flag"] = QUALITY_CORE_MISSING
+            base["notes"] = (
+                "BC/QC core profile unavailable for this domain x group; "
+                "SCANFI transfer levels are not applied in core provinces"
+            )
             metadata_rows.append(base)
             continue
         level = level_index.get((str(row.province), str(row.domain), str(row.group)))
@@ -1496,16 +1677,224 @@ def apply_national_v2(
 
 
 # ---------------------------------------------------------------------------
+# Operational source selection
+# ---------------------------------------------------------------------------
+
+
+def _validate_regression_flags(regression_flags: pd.DataFrame | None) -> pd.DataFrame:
+    columns = ["scope", "unit"]
+    if regression_flags is None or regression_flags.empty:
+        return pd.DataFrame(columns=columns)
+    missing = set(columns) - set(regression_flags.columns)
+    if missing:
+        raise NationalV2Error(
+            f"regression flags missing columns: {sorted(missing)}"
+        )
+    flags = regression_flags[columns].copy()
+    flags["scope"] = flags["scope"].astype(str)
+    flags["unit"] = flags["unit"].astype(str)
+    unknown = sorted(set(flags["scope"]) - REGRESSION_SCOPES)
+    if unknown:
+        raise NationalV2Error(f"unknown regression flag scopes: {unknown}")
+    if (flags["unit"].str.strip() == "").any():
+        raise NationalV2Error("regression flags contain an empty unit")
+    return flags.drop_duplicates().reset_index(drop=True)
+
+
+def _regression_matches(
+    province: str,
+    domain: str,
+    group: str,
+    ecozone: str,
+    flags: pd.DataFrame,
+) -> list[str]:
+    matches: list[str] = []
+    for row in flags.itertuples(index=False):
+        scope = str(row.scope)
+        unit = str(row.unit)
+        if scope == "province" and province == unit:
+            matches.append(f"province={unit}")
+        elif scope == "ecozone" and ecozone == unit:
+            matches.append(f"ecozone={unit}")
+        elif scope == "domain" and domain == unit:
+            matches.append(f"domain={unit}")
+        elif scope == "key" and f"{province}|{domain}|{group}" == unit:
+            matches.append(f"key={unit}")
+    return matches
+
+
+def _quality_reason(quality: str) -> str:
+    return {
+        QUALITY_SCAFI_UNSUPPORTED: "SCANFI v2b inversion unsupported for this key",
+        QUALITY_NO_LEVEL: "no SCANFI level cell at n>=20 and >=2 age bins",
+        QUALITY_NO_DOMAIN: "no deterministic domain match",
+        QUALITY_NO_SHAPE: "no fitted profile and no configured donor shape",
+        QUALITY_CORE_MISSING: "BC/QC core profile unavailable",
+        "ok_donor": "fitted core profile uses the labelled QC group donor",
+        "managed_quarantined": "managed-basis curve quarantined",
+        "merchantable_quarantined": "merchantable-basis curve quarantined",
+        "source_qc_fail": "source curve failed its QC gate",
+    }.get(quality, "unsupported quality flag")
+
+
+def select_operational_sources(
+    prototype: pd.DataFrame,
+    curves: pd.DataFrame,
+    config: dict[str, Any],
+    regression_flags: pd.DataFrame | None = None,
+) -> pd.DataFrame:
+    """Assign exactly one operational source to every curve.
+
+    ``v2_core`` is only a fitted BC/QC core profile.  ``v2_transfer`` is a
+    transfer-province curve with a donor shape and a usable SCANFI level in a
+    province/ecozone/domain that is not marked as a v2 regression.  Everything
+    else is an explicit ``v1_fallback`` with a reason; there is no silent
+    default.
+    """
+    if "area_ha" not in curves.columns:
+        raise NationalV2Error(
+            "curves must carry area_ha to report estate coverage"
+        )
+    flags = _validate_regression_flags(regression_flags)
+    side = curves[
+        ["curve_uid", "area_ha", "tile_ecozone"]
+    ].copy()
+    if side["curve_uid"].duplicated().any():
+        raise NationalV2Error("curves contain duplicate curve_uid values")
+    frame = prototype.merge(side, on="curve_uid", how="left", validate="one_to_one")
+    if frame["area_ha"].isna().any():
+        missing = int(frame["area_ha"].isna().sum())
+        raise NationalV2Error(
+            f"{missing} prototype curves have no matching area_ha"
+        )
+    core_provinces = _provinces(config, "core_provinces")
+    transfer_provinces = _provinces(config, "transfer_provinces")
+    rows: list[dict[str, Any]] = []
+    for row in frame.itertuples(index=False):
+        province = str(row.province)
+        domain = str(row.domain)
+        group = str(row.group)
+        ecozone = str(getattr(row, "tile_ecozone", "") or "")
+        quality = str(row.quality_flag)
+        if quality not in PROTOTYPE_QUALITIES:
+            raise NationalV2Error(
+                f"curve {row.curve_uid} has an unknown quality flag {quality!r}"
+            )
+        if province not in core_provinces and province not in transfer_provinces:
+            raise NationalV2Error(
+                f"curve {row.curve_uid} province {province!r} is neither core "
+                "nor transfer in the national config"
+            )
+        # ``shape_for_key`` sets ``fitted_v2`` only for an own BC/QC core
+        # profile, so the prototype's shape_source is authoritative here.
+        core = bool(getattr(row, "shape_source", "") == "fitted_v2") and (
+            province in core_provinces
+        )
+        if core:
+            source = SOURCE_CORE
+            reason = (
+                "validated BC/QC core profile retained; "
+                "no SCANFI level applied"
+            )
+            regression = ""
+        elif province in core_provinces:
+            source = SOURCE_FALLBACK
+            reason = (
+                "BC/QC core profile unavailable for this domain x group; "
+                "SCANFI transfer levels apply only to transfer provinces"
+            )
+            regression = ""
+        elif quality not in {QUALITY_OK, QUALITY_THIN}:
+            source = SOURCE_FALLBACK
+            reason = f"{quality}: {_quality_reason(quality)}"
+            regression = ""
+        else:
+            matches = _regression_matches(
+                province, domain, group, ecozone, flags
+            )
+            multiplier = float(row.level_multiplier)
+            if matches:
+                source = SOURCE_FALLBACK
+                reason = "v2_regression: " + "; ".join(matches)
+                regression = ";".join(matches)
+            elif str(row.shape_source) == "donor" and math.isfinite(multiplier):
+                source = SOURCE_TRANSFER
+                reason = (
+                    "national domain shape + SCANFI level; "
+                    "holdout improving or neutral"
+                )
+                regression = ""
+            else:
+                source = SOURCE_FALLBACK
+                reason = "shape_or_level_not_operational"
+                regression = ""
+        rows.append(
+            {
+                "curve_uid": int(row.curve_uid),
+                "model_id": str(row.model_id),
+                "tile_id": str(row.tile_id),
+                "province": province,
+                "tile_ecozone": ecozone,
+                "domain": domain,
+                "group": group,
+                "area_ha": float(row.area_ha),
+                "source": source,
+                "reason": reason,
+                "regression_flag": regression,
+                "quality_flag": quality,
+                "level_scope": str(row.level_scope),
+                "level_multiplier": float(row.level_multiplier),
+                "shape_source": str(row.shape_source),
+                "operational_age_min": 1,
+                "operational_age_max": V1_MAX_AGE,
+            }
+        )
+    manifest = pd.DataFrame(rows)
+    if manifest["source"].isna().any():
+        raise NationalV2Error("operational selection produced an empty source")
+    return manifest.sort_values("curve_uid").reset_index(drop=True)
+
+
+def operational_coverage(manifest: pd.DataFrame) -> pd.DataFrame:
+    """Curve and estate shares for each operational source."""
+    if "source" not in manifest.columns:
+        raise NationalV2Error("operational manifest has no source column")
+    total_curves = len(manifest)
+    total_area = float(manifest["area_ha"].sum())
+    grouped = (
+        manifest.groupby("source", as_index=False)
+        .agg(curves=("curve_uid", "size"), area_ha=("area_ha", "sum"))
+        .sort_values("source")
+        .reset_index(drop=True)
+    )
+    grouped["curve_share"] = grouped["curves"] / total_curves
+    grouped["area_share"] = (
+        grouped["area_ha"] / total_area if total_area > 0 else math.nan
+    )
+    return grouped
+
+
+# ---------------------------------------------------------------------------
 # Holdout validation
 # ---------------------------------------------------------------------------
 
 
 def _validation_shape(
+    province: str,
     domain: str,
     group: str,
     models: Mapping[tuple[str, str, str], Mapping[str, v2.RatioProfile]],
     config: dict[str, Any],
 ) -> v2.RatioProfile | None:
+    """Return the shape used to evaluate a curve in the national holdout.
+
+    The fitted BC/QC core profile is always primary for its own key.  A
+    configured donor is used only for transfer provinces (or, defensively,
+    for a core province whose key has no fitted profile).
+    """
+    core = _core_profile(province, domain, group, models, config)
+    if core is not None:
+        return core
     donor = config.get("shape_donors", {}).get(str(domain), {}).get(str(group))
     if not donor:
         return None
@@ -1520,6 +1909,10 @@ def _fit_holdout_levels(
     models: Mapping[tuple[str, str, str], Mapping[str, v2.RatioProfile]],
     config: dict[str, Any],
 ) -> dict[tuple[str, str], dict[str, float]]:
+    # SCANFI-derived levels are a transfer-province instrument only.  BC/QC
+    # curves keep their fitted core profiles and never receive a SCANFI level.
+    transfer = _provinces(config, "transfer_provinces")
+    sample = sample[sample["province"].astype(str).isin(transfer)].copy()
     cells = _scanfi_bin_cells(
         sample,
         keys=["domain", "group"],
@@ -1532,7 +1925,11 @@ def _fit_holdout_levels(
     shape_ratios: list[float] = []
     for row in cells.itertuples(index=False):
         profile = _validation_shape(
-            str(row.domain), str(row.group), models, config
+            str(getattr(row, "province", "")),
+            str(row.domain),
+            str(row.group),
+            models,
+            config,
         )
         shape_ratios.append(
             float(profile.eval_ratio([float(row.age_mid)])[0])
@@ -1662,8 +2059,18 @@ def validate_holdout(
         )
         for profile, age in zip(
             [
-                _validation_shape(str(domain), str(group), models, config)
-                for domain, group in zip(reference["domain"], reference["group"])
+                _validation_shape(
+                    str(province),
+                    str(domain),
+                    str(group),
+                    models,
+                    config,
+                )
+                for province, domain, group in zip(
+                    reference["province"],
+                    reference["domain"],
+                    reference["group"],
+                )
             ],
             reference["age"],
         )
@@ -1683,12 +2090,28 @@ def validate_holdout(
                 continue
             levels = _fit_holdout_levels(train, curves, models, config)
             test = test.copy()
+            core = core_key_mask(test, models, config)
+            core_province = test["province"].astype(str).map(
+                lambda value: is_core_province(value, config)
+            )
             test["level_multiplier"] = [
-                levels.get((str(domain), str(group)), {}).get(
-                    "level_multiplier", math.nan
+                1.0
+                if bool(core_value)
+                else (
+                    levels.get((str(domain), str(group)), {}).get(
+                        "level_multiplier", math.nan
+                    )
+                    if not bool(core_province_value)
+                    else math.nan
                 )
-                for domain, group in zip(test["domain"], test["group"])
+                for core_value, core_province_value, domain, group in zip(
+                    core,
+                    core_province,
+                    test["domain"],
+                    test["group"],
+                )
             ]
+            test["is_core"] = core
             test["predicted"] = (
                 test["volume_raw"]
                 * test["shape_ratio"]
@@ -1948,7 +2371,8 @@ def write_report(
     )
     lines.append(
         f"- Exact province x ecozone x group x 10-year cells with n>=20: "
-        f"**{int(exact['n_ge_20'].sum()):,}**. Passing exact level cells: "
+        f"**{int(exact['n_ge_20'].sum()):,}** (all provinces, diagnostics). "
+        "Passing exact level cells eligible for transfer: "
         f"**{int(fits[fits['level_scope'].eq('exact_cell')]['quality_flag'].isin([QUALITY_OK, QUALITY_THIN]).sum()):,}**."
     )
     exact_used = prototype["exact_cell_ages"].gt(0)
@@ -1964,7 +2388,8 @@ def write_report(
         f"**{quality.get(QUALITY_SCAFI_UNSUPPORTED, 0):,} scafi_unsupported**, "
         f"**{quality.get(QUALITY_NO_LEVEL, 0):,} no_level**, "
         f"**{quality.get(QUALITY_NO_DOMAIN, 0):,} no_domain**, "
-        f"**{quality.get(QUALITY_NO_SHAPE, 0):,} no_shape**."
+        f"**{quality.get(QUALITY_NO_SHAPE, 0):,} no_shape**, "
+        f"**{quality.get(QUALITY_CORE_MISSING, 0):,} core_profile_missing**."
     )
     lines.append(
         "- Holdout verdicts are explicit and failures are allowed; see section 5."
@@ -2069,10 +2494,11 @@ def write_report(
     lines.append("")
     lines.append(
         "Each fold refits a national domain x group level on the remaining "
-        "provinces or ecozones and applies the configured donor shape to the "
-        "held-out SCANFI rows. These metrics therefore test national "
-        "shape+level transfer; the BC/QC fitted profiles are checked "
-        "separately against SCANFI in the prototype metadata."
+        "transfer-province rows and applies the configured donor shape to "
+        "held-out transfer SCANFI rows. BC/QC rows retain their fitted core "
+        "profile and receive no SCANFI level, so these metrics test "
+        "shape+level transfer in the transfer provinces while keeping the "
+        "validated BC/QC core primary."
     )
     lines.append("")
     for label, frame in (
@@ -2114,6 +2540,10 @@ def write_report(
     lines.append("  exact and scalar fallback bins is flagged, not smoothed.")
     lines.append("- New national domains use explicit BC/QC donor shapes because no")
     lines.append("  local plot-fitted shape exists. Donor-shape rows are always `thin`.")
+    lines.append("- BC/QC curves keep the fitted core profile; SCANFI levels are")
+    lines.append("  fitted and applied only in transfer provinces. A BC/QC curve")
+    lines.append("  without a core profile is `core_profile_missing` and emits no")
+    lines.append("  v2 volume rather than borrowing a SCANFI level.")
     lines.append(
         f"- SCANFI v2b inversion remains unsupported for "
         f"{int(sample['unsupported'].sum()):,} sample rows after donor "
@@ -2148,8 +2578,17 @@ def run_national(
     curves = prepare_curves(library, tile_ecology, config, curve_metadata)
     models = v2.load_models()
     exact = build_exact_cells(sample)
+    transfer_provinces = _provinces(config, "transfer_provinces")
+    exact["level_fit_eligible"] = exact["province"].astype(str).isin(
+        transfer_provinces
+    )
+    exact["level_fit_note"] = np.where(
+        exact["level_fit_eligible"],
+        "",
+        "core province: exact cell counted for diagnostics, no SCANFI level fitted",
+    )
     fits, calibration_cells = fit_level_multipliers(sample, curves, models, config)
-    levels = select_levels(curves, fits, models)
+    levels = select_levels(curves, fits, models, config)
     exact_levels = fits[fits["level_scope"].eq("exact_cell")].copy()
     metadata, prototype_curves = apply_national_v2(
         curves,
@@ -2239,22 +2678,30 @@ __all__ = [
     "CURVE_METADATA_PATH",
     "LIBRARY_PATH",
     "SAMPLE_PATH",
+    "SOURCE_CORE",
+    "SOURCE_FALLBACK",
+    "SOURCE_TRANSFER",
     "WEIGHTS_PATH",
     "NationalV2Error",
     "apply_national_v2",
     "attach_sample_domains",
     "attach_tile_ecology",
     "build_exact_cells",
+    "core_key_mask",
     "fit_level_multipliers",
+    "is_core_key",
+    "is_core_province",
     "load_config",
     "load_scanfi_sample",
     "load_tile_ecology",
     "national_domain_table",
+    "operational_coverage",
     "prepare_curves",
     "raw_reference_at_age_bins",
     "raw_reference_at_ages",
     "run_national",
     "select_levels",
+    "select_operational_sources",
     "shape_for_key",
     "validate_holdout",
     "write_report",

@@ -1,6 +1,30 @@
 {
-  "version": 1,
-  "description": "National RSYC v2 prototype: level-calibration thresholds, explicit shape donors, and species-group mappings.",
+  "version": 2,
+  "description": "National RSYC v2 prototype: level-calibration thresholds, explicit shape donors, species-group mappings, and core/transfer precedence.",
+  "core_provinces": [
+    "BC",
+    "QC"
+  ],
+  "transfer_provinces": [
+    "AB",
+    "SK",
+    "MB",
+    "ON",
+    "NB",
+    "NS",
+    "PE",
+    "NL",
+    "YT",
+    "NT",
+    "NU"
+  ],
+  "core_precedence": "fitted_core_over_scafi",
+  "operational_sources": [
+    "v2_core",
+    "v2_transfer",
+    "v1_fallback"
+  ],
+  "regression_neutral_mdale_tol": 0.01,
   "min_cell_n": 20,
   "min_age_bins": 2,
   "exact_cell_min_n": 20,

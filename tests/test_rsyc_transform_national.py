@@ -549,7 +549,7 @@ def test_exact_cell_level_uses_n_ge_20_cell_and_reports_scope() -> None:
 
     # The scalar fallback still covers every age; the exact cell overrides
     # only its own 10-year bin.
-    levels = national.select_levels(curves, fits, v2.load_models())
+    levels = national.select_levels(curves, fits, v2.load_models(), config)
     metadata, prototype = national.apply_national_v2(
         curves,
         v2.load_models(),
@@ -644,3 +644,351 @@ def test_donor_inversion_carries_explicit_flag() -> None:
     assert annotations[0]["requested_species_code"] == "GENH.SPP"
     assert summary["donor_rows"] == 1
     assert annotations[0]["vol_total"] > annotations[0]["vol_merch"] > 0
+
+
+# ---------------------------------------------------------------------------
+# Core precedence and operational selection
+# ---------------------------------------------------------------------------
+
+
+def test_core_profile_beats_configured_donor_in_holdout_shape() -> None:
+    models = v2.load_models()
+    config = national.load_config()
+    core = models[("BC", "coastal_fir", "spruce_fir")]["potential"]
+
+    # Even if a donor is (mis)configured for a core key, the fitted profile
+    # remains primary.
+    config = {
+        **config,
+        "shape_donors": {
+            **config["shape_donors"],
+            "coastal_fir": {
+                **config["shape_donors"]["coastal_fir"],
+                "spruce_fir": "BC|coastal|deciduous",
+            },
+        },
+    }
+    assert (
+        national._validation_shape(
+            "BC", "coastal_fir", "spruce_fir", models, config
+        )
+        is core
+    )
+    shape = national.shape_for_key(
+        "BC", "coastal_fir", "spruce_fir", models, config
+    )
+    assert shape is not None
+    assert shape["shape_source"] == "fitted_v2"
+    assert national.is_core_key(
+        "BC", "coastal_fir", "spruce_fir", models, config
+    )
+
+
+def test_core_provinces_do_not_fit_or_select_scafi_levels() -> None:
+    models = v2.load_models()
+    config = national.load_config()
+    curves = _synthetic_curve(province="BC", domain="boreal_spruce_fir")
+    sample = _synthetic_sample(curves, multiplier=2.0)
+    sample["province"] = "BC"
+
+    with pytest.raises(national.NationalV2Error, match="transfer provinces"):
+        national.fit_level_multipliers(sample, curves, models, config)
+
+    # A BC-only holdout fold contributes no transfer level.
+    levels = national._fit_holdout_levels(sample, curves, models, config)
+    assert levels == {}
+
+    bc_missing_curve = _synthetic_curve(
+        province="BC", domain="coastal"
+    ).assign(curve_uid=2, group="pine")
+    frames = pd.concat(
+        [
+            curves,
+            _synthetic_curve(province="QC", domain="boreal_moss").assign(
+                curve_uid=1
+            ),
+            bc_missing_curve,
+        ],
+        ignore_index=True,
+    )
+    fits = pd.DataFrame(
+        columns=[
+            "level_scope",
+            "province",
+            "domain",
+            "group",
+            "level_key",
+            "level_multiplier",
+            "level_lo",
+            "level_hi",
+            "level_sigma_log",
+            "n_rows",
+            "n_bins",
+            "quality_flag",
+            "scafi_support_share",
+            "v100_multiplier",
+        ]
+    )
+    selection = national.select_levels(frames, fits, models, config)
+    bc_core = selection[
+        (selection["province"] == "BC")
+        & (selection["domain"] == "boreal_spruce_fir")
+        & (selection["group"] == "spruce_fir")
+    ].iloc[0]
+    assert bc_core["level_quality"] == "core"
+    assert bc_core["level_multiplier"] == 1.0
+    bc_missing = selection[
+        (selection["province"] == "BC")
+        & (selection["domain"] == "coastal")
+        & (selection["group"] == "pine")
+    ].iloc[0]
+    assert bc_missing["level_quality"] == national.QUALITY_CORE_MISSING
+    assert math.isnan(float(bc_missing["level_multiplier"]))
+    assert bc_missing["applies_to"] == "excluded_core_province"
+
+
+def _operational_frames() -> tuple[pd.DataFrame, pd.DataFrame]:
+    prototype = pd.DataFrame(
+        [
+            {
+                "curve_uid": 0,
+                "model_id": "m0",
+                "tile_id": "T1",
+                "province": "BC",
+                "domain": "boreal_spruce_fir",
+                "group": "spruce_fir",
+                "tile_ecozone": "Boreal Plains",
+                "shape_source": "fitted_v2",
+                "quality_flag": "ok",
+                "level_scope": "fitted_v2",
+                "level_multiplier": 1.0,
+                "output_age_min": 1,
+                "output_age_max": 250,
+            },
+            {
+                "curve_uid": 1,
+                "model_id": "m1",
+                "tile_id": "T2",
+                "province": "BC",
+                "domain": "boreal_mixedwood",
+                "group": "deciduous",
+                "tile_ecozone": "Boreal Plains",
+                "shape_source": "donor",
+                "quality_flag": national.QUALITY_CORE_MISSING,
+                "level_scope": "none",
+                "level_multiplier": math.nan,
+                "output_age_min": 1,
+                "output_age_max": 250,
+            },
+            {
+                "curve_uid": 2,
+                "model_id": "m2",
+                "tile_id": "T3",
+                "province": "ON",
+                "domain": "boreal_shield_east",
+                "group": "spruce_fir",
+                "tile_ecozone": "Boreal Shield East",
+                "shape_source": "donor",
+                "quality_flag": "thin",
+                "level_scope": "province_domain",
+                "level_multiplier": 1.1,
+                "output_age_min": 1,
+                "output_age_max": 250,
+            },
+            {
+                "curve_uid": 3,
+                "model_id": "m3",
+                "tile_id": "T4",
+                "province": "ON",
+                "domain": "boreal_shield_east",
+                "group": "pine",
+                "tile_ecozone": "Boreal Shield East",
+                "shape_source": "donor",
+                "quality_flag": "thin",
+                "level_scope": "province_domain",
+                "level_multiplier": 1.1,
+                "output_age_min": 1,
+                "output_age_max": 250,
+            },
+            {
+                "curve_uid": 4,
+                "model_id": "m4",
+                "tile_id": "T5",
+                "province": "QC",
+                "domain": "temperate_hardwood",
+                "group": "deciduous",
+                "tile_ecozone": "Atlantic Maritime",
+                "shape_source": "fitted_v2",
+                "quality_flag": "ok_donor",
+                "level_scope": "fitted_v2",
+                "level_multiplier": 1.0,
+                "output_age_min": 1,
+                "output_age_max": 250,
+            },
+        ]
+    )
+    curves = pd.DataFrame(
+        {
+            "curve_uid": [0, 1, 2, 3, 4],
+            "tile_id": ["T1", "T2", "T3", "T4", "T5"],
+            "tile_ecozone": [
+                "Boreal Plains",
+                "Boreal Plains",
+                "Boreal Shield East",
+                "Boreal Shield East",
+                "Atlantic Maritime",
+            ],
+            "area_ha": [100.0, 50.0, 300.0, 200.0, 350.0],
+        }
+    )
+    return prototype, curves
+
+
+def test_operational_sources_core_precedence_and_regression_fallback() -> None:
+    config = national.load_config()
+    prototype, curves = _operational_frames()
+    flags = pd.DataFrame(
+        [
+            {
+                "scope": "province",
+                "unit": "ON",
+                "source_validation": "leave_one_province_out",
+            },
+            {
+                "scope": "domain",
+                "unit": "boreal_spruce_fir",
+                "source_validation": "leave_one_ecozone_out",
+            },
+        ]
+    )
+    manifest = national.select_operational_sources(
+        prototype, curves, config, flags
+    )
+    sources = dict(zip(manifest["curve_uid"], manifest["source"]))
+    # A core curve is never overridden by a transfer-regression domain flag.
+    assert sources[0] == national.SOURCE_CORE
+    # A core province without a core profile is an explicit fallback.
+    assert sources[1] == national.SOURCE_FALLBACK
+    # Province-level regression sends both ON transfer curves to v1.
+    assert sources[2] == national.SOURCE_FALLBACK
+    assert sources[3] == national.SOURCE_FALLBACK
+    # QC core is retained even when its domain appears elsewhere.
+    assert sources[4] == national.SOURCE_CORE
+
+    reasons = dict(zip(manifest["curve_uid"], manifest["reason"]))
+    assert "v2_regression" in reasons[2]
+    assert reasons[1].startswith("BC/QC core profile unavailable")
+    assert manifest["source"].isin(
+        [
+            national.SOURCE_CORE,
+            national.SOURCE_TRANSFER,
+            national.SOURCE_FALLBACK,
+        ]
+    ).all()
+    assert (manifest["reason"].astype(str).str.len() > 0).all()
+    assert (manifest["operational_age_min"] == 1).all()
+    assert (manifest["operational_age_max"] == national.V1_MAX_AGE).all()
+
+
+def test_operational_transfer_and_coverage_counts() -> None:
+    config = national.load_config()
+    prototype, curves = _operational_frames()
+    manifest = national.select_operational_sources(
+        prototype, curves, config, None
+    )
+    sources = dict(zip(manifest["curve_uid"], manifest["source"]))
+    assert sources[2] == national.SOURCE_TRANSFER
+
+    coverage = national.operational_coverage(manifest)
+    assert int(coverage["curves"].sum()) == len(manifest)
+    assert coverage["curve_share"].sum() == pytest.approx(1.0)
+    assert coverage["area_share"].sum() == pytest.approx(1.0)
+    by_source = coverage.set_index("source")
+    assert int(by_source.loc[national.SOURCE_CORE, "curves"]) == 2
+    assert int(by_source.loc[national.SOURCE_TRANSFER, "curves"]) == 2
+    assert int(by_source.loc[national.SOURCE_FALLBACK, "curves"]) == 1
+
+
+def test_operational_selection_fails_fast_without_silent_default() -> None:
+    config = national.load_config()
+    prototype, curves = _operational_frames()
+
+    bad_quality = prototype.copy()
+    bad_quality.loc[0, "quality_flag"] = "mystery"
+    with pytest.raises(national.NationalV2Error, match="unknown quality"):
+        national.select_operational_sources(bad_quality, curves, config, None)
+
+    bad_province = prototype.copy()
+    bad_province.loc[0, "province"] = "XX"
+    with pytest.raises(national.NationalV2Error, match="neither core nor transfer"):
+        national.select_operational_sources(bad_province, curves, config, None)
+
+    no_area = curves.drop(columns=["area_ha"])
+    with pytest.raises(national.NationalV2Error, match="area_ha"):
+        national.select_operational_sources(prototype, no_area, config, None)
+
+    bad_scope = pd.DataFrame({"scope": ["planet"], "unit": ["Earth"]})
+    with pytest.raises(national.NationalV2Error, match="unknown regression"):
+        national.select_operational_sources(
+            prototype, curves, config, bad_scope
+        )
+
+
+def test_core_province_without_profile_rejects_scafi_level() -> None:
+    models = v2.load_models()
+    config = national.load_config()
+    curves = pd.DataFrame(
+        [
+            _curve_row(
+                province="BC",
+                domain="boreal_mixedwood",
+                group="deciduous",
+                species="BROADLEAF",
+            )
+        ]
+    )
+    levels = pd.DataFrame(
+        [
+            {
+                "province": "BC",
+                "domain": "boreal_mixedwood",
+                "group": "deciduous",
+                **_level_row("ok", 2.0),
+            }
+        ]
+    )
+    metadata, prototype = national.apply_national_v2(
+        curves, models, levels, config
+    )
+    row = metadata.iloc[0]
+    assert row["shape_source"] == "donor"
+    assert row["quality_flag"] == national.QUALITY_CORE_MISSING
+    assert math.isnan(float(row["level_multiplier"]))
+    assert prototype.empty
+
+
+def test_core_profile_is_applied_at_level_one_even_with_scafi_row() -> None:
+    models = v2.load_models()
+    config = national.load_config()
+    curves = pd.DataFrame(
+        [_curve_row(province="BC", domain="coastal_fir", group="spruce_fir")]
+    )
+    levels = pd.DataFrame(
+        [
+            {
+                "province": "BC",
+                "domain": "coastal_fir",
+                "group": "spruce_fir",
+                **_level_row("ok", 2.0),
+            }
+        ]
+    )
+    metadata, prototype = national.apply_national_v2(
+        curves, models, levels, config
+    )
+    row = metadata.iloc[0]
+    assert row["shape_source"] == "fitted_v2"
+    assert row["level_multiplier"] == 1.0
+    assert row["level_scope"] == "fitted_v2"
+    assert not prototype.empty
+    assert prototype["level_multiplier"].eq(1.0).all()
