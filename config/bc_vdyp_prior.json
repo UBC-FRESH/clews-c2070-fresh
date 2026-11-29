@@ -1,0 +1,14 @@
+{
+  "method": "vdyp_shape_shrinkage",
+  "volume_basis": "total_wsV",
+  "age_bin_width": 10,
+  "prior_level_n0": 20.0,
+  "min_local_bin_n": 5,
+  "min_local_total_n": 5,
+  "heldout_max_abs_log": 0.35,
+  "level_max_abs_log": 0.35,
+  "rotation_half_width": 20.0,
+  "local_v100_age_min": 80,
+  "local_v100_age_max": 120,
+  "local_v100_min_points": 3
+}

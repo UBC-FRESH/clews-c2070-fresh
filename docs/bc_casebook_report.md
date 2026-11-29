@@ -324,3 +324,112 @@ Interpretation: the 2.27 and 2.62 families are partially fixed (**7** and **11**
 - 37 TSA instances were inspected; 36 yielded a model-input VDYP bundle. 301 curves use a flagged species/group/BEC composite fallback prior.
 - Total-volume basis only. No merchantable mixing.
 <!-- END ROTATION_WEIGHTED -->
+
+<!-- BEGIN VDYP_PRIOR -->
+## VDYP-prior local curves (shrinkage)
+
+The TSA VDYP curve is a **shape prior**, not observed evidence. PSP supplies the local level and the local bins. The prior is labelled `VDYP_PRIOR`; a passing curve is `operational_vdyp_prior` (provisional), never verified PSP evidence.
+
+- VDYP instances inspected: 37; model-input bundles: 36 TSAs, 1172 AUs. 301 curves use a flagged composite fallback.
+- Match levels: tsa_bec_group=133, tsa_bec_species=114, tsa_bec_composite=105, province_bec_species=38, province_bec_composite=35, province_group_composite=31, province_bec_group=29.
+- Pure VDYP_PRIOR curves (no bin with n>=5): 388; curves with a local contribution: 97.
+
+### Method
+
+1. Match each BC curve to a TSA/BEC/species VDYP AU, then BEC group, then composite; flag fallback.
+2. Normalize the VDYP total-volume curve to `shape(age) = V(age) / V100`.
+3. Fit `level` as the n-weighted geometric mean of `PSP_median(age) / shape(age)` over bins with n>=5.
+4. Build `V(age) = (1-lambda) * PSP_median(age) + lambda * shape(age) * level`, `lambda = n0/(n0+n)`, `n0=20`; a bin with n<5 is a pure VDYP_PRIOR anchor.
+5. Fit on the younger half and test older 10-year bin medians. Require median |log|<=0.35 and |log(level/local PSP V100)|<=0.35.
+
+### Before / after grades
+
+| state | operational | review | no_model_or_prior_review |
+|---|---|---|---|
+| rotation-weighted local (before) | 55 | 225 | 205 |
+| VDYP-prior (after) | 71 | 67 | 347 |
+
+After: **71 operational** = 55 existing local/donor + **16 VDYP-prior rescues** (7 exact species, 9 group); 67 review; 347 `vdyp_prior_review` (prior drawn, not operational).
+Curve-level VDYP-prior status across all 485: 37 `operational_vdyp_prior`, 101 review, 347 `vdyp_prior_review`. A baseline-operational curve keeps its existing status even when the prior curve fails the newer gate.
+
+Of the 34 prior-casebook fixable curves still in review, **11** pass the VDYP-prior gate; 23 remain review and 0 are prior-only.
+
+### Held-out evidence
+
+Older-half bin-median |log| on 79 curves with evidence: median **0.370**, p90 0.784, share <=0.35 **0.481**.
+Passing (`operational_vdyp_prior`) curves: 16, median older-half |log| **0.191**.
+
+### Local median vs VDYP-prior vs old v2
+
+Paired curves with old v2, a local median, and a VDYP-prior curve: 125. The old-v2 held-out column evaluates the fixed v2 curve on older bins; the local-median and VDYP-prior columns fit only younger bins before testing older bins.
+
+| metric | old v2 | local median | VDYP-prior |
+|---|---|---|---|
+| full range, point-level |log| | 0.257 | 0.165 | 0.317 |
+| full range, within ±20% | 0.375 | 0.531 | 0.323 |
+| rotation window ±20y, point-level |log| | 0.230 | 0.149 | 0.306 |
+| rotation window ±20y, within ±20% | 0.404 | 0.553 | 0.299 |
+| held-out older half, bin-median |log| | 0.126 | 0.222 | 0.375 |
+
+### Rescue cohort (16 curves promoted from review)
+
+On the 13 promoted curves that also carry an old v2 payload, the prior is closer than v2 in both the full range and the rotation window, and its younger-fit older-half error is lower than the local-median flat extrapolation.
+
+| metric | old v2 | local median | VDYP-prior |
+|---|---|---|---|
+| full range, point-level |log| | 0.274 | 0.193 | 0.229 |
+| full range, within ±20% | 0.245 | 0.468 | 0.377 |
+| rotation window ±20y, point-level |log| | 0.235 | 0.188 | 0.203 |
+| held-out older half, bin-median |log| | 0.248 | 0.367 | 0.215 |
+
+### Level families
+
+| family | curves | baseline_operational | baseline_review | baseline_no_model | operational_vdyp_prior | review | vdyp_prior_review | curves_with_exact_points | exact_points | old_v2_median_abs_log | vdyp_prior_median_abs_log | vdyp_prior_heldout_median_abs_log |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| pinu_2.27 | 53 | 7 | 26 | 20 | 0 | 11 | 35 | 20 | 1493 | 0.249 | 0.289 | 0.472 |
+| pseu_2.62 | 40 | 11 | 19 | 10 | 4 | 5 | 20 | 21 | 7671 | 0.262 | 0.266 | 0.169 |
+| pice_3.85 | 13 | 0 | 7 | 6 | 0 | 0 | 13 | 0 | 0 | — | — | — |
+
+The 2.27 and 2.62 families gain provisional local curves only where exact/group PSP support and the older-half test agree. The 3.85 PICE.MAR coastal-spruce family has **zero exact PICE.MAR PSP points** in CWH; its curves are `vdyp_prior_review` with a flagged composite prior. It is not forced operational.
+
+### Worst named cases
+
+| case | curve_uid | tile_id | baseline_status | after_grade | vdyp_prior_reason | local_n_bec | eligible_bins | vdyp_prior_heldout_median_abs_log | vdyp_prior_level_log_ratio | v2_raw_ratio | old_v2_median_abs_log | vdyp_prior_median_abs_log |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| PICE.GLA/BWBS | 3242 | N3 | broken_no_model | vdyp_prior_review | no_local_points | 0 | 0 | — | — | 1.372 | — | — |
+| PICE.GLA/BWBS | 3109 | M5 | broken_no_model | vdyp_prior_review | no_local_points | 0 | 0 | — | — | 1.371 | — | — |
+| PICE.GLA/BWBS | 3139 | M7 | broken_no_model | vdyp_prior_review | no_local_points | 0 | 0 | — | — | 1.371 | — | — |
+| PICE.GLA/BWBS | 3117 | M6 | operational_local_median_exact | operational | heldout_bias | 56 | 6 | 0.700 | -0.004 | — | 0.099 | 0.220 |
+| PICE.GLA/BWBS | 2649 | K4 | review | review | insufficient_bins | 7 | 0 | — | — | 1.371 | 0.924 | 1.881 |
+| PINU.PON/IDF | 1768 | H4 | review | vdyp_prior_review | no_species_cloud | 0 | 0 | — | — | 0.852 | — | — |
+| PINU.PON/IDF | 800 | E7 | operational_local_median_exact | operational | heldout_bias | 30 | 3 | 0.381 | 0.266 | — | 0.204 | 0.321 |
+| PINU.PON/IDF | 1425 | G5 | review | vdyp_prior_review | no_species_cloud | 0 | 0 | — | — | 0.852 | — | — |
+| PINU.PON/IDF | 1417 | G4 | review | review | insufficient_bins | 7 | 0 | — | — | 0.852 | 0.173 | 0.241 |
+| PSEU.MEN/ICH | 2886 | L3 | review | vdyp_prior_review | no_species_cloud | 0 | 0 | — | — | 1.379 | — | — |
+| PSEU.MEN/ICH | 1463 | G7 | broken_no_model | vdyp_prior_review | no_local_points | 0 | 0 | — | — | 1.379 | — | — |
+| PSEU.MEN/ICH | 2618 | K3 | review | vdyp_prior_review | no_species_cloud | 0 | 0 | — | — | 1.378 | — | — |
+| PSEU.MEN/ICH | 1130 | F6 | review | review | heldout_bias | 371 | 11 | 0.500 | 0.074 | 1.379 | 0.320 | 0.318 |
+| PSEU.MEN/ICH | 775 | E5 | review | review | heldout_bias | 114 | 12 | 0.720 | 0.123 | 1.379 | 0.574 | 0.397 |
+
+### VDYP-prior status reasons
+
+| reason | curves |
+|---|---|
+| no_local_points | 183 |
+| no_species_cloud | 91 |
+| thin_local | 73 |
+| insufficient_bins | 54 |
+| heldout_bias | 41 |
+| exact_species_shrinkage | 19 |
+| group_shrinkage | 18 |
+| heldout_unavailable | 5 |
+| level_sanity | 1 |
+
+### Limits
+
+- VDYP is a TSA/BEC/species (or composite) model prior. It is not observed PSP and is never called verified evidence.
+- Only total volume (`volume_wsV`) is used; merchantable and donor bases are not mixed in.
+- The held-out test uses younger-bin medians only; it cannot validate ages outside local support.
+- Thresholds are fixed in `config/bc_vdyp_prior.json`; no tuning was performed.
+- No portal, WS4, OSeCAN, chain, or data-submodule state is changed.
+<!-- END VDYP_PRIOR -->
