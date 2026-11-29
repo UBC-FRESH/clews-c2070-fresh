@@ -269,7 +269,7 @@ def test_manifest_hashes_cover_payload_and_sources(
     assert manifest["validation"]["ok"] is True
     assert manifest["labels"] == index["labels"]
     assert manifest["psp"] == index["psp"]
-    assert len(manifest["generated"]) == 20 + (2 if "v2" in index else 0)
+    assert len(manifest["generated"]) == 20 + (2 if "v2" in index else 0) + (2 if "sane" in index else 0) + (1 if "cloud_fit" in index else 0)
     paths = {item["path"] for item in manifest["generated"]}
     assert "yield_curves/index.json" in paths
     assert "yield_curves/psp_bc.json" in paths
@@ -282,6 +282,13 @@ def test_manifest_hashes_cover_payload_and_sources(
         assert "yield_curves/v2_bc.json" in paths
         assert "yield_curves/v2_qc.json" in paths
         assert manifest["v2"] == index["v2"]
+    if "sane" in index:
+        assert "yield_curves/sane_bc.json" in paths
+        assert "yield_curves/sane_qc.json" in paths
+        assert manifest["sane"] == index["sane"]
+    if "cloud_fit" in index:
+        assert "yield_curves/cloud_fit_bc.json" in paths
+        assert manifest["cloud_fit"] == index["cloud_fit"]
     assert manifest["nfi_knn"] == index["nfi_knn"]
     assert manifest["scanfi_2025"] == index["scanfi_2025"]
     assert manifest["psp_qc"] == index["psp_qc"]

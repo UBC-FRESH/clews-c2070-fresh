@@ -40,6 +40,8 @@
   var YIELD_DEFAULT_PROVINCE = 'BC';
   var YIELD_V2_SCHEMA = 'yield-curves/v2/1';
   var YIELD_V2_ARTIFACT = 'ui_yield_curves_v2_bc_qc';
+  var YIELD_SANE_SCHEMA = 'yield-curves/sane/1';
+  var YIELD_SANE_ARTIFACT = 'ui_yield_curves_v_sane_bc_qc_v1';
   var SCANFI_2025_ARTIFACT = 'ui_yield_curves_scanfi_2025_bc_v1';
   var FACILITY_CLASS_ORDER = ['SAW', 'PULP', 'PANEL', 'PELLET', 'BIO', 'OTHER'];
   var FACILITY_DEFAULT_SCENARIO = '119m';
@@ -280,6 +282,7 @@
       showRaw: true,
       showTransformed: true,
       showV2: false,
+      showSane: false,
       v2Mode: 'potential',
       showPsp: true,
       showScanfi: true,
@@ -287,6 +290,15 @@
       v2Data: {},
       v2Promises: {},
       v2Error: null,
+      saneData: {},
+      sanePromises: {},
+      saneByUid: {},
+      saneError: null,
+      cloudFitData: null,
+      cloudFitByUid: null,
+      cloudFitProvince: null,
+      cloudFitPromise: null,
+      cloudFitError: null,
       pspData: null,
       pspByTile: null,
       pspPromise: null,
@@ -8562,6 +8574,8 @@
       });
     });
     validateYieldV2Summary(index);
+    validateYieldSaneSummary(index);
+    validateYieldCloudFitSummary(index);
 
     var uids = new Set();
     var provinces = new Set(index.provinces.map(function (province) { return province.code; }));
@@ -8639,6 +8653,144 @@
     requireTrue(curves === v2.counts.curves, 'yield-curve v2 province counts do not sum to the total');
     requireTrue(modelled === v2.counts.modelled, 'yield-curve v2 modelled counts do not sum to the total');
     requireTrue(noModel === v2.counts.no_model, 'yield-curve v2 no-model counts do not sum to the total');
+  }
+
+  function validateYieldSaneSummary(index) {
+    var sane = index.sane;
+    requireTrue(sane && typeof sane === 'object', 'yield-curve V_sane summary is missing');
+    requireTrue(sane.schema_version === YIELD_SANE_SCHEMA, 'yield-curve V_sane schema mismatch');
+    requireTrue(sane.artifact === YIELD_SANE_ARTIFACT, 'yield-curve V_sane artifact mismatch');
+    requireTrue(sane.default_visible === false, 'yield-curve V_sane must default OFF');
+    requireTrue(typeof sane.note === 'string' && /not a production curve/i.test(sane.note), 'yield-curve V_sane production caveat is missing');
+    requireTrue(typeof sane.caveat === 'string' && /not production/i.test(sane.caveat), 'yield-curve V_sane caveat is missing');
+    var codes = Object.keys(sane.provinces || {});
+    requireTrue(codes.length === 2 && codes.indexOf('BC') !== -1 && codes.indexOf('QC') !== -1, 'yield-curve V_sane must be BC/QC-only');
+    var anchors = 0;
+    var mapped = 0;
+    codes.forEach(function (code) {
+      var province = sane.provinces[code];
+      requireTrue(province && province.province === code, 'yield-curve V_sane province identity mismatch for ' + code);
+      requireTrue(
+        typeof province.path === 'string' &&
+        province.path.indexOf('yield_curves/') === 0 &&
+        /\.json$/.test(province.path),
+        'yield-curve V_sane payload path is invalid for ' + code
+      );
+      requireTrue(Number.isInteger(province.count) && province.count > 0, 'yield-curve V_sane count is invalid for ' + code);
+      requireTrue(Number.isInteger(province.anchor_count) && province.anchor_count === province.count, 'yield-curve V_sane anchor count mismatch for ' + code);
+      requireTrue(Number.isInteger(province.mapped_curve_count) && province.mapped_curve_count >= 1, 'yield-curve V_sane mapped count is invalid for ' + code);
+      requireTrue(province.volume_basis === 'total', 'yield-curve V_sane basis must be total for ' + code);
+      requireTrue(typeof province.age_definition === 'string' && province.age_definition.length > 0, 'yield-curve V_sane age definition is missing for ' + code);
+      requireTrue(/^[0-9a-f]{64}$/.test(String(province.sha256)), 'yield-curve V_sane payload hash is invalid for ' + code);
+      anchors += province.anchor_count;
+      mapped += province.mapped_curve_count;
+    });
+    requireTrue(sane.counts && sane.counts.anchors === anchors, 'yield-curve V_sane anchor totals do not conserve');
+    requireTrue(sane.counts.mapped_curves === mapped, 'yield-curve V_sane mapped totals do not conserve');
+  }
+
+  function validateYieldCloudFitSummary(index) {
+    var cloud = index.cloud_fit;
+    requireTrue(cloud && typeof cloud === 'object', 'yield-curve cloud-fit summary is missing');
+    requireTrue(cloud.schema_version === 'yield-curves/cloud-fit/1', 'yield-curve cloud-fit schema mismatch');
+    requireTrue(cloud.artifact === 'ui_yield_curves_cloud_fit_bc_v1', 'yield-curve cloud-fit artifact mismatch');
+    requireTrue(cloud.province === 'BC', 'yield-curve cloud-fit summary must be BC-only');
+    requireTrue(
+      typeof cloud.path === 'string' && cloud.path.indexOf('yield_curves/') === 0 && /\.json$/.test(cloud.path),
+      'yield-curve cloud-fit payload path is invalid'
+    );
+    requireTrue(Number.isInteger(cloud.count) && cloud.count === 116, 'yield-curve cloud-fit count is invalid');
+    requireTrue(Number.isInteger(cloud.assessed) && cloud.assessed > 0, 'yield-curve cloud-fit assessed count is invalid');
+    requireTrue(cloud.group_mismatch === 38, 'yield-curve cloud-fit group-mismatch count is invalid');
+    requireTrue(cloud.tile_fit && Number.isInteger(cloud.tile_fit.good) && Number.isInteger(cloud.tile_fit.poor), 'yield-curve tile-fit counts are missing');
+    requireTrue(cloud.species_match && Number.isInteger(cloud.species_match.exact) && Number.isInteger(cloud.species_match.group), 'yield-curve species-match counts are missing');
+    requireTrue(cloud.bec_match && Number.isInteger(cloud.bec_match.high), 'yield-curve BEC-match counts are missing');
+    requireTrue(/^[0-9a-f]{64}$/.test(String(cloud.sha256)), 'yield-curve cloud-fit payload hash is invalid');
+  }
+
+  function validateYieldCloudFitPayload(data, summary) {
+    requireTrue(data && typeof data === 'object', 'cloud-fit payload is missing');
+    requireTrue(data.schema_version === 'yield-curves/cloud-fit/1', 'cloud-fit payload schema mismatch');
+    requireTrue(data.artifact === 'ui_yield_curves_cloud_fit_bc_v1', 'cloud-fit payload artifact mismatch');
+    requireTrue(data.province === 'BC', 'cloud-fit payload province mismatch');
+    requireTrue(data.count === summary.count, 'cloud-fit payload count mismatch');
+    requireTrue(data.metadata && data.metadata.not_a_model_change === true, 'cloud-fit not-a-model-change label is missing');
+    requireTrue(data.curves && typeof data.curves === 'object', 'cloud-fit curves are missing');
+    var uids = Object.keys(data.curves);
+    requireTrue(uids.length === data.count, 'cloud-fit curve count does not match its payload');
+    var mismatch = 0;
+    uids.forEach(function (uid) {
+      var record = data.curves[uid];
+      var context = 'cloud-fit curve ' + uid;
+      requireTrue(record && Number.isInteger(record.curve_uid) && String(record.curve_uid) === String(uid), context + ' identity mismatch');
+      requireTrue(record.psp_groups && Array.isArray(record.psp_groups), context + ' PSP groups are missing');
+      requireTrue(record.tile_fit === 'good' || record.tile_fit === 'mixed' || record.tile_fit === 'poor' || record.tile_fit === 'not_assessed', context + ' tile fit is invalid');
+      requireTrue(record.bec_match === 'high' || record.bec_match === 'mixed' || record.bec_match === 'low' || record.bec_match === 'not_assessed', context + ' BEC match is invalid');
+      requireTrue(record.species_match === 'exact' || record.species_match === 'group', context + ' species match is invalid');
+      requireTrue(typeof record.group_mismatch === 'boolean', context + ' mismatch flag is missing');
+      if (record.group_mismatch) mismatch += 1;
+      if (record.tile_fit !== 'not_assessed') {
+        requireTrue(Number.isFinite(Number(record.tile_fit_detail.median_abs_log_bias)), context + ' tile-fit bias is missing');
+        requireTrue(Number.isFinite(Number(record.tile_fit_detail.in_iqr_share)), context + ' tile-fit IQR is missing');
+      }
+    });
+    requireTrue(mismatch === 38, 'cloud-fit payload does not carry 38 group-mismatch curves');
+  }
+
+  function validateYieldSanePayload(data, summary) {
+    var yc = state.yieldCurves;
+    requireTrue(data && typeof data === 'object', 'V_sane payload is missing');
+    requireTrue(data.schema_version === YIELD_SANE_SCHEMA, 'V_sane payload schema mismatch');
+    requireTrue(data.artifact === YIELD_SANE_ARTIFACT, 'V_sane payload artifact mismatch');
+    requireTrue(data.province === summary.province, 'V_sane payload province mismatch');
+    requireTrue(data.volume_basis === 'total', 'V_sane payload basis must be total');
+    requireTrue(data.age_definition === summary.age_definition, 'V_sane payload age definition mismatch');
+    requireTrue(Array.isArray(data.ages) && data.ages[0] === 1 && data.ages[1] === 200, 'V_sane payload age span mismatch');
+    requireTrue(Number.isInteger(data.count) && data.count === summary.count, 'V_sane payload count mismatch');
+    requireTrue(data.metadata && data.metadata.not_production === true, 'V_sane payload production caveat is missing');
+    requireTrue(Array.isArray(data.metadata.caveats) && data.metadata.caveats.length > 0, 'V_sane payload caveats are missing');
+    requireTrue(Array.isArray(data.anchors) && data.anchors.length === data.count, 'V_sane anchor count does not match its payload');
+    var ids = new Set();
+    data.anchors.forEach(function (anchor) {
+      var context = 'V_sane anchor ' + (anchor && anchor.anchor_id);
+      requireTrue(anchor && typeof anchor === 'object', 'V_sane anchor is malformed');
+      requireTrue(typeof anchor.anchor_id === 'string' && anchor.anchor_id.length > 0, 'V_sane anchor has no id');
+      requireTrue(!ids.has(anchor.anchor_id), 'duplicate V_sane anchor ' + anchor.anchor_id);
+      ids.add(anchor.anchor_id);
+      requireTrue(typeof anchor.level === 'string' && anchor.level.length > 0, context + ' has no level');
+      requireTrue(typeof anchor.domain === 'string' && anchor.domain.length > 0, context + ' has no domain');
+      requireTrue(typeof anchor.group === 'string' && anchor.group.length > 0, context + ' has no group');
+      requireTrue(anchor.domain_level === true, context + ' must be domain-level');
+      requireTrue(anchor.volume_basis === 'total', context + ' must use the total basis');
+      requireTrue(anchor.coefficients && typeof anchor.coefficients === 'object', context + ' has no coefficients');
+      requireTrue(Array.isArray(anchor.ages) && anchor.ages.length === 200 && anchor.ages[0] === 1 && anchor.ages[199] === 200, context + ' age span is invalid');
+      requireTrue(Array.isArray(anchor.v_sane) && anchor.v_sane.length === 200, context + ' v_sane is not 200 ages');
+      anchor.v_sane.forEach(function (value) {
+        requireTrue(Number.isFinite(value) && value >= 0, context + ' v_sane volume is invalid');
+      });
+      requireTrue(Array.isArray(anchor.observed), context + ' observed bins are missing');
+      anchor.observed.forEach(function (bin) {
+        requireTrue(Number.isFinite(bin.age) && bin.age > 0, context + ' observed age is invalid');
+        requireTrue(Number.isFinite(bin.median) && bin.median >= 0, context + ' observed median is invalid');
+        requireTrue(Number.isFinite(bin.p25) && Number.isFinite(bin.p75) && bin.p25 <= bin.median && bin.median <= bin.p75, context + ' observed IQR is invalid');
+        requireTrue(Number.isInteger(bin.n) && bin.n >= 1, context + ' observed n is invalid');
+      });
+      ['v100', 'peak', 'peak_age', 'cmai', 'cmai_age', 'r2', 'n_obs', 'n_bins'].forEach(function (field) {
+        requireTrue(Number.isFinite(Number(anchor[field])), context + ' has a non-finite ' + field);
+      });
+      requireTrue(anchor.peak_age >= 1 && anchor.peak_age <= 200, context + ' peak age is outside 1-200');
+      requireTrue(anchor.cmai_age >= 1 && anchor.cmai_age <= 200, context + ' CMAI age is outside 1-200');
+      requireTrue(['ok', 'monotone', 'thin', 'unstable', 'flagged'].indexOf(anchor.quality) !== -1, context + ' has an unknown quality');
+      requireTrue(typeof anchor.thin === 'boolean' && typeof anchor.failed === 'boolean', context + ' flags are not boolean');
+      requireTrue(anchor.line_style === 'solid' || anchor.line_style === 'dashed', context + ' line style is invalid');
+      requireTrue(typeof anchor.source === 'string' && anchor.source.length > 0, context + ' has no source');
+      requireTrue(typeof anchor.age_definition === 'string' && anchor.age_definition.length > 0, context + ' has no age definition');
+      requireTrue(anchor.portal && Array.isArray(anchor.portal.matched_curve_uids), context + ' portal mapping is missing');
+      requireTrue(Array.isArray(anchor.portal.matched_tiles), context + ' matched tiles are missing');
+      anchor.portal.matched_curve_uids.forEach(function (uid) {
+        requireTrue(Number.isInteger(uid), context + ' matched curve_uid is not integral');
+      });
+    });
   }
 
   function validateYieldV2Payload(data, code) {
@@ -9023,6 +9175,18 @@
     return v2.provinces[code] || null;
   }
 
+  function yieldSaneProvinceSummary(code) {
+    var sane = state.yieldCurves.index && state.yieldCurves.index.sane;
+    if (!sane || !sane.provinces) return null;
+    return sane.provinces[code] || null;
+  }
+
+  function yieldCloudFitSummary(code) {
+    var summary = state.yieldCurves.index && state.yieldCurves.index.cloud_fit;
+    if (!summary || summary.province !== code) return null;
+    return summary;
+  }
+
   async function loadYieldV2(code) {
     var yc = state.yieldCurves;
     var summary = yieldV2ProvinceSummary(code);
@@ -9044,6 +9208,142 @@
       }
     })();
     return yc.v2Promises[code];
+  }
+
+  async function loadYieldSane(code) {
+    var yc = state.yieldCurves;
+    var summary = yieldSaneProvinceSummary(code);
+    if (!summary) return null;
+    if (yc.saneData[code]) return yc.saneData[code];
+    if (yc.sanePromises[code]) return yc.sanePromises[code];
+    yc.sanePromises[code] = (async function () {
+      try {
+        var data = await loadJSON(summary.path);
+        validateYieldSanePayload(data, summary);
+        var byUid = new Map();
+        data.anchors.forEach(function (anchor) {
+          if (!anchor.portal || !anchor.portal.ui_mapping) return;
+          anchor.portal.matched_curve_uids.forEach(function (uid) {
+            var key = String(uid);
+            var current = byUid.get(key);
+            if (!current || Number(anchor.portal.priority) < Number(current.portal.priority)) {
+              byUid.set(key, anchor);
+            }
+          });
+        });
+        yc.saneData[code] = data;
+        yc.saneByUid[code] = byUid;
+        yc.saneError = null;
+        return data;
+      } catch (error) {
+        yc.saneError = error && error.message ? error.message : String(error);
+        throw error;
+      } finally {
+        delete yc.sanePromises[code];
+      }
+    })();
+    return yc.sanePromises[code];
+  }
+
+  async function loadYieldCloudFit(code) {
+    var yc = state.yieldCurves;
+    var summary = yieldCloudFitSummary(code);
+    if (!summary) return null;
+    if (yc.cloudFitData && yc.cloudFitProvince === code) return yc.cloudFitData;
+    if (yc.cloudFitPromise) return yc.cloudFitPromise;
+    yc.cloudFitPromise = (async function () {
+      try {
+        var data = await loadJSON(summary.path);
+        validateYieldCloudFitPayload(data, summary);
+        yc.cloudFitData = data;
+        yc.cloudFitByUid = new Map();
+        Object.keys(data.curves).forEach(function (uid) {
+          yc.cloudFitByUid.set(String(uid), data.curves[uid]);
+        });
+        yc.cloudFitProvince = code;
+        yc.cloudFitError = null;
+        return data;
+      } catch (error) {
+        yc.cloudFitError = error && error.message ? error.message : String(error);
+        throw error;
+      } finally {
+        yc.cloudFitPromise = null;
+      }
+    })();
+    return yc.cloudFitPromise;
+  }
+
+  function yieldCloudFitRecord(meta) {
+    var yc = state.yieldCurves;
+    if (!meta || yc.cloudFitProvince !== meta.province || !yc.cloudFitByUid) return null;
+    return yc.cloudFitByUid.get(String(meta.curve_uid)) || null;
+  }
+
+  function yieldFlagLabel(value) {
+    return String(value || '').replace(/_/g, ' ');
+  }
+
+  function yieldSaneSelection(meta) {
+    var yc = state.yieldCurves;
+    var summary = yieldSaneProvinceSummary(yc.province);
+    var empty = {
+      available: false,
+      shown: false,
+      loading: false,
+      noAnchor: false,
+      anchor: null,
+      data: null,
+      status: ''
+    };
+    if (!meta || !summary) return empty;
+    if (!yc.showSane) {
+      return Object.assign({}, empty, { available: true });
+    }
+    var data = yc.saneData[yc.province];
+    var byUid = yc.saneByUid[yc.province];
+    if (!data || !byUid) {
+      return Object.assign({}, empty, {
+        available: true,
+        shown: true,
+        loading: true,
+        status: yc.saneError ? 'V_sane payload unavailable: ' + yc.saneError : 'Loading V_sane anchors…'
+      });
+    }
+    var anchor = byUid.get(String(meta.curve_uid));
+    if (!anchor) {
+      return Object.assign({}, empty, {
+        available: true,
+        shown: true,
+        noAnchor: true,
+        status: 'No V_sane anchor for this curve'
+      });
+    }
+    return Object.assign({}, empty, {
+      available: true,
+      shown: true,
+      anchor: anchor,
+      data: data,
+      status: ''
+    });
+  }
+
+  function updateYieldSaneNotes(sane) {
+    var yc = state.yieldCurves;
+    var summary = yieldSaneProvinceSummary(yc.province);
+    var visible = !!(summary && yc.showSane);
+    var note = $('yield-sane-note');
+    var status = $('yield-sane-status');
+    if (note) {
+      note.hidden = !visible;
+      note.textContent = visible
+        ? 'Fitted to ' + (summary.source || 'PSP/PEP') + ' cross-section; not production. Domain-level anchors are not tile-specific.'
+        : '';
+    }
+    if (status) {
+      status.hidden = !visible || !sane.status;
+      status.textContent = visible && sane.status ? sane.status : '';
+      status.classList.toggle('is-error', !!(visible && sane.noAnchor));
+    }
   }
 
   function yieldSelectedMeta() {
@@ -9170,6 +9470,57 @@
     return group ? [group] : [];
   }
 
+  function yieldV2PspGroups(province, group) {
+    if (province === 'QC') {
+      if (group === 'spruce_fir') return ['spruce_fir'];
+      if (group === 'deciduous') return ['intolerant_hardwood', 'tolerant_hardwood'];
+      if (group === 'larch') return ['other_conifer'];
+      if (group === 'pine') return ['pine'];
+      if (group === 'conifer_mixed') return ['other_conifer'];
+      return [];
+    }
+    if (group === 'spruce_fir') return ['spruce', 'fir'];
+    if (group === 'deciduous') return ['deciduous'];
+    if (group === 'conifer_mixed') return ['conifer_mixed'];
+    if (group === 'pine') return ['pine'];
+    if (group === 'larch') return ['larch'];
+    return [];
+  }
+
+  function yieldV2PspSpecies(province, species) {
+    if (province !== 'BC') return null;
+    return {
+      'PSEU.MEN': 'FD',
+      'PINU.CON': 'PL',
+      'PINU.PON': 'PY',
+      'PINU.BAN': 'PJ',
+      'PICE.GLA': 'SW',
+      'PICE.MAR': 'SB',
+      'ABIE.BAL': 'BA',
+      'LARI.LAR': 'LW'
+    }[species] || null;
+  }
+
+  function yieldPspFilterForCurve(meta, summary) {
+    var indexGroups = yieldPspGroupsForCurve(meta, summary);
+    var v2Group = meta && meta.v2_group ? String(meta.v2_group) : '';
+    var v2Species = meta && meta.v2_species ? String(meta.v2_species) : '';
+    if (!v2Group) {
+      return { groups: indexGroups, species: null, mode: 'index', source: 'index species_group' };
+    }
+    var groups = yieldV2PspGroups(summary.province, v2Group);
+    if (!groups.length) {
+      return { groups: indexGroups, species: null, mode: 'index', source: 'index species_group' };
+    }
+    var species = yieldV2PspSpecies(summary.province, v2Species);
+    return {
+      groups: groups,
+      species: species,
+      mode: species ? 'exact' : 'group',
+      source: species ? 'v2 species ' + v2Species : 'v2 group ' + v2Group
+    };
+  }
+
   function yieldPspSelection(meta, curvePoints) {
     var yc = state.yieldCurves;
     var summary = yieldOverlaySummary('psp', yc.province);
@@ -9199,25 +9550,62 @@
     if (!yc.showPsp) {
       return { points: [], note: sourceLabel + ' points hidden.', warning: warning, bucket: bucket, mode: 'hidden' };
     }
-    var groups = yieldPspGroupsForCurve(meta, summary);
-    var groupPoints = bucket.points.filter(function (point) { return groups.indexOf(point.group) !== -1; });
-    if (groups.length && groupPoints.length >= yc.pspData.fallback_min_points) {
+    var filter = yieldPspFilterForCurve(meta, summary);
+    var fallbackGroups = yieldPspGroupsForCurve(meta, summary);
+    var minimum = Number(yc.pspData.fallback_min_points) || 5;
+    var exactPoints = filter.species
+      ? bucket.points.filter(function (point) { return point.species === filter.species; })
+      : [];
+    var groupPoints = bucket.points.filter(function (point) { return filter.groups.indexOf(point.group) !== -1; });
+    var indexPoints = bucket.points.filter(function (point) { return fallbackGroups.indexOf(point.group) !== -1; });
+    if (exactPoints.length >= minimum) {
       return {
-        points: groupPoints,
-        note: sourceLabel + ': ' + fmt(groupPoints.length, 0) + ' ' + groups.join('/') +
-          ' visits in tile ' + meta.tile_id + '.',
+        points: exactPoints,
+        note: sourceLabel + ': ' + fmt(exactPoints.length, 0) + ' ' + filter.species +
+          ' visits in tile ' + meta.tile_id + ' (' + filter.source + '; exact match).',
         warning: warning,
         bucket: bucket,
-        mode: 'group'
+        mode: 'exact',
+        filter: filter
+      };
+    }
+    if (groupPoints.length >= minimum) {
+      var groupNote = sourceLabel + ': ' + fmt(groupPoints.length, 0) + ' ' + filter.groups.join('/') +
+        ' visits in tile ' + meta.tile_id + ' (' + filter.source + '; group match';
+      if (filter.species) {
+        groupNote += '; only ' + fmt(exactPoints.length, 0) + ' exact ' + filter.species +
+          ' < ' + minimum + ', so group fallback';
+      }
+      groupNote += ').';
+      return {
+        points: groupPoints,
+        note: groupNote,
+        warning: warning,
+        bucket: bucket,
+        mode: 'group',
+        filter: filter
+      };
+    }
+    if (indexPoints.length >= minimum) {
+      return {
+        points: indexPoints,
+        note: sourceLabel + ': ' + fmt(indexPoints.length, 0) + ' ' + fallbackGroups.join('/') +
+          ' visits in tile ' + meta.tile_id + ' (documented index group fallback; ' +
+          fmt(groupPoints.length, 0) + ' v2-group visits).',
+        warning: warning,
+        bucket: bucket,
+        mode: 'index',
+        filter: filter
       };
     }
     return {
       points: bucket.points,
-      note: sourceLabel + ': only ' + fmt(groupPoints.length, 0) + ' ' + groups.join('/') +
+      note: sourceLabel + ': only ' + fmt(groupPoints.length, 0) + ' ' + filter.groups.join('/') +
         ' visits; showing all ' + fmt(bucket.points.length, 0) + ' groups in tile ' + meta.tile_id + '.',
       warning: warning,
       bucket: bucket,
-      mode: 'all'
+      mode: 'all',
+      filter: filter
     };
   }
 
@@ -9507,6 +9895,25 @@
     });
   }
 
+  function updateYieldSaneControls() {
+    var yc = state.yieldCurves;
+    var summary = yieldSaneProvinceSummary(yc.province);
+    var available = !!summary;
+    var input = $('yield-show-sane');
+    if (input) {
+      input.disabled = !available;
+      input.checked = available && !!yc.showSane;
+      var field = input.closest ? input.closest('fieldset') : null;
+      if (field) {
+        field.classList.toggle('is-disabled', !available);
+        field.title = available
+          ? 'Empirical ' + summary.source + ' cross-section fit. Not a production curve.'
+          : 'V_sane anchors are available for BC and QC only.';
+      }
+    }
+    updateYieldSaneNotes(yieldSaneSelection(yieldSelectedMeta()));
+  }
+
   function yieldV2Selection(meta) {
     var yc = state.yieldCurves;
     var summary = yieldV2ProvinceSummary(yc.province);
@@ -9715,12 +10122,15 @@
     yc.scanfiError = null;
     yc.nfiError = null;
     yc.v2Error = null;
+    yc.saneError = null;
+    yc.cloudFitError = null;
     populateYieldSpecies();
     populateYieldCurves();
     updateYieldPspControls();
     updateYieldScanfiControls();
     updateYieldNfiControls();
     updateYieldV2Controls();
+    updateYieldSaneControls();
     var overlays = [];
     if (yieldOverlaySummary('psp', code) && yc.showPsp) overlays.push(code === 'QC' ? 'QC PEP observations' : 'PSP points');
     if (yieldOverlaySummary('scanfi_2025', code) && yc.showScanfi) overlays.push('SCANFI 2025 pixels');
@@ -9731,6 +10141,8 @@
     var scanfiRequest = null;
     var nfiRequest = null;
     var v2Request = null;
+    var saneRequest = null;
+    var cloudFitRequest = null;
     if (yieldOverlaySummary('psp', code)) {
       pspRequest = loadYieldPsp().catch(function () { return null; });
     }
@@ -9743,17 +10155,26 @@
     if (yc.showV2 && yieldV2ProvinceSummary(code)) {
       v2Request = loadYieldV2(code).catch(function () { return null; });
     }
+    if (yc.showSane && yieldSaneProvinceSummary(code)) {
+      saneRequest = loadYieldSane(code).catch(function () { return null; });
+    }
+    if (yieldCloudFitSummary(code)) {
+      cloudFitRequest = loadYieldCloudFit(code).catch(function () { return null; });
+    }
     try {
       await loadYieldProvince(code);
       if (pspRequest) await pspRequest;
       if (scanfiRequest) await scanfiRequest;
       if (nfiRequest) await nfiRequest;
       if (v2Request) await v2Request;
+      if (saneRequest) await saneRequest;
+      if (cloudFitRequest) await cloudFitRequest;
       if (token !== yc.loadToken || yc.province !== code) return true;
       updateYieldPspControls();
       updateYieldScanfiControls();
       updateYieldNfiControls();
       updateYieldV2Controls();
+      updateYieldSaneControls();
       populateYieldCurves();
       renderYieldCurves();
       return true;
@@ -9847,6 +10268,22 @@
         });
       }
     );
+    $('yield-show-sane').addEventListener('change', function (event) {
+      yc.showSane = event.target.checked;
+      if (yc.showSane && !yc.saneData[yc.province] && yieldSaneProvinceSummary(yc.province)) {
+        showYieldLoading('Loading V_sane anchors…');
+        loadYieldSane(yc.province).then(function () {
+          updateYieldSaneControls();
+          renderYieldCurves();
+        }).catch(function () {
+          updateYieldSaneControls();
+          renderYieldCurves();
+        });
+        return;
+      }
+      updateYieldSaneControls();
+      renderYieldCurves();
+    });
     $('yield-show-psp').addEventListener('change', function (event) {
       yc.showPsp = event.target.checked;
       if (yc.showPsp && (!yc.pspByTile || yc.pspProvince !== yc.province) && yieldOverlaySummary('psp', yc.province)) {
@@ -9930,7 +10367,7 @@
     return true;
   }
 
-  function updateYieldMeta(meta, warning, v2) {
+  function updateYieldMeta(meta, warning, v2, sane, cloud) {
     var yc = state.yieldCurves;
     function text(id, value) {
       var el = $(id);
@@ -10017,6 +10454,52 @@
       text('yield-meta-anchor-sub', v2Summary ? 'turn on V2 provisional' : 'V2 is BC/QC only');
     }
 
+    var saneSummary = yieldSaneProvinceSummary(meta.province);
+    if (saneSummary && sane && sane.anchor) {
+      var saneAnchor = sane.anchor;
+      text('yield-meta-sane', saneAnchor.domain + ' · ' + saneAnchor.group + ' · ' + saneAnchor.source);
+      text(
+        'yield-meta-sane-sub',
+        'V100 ' + fmt(saneAnchor.v100, 1) + ' m³/ha · peak ' +
+        (saneAnchor.peak_identified ? fmt(saneAnchor.peak, 1) + ' @ ' + fmt(saneAnchor.peak_age, 0) : 'not identified') +
+        ' · CMAI ' + fmt(saneAnchor.cmai, 2) + ' @ ' + fmt(saneAnchor.cmai_age, 0) +
+        ' · R² ' + fmt(saneAnchor.r2, 3) + ' · n ' + fmt(saneAnchor.n_obs, 0) +
+        ' · ' + saneAnchor.quality + (saneAnchor.thin ? ' · thin' : '') +
+        ' · fitted to ' + saneAnchor.source + ' cross-section; not production'
+      );
+    } else if (saneSummary && yc.showSane && sane && sane.noAnchor) {
+      text('yield-meta-sane', 'No V_sane anchor');
+      text('yield-meta-sane-sub', 'No matching empirical ' + (saneSummary.source || 'PSP/PEP') + ' cross-section for this curve.');
+    } else if (saneSummary && yc.showSane) {
+      text('yield-meta-sane', 'loading…');
+      text('yield-meta-sane-sub', 'Loading empirical anchor…');
+    } else {
+      text('yield-meta-sane', 'not shown');
+      text('yield-meta-sane-sub', saneSummary ? 'turn on V_sane anchor' : 'BC/QC only');
+    }
+
+    if (cloud) {
+      text(
+        'yield-meta-fit',
+        yieldFlagLabel(cloud.tile_fit) + ' · BEC ' + yieldFlagLabel(cloud.bec_match) +
+        ' · species ' + cloud.species_match
+      );
+      text(
+        'yield-meta-fit-sub',
+        'tile fit: ' + yieldFlagLabel(cloud.tile_fit) + ' · BEC match ' + yieldFlagLabel(cloud.bec_match) +
+        (cloud.bec_match !== 'not_assessed' && Number.isFinite(Number(cloud.bec_match_share))
+          ? ' (' + fmt(cloud.bec_match_share, 2) + ')'
+          : '') +
+        ' · species ' + cloud.species_match + ' · v2-vs-PSP display diagnostic; not a model change'
+      );
+    } else if (yieldCloudFitSummary(meta.province)) {
+      text('yield-meta-fit', 'not assessed');
+      text('yield-meta-fit-sub', 'tile fit: not assessed');
+    } else {
+      text('yield-meta-fit', 'not assessed');
+      text('yield-meta-fit-sub', 'tile fit: not assessed · BC cloud-fit payload only');
+    }
+
     var badges = $('yield-meta-badges');
     if (badges) {
       var items = [];
@@ -10024,6 +10507,12 @@
         items.push('<span class="badge badge--yield-provisional">PROVISIONAL</span>');
       }
       if (v2 && v2.quality === 'fail') items.push('<span class="badge badge--yield-danger">v2 domain fail</span>');
+      if (cloud && cloud.poor_flag) {
+        items.push('<span class="badge badge--yield-fit-poor" title="' + esc(cloud.tile_fit_detail && cloud.tile_fit_detail.reason ? cloud.tile_fit_detail.reason : 'tile fit poor') + '">tile fit poor</span>');
+      }
+      if (cloud && cloud.bec_match === 'low') {
+        items.push('<span class="badge badge--yield-fit-low">BEC match low</span>');
+      }
       if (warning) {
         var title = 'v1 experimental transform peak ' + fmt(warning.peak, 1) + ' m³/ha is ' + fmt(warning.ratio, 2) +
           '× the PSP mature median (' + fmt(warning.median, 1) + ' m³/ha, age 120–200); threshold ' +
@@ -10050,7 +10539,7 @@
     return summary && summary.province === 'QC' ? 'QC PEP observations' : 'PSP observations';
   }
 
-  function yieldChartSeries(meta, points, pspPoints, nfiPoints, scanfiPoints, v2) {
+  function yieldChartSeries(meta, points, pspPoints, nfiPoints, scanfiPoints, v2, sane) {
     var yc = state.yieldCurves;
     var series = [];
     if (yc.showRaw) {
@@ -10140,6 +10629,96 @@
           z: 8
         });
       }
+    }
+    if (sane && sane.shown && sane.anchor) {
+      var saneAnchor = sane.anchor;
+      var saneBins = (saneAnchor.observed || []).filter(function (bin) {
+        return Number(bin.n) >= 3;
+      });
+      series.push({
+        id: 'v_sane',
+        name: 'V_sane anchor (' + saneAnchor.source + ')',
+        type: 'line',
+        yAxisIndex: 0,
+        data: saneAnchor.v_sane.map(function (value, index) {
+          return [index + 1, value];
+        }),
+        showSymbol: false,
+        lineStyle: {
+          color: '#0b0b0b',
+          width: 3,
+          type: saneAnchor.line_style === 'dashed' ? 'dashed' : 'solid'
+        },
+        itemStyle: { color: '#0b0b0b' },
+        emphasis: { focus: 'series' },
+        z: 7
+      });
+      if (saneBins.length) {
+        series.push({
+          id: 'v_sane_obs',
+          name: 'V_sane observed bins',
+          type: 'scatter',
+          yAxisIndex: 0,
+          data: saneBins.map(function (bin) {
+            return { value: [bin.age, bin.median], saneBin: bin, saneAnchor: saneAnchor };
+          }),
+          symbolSize: 5.5,
+          itemStyle: { color: '#1f3128', borderColor: '#fbf6e9', borderWidth: 0.7 },
+          emphasis: { scale: 1.5 },
+          z: 8
+        });
+        series.push({
+          id: 'v_sane_iqr',
+          name: 'V_sane observed IQR',
+          type: 'custom',
+          yAxisIndex: 0,
+          data: saneBins.map(function (bin) {
+            return { value: [bin.age, bin.p25, bin.p75, bin.n], saneBin: bin, saneAnchor: saneAnchor };
+          }),
+          renderItem: function (params, api) {
+            var age = api.value(0);
+            var low = api.coord([age, api.value(1)]);
+            var high = api.coord([age, api.value(2)]);
+            var half = 4;
+            return {
+              type: 'group',
+              children: [
+                {
+                  type: 'line',
+                  shape: { x1: low[0], y1: low[1], x2: high[0], y2: high[1] },
+                  style: { stroke: '#6c786c', lineWidth: 1, opacity: 0.62 }
+                },
+                {
+                  type: 'line',
+                  shape: { x1: low[0] - half, y1: low[1], x2: low[0] + half, y2: low[1] },
+                  style: { stroke: '#6c786c', lineWidth: 1, opacity: 0.62 }
+                },
+                {
+                  type: 'line',
+                  shape: { x1: high[0] - half, y1: high[1], x2: high[0] + half, y2: high[1] },
+                  style: { stroke: '#6c786c', lineWidth: 1, opacity: 0.62 }
+                }
+              ]
+            };
+          },
+          z: 7
+        });
+      }
+      series.push({
+        id: 'v_sane_cmai',
+        name: 'V_sane CMAI',
+        type: 'scatter',
+        yAxisIndex: 1,
+        data: [{
+          value: [saneAnchor.cmai_age, saneAnchor.cmai],
+          saneAnchor: saneAnchor
+        }],
+        symbol: 'triangle',
+        symbolSize: 11,
+        itemStyle: { color: '#1f5d8a', borderColor: '#fbf6e9', borderWidth: 1.2 },
+        emphasis: { scale: 1.5 },
+        z: 11
+      });
     }
     if (pspPoints && pspPoints.length) {
       series.push({
@@ -10239,26 +10818,30 @@
     return series;
   }
 
-  function renderYieldChart(meta, points, psp, nfi, scanfi, v2) {
+  function renderYieldChart(meta, points, psp, nfi, scanfi, v2, sane) {
     var yc = state.yieldCurves;
     var chartEl = $('yield-chart');
     var pspPoints = psp ? psp.points : [];
     var nfiPoints = nfi ? nfi.points : [];
     var scanfiPoints = scanfi ? scanfi.points : [];
     var v2Line = v2 && v2.shown && v2.values && v2.values.length ? v2.values : null;
+    var saneAnchor = sane && sane.shown && sane.anchor ? sane.anchor : null;
+    var saneLine = saneAnchor ? saneAnchor.v_sane : null;
     if (!window.echarts) {
       showYieldError('ECharts failed to load. Check vendor/echarts.min.js.');
       return;
     }
-    if (!yc.showRaw && !yc.showTransformed && !v2Line) {
-      if (yc.showV2 && v2 && v2.noModel) {
+    if (!yc.showRaw && !yc.showTransformed && !v2Line && !saneLine) {
+      if (sane && sane.noAnchor) {
+        showYieldEmpty('No V_sane anchor for this curve');
+      } else if (yc.showV2 && v2 && v2.noModel) {
         showYieldEmpty('No v2 model for this curve (domain/no_ratio_model)');
       } else {
-        showYieldEmpty('All sources are hidden. Turn on Raw RSYC, Transformed natural, or V2 provisional.');
+        showYieldEmpty('All sources are hidden. Turn on Raw RSYC, Transformed natural, V2 provisional, or V_sane anchor.');
       }
       return;
     }
-    var series = yieldChartSeries(meta, points, pspPoints, nfiPoints, scanfiPoints, v2);
+    var series = yieldChartSeries(meta, points, pspPoints, nfiPoints, scanfiPoints, v2, sane);
     if (!series.length) {
       showYieldEmpty('Choose a source to draw the curve.');
       return;
@@ -10269,6 +10852,13 @@
     points.transformed.forEach(function (point) { if (Number(point[1]) > volumeMax) volumeMax = Number(point[1]); });
     if (v2Line) {
       v2Line.forEach(function (value) { if (Number(value) > volumeMax) volumeMax = Number(value); });
+    }
+    if (saneAnchor) {
+      saneAnchor.v_sane.forEach(function (value) { if (Number(value) > volumeMax) volumeMax = Number(value); });
+      (saneAnchor.observed || []).forEach(function (bin) {
+        if (Number(bin.age) > xMax) xMax = Number(bin.age);
+        if (Number(bin.p75) > volumeMax) volumeMax = Number(bin.p75);
+      });
     }
     pspPoints.forEach(function (point) {
       if (point.age > xMax) xMax = point.age;
@@ -10323,9 +10913,15 @@
           var nfiParams = params.filter(function (param) { return param.seriesId === 'nfi_knn'; });
           var scanfiParams = params.filter(function (param) { return param.seriesId === 'scanfi_2025'; });
           var anchorParams = params.filter(function (param) { return param.seriesId === 'v2_anchor'; });
+          var saneCmParams = params.filter(function (param) { return param.seriesId === 'v_sane_cmai'; });
+          var saneObsParams = params.filter(function (param) {
+            return param.seriesId === 'v_sane_obs' || param.seriesId === 'v_sane_iqr';
+          });
           var curveRows = params.filter(function (param) {
             return param.seriesId !== 'psp' && param.seriesId !== 'nfi_knn' &&
-              param.seriesId !== 'scanfi_2025' && param.seriesId !== 'v2_anchor';
+              param.seriesId !== 'scanfi_2025' && param.seriesId !== 'v2_anchor' &&
+              param.seriesId !== 'v_sane_cmai' && param.seriesId !== 'v_sane_obs' &&
+              param.seriesId !== 'v_sane_iqr';
           }).map(function (param) {
             var value = Array.isArray(param.value) ? param.value[1] : param.value;
             var unit = String(param.seriesName).indexOf('CMAI') !== -1 ? ' m³/ha/yr' : ' m³/ha';
@@ -10346,6 +10942,45 @@
               '</div>'
             ].join('');
           }).join('');
+          var saneRows = '';
+          if (saneAnchor) {
+            saneRows += [
+              '<div class="chart-tip-sane">',
+              '<div class="chart-tip-sane-head">V_sane · ' + esc(saneAnchor.domain) + ' · ' +
+                esc(saneAnchor.group) + ' · ' + esc(saneAnchor.source) + '</div>',
+              kv('Quality', saneAnchor.quality + (saneAnchor.thin ? ' · thin' : '') + ' · not production'),
+              kv('V100', fmt(saneAnchor.v100, 1) + ' m³/ha'),
+              kv('Peak', saneAnchor.peak_identified ? fmt(saneAnchor.peak, 1) + ' m³/ha @ ' + fmt(saneAnchor.peak_age, 0) + ' yr' : 'not identified'),
+              kv('CMAI', fmt(saneAnchor.cmai, 2) + ' m³/ha/yr @ ' + fmt(saneAnchor.cmai_age, 0) + ' yr'),
+              kv('R² · n', fmt(saneAnchor.r2, 3) + ' · ' + fmt(saneAnchor.n_obs, 0)),
+              '</div>'
+            ].join('');
+          }
+          saneCmParams.forEach(function (param) {
+            var anchor = param.data && param.data.saneAnchor;
+            if (!anchor) return;
+            saneRows += [
+              '<div class="chart-tip-sane">',
+              '<div class="chart-tip-sane-head">V_sane CMAI · age ' + fmt(anchor.cmai_age, 0) + '</div>',
+              kv('CMAI', fmt(anchor.cmai, 2) + ' m³/ha/yr'),
+              kv('Quality', anchor.quality + (anchor.thin ? ' · thin' : '') + ' · not production'),
+              '</div>'
+            ].join('');
+          });
+          saneObsParams.slice(0, 4).forEach(function (param) {
+            var bin = param.data && param.data.saneBin;
+            var anchor = param.data && param.data.saneAnchor;
+            if (!bin) return;
+            saneRows += [
+              '<div class="chart-tip-sane">',
+              '<div class="chart-tip-sane-head">V_sane observed bin · age ' + fmt(bin.age, 0) + '</div>',
+              kv('Median', fmt(bin.median, 1) + ' m³/ha'),
+              kv('IQR', fmt(bin.p25, 1) + '–' + fmt(bin.p75, 1) + ' m³/ha'),
+              kv('n', fmt(bin.n, 0)),
+              anchor ? kv('Anchor', anchor.domain + ' · ' + anchor.group + ' · ' + anchor.source) : '',
+              '</div>'
+            ].join('');
+          });
           var pspSummary = yieldOverlaySummary('psp', yc.province);
           var pspTitle = pspSummary && pspSummary.province === 'QC' ? 'QC PEP' : 'PSP';
           var pspRows = pspParams.slice(0, 6).map(function (param) {
@@ -10420,7 +11055,7 @@
             scanfiRows += '<div class="chart-tip-note">+' + fmt(scanfiParams.length - 5, 0) + ' more SCANFI 2025 pixels at this age</div>';
           }
           return '<div class="chart-tip"><div class="chart-tip-head">Age ' + esc(params[0].axisValue) +
-            ' years</div>' + curveRows + anchorRows + pspRows + scanfiRows + nfiRows + '</div>';
+            ' years</div>' + curveRows + anchorRows + saneRows + pspRows + scanfiRows + nfiRows + '</div>';
         }
       },
       xAxis: {
@@ -10479,14 +11114,17 @@
     var scanfi = yieldScanfiSelection(meta);
     var nfi = yieldNfiSelection(meta);
     var v2 = yieldV2Selection(meta);
-    updateYieldMeta(meta, psp.warning, v2);
+    var sane = yieldSaneSelection(meta);
+    var cloud = yieldCloudFitRecord(meta);
+    updateYieldMeta(meta, psp.warning, v2, sane, cloud);
     updateYieldPspNotes(psp);
     updateYieldScanfiNotes(scanfi);
     updateYieldNfiNotes(nfi);
     updateYieldV2Notes(v2);
+    updateYieldSaneNotes(sane);
     updateYieldScanfiControls(meta);
     updateYieldNfiControls(meta);
-    renderYieldChart(meta, points, psp, nfi, scanfi, v2);
+    renderYieldChart(meta, points, psp, nfi, scanfi, v2, sane);
   }
 
   /* ---------------- Release badge ---------------- */

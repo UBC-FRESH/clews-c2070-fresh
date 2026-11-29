@@ -7,12 +7,12 @@
   <meta name="description" content="Static, provisional FRESH-side explorer for CLEWS/C2070 forest-biomass scenarios. Iteration 0 with an optional live screening runner.">
   <link rel="stylesheet" href="vendor/fonts.css">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
-  <link rel="stylesheet" href="styles.css?v=4dc06a8a493f">
+  <link rel="stylesheet" href="styles.css?v=84e6dba68b56">
   <script defer src="vendor/echarts.min.js"></script>
   <script defer src="vendor/maplibre-gl.js"></script>
   <script defer src="publication-mode.js?v=7c6ba3951b75"></script>
   <script defer src="api.js"></script>
-  <script defer src="app.js?v=39468b49241d"></script>
+  <script defer src="app.js?v=cb03a3cc27aa"></script>
 </head>
 <body>
   <a class="skip-link" href="#scenario-navigator">Skip to scenario navigator</a>
@@ -477,6 +477,10 @@
             <label><input type="radio" name="yield-v2-mode" value="potential" checked><span>Potential</span></label>
             <label><input type="radio" name="yield-v2-mode" value="landscape"><span>Landscape</span></label>
           </fieldset>
+          <fieldset class="segmented yield-sane-toggle" id="yield-sane-toggle-fieldset">
+            <legend>Empirical anchor</legend>
+            <label><input type="checkbox" id="yield-show-sane"><span>V_sane anchor</span></label>
+          </fieldset>
           <fieldset class="segmented yield-psp-toggle">
             <legend>Observations &amp; pixels</legend>
             <label><input type="checkbox" id="yield-show-psp" checked><span id="yield-psp-label">PSP points</span></label>
@@ -507,9 +511,11 @@
         <p class="yield-v1-note" id="yield-v1-note"><strong>v1 experimental:</strong> v1 is an experimental hand-made transform with no fitted regression; it is not a validation baseline or production curve. Compare QC PEP/SCANFI/kNN to raw RSYC and v2 where applicable.</p>
         <p class="yield-v2-note" id="yield-v2-note" hidden></p>
         <p class="yield-v2-status" id="yield-v2-status" aria-live="polite" hidden></p>
+        <p class="yield-sane-note" id="yield-sane-note" hidden></p>
+        <p class="yield-sane-status" id="yield-sane-status" aria-live="polite" hidden></p>
 
         <div class="chart-frame chart-frame--yield">
-          <div class="chart" id="yield-chart" role="img" aria-label="Line chart of raw RSYC volume, v1 experimental transform, observations, SCANFI 2025 inverted pixels, NFI kNN 250 m pixel points, and CMAI markers on a secondary axis"></div>
+          <div class="chart" id="yield-chart" role="img" aria-label="Line chart of raw RSYC volume, v1 experimental transform, V_sane empirical anchor, observations, SCANFI 2025 inverted pixels, NFI kNN 250 m pixel points, and CMAI markers on a secondary axis"></div>
           <div class="chart-loading" id="yield-loading">Loading yield curves…</div>
           <div class="empty-state" id="yield-state" hidden>Choose a province, species, and curve.</div>
         </div>
@@ -530,6 +536,16 @@
             <span>V100 anchor</span>
             <strong id="yield-meta-anchor">—</strong>
             <small id="yield-meta-anchor-sub">V2 only</small>
+          </div>
+          <div class="yield-meta-item yield-meta-item--sane">
+            <span>V_sane empirical anchor</span>
+            <strong id="yield-meta-sane">—</strong>
+            <small id="yield-meta-sane-sub">BC/QC only · off by default</small>
+          </div>
+          <div class="yield-meta-item yield-meta-item--fit">
+            <span>Cloud fit flags</span>
+            <strong id="yield-meta-fit">not assessed</strong>
+            <small id="yield-meta-fit-sub">tile fit: not assessed</small>
           </div>
           <div class="yield-meta-item">
             <span>Raw CMAI</span>

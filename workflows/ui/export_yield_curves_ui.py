@@ -54,6 +54,9 @@ V2_EXPECTED = {
 SANE_SCHEMA_VERSION = "yield-curves/sane/1"
 SANE_ARTIFACT = "ui_yield_curves_v_sane_bc_qc_v1"
 SANE_FILES = {"BC": "sane_bc.json", "QC": "sane_qc.json"}
+CLOUD_FIT_SCHEMA_VERSION = "yield-curves/cloud-fit/1"
+CLOUD_FIT_ARTIFACT = "ui_yield_curves_cloud_fit_bc_v1"
+CLOUD_FIT_FILE = "cloud_fit_bc.json"
 
 RAW_LIBRARY = Path(
     "data/derived/national/assortments/rsyc_tile_production/rsyc_tile_production_library.csv"
@@ -658,7 +661,13 @@ def _validate_sane_payload(payload: dict[str, Any], code: str) -> None:
         context = f"V_sane {code} anchor {anchor.get('anchor_id')}"
         _require(isinstance(anchor.get("anchor_id"), str), context + " has no id")
         _require(isinstance(anchor.get("v_sane"), list) and len(anchor["v_sane"]) == 200, context + " v_sane is not 200 ages")
-        _require(anchor.get("ages") == [1, 200], context + " age span mismatch")
+        _require(
+            isinstance(anchor.get("ages"), list)
+            and len(anchor["ages"]) == 200
+            and anchor["ages"][0] == 1
+            and anchor["ages"][-1] == 200,
+            context + " age span mismatch",
+        )
         _require(isinstance(anchor.get("coefficients"), dict) and anchor["coefficients"], context + " coefficients are missing")
         _require(isinstance(anchor.get("observed"), list), context + " observed bins are missing")
         _require(anchor.get("volume_basis") == "total", context + " basis must be total")
@@ -696,6 +705,47 @@ def _sane_summary(
         "volume_basis": payload["volume_basis"],
         "note": payload["metadata"]["status"],
         "caveat": payload["metadata"]["caveats"][0],
+        "sha256": digest,
+    }
+
+
+def _load_optional_cloud_fit(out_dir: Path) -> dict[str, Any] | None:
+    path = out_dir / CLOUD_FIT_FILE
+    if not path.is_file():
+        return None
+    payload = _load_json(path)
+    _require(payload.get("schema_version") == CLOUD_FIT_SCHEMA_VERSION, "cloud-fit schema mismatch")
+    _require(payload.get("artifact") == CLOUD_FIT_ARTIFACT, "cloud-fit artifact mismatch")
+    _require(payload.get("province") == "BC", "cloud-fit payload must be BC")
+    _require(isinstance(payload.get("curves"), dict) and payload["curves"], "cloud-fit curves are missing")
+    _require(payload.get("count") == len(payload["curves"]), "cloud-fit count mismatch")
+    counts = payload.get("metadata", {}).get("counts") or {}
+    _require(counts.get("group_mismatch") == 38, "cloud-fit group-mismatch count changed")
+    for uid, record in payload["curves"].items():
+        _require(str(record.get("curve_uid")) == str(uid), f"cloud-fit curve {uid} identity mismatch")
+        _require(record.get("tile_fit") in {"good", "mixed", "poor", "not_assessed"}, f"cloud-fit curve {uid} tile fit is invalid")
+        _require(record.get("bec_match") in {"high", "mixed", "low", "not_assessed"}, f"cloud-fit curve {uid} BEC match is invalid")
+        _require(record.get("species_match") in {"exact", "group"}, f"cloud-fit curve {uid} species match is invalid")
+        _require(isinstance(record.get("psp_groups"), list), f"cloud-fit curve {uid} PSP groups are missing")
+    return payload
+
+
+def _cloud_fit_summary(payload: dict[str, Any], digest: str) -> dict[str, Any]:
+    counts = payload["metadata"]["counts"]
+    return {
+        "province": payload["province"],
+        "schema_version": payload["schema_version"],
+        "artifact": payload["artifact"],
+        "path": f"yield_curves/{CLOUD_FIT_FILE}",
+        "count": payload["count"],
+        "assessed": counts["assessed"],
+        "group_mismatch": counts["group_mismatch"],
+        "tile_fit": counts["tile_fit"],
+        "bec_match": counts["bec_match"],
+        "species_match": counts["species_match"],
+        "poor": counts["poor"],
+        "source": payload["source"],
+        "note": payload["metadata"]["status"],
         "sha256": digest,
     }
 
@@ -940,6 +990,8 @@ def _build_payload(
     psp_qc_payload: dict[str, Any] | None = None,
     nfi_qc_payload: dict[str, Any] | None = None,
     scanfi_qc_payload: dict[str, Any] | None = None,
+    sane_payloads: dict[str, dict[str, Any]] | None = None,
+    cloud_fit_payload: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, Any]]:
     root = root.resolve()
     manifest = _load_json(root / TRANSFORM_MANIFEST)
@@ -1050,6 +1102,52 @@ def _build_payload(
     if v2_payloads is None:
         v2_payloads = _load_optional_v2(root / OUTPUT_DIR)
     v2_summary = _v2_summary(v2_payloads) if v2_payloads is not None else None
+    if v2_payloads is not None:
+        for curve in curves:
+            payload = v2_payloads.get(curve["province"])
+            v2_curve = (
+                payload["curves"].get(str(curve["curve_uid"]))
+                if payload is not None
+                else None
+            )
+            if v2_curve is not None:
+                curve["v2_group"] = v2_curve.get("group")
+                curve["v2_species"] = v2_curve.get("species")
+    if sane_payloads is None:
+        sane_payloads = _load_optional_sane(root / OUTPUT_DIR)
+    sane_summary = None
+    if sane_payloads is not None:
+        provinces_summary = {}
+        for code in sorted(sane_payloads):
+            payload = sane_payloads[code]
+            provinces_summary[code] = _sane_summary(
+                payload,
+                _sha256_bytes(_dump_json(payload).encode("utf-8")),
+                SANE_FILES[code],
+            )
+        first = sane_payloads[min(sane_payloads)]
+        sane_summary = {
+            "schema_version": SANE_SCHEMA_VERSION,
+            "artifact": SANE_ARTIFACT,
+            "provinces": provinces_summary,
+            "note": first["metadata"]["status"],
+            "caveat": first["metadata"]["caveats"][0],
+            "default_visible": False,
+            "counts": {
+                "anchors": sum(item["count"] for item in provinces_summary.values()),
+                "mapped_curves": sum(
+                    item["mapped_curve_count"] for item in provinces_summary.values()
+                ),
+            },
+        }
+    if cloud_fit_payload is None:
+        cloud_fit_payload = _load_optional_cloud_fit(root / OUTPUT_DIR)
+    cloud_fit_summary = None
+    if cloud_fit_payload is not None:
+        cloud_fit_summary = _cloud_fit_summary(
+            cloud_fit_payload,
+            _sha256_bytes(_dump_json(cloud_fit_payload).encode("utf-8")),
+        )
 
     source_paths = (RAW_LIBRARY, CURVE_METADATA, TRANSFORMED_CURVES, TRANSFORM_MANIFEST)
     source_hashes = {
@@ -1121,6 +1219,10 @@ def _build_payload(
     }
     if v2_summary is not None:
         index["v2"] = v2_summary
+    if sane_summary is not None:
+        index["sane"] = sane_summary
+    if cloud_fit_summary is not None:
+        index["cloud_fit"] = cloud_fit_summary
     province_payloads = {
         code: {
             "schema_version": SCHEMA_VERSION,
@@ -1148,6 +1250,8 @@ def _validation_checks(
     psp_qc: dict[str, Any] | None = None,
     nfi_qc: dict[str, Any] | None = None,
     scanfi_qc: dict[str, Any] | None = None,
+    sane: dict[str, dict[str, Any]] | None = None,
+    cloud_fit: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     curves = index["curves"]
     uids = [curve["curve_uid"] for curve in curves]
@@ -1338,6 +1442,54 @@ def _validation_checks(
                 },
             }
         )
+    if sane is not None:
+        checks.append(
+            {
+                "name": "v_sane_bc_qc",
+                "ok": set(sane) == set(SANE_FILES)
+                and all(
+                    payload["count"] == len(payload["anchors"])
+                    and payload["ages"] == [1, 200]
+                    and payload["metadata"]["not_production"] is True
+                    and all(len(anchor["v_sane"]) == 200 for anchor in payload["anchors"])
+                    for payload in sane.values()
+                ),
+                "detail": {
+                    code: {
+                        "anchors": payload["count"],
+                        "mapped_curves": len(
+                            {
+                                uid
+                                for anchor in payload["anchors"]
+                                for uid in anchor["portal"]["matched_curve_uids"]
+                            }
+                        ),
+                    }
+                    for code, payload in sorted(sane.items())
+                },
+            }
+        )
+    if cloud_fit is not None:
+        counts = cloud_fit["metadata"]["counts"]
+        checks.append(
+            {
+                "name": "cloud_fit_bc",
+                "ok": cloud_fit["province"] == "BC"
+                and cloud_fit["count"] == len(cloud_fit["curves"]) == 116
+                and counts["group_mismatch"] == 38
+                and all(
+                    record["tile_fit"] in {"good", "mixed", "poor", "not_assessed"}
+                    and record["bec_match"] in {"high", "mixed", "low", "not_assessed"}
+                    and record["species_match"] in {"exact", "group"}
+                    for record in cloud_fit["curves"].values()
+                ),
+                "detail": {
+                    "curves": cloud_fit["count"],
+                    "group_mismatch": counts["group_mismatch"],
+                    "tile_fit": counts["tile_fit"],
+                },
+            }
+        )
     return checks
 
 
@@ -1352,6 +1504,8 @@ def build_bundle(
     psp_qc_payload = _load_optional_psp_qc(out_dir)
     nfi_qc_payload = _load_optional_nfi_qc(out_dir)
     scanfi_qc_payload = _load_optional_scanfi_qc(out_dir)
+    sane_payloads = _load_optional_sane(out_dir)
+    cloud_fit_payload = _load_optional_cloud_fit(out_dir)
     index, province_payloads, psp_payload = _build_payload(
         root,
         psp_source,
@@ -1361,6 +1515,8 @@ def build_bundle(
         psp_qc_payload,
         nfi_qc_payload,
         scanfi_qc_payload,
+        sane_payloads,
+        cloud_fit_payload,
     )
     checks = _validation_checks(
         index,
@@ -1371,6 +1527,8 @@ def build_bundle(
         psp_qc_payload,
         nfi_qc_payload,
         scanfi_qc_payload,
+        sane_payloads,
+        cloud_fit_payload,
     )
     index["validation"] = {"ok": all(check["ok"] for check in checks), "checks": checks}
     _require(index["validation"]["ok"], "yield-curve export validation failed")
@@ -1507,6 +1665,37 @@ def build_bundle(
                     "curves": v2_payloads[code]["count"],
                 }
             )
+    if sane_payloads is not None:
+        for code in sorted(sane_payloads):
+            sane_path = out_dir / SANE_FILES[code]
+            sane_bytes = sane_path.read_bytes()
+            _require(
+                _sha256_bytes(sane_bytes) == index["sane"]["provinces"][code]["sha256"],
+                f"V_sane {code} payload hash does not match the index",
+            )
+            generated.append(
+                {
+                    "path": f"yield_curves/{SANE_FILES[code]}",
+                    "bytes": len(sane_bytes),
+                    "sha256": index["sane"]["provinces"][code]["sha256"],
+                    "anchors": sane_payloads[code]["count"],
+                }
+            )
+    if cloud_fit_payload is not None:
+        cloud_path = out_dir / CLOUD_FIT_FILE
+        cloud_bytes = cloud_path.read_bytes()
+        _require(
+            _sha256_bytes(cloud_bytes) == index["cloud_fit"]["sha256"],
+            "cloud-fit payload hash does not match the index",
+        )
+        generated.append(
+            {
+                "path": f"yield_curves/{CLOUD_FIT_FILE}",
+                "bytes": len(cloud_bytes),
+                "sha256": index["cloud_fit"]["sha256"],
+                "curves": cloud_fit_payload["count"],
+            }
+        )
 
     manifest = {
         "schema_version": SCHEMA_VERSION,
@@ -1535,6 +1724,10 @@ def build_bundle(
         manifest["scanfi_2025_qc"] = index["scanfi_2025_qc"]
     if v2_payloads is not None:
         manifest["v2"] = index["v2"]
+    if sane_payloads is not None:
+        manifest["sane"] = index["sane"]
+    if cloud_fit_payload is not None:
+        manifest["cloud_fit"] = index["cloud_fit"]
     (out_dir / MANIFEST_FILE).write_text(_dump_json(manifest), encoding="utf-8")
     return index, manifest
 
@@ -1556,6 +1749,8 @@ def check_bundle(
     psp_qc_payload = _load_optional_psp_qc(out_dir)
     nfi_qc_payload = _load_optional_nfi_qc(out_dir)
     scanfi_qc_payload = _load_optional_scanfi_qc(out_dir)
+    sane_payloads = _load_optional_sane(out_dir)
+    cloud_fit_payload = _load_optional_cloud_fit(out_dir)
     fresh, province_payloads, fresh_psp = _build_payload(
         root,
         psp_source,
@@ -1565,6 +1760,8 @@ def check_bundle(
         psp_qc_payload,
         nfi_qc_payload,
         scanfi_qc_payload,
+        sane_payloads,
+        cloud_fit_payload,
     )
     committed_core = {key: value for key, value in committed.items() if key != "validation"}
     fresh_core = {key: value for key, value in fresh.items() if key != "validation"}
@@ -1663,6 +1860,40 @@ def check_bundle(
                 _sha256_bytes(_dump_json(payload).encode("utf-8")) == _sha256_bytes(v2_bytes),
                 f"v2 {code} payload is not in canonical export form",
             )
+    if sane_payloads is not None:
+        _require(committed.get("sane") is not None, "exported index is missing the V_sane summary")
+        _require(
+            committed_manifest.get("sane") == committed["sane"],
+            "V_sane manifest summary does not match the index",
+        )
+        for code, payload in sane_payloads.items():
+            sane_path = out_dir / SANE_FILES[code]
+            sane_bytes = sane_path.read_bytes()
+            _require(
+                _sha256_bytes(sane_bytes)
+                == committed["sane"]["provinces"][code]["sha256"],
+                f"V_sane {code} payload hash does not match the index",
+            )
+            _require(
+                _sha256_bytes(_dump_json(payload).encode("utf-8")) == _sha256_bytes(sane_bytes),
+                f"V_sane {code} payload is not in canonical export form",
+            )
+    if cloud_fit_payload is not None:
+        _require(committed.get("cloud_fit") is not None, "exported index is missing the cloud-fit summary")
+        _require(
+            committed_manifest.get("cloud_fit") == committed["cloud_fit"],
+            "cloud-fit manifest summary does not match the index",
+        )
+        cloud_path = out_dir / CLOUD_FIT_FILE
+        cloud_bytes = cloud_path.read_bytes()
+        _require(
+            _sha256_bytes(cloud_bytes) == committed["cloud_fit"]["sha256"],
+            "cloud-fit payload hash does not match the index",
+        )
+        _require(
+            _sha256_bytes(_dump_json(cloud_fit_payload).encode("utf-8")) == _sha256_bytes(cloud_bytes),
+            "cloud-fit payload is not in canonical export form",
+        )
 
     generated = {item["path"]: item for item in committed_manifest.get("generated", [])}
     expected_generated = (
@@ -1674,6 +1905,8 @@ def check_bundle(
         + (1 if scanfi_payload is not None else 0)
         + (1 if scanfi_qc_payload is not None else 0)
         + (len(v2_payloads) if v2_payloads is not None else 0)
+        + (len(sane_payloads) if sane_payloads is not None else 0)
+        + (1 if cloud_fit_payload is not None else 0)
     )
     _require(len(generated) == expected_generated, "manifest generated file count changed")
     for path, item in generated.items():
@@ -1705,6 +1938,10 @@ def check_bundle(
         "scanfi_2025_qc_tiles": committed.get("scanfi_2025_qc", {}).get("tile_count"),
         "v2_curves": committed.get("v2", {}).get("counts", {}).get("curves"),
         "v2_modelled": committed.get("v2", {}).get("counts", {}).get("modelled"),
+        "sane_anchors": committed.get("sane", {}).get("counts", {}).get("anchors"),
+        "sane_mapped_curves": committed.get("sane", {}).get("counts", {}).get("mapped_curves"),
+        "cloud_fit_curves": committed.get("cloud_fit", {}).get("count"),
+        "cloud_fit_group_mismatch": committed.get("cloud_fit", {}).get("group_mismatch"),
         "index_sha256": generated[f"yield_curves/{INDEX_FILE}"]["sha256"],
     }
 

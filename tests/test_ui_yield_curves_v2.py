@@ -242,7 +242,7 @@ def test_ui_wires_v2_toggle_mode_lines_and_no_model_message() -> None:
     assert "lineStyle: { color: '#2f6fb0', width: 2.3, type: 'dotted' }" in app
     assert "yieldV2Selection(meta)" in app
     assert "updateYieldV2Notes(v2)" in app
-    assert "renderYieldChart(meta, points, psp, nfi, scanfi, v2)" in app
+    assert "renderYieldChart(meta, points, psp, nfi, scanfi, v2, sane)" in app
     assert "yc.index.v2.note" in app
     assert ".yield-v2-note" in css
     assert ".badge--yield-provisional" in css
