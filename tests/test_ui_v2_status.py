@@ -211,7 +211,7 @@ def test_status_copy_does_not_hardcode_the_audit_counts() -> None:
     app = APP_JS.read_text(encoding="utf-8")
     for literal in ("54 operational", "226 review", "205 broken", "465 operational", "29.5", "+0.119", "-1.032", "+21.01"):
         assert literal not in app
-    assert "'BC V2 ' + fmt(totals.operational, 0) + ' operational ('" in app
+    assert "'V2 ' + fmt(totals.operational, 0) + ' operational (BC '" in app
     assert "QC casebook:" in app
     assert "0 exact-species VERIFIED" in app
     assert "v1 experimental" not in app.lower()

@@ -9519,13 +9519,15 @@
       var tiers = data.counts.operational_tiers || {};
       var qcCounts = (data.counts.by_province && data.counts.by_province.QC) || {};
       var qcGrades = data.qc_grades || {};
-      counts.textContent = 'BC V2 ' + fmt(totals.operational, 0) + ' operational (' +
+      var bcCounts = (data.counts.by_province && data.counts.by_province.BC) || {};
+      counts.textContent = 'V2 ' + fmt(totals.operational, 0) + ' operational (BC ' +
+        fmt(bcCounts.operational, 0) + ' + QC ' + fmt(qcCounts.operational, 0) + '; ' +
         fmt(tiers.casebook_exact || 0, 0) + ' exact + ' +
         fmt(tiers.casebook_group || 0, 0) + ' group + ' +
         fmt(tiers.casebook_donor || 0, 0) + ' donor) / ' +
         fmt(totals.review_required, 0) + ' review / ' +
         fmt(totals.no_model, 0) + ' broken · QC ' +
-        fmt(qcCounts.operational, 0) + ' group · ' +
+        fmt(qcCounts.operational, 0) + ' operational · ' +
         fmt(qcCounts.review_required, 0) + ' review · ' +
         fmt(qcGrades.BFEC_PRIOR || 0, 0) + ' BFEC prior · WS4 not rerun';
     }
@@ -10807,11 +10809,11 @@
           : status.operational_tier === 'casebook_donor' ? 'OPERATIONAL — DONOR'
           : status.grade === 'provisional' ? 'PROVISIONAL' : 'OPERATIONAL';
         text('yield-meta-status', 'V2 STATUS: ' + tierLabel);
-        statusFlags.unshift(tier === 'casebook_group'
+        statusFlags.unshift(status.operational_tier === 'casebook_group'
           ? 'QC group median · not species-specific · core-height age'
-          : tier === 'casebook_donor'
+          : status.operational_tier === 'casebook_donor'
             ? 'validated donor tier · out-of-sample at the stratum'
-            : tier === 'donor' || tier === 'local'
+            : status.operational_tier === 'donor' || status.operational_tier === 'local'
               ? 'local calibration · in-sample fit'
               : 'in the operational set');
         text('yield-meta-status-sub', statusFlags.join(' · '));
@@ -10935,7 +10937,7 @@
         if (grade === 'verified') {
           items.push('<span class="badge badge--yield-provisional">VERIFIED</span>');
         } else if (tier === 'casebook_group') {
-          items.push('<span class="badge badge--yield-group" title="group median; not species-specific">OPERATIONAL — GROUP' + (status.qc_group ? ' · ' + esc(status.qc_group) : '') + '</span>');
+          items.push('<span class="badge badge--yield-group" title="group median; not species-specific">OPERATIONAL — GROUP</span>');
         } else if (tier === 'casebook_donor') {
           items.push('<span class="badge badge--yield-provisional">OPERATIONAL — DONOR</span>');
         } else if (grade === 'provisional') {
