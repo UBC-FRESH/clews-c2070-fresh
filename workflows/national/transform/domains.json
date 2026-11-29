@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "description": "RSYC v2 ecological domains for British Columbia and Quebec, with split coastal spruce/fir, QC boreal moss/lichen, and QC mixedwood white/yellow birch subdomains.",
+  "version": 3,
+  "description": "RSYC v2 ecological domains extended nationally: BC/QC fitted domains plus Great Lakes-St. Lawrence, Atlantic, boreal Shield, Taiga, Montane and Hudson Plains domains.  Unknown is always explicit.",
   "domains": [
     {
       "id": "coastal",
@@ -161,24 +161,103 @@
       ]
     },
     {
+      "id": "boreal_shield_east",
+      "description": "Great Lakes-St. Lawrence and eastern boreal Shield forests (ON/NL Boreal Shield East); species group is a separate axis.",
+      "bec_zones": [],
+      "qc_dom_bio": [],
+      "ecozones": [
+        "Boreal Shield East"
+      ],
+      "ecoprovinces": [
+        "Eastern Boreal Shield",
+        "Mid-Boreal Shield",
+        "Newfoundland",
+        "Southern Boreal Shield"
+      ]
+    },
+    {
+      "id": "boreal_shield_west",
+      "description": "Western boreal Shield forests (AB/SK/MB/ON Boreal Shield West); species group is a separate axis.",
+      "bec_zones": [],
+      "qc_dom_bio": [],
+      "ecozones": [
+        "Boreal Shield West"
+      ],
+      "ecoprovinces": [
+        "Lake of the Woods",
+        "Western Boreal Shield"
+      ]
+    },
+    {
+      "id": "atlantic",
+      "description": "Acadian Atlantic Maritime conifer forests (NB/NS/PE); deciduous curves map to temperate_hardwood.",
+      "bec_zones": [],
+      "qc_dom_bio": [],
+      "ecozones": [],
+      "ecoprovinces": []
+    },
+    {
+      "id": "taiga",
+      "description": "Taiga Plains, Taiga Shield and Taiga Cordillera forests; donor shape and SCANFI level only.",
+      "bec_zones": [],
+      "qc_dom_bio": [],
+      "ecozones": [
+        "Taiga Plains",
+        "Taiga Shield East",
+        "Taiga Shield West",
+        "Taiga Cordillera"
+      ],
+      "ecoprovinces": [
+        "Eastern Taiga",
+        "Great Bear Lowlands",
+        "Hay-Slave Lowlands",
+        "Labrador Uplands",
+        "Mackenzie Foothills",
+        "Mackenzie-Selwyn Mountains",
+        "Northern Yukon Mountains",
+        "Ogilvie Mountains",
+        "Old Crow-Eagle Plains",
+        "Western Taiga Shield",
+        "Whale River Lowland"
+      ]
+    },
+    {
+      "id": "montane",
+      "description": "Montane Cordillera forests outside the BC BEC tile map; donor shape from the BC interior.",
+      "bec_zones": [],
+      "qc_dom_bio": [],
+      "ecozones": [
+        "Montane Cordillera"
+      ],
+      "ecoprovinces": [
+        "Central Montane Cordillera",
+        "Columbia Montane Cordillera",
+        "Northern Montane Cordillera",
+        "Southern Montane Cordillera"
+      ]
+    },
+    {
+      "id": "hudson_plains",
+      "description": "Hudson Plains wet lowland forests; donor shape only and often SCANFI-unsupported.",
+      "bec_zones": [],
+      "qc_dom_bio": [],
+      "ecozones": [
+        "Hudson Plains"
+      ],
+      "ecoprovinces": [
+        "Hudson Bay Coastal Plains",
+        "Hudson-James Lowlands"
+      ]
+    },
+    {
       "id": "unknown",
       "description": "No defensible domain match. Explicit, never a silent default.",
       "bec_zones": [],
       "qc_dom_bio": [
         "Toundra forestière"
       ],
-      "ecozones": [
-        "Hudson Plains",
-        "Taiga Shield East",
-        "Taiga Plains"
-      ],
-      "ecoprovinces": [
-        "Hudson-James Lowlands",
-        "Eastern Taiga",
-        "Labrador Uplands",
-        "Whale River Lowland",
-        "Hay-Slave Lowlands"
-      ]
+      "ecozones": [],
+      "ecoprovinces": []
     }
   ],
   "boreal_domains": [
@@ -187,7 +266,9 @@
     "boreal_lichen",
     "boreal_mixedwood",
     "boreal_mixedwood_white",
-    "boreal_mixedwood_yellow"
+    "boreal_mixedwood_yellow",
+    "boreal_shield_east",
+    "boreal_shield_west"
   ],
   "bec_zone_rules": {
     "CWH": "coastal",
@@ -217,30 +298,53 @@
     "Pacific Maritime": "coastal",
     "Boreal Plains": "boreal_spruce_fir",
     "Boreal Cordillera": "boreal_spruce_fir",
-    "Boreal Shield East": "boreal_spruce_fir",
+    "Boreal Shield East": "boreal_shield_east",
+    "Boreal Shield West": "boreal_shield_west",
     "Atlantic Maritime": "temperate_hardwood",
-    "Hudson Plains": "unknown",
-    "Taiga Shield East": "unknown",
-    "Taiga Plains": "unknown",
-    "Montane Cordillera": "unknown"
+    "Montane Cordillera": "montane",
+    "Taiga Plains": "taiga",
+    "Taiga Shield East": "taiga",
+    "Taiga Shield West": "taiga",
+    "Taiga Cordillera": "taiga",
+    "Hudson Plains": "hudson_plains"
   },
   "ecoprovince_rules": {
     "Georgia Depression": "coastal",
     "Southern Coastal Mountains": "coastal",
     "Northern Coastal Mountains": "coastal",
     "Boreal Foothills": "boreal_spruce_fir",
+    "Central Boreal Plains": "boreal_spruce_fir",
+    "Eastern Boreal Plains": "boreal_spruce_fir",
     "Southern Boreal Cordillera": "boreal_spruce_fir",
     "Northern Boreal Cordillera": "boreal_spruce_fir",
-    "Southern Boreal Shield": "boreal_spruce_fir",
-    "Mid-Boreal Shield": "boreal_spruce_fir",
-    "Eastern Boreal Shield": "boreal_spruce_fir",
+    "Western Boreal Cordillera": "boreal_spruce_fir",
+    "Wrangel Mountains": "boreal_spruce_fir",
+    "Southern Boreal Shield": "boreal_shield_east",
+    "Mid-Boreal Shield": "boreal_shield_east",
+    "Eastern Boreal Shield": "boreal_shield_east",
+    "Newfoundland": "boreal_shield_east",
+    "Lake of the Woods": "boreal_shield_west",
+    "Western Boreal Shield": "boreal_shield_west",
     "Appalachian-Acadian Highlands": "temperate_hardwood",
+    "Fundy Uplands": "temperate_hardwood",
     "Northumberland Lowlands": "temperate_hardwood",
-    "Hudson-James Lowlands": "unknown",
-    "Eastern Taiga": "unknown",
-    "Labrador Uplands": "unknown",
-    "Whale River Lowland": "unknown",
-    "Hay-Slave Lowlands": "unknown"
+    "Hudson-James Lowlands": "hudson_plains",
+    "Hudson Bay Coastal Plains": "hudson_plains",
+    "Eastern Taiga": "taiga",
+    "Labrador Uplands": "taiga",
+    "Whale River Lowland": "taiga",
+    "Hay-Slave Lowlands": "taiga",
+    "Great Bear Lowlands": "taiga",
+    "Mackenzie Foothills": "taiga",
+    "Mackenzie-Selwyn Mountains": "taiga",
+    "Northern Yukon Mountains": "taiga",
+    "Ogilvie Mountains": "taiga",
+    "Old Crow-Eagle Plains": "taiga",
+    "Western Taiga Shield": "taiga",
+    "Central Montane Cordillera": "montane",
+    "Columbia Montane Cordillera": "montane",
+    "Northern Montane Cordillera": "montane",
+    "Southern Montane Cordillera": "montane"
   },
   "species_group_aliases": {
     "spruce": "spruce_fir",
@@ -379,9 +483,16 @@
   },
   "provenance": {
     "bc_tile_bec": "dominant BEC zone by BC PSP plot count per tile (tmp/cloud_compare/tile_bec_region.csv)",
-    "qc_tile_dom_bio": "dominant QC PEP dom_bio by plot count per tile (tmp/qc_pep/qc_plot_tile_match.csv joined to qc_plot_observations.csv)"
+    "qc_tile_dom_bio": "dominant QC PEP dom_bio by plot count per tile (tmp/qc_pep/qc_plot_tile_match.csv joined to qc_plot_observations.csv)",
+    "national_domains": "deterministic ecozone/ecoprovince/province rules; no province-only default",
+    "tile_ecozone": "dominant ecozone by intersection area in data/derived/national/assortments/rsyc_tile_production/tile_ecodistrict_weights.csv, cross-checked against the SCANFI national sample"
   },
   "boreal_conifer_domains": [
     "boreal_spruce_fir"
-  ]
+  ],
+  "province_ecozone_rules": {
+    "NB|Atlantic Maritime": "atlantic",
+    "NS|Atlantic Maritime": "atlantic",
+    "PE|Atlantic Maritime": "atlantic"
+  }
 }

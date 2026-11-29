@@ -1,0 +1,507 @@
+"""Tests for the national RSYC v2 prototype (domains, levels, flags)."""
+
+from __future__ import annotations
+
+import math
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from workflows.national.transform import national, v2
+from workflows.national.transform.domains import (
+    DOMAIN_UNKNOWN,
+    assign_domain,
+    curve_domains,
+)
+
+# ---------------------------------------------------------------------------
+# National domain map
+# ---------------------------------------------------------------------------
+
+
+def test_national_domains_are_explicit() -> None:
+    assert (
+        assign_domain(
+            province="ON", ecozone="Boreal Shield East", species_group="spruce"
+        )
+        == "boreal_shield_east"
+    )
+    assert (
+        assign_domain(
+            province="AB", ecozone="Boreal Shield West", species_group="pine"
+        )
+        == "boreal_shield_west"
+    )
+    assert (
+        assign_domain(
+            province="NB", ecozone="Atlantic Maritime", species_group="spruce"
+        )
+        == "atlantic"
+    )
+    assert (
+        assign_domain(
+            province="NB", ecozone="Atlantic Maritime", species_group="deciduous"
+        )
+        == "temperate_hardwood"
+    )
+    assert (
+        assign_domain(province="NT", ecozone="Taiga Plains", species_group="spruce")
+        == "taiga"
+    )
+    assert (
+        assign_domain(
+            province="NU", ecozone="Hudson Plains", species_group="spruce"
+        )
+        == "hudson_plains"
+    )
+    assert (
+        assign_domain(
+            province="AB", ecozone="Montane Cordillera", species_group="pine"
+        )
+        == "montane"
+    )
+
+
+def test_bc_qc_core_rules_are_preserved() -> None:
+    assert (
+        assign_domain(province="BC", bec_zone="CWH", species_group="spruce")
+        == "coastal_spruce"
+    )
+    assert (
+        assign_domain(province="BC", bec_zone="CWH", species_group="fir")
+        == "coastal_fir"
+    )
+    assert (
+        assign_domain(
+            province="QC", dom_bio="Pessière à mousses", species_group="spruce_fir"
+        )
+        == "boreal_moss"
+    )
+    assert (
+        assign_domain(
+            province="QC",
+            dom_bio="Sapinière à bouleau blanc",
+            species_group="deciduous",
+        )
+        == "boreal_mixedwood_white"
+    )
+
+
+def test_no_province_only_default() -> None:
+    # Province alone must never silently become a BC domain.
+    assert assign_domain(province="ON", species_group="spruce") == DOMAIN_UNKNOWN
+    assert (
+        assign_domain(
+            province="XX", ecozone="Not A Mapped Ecozone", species_group="spruce"
+        )
+        == DOMAIN_UNKNOWN
+    )
+    frame = pd.DataFrame(
+        {
+            "province": ["ON", "AB", "NB", "NT", "NU"],
+            "tile_id": ["T1", "T2", "T3", "T4", "T5"],
+            "species_group": ["spruce", "pine", "spruce", "spruce", "spruce"],
+            "tile_ecozone": [
+                "Boreal Shield East",
+                "Boreal Shield West",
+                "Atlantic Maritime",
+                "Taiga Plains",
+                "Hudson Plains",
+            ],
+            "tile_ecoprovince": ["a", "b", "c", "d", "e"],
+        }
+    )
+    assert curve_domains(frame).tolist() == [
+        "boreal_shield_east",
+        "boreal_shield_west",
+        "atlantic",
+        "taiga",
+        "hudson_plains",
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Tile -> ecozone map
+# ---------------------------------------------------------------------------
+
+
+def _weights(path: Path) -> Path:
+    frame = pd.DataFrame(
+        {
+            "tile_id": ["T1", "T1", "T2", "T2", "T3"],
+            "ecozone": ["Eco A", "Eco B", "Eco B", "Eco A", "Eco C"],
+            "ecoprovince": ["PA", "PB", "PB", "PA", "PC"],
+            "intersection_area_ha": [300.0, 100.0, 50.0, 50.0, 10.0],
+        }
+    )
+    frame.to_csv(path, index=False)
+    return path
+
+
+def test_tile_ecozone_is_deterministic_and_tie_broken(tmp_path: Path) -> None:
+    path = _weights(tmp_path / "weights.csv")
+    first = national.load_tile_ecology(path)
+    second = national.load_tile_ecology(path)
+    pd.testing.assert_frame_equal(first, second)
+    mapping = dict(zip(first["tile_id"], first["tile_ecozone"]))
+    assert mapping == {"T1": "Eco A", "T2": "Eco A", "T3": "Eco C"}
+    t1 = first[first["tile_id"] == "T1"].iloc[0]
+    assert t1["dominant_area_ha"] == 300.0
+    assert t1["dominant_share"] == pytest.approx(0.75)
+
+
+def test_tile_ecozone_sample_cross_check_does_not_override(tmp_path: Path) -> None:
+    path = _weights(tmp_path / "weights.csv")
+    sample = pd.DataFrame(
+        {
+            "tile_id": ["T1", "T1", "T1", "T2"],
+            "ecozone": ["Eco B", "Eco B", "Eco B", "Eco B"],
+        }
+    )
+    frame = national.load_tile_ecology(path, sample)
+    t1 = frame[frame["tile_id"] == "T1"].iloc[0]
+    assert t1["tile_ecozone"] == "Eco A"
+    assert t1["sample_ecozone"] == "Eco B"
+    assert bool(t1["sample_agrees"]) is False
+
+
+def test_tile_ecology_does_not_invent_a_default(tmp_path: Path) -> None:
+    path = _weights(tmp_path / "weights.csv")
+    ecology = national.load_tile_ecology(path)
+    frame = national.attach_tile_ecology(
+        pd.DataFrame({"tile_id": ["MISSING"]}), ecology
+    )
+    assert bool(frame.iloc[0]["tile_ecology_missing"]) is True
+    assert frame.iloc[0]["tile_ecozone"] == DOMAIN_UNKNOWN
+
+
+# ---------------------------------------------------------------------------
+# Level fitting
+# ---------------------------------------------------------------------------
+
+
+def _levels_config() -> dict:
+    config = national.load_config()
+    config["min_cell_n"] = 20
+    config["min_age_bins"] = 2
+    config["ok_cell_n"] = 40
+    config["ok_age_bins"] = 3
+    config["mid_age_min"] = 31
+    config["mid_age_max"] = 130
+    return config
+
+
+def _synthetic_curve(
+    *, province: str = "ON", domain: str = "boreal_spruce_fir"
+) -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "curve_uid": [0],
+            "model_id": ["synthetic"],
+            "tile_id": ["T1"],
+            "province": [province],
+            "species": ["PICE.GLA"],
+            "group": ["spruce_fir"],
+            "domain": [domain],
+            "b1": [300.0],
+            "b2": [0.03],
+            "b3": [1.2],
+            "b4": [0.0005],
+        }
+    )
+
+
+def _synthetic_sample(
+    curves: pd.DataFrame,
+    *,
+    multiplier: float = 2.0,
+    rows_per_bin: int = 5,
+    bins: int = 10,
+    flags: str = "ok",
+) -> pd.DataFrame:
+    model = v2.load_models()[("BC", "boreal_spruce_fir", "spruce_fir")]["potential"]
+    row = curves.iloc[0]
+    records = []
+    for index in range(bins):
+        lower = 31 + 10 * index
+        upper = lower + 9
+        mid = (lower + upper) / 2.0
+        raw = v2.raw_volume(
+            float(row.b1), float(row.b2), float(row.b3), float(row.b4), [mid]
+        )[0]
+        shape = float(model.eval_ratio([mid])[0])
+        for _ in range(rows_per_bin):
+            records.append(
+                {
+                    "province": "ON",
+                    "ecozone": "Boreal Shield East",
+                    "domain": "boreal_spruce_fir",
+                    "group": "spruce_fir",
+                    "group_known": True,
+                    "age_bin": f"{lower}-{upper}",
+                    "age_bin_lower": lower,
+                    "age_bin_upper": upper,
+                    "age_mid": mid,
+                    "inverted": flags == "ok",
+                    "unsupported": flags.startswith("unsupported"),
+                    "unknown_ecozone": False,
+                    "non_converged": False,
+                    "vol_total": raw * shape * multiplier,
+                    "vol_merch": raw * shape * multiplier * 0.8,
+                }
+            )
+    return pd.DataFrame(records)
+
+
+def test_level_multiplier_recovers_known_value() -> None:
+    config = _levels_config()
+    curves = _synthetic_curve()
+    sample = _synthetic_sample(curves, multiplier=2.0)
+    fits, cells = national.fit_level_multipliers(
+        sample, curves, v2.load_models(), config
+    )
+    row = fits[
+        (fits["level_scope"] == "province_domain")
+        & (fits["province"] == "ON")
+        & (fits["domain"] == "boreal_spruce_fir")
+        & (fits["group"] == "spruce_fir")
+    ].iloc[0]
+    assert row["quality_flag"] == "ok"
+    assert row["n_rows"] == 50
+    assert row["n_bins"] == 10
+    assert row["level_multiplier"] == pytest.approx(2.0, rel=1e-6)
+    assert row["level_lo"] <= row["level_multiplier"] <= row["level_hi"]
+    assert not cells.empty
+
+
+def test_thin_level_is_flagged_not_hidden() -> None:
+    config = _levels_config()
+    curves = _synthetic_curve()
+    sample = _synthetic_sample(curves, rows_per_bin=2)
+    fits, _ = national.fit_level_multipliers(
+        sample, curves, v2.load_models(), config
+    )
+    row = fits[
+        (fits["level_scope"] == "province_domain")
+        & (fits["province"] == "ON")
+    ].iloc[0]
+    assert row["n_rows"] == 20
+    assert row["quality_flag"] == "thin"
+
+
+def test_too_few_bins_is_no_level() -> None:
+    config = _levels_config()
+    curves = _synthetic_curve()
+    sample = _synthetic_sample(curves, rows_per_bin=20, bins=1)
+    fits, _ = national.fit_level_multipliers(
+        sample, curves, v2.load_models(), config
+    )
+    row = fits[
+        (fits["level_scope"] == "province_domain")
+        & (fits["province"] == "ON")
+    ].iloc[0]
+    assert row["quality_flag"] == "no_level"
+    assert math.isnan(float(row["level_multiplier"]))
+
+
+def test_unsupported_rows_are_flagged_and_not_forced() -> None:
+    config = _levels_config()
+    curves = _synthetic_curve()
+    sample = _synthetic_sample(
+        curves, rows_per_bin=30, flags="unsupported_model:missing_B3"
+    )
+    fits, _ = national.fit_level_multipliers(
+        sample, curves, v2.load_models(), config
+    )
+    row = fits[
+        (fits["level_scope"] == "province_domain")
+        & (fits["province"] == "ON")
+    ].iloc[0]
+    assert row["quality_flag"] == "scafi_unsupported"
+    assert math.isnan(float(row["level_multiplier"]))
+
+
+# ---------------------------------------------------------------------------
+# Shapes and application flags
+# ---------------------------------------------------------------------------
+
+
+def test_shape_donor_is_explicit() -> None:
+    models = v2.load_models()
+    config = national.load_config()
+    donor = national.shape_for_key(
+        "ON", "boreal_shield_east", "spruce_fir", models, config
+    )
+    assert donor is not None
+    assert donor["shape_source"] == "donor"
+    assert donor["shape_key"] == "QC|boreal_moss|spruce_fir"
+    fitted = national.shape_for_key(
+        "BC", "coastal_spruce", "spruce_fir", models, config
+    )
+    assert fitted is not None
+    assert fitted["shape_source"] == "fitted_v2"
+    assert national.shape_for_key("XX", "unknown", "spruce_fir", models, config) is None
+
+
+def _curve_row(
+    *,
+    province: str,
+    domain: str,
+    group: str = "spruce_fir",
+    species: str = "PICE.GLA",
+    known: bool = True,
+) -> dict:
+    return {
+        "curve_uid": 0,
+        "model_id": "m",
+        "tile_id": "T1",
+        "province": province,
+        "species": species,
+        "group": group,
+        "domain": domain,
+        "tile_ecozone": "Eco",
+        "tile_ecoprovince": "Prov",
+        "basis": "total",
+        "managed": False,
+        "usable": True,
+        "species_group_known": known,
+        "b1": 300.0,
+        "b2": 0.03,
+        "b3": 1.2,
+        "b4": 0.0005,
+    }
+
+
+def _level_row(quality: str, multiplier: float = 1.1) -> dict:
+    return {
+        "level_scope": "province_domain",
+        "level_key": "key",
+        "level_multiplier": multiplier,
+        "level_lo": multiplier * 0.8,
+        "level_hi": multiplier * 1.2,
+        "level_sigma_log": 0.1,
+        "level_n_rows": 50,
+        "level_n_bins": 5,
+        "level_quality": quality,
+        "scafi_support_share": 1.0,
+        "v100_multiplier": multiplier,
+    }
+
+
+def test_application_flags_no_domain_no_level_and_unsupported() -> None:
+    models = v2.load_models()
+    config = national.load_config()
+    curves = pd.DataFrame(
+        [
+            _curve_row(province="ON", domain="unknown"),
+            _curve_row(province="ON", domain="boreal_shield_east"),
+            _curve_row(province="ON", domain="boreal_shield_west"),
+        ]
+    )
+    curves["curve_uid"] = [0, 1, 2]
+    levels = pd.DataFrame(
+        [
+            {
+                "province": "ON",
+                "domain": "unknown",
+                "group": "spruce_fir",
+                **_level_row("no_level", math.nan),
+            },
+            {
+                "province": "ON",
+                "domain": "boreal_shield_east",
+                "group": "spruce_fir",
+                **_level_row("no_level", math.nan),
+            },
+            {
+                "province": "ON",
+                "domain": "boreal_shield_west",
+                "group": "spruce_fir",
+                **_level_row("ok", 1.1),
+            },
+        ]
+    )
+    metadata, prototype = national.apply_national_v2(
+        curves, models, levels, config
+    )
+    flags = dict(zip(metadata["curve_uid"], metadata["quality_flag"]))
+    assert flags[0] == national.QUALITY_NO_DOMAIN
+    assert flags[1] == national.QUALITY_NO_LEVEL
+    assert flags[2] == national.QUALITY_THIN
+    assert prototype["curve_uid"].unique().tolist() == [2]
+
+
+def test_application_keeps_fitted_v2_and_checks_scafi() -> None:
+    models = v2.load_models()
+    config = national.load_config()
+    curves = pd.DataFrame([_curve_row(province="QC", domain="temperate_hardwood", group="deciduous", species="BROADLEAF")])
+    levels = pd.DataFrame(
+        [
+            {
+                "province": "QC",
+                "domain": "temperate_hardwood",
+                "group": "deciduous",
+                **_level_row("ok_donor", 1.01),
+            }
+        ]
+    )
+    metadata, prototype = national.apply_national_v2(
+        curves, models, levels, config
+    )
+    assert metadata.iloc[0]["shape_source"] == "fitted_v2"
+    assert metadata.iloc[0]["quality_flag"] == "ok"
+    assert metadata.iloc[0]["level_multiplier"] == 1.0
+    assert not prototype.empty
+
+
+# ---------------------------------------------------------------------------
+# Exact cell accounting
+# ---------------------------------------------------------------------------
+
+
+def test_exact_cells_keep_unsupported_and_unknown_visible() -> None:
+    sample = pd.DataFrame(
+        {
+            "province": ["AB", "AB", "AB", "ON", "ON"],
+            "ecozone": [
+                "Boreal Plains",
+                "Boreal Plains",
+                "Taiga Plains",
+                "unknown",
+                "Boreal Shield East",
+            ],
+            "domain": [
+                "boreal_spruce_fir",
+                "boreal_spruce_fir",
+                "taiga",
+                "unknown",
+                "boreal_shield_east",
+            ],
+            "group": ["spruce_fir"] * 5,
+            "age_bin": ["1-10"] * 5,
+            "inverted": [True, False, False, False, True],
+            "unsupported": [False, True, True, False, False],
+            "unknown_ecozone": [False, False, False, True, False],
+            "non_converged": [False, False, False, False, False],
+            "mixed_stand": [False] * 5,
+            "unsupported_reason": [
+                "",
+                "unsupported_model:missing_B3",
+                "unsupported_model:missing_B3",
+                "",
+                "",
+            ],
+            "vol_total": [10.0, np.nan, np.nan, np.nan, 20.0],
+            "vol_merch": [8.0, np.nan, np.nan, np.nan, 16.0],
+        }
+    )
+    cells = national.build_exact_cells(sample)
+    assert int(cells["n_unsupported"].sum()) == 2
+    assert int(cells["n_unknown_ecozone"].sum()) == 1
+    flags = cells.set_index(["province", "ecozone"])["quality_flag"].to_dict()
+    assert flags[("ON", "unknown")] == "unknown_ecozone"
+    assert flags[("AB", "Taiga Plains")] == "scafi_unsupported"
+    assert flags[("AB", "Boreal Plains")] == "thin_cell"
+    assert not bool(cells["n_ge_20"].any())

@@ -279,7 +279,7 @@ def test_curve_domains_handles_missing_columns() -> None:
         }
     )
     domains = curve_domains(frame)
-    assert domains.tolist() == ["coastal_spruce", "temperate_hardwood", "boreal_spruce_fir"]
+    assert domains.tolist() == ["coastal_spruce", "temperate_hardwood", "boreal_shield_east"]
     validate_domain_map(frame.assign(domain=domains))
     counts = domain_counts(frame.assign(domain=domains))
     assert int(counts.loc[counts.domain == "unknown", "curves"].iloc[0]) == 0
@@ -293,14 +293,18 @@ def test_unknown_is_explicit_not_silent() -> None:
             "province": ["BC"],
             "tile_id": ["E4"],
             "species_group": ["deciduous"],
-            "tile_ecozone": ["Montane Cordillera"],
-            "tile_ecoprovince": ["Southern Montane Cordillera"],
+            "tile_ecozone": ["Not A Mapped Ecozone"],
+            "tile_ecoprovince": ["Not A Mapped Ecoprovince"],
         }
     )
     domains = curve_domains(frame)
     assert domains.iloc[0] == DOMAIN_UNKNOWN
     counts = domain_counts(frame.assign(domain=domains))
     assert int(counts.loc[counts.domain == DOMAIN_UNKNOWN, "curves"].iloc[0]) == 1
+
+    # Montane Cordillera is now an explicit national domain, not unknown.
+    montane = frame.assign(tile_ecozone="Montane Cordillera")
+    assert curve_domains(montane).iloc[0] == "montane"
 
 
 def test_group_aliases() -> None:

@@ -1,21 +1,28 @@
 """Deterministic ecological domains for the RSYC v2 transform.
 
 The module deliberately has no implicit fallback: a curve that cannot be
-matched from province, BEC zone, QC ``dom_bio``, ecozone/ecoprovince and
-species group is assigned the explicit ``unknown`` domain.  All rules live in
-``domains.json`` so the mapping is reviewable and reproducible.
+matched from province, BEC zone, QC ``dom_bio``, province x ecozone,
+ecozone/ecoprovince and species group is assigned the explicit ``unknown``
+domain.  All rules live in ``domains.json`` so the mapping is reviewable and
+reproducible.
 
 Resolution order
 ----------------
 1. BEC zone (BC) or QC ``dom_bio`` name, when supplied.
-2. Ecozone / ecoprovince fallback for tiles without a BEC/``dom_bio`` label.
-3. ``unknown``.
+2. Province x ecozone rule for the national domains (for example NB Atlantic
+   Maritime conifer -> ``atlantic``).
+3. Ecozone / ecoprovince fallback for tiles without a BEC/``dom_bio`` label.
+4. ``unknown``.
 
-Boreal zones are split by species group: a deciduous-leading curve in a boreal
-zone is ``boreal_mixedwood``; conifer-leading curves stay in
-``boreal_spruce_fir``.  Coastal CWH/CDF/MH is always ``coastal``, including its
+Boreal zones are split by species group: a deciduous-leading curve in the
+legacy BC/QC Boreal Plains/Cordillera domain is ``boreal_mixedwood``;
+conifer-leading curves stay in ``boreal_spruce_fir``.  The new national boreal
+Shield domains keep species group as a separate axis so their level can be
+calibrated by group.  Coastal CWH/CDF/MH is always ``coastal``, including its
 deciduous curves, because the BC coastal hardwood evidence is a coastal
-population rather than a temperate-hardwood population.
+population rather than a temperate-hardwood population.  Atlantic Maritime
+deciduous curves map to ``temperate_hardwood`` and conifer curves to
+``atlantic`` outside Quebec.
 """
 
 from __future__ import annotations
@@ -92,6 +99,10 @@ _ECOPROVINCE_RULES: dict[str, str] = {
     _normalise_key(key): str(value)
     for key, value in _CONFIG["ecoprovince_rules"].items()
 }
+_PROVINCE_ECOZONE_RULES: dict[tuple[str, str], str] = {
+    (str(key).split("|", 1)[0].strip().upper(), _normalise_key(str(key).split("|", 1)[1])): str(value)
+    for key, value in _CONFIG["province_ecozone_rules"].items()
+}
 _GROUP_ALIASES: dict[str, str] = {
     _normalise_key(key): str(value)
     for key, value in _CONFIG["species_group_aliases"].items()
@@ -111,6 +122,7 @@ _rule_targets = (
     | set(_QC_DOM_BIO_RULES.values())
     | set(_ECOZONE_RULES.values())
     | set(_ECOPROVINCE_RULES.values())
+    | set(_PROVINCE_ECOZONE_RULES.values())
 )
 if _rule_targets - _KNOWN_DOMAINS:
     raise DomainError(f"rules point at undefined domains: {_rule_targets - _KNOWN_DOMAINS}")
@@ -128,12 +140,17 @@ def harmonise_group(species_group: str | None) -> str:
 
 
 def _apply_species_split(domain: str, species_group: str | None) -> str:
-    """Split the coastal climate domain into spruce- and fir-leading domains.
+    """Apply the explicit species-dependent domain splits.
 
-    The split is deliberately species-driven, not BEC-driven: CWH spruce and
-    CWH fir have different V100 levels and must not share a ratio profile.
-    Non-spruce/fir coastal groups stay in the generic ``coastal`` domain.
+    The coastal split is deliberately species-driven, not BEC-driven: CWH
+    spruce and CWH fir have different V100 levels and must not share a ratio
+    profile.  Non-spruce/fir coastal groups stay in the generic ``coastal``
+    domain.  Atlantic Maritime is split into its deciduous hardwood and
+    conifer components so that the QC hardwood model is not applied to
+    Acadian conifer curves.
     """
+    if domain == "atlantic" and harmonise_group(species_group) == "deciduous":
+        return "temperate_hardwood"
     if domain != "coastal":
         return domain
     native = str(species_group or "").strip().lower()
@@ -155,6 +172,19 @@ def _domain_for_bec(bec_zone: str, group: str) -> str | None:
 
 def _domain_for_dom_bio(dom_bio: str, group: str) -> str | None:
     domain = _QC_DOM_BIO_RULES.get(_normalise_key(dom_bio))
+    if domain is None:
+        return None
+    if domain in BOREAL_CONIFER_DOMAINS and group == BOREAL_MIXEDWOOD_GROUP:
+        return "boreal_mixedwood"
+    return domain
+
+
+def _domain_for_province_ecozone(
+    province: str, ecozone: str, group: str
+) -> str | None:
+    domain = _PROVINCE_ECOZONE_RULES.get(
+        (str(province).strip().upper(), _normalise_key(ecozone))
+    )
     if domain is None:
         return None
     if domain in BOREAL_CONIFER_DOMAINS and group == BOREAL_MIXEDWOOD_GROUP:
@@ -185,11 +215,10 @@ def assign_domain(
     """Return exactly one domain id for a curve, or the explicit ``unknown``.
 
     A BEC zone and a QC ``dom_bio`` that disagree raise :class:`DomainError`
-    rather than silently preferring one source.  Province is carried for
-    provenance and future province-specific rules; it is not used to invent a
-    default when no ecological label is present.
+    rather than silently preferring one source.  Province is used only through
+    explicit province x ecozone rules; it never invents a default when no
+    ecological label is present.
     """
-    del province  # Province is provenance; ecology drives the match.
     group = harmonise_group(species_group)
     candidates: list[tuple[str, str]] = []
     if bec_zone is not None and str(bec_zone).strip():
@@ -205,11 +234,21 @@ def assign_domain(
                 ("dom_bio", _apply_species_split(domain, species_group))
             )
     if not candidates and ecozone is not None and str(ecozone).strip():
-        domain = _domain_for_ecozone(str(ecozone), ecoprovince, group)
-        if domain is not None:
-            candidates.append(
-                ("ecozone", _apply_species_split(domain, species_group))
+        province_domain = None
+        if province is not None and str(province).strip():
+            province_domain = _domain_for_province_ecozone(
+                str(province), str(ecozone), group
             )
+        if province_domain is not None:
+            candidates.append(
+                ("province_ecozone", _apply_species_split(province_domain, species_group))
+            )
+        else:
+            domain = _domain_for_ecozone(str(ecozone), ecoprovince, group)
+            if domain is not None:
+                candidates.append(
+                    ("ecozone", _apply_species_split(domain, species_group))
+                )
     if not candidates:
         return DOMAIN_UNKNOWN
     distinct = {domain for _, domain in candidates}

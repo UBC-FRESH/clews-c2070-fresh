@@ -1,11 +1,14 @@
-# RSYC natural transform v2 (BC/QC core)
+# RSYC natural transform v2 (BC/QC core + national prototype)
 
 `workflows/national/transform/` implements the BC/QC core of
 `rsyc_transform_v2`: domain-specific total-volume ratio models for British
 Columbia and Québec, with split coastal spruce/fir, QC boreal moss/lichen and
-QC mixedwood white/yellow-birch subdomains. It is **not** a national
-transform, a WS4 dataset, a portal payload, or a yield/AAC claim.
-Managed-basis curves are quarantined.
+QC mixedwood white/yellow-birch subdomains. It also contains the national
+prototype (`national.py`) that maps every natural RSYC curve to a national
+domain, calibrates a SCANFI 2025 level, and flags unsupported or thin cells
+explicitly. The national layer is a **prototype**, not a validated national
+yield, a WS4 dataset, a portal payload, or an AAC claim. Managed-basis curves
+are quarantined.
 
 ## What v2 does
 
@@ -50,7 +53,7 @@ observed V100 ratio, so they differ in shape, not in level at age 100.
 
 ## Domains
 
-`domains.json` defines thirteen domains and deterministic rules. Resolution
+`domains.json` defines nineteen domains and deterministic rules. Resolution
 order is BEC zone / QC `dom_bio` first, then ecozone/ecoprovince, then
 explicit `unknown`. Conflicting evidence raises `DomainError`; there is no
 silent default.
@@ -69,12 +72,21 @@ silent default.
 | `boreal_mixedwood_white` | QC Sapinière à bouleau blanc |
 | `boreal_mixedwood_yellow` | QC Sapinière à bouleau jaune |
 | `temperate_hardwood` | QC Érablière à bouleau jaune/tilleul/caryer; Atlantic Maritime deciduous |
-| `unknown` | No defensible match (including Toundra forestière, Taiga/Hudson) |
+| `boreal_shield_east` | ON/NL Boreal Shield East; species group is a separate axis |
+| `boreal_shield_west` | AB/SK/MB/ON Boreal Shield West; species group is a separate axis |
+| `atlantic` | NB/NS/PE Atlantic Maritime conifer; deciduous maps to `temperate_hardwood` |
+| `taiga` | Taiga Plains/Shield/Cordillera |
+| `montane` | Montane Cordillera outside the BC BEC tile map |
+| `hudson_plains` | Hudson Plains wet lowland forests |
+| `unknown` | No defensible match; never a silent default |
 
 The coastal split uses the **native** species group, not the harmonised
 `spruce_fir` model group. The QC subdomain split uses the `dom_bio` name.
 Deciduous curves stay inside their subdomain; they are not re-pooled into
-generic `boreal_mixedwood`.
+generic `boreal_mixedwood`. Quebec Atlantic Maritime curves keep the existing
+`temperate_hardwood` ecozone rule so the fitted QC profile remains applicable;
+NB/NS/PE Atlantic conifer curves use the new `atlantic` domain and their
+deciduous curves use `temperate_hardwood`.
 
 BC tiles without a PSP BEC label use a committed dominant-BEC map
 (50 tiles, from `tmp/cloud_compare/tile_bec_region.csv`). QC tiles without a
@@ -142,6 +154,65 @@ age. Quality flags:
 | `managed_quarantined` | Managed transform style; rejected |
 | `source_qc_fail` | Source curve failed its QC gate |
 
+## National prototype
+
+`national.py` extends the domain map to all 13 provinces/territories and the
+12 forested RSYC ecozones. It reads:
+
+* `data/derived/national/assortments/rsyc_tile_production/tile_ecodistrict_weights.csv`
+  for a deterministic tile -> dominant ecozone/ecoprovince map;
+* `tmp/scanfi_national/scanfi_2025_national_sample.csv` for the national
+  SCANFI 2025 inversion sample;
+* the national raw RSYC library and v1 curve metadata.
+
+The exact requested cell is province x ecozone x species group x 10-year age.
+The national sample caps each province x ecozone x age stratum at 8 pixels,
+so **no exact cell reaches n>=20**. The exact cells are still reported and
+flagged. The level multiplier is fitted at province x domain x group with a
+national domain x group fallback, using the robust weighted median of
+10-year-bin ratios over ages 31-130. A multiplier is emitted only when the
+calibration cell has at least 20 inverted rows and at least 2 age bins; thin
+cells remain `thin`, and unsupported cells remain `scafi_unsupported`.
+
+For BC/QC keys with a fitted ratio profile, the profile is retained and the
+SCANFI multiplier is used only as a check. Other keys use an explicit donor
+shape from `config/national_v2.json` plus the SCANFI level. Donor shapes are
+always reported as `thin`, even when the donor domain passed its own
+validation.
+
+Outputs (analysis only, under `tmp/rsyc_transform_v2/`):
+
+| File | Contents |
+|---|---|
+| `national_domains.csv` | curve/tile counts by province and domain |
+| `scafi_level_calibration.csv` | exact cells, calibration cells and multiplier rows |
+| `v2_national_prototype.csv` | curve-level prototype metadata |
+| `v2_national_curves.csv` | curve x age prototype grid |
+| `national_validation.csv` | leave-one-province-out and leave-one-ecozone-out metrics |
+| `v2_national_prototype.png` | domain counts, multipliers and holdout plot |
+| `REPORT_NATIONAL.md` | national prototype report |
+
+Run:
+
+```bash
+.venv/bin/python -m workflows.national.transform.national \
+  --output-dir tmp/rsyc_transform_v2
+```
+
+National quality flags:
+
+| Flag | Meaning |
+|---|---|
+| `ok` | Fitted BC/QC v2 profile with an in-band SCANFI check |
+| `thin` | Donor shape, thin level, or fitted profile outside the SCANFI check band |
+| `scafi_unsupported` | SCANFI v2b inversion unsupported for the key; no v2 volume |
+| `no_level` | Domain and shape exist, but no level cell passes the n>=20 / 2-bin gate |
+| `no_domain` | No deterministic domain match; no v2 volume |
+| `no_shape` | No fitted profile and no configured donor shape |
+| `managed_quarantined` | Managed transform style; rejected |
+| `merchantable_quarantined` | Non-total basis; rejected |
+| `source_qc_fail` | Source curve failed its QC gate |
+
 ## Validation (BC/QC core)
 
 Validation outputs are under `tmp/rsyc_transform_v2/` in the working tree
@@ -188,8 +259,14 @@ it is reported separately and does not override the ratio-table validation.
 
 ## Limits
 
-* BC/QC only; no national transfer claim. A third province needs a
-  domain-matched donor plus local level calibration.
+* The national layer is a prototype, not a validated national yield. No AAC,
+  supply-chain, or investment claim may use it.
+* New national domains have no local plot-fitted shape; they use explicit
+  BC/QC donor shapes and are always `thin`. The holdout results include
+  explicit failures and must be read as a transfer diagnostic, not as
+  validation.
+* SCANFI v2b is unsupported for 959 sample rows; those keys emit no v2
+  volume and remain flagged.
 * Total volume only. Merchantable curves are rejected.
 * The observed negative share is an interval-level diagnostic, not a
   survival model; `H(age)` is a transparent discount, not a disturbance
