@@ -59,9 +59,9 @@ RSYC_LIBRARY = (
 SOURCE_COMMIT = "263e661"
 AUDIT_COMMIT = "d564bc6"
 STATUS_COMMIT = "f452c26"
-LOCAL_STATUS_COMMIT = "4f8b9f1"
+LOCAL_STATUS_COMMIT = "1885c0d"
 ARTIFACT = "ws4_v2_operational_dataset_v1"
-ARTIFACT_VERSION = "1.1.0"
+ARTIFACT_VERSION = "1.2.0"
 
 TRANSFORM_AGE_MIN = 1
 TRANSFORM_AGE_MAX = 200
@@ -76,6 +76,7 @@ POLICY_RAW = "raw"
 POLICY_AUDITED = "v2_audited_else_raw"
 POLICY_STRICT = "v2_strict_else_raw"
 POLICY_LOCAL = "v2_local_else_raw"
+POLICY_LOCAL_ONLY = "v2_local_only_else_raw"
 POLICIES = (
     POLICY_V2_ELSE_RAW,
     POLICY_V2_ELSE_WITHHELD,
@@ -83,6 +84,7 @@ POLICIES = (
     POLICY_AUDITED,
     POLICY_STRICT,
     POLICY_LOCAL,
+    POLICY_LOCAL_ONLY,
 )
 
 V2_SOURCE_VALUES = ("v2_core", "v2_transfer")
@@ -460,9 +462,10 @@ def load_local_status(path: Path = V2_LOCAL_STATUS) -> pd.DataFrame:
         )
     counts = status["disposition"].value_counts(dropna=False).to_dict()
     expected = {
-        "operational": 191,
-        "review_required": 397,
-        "no_model": 571,
+        "operational": 194,
+        "operational_donor": 252,
+        "review_required": 207,
+        "no_model": 506,
         "excluded": 0,
     }
     for disposition, count in expected.items():
@@ -471,12 +474,20 @@ def load_local_status(path: Path = V2_LOCAL_STATUS) -> pd.DataFrame:
                 f"local v2 status has {counts.get(disposition, 0)} "
                 f"{disposition} curves, expected {count}"
             )
-    operational = status[status["disposition"] == "operational"]
+    unexpected = set(counts) - set(expected)
+    if unexpected:
+        raise Ws4V2OperationalDatasetError(
+            f"local v2 status has unexpected dispositions: {sorted(unexpected)}"
+        )
+    status["operational_eligible"] = status["disposition"].isin(
+        {"operational", "operational_donor"}
+    )
+    operational = status[status["operational_eligible"]]
     by_province = operational.groupby("province").size().to_dict()
-    if by_province != {"BC": 72, "QC": 119}:
+    if by_province != {"BC": 163, "QC": 283}:
         raise Ws4V2OperationalDatasetError(
             f"local operational province counts are {by_province}, "
-            "expected BC=72, QC=119"
+            "expected BC=163, QC=283"
         )
     uid_1023 = status[status["curve_uid"] == 1023]
     if (
@@ -510,8 +521,11 @@ def _eligible_for_v2(
     gate = strict_status if strict_status is not None else audit
     if gate is None:
         return eligible
+    gate_columns = ["curve_uid", "disposition"]
+    if "operational_eligible" in gate.columns:
+        gate_columns.append("operational_eligible")
     merged = manifest[["curve_uid", "province"]].merge(
-        gate[["curve_uid", "disposition"]],
+        gate[gate_columns],
         on="curve_uid",
         how="left",
         validate="one_to_one",
@@ -522,8 +536,11 @@ def _eligible_for_v2(
         raise Ws4V2OperationalDatasetError(
             "a BC/QC v2 operational cell is missing a status disposition"
         )
-    required = "operational" if strict_status is not None else "include_flagged"
-    audit_ok = merged["disposition"].eq(required).to_numpy(dtype=bool)
+    if "operational_eligible" in merged.columns:
+        audit_ok = merged["operational_eligible"].fillna(False).to_numpy(dtype=bool)
+    else:
+        required = "operational" if strict_status is not None else "include_flagged"
+        audit_ok = merged["disposition"].eq(required).to_numpy(dtype=bool)
     return pd.Series(
         np.where(bcqc, eligible.to_numpy(dtype=bool) & audit_ok, eligible),
         index=manifest.index,
@@ -553,7 +570,7 @@ def selected_cell_curves(
         raise Ws4V2OperationalDatasetError(
             "the strict policy requires v4.2 status dispositions"
         )
-    if policy == POLICY_LOCAL and strict_status is None:
+    if policy in {POLICY_LOCAL, POLICY_LOCAL_ONLY} and strict_status is None:
         raise Ws4V2OperationalDatasetError(
             "the local policy requires local-calibrated status dispositions"
         )
@@ -1092,12 +1109,20 @@ def _policy_description(policy: str) -> str:
             "for review_required, excluded, no_model, no-level, regression, "
             "and unsupported curves"
         )
+    if policy == POLICY_LOCAL_ONLY:
+        return (
+            "v2_operational only for the 194 local-calibrated BC/QC curves "
+            "and for transfer-province curves that pass their own rules; raw "
+            "RSYC for validated donors, weak-donor review_required, no_model, "
+            "no-level, regression, and unsupported curves"
+        )
     if policy == POLICY_LOCAL:
         return (
-            "v2_operational only for the 191 local-calibrated BC/QC curves and "
-            "for transfer-province curves that pass their own rules; raw RSYC "
-            "for review_required, no_model, no-level, regression, and "
-            "unsupported curves"
+            "v2_operational only for the 194 local-calibrated plus 252 "
+            "pre-registered validated-donor BC/QC curves and for "
+            "transfer-province curves that pass their own rules; raw RSYC "
+            "for weak-donor review_required, no_model, no-level, regression, "
+            "and unsupported curves"
         )
     raise Ws4V2OperationalDatasetError(f"unknown source policy: {policy}")
 
@@ -1130,8 +1155,12 @@ def build(
     status_source = status_path
     if policy == POLICY_STRICT:
         strict_status = load_strict_status(status_path)
-    elif policy == POLICY_LOCAL:
+    elif policy in {POLICY_LOCAL, POLICY_LOCAL_ONLY}:
         strict_status = load_local_status(local_status_path)
+        if policy == POLICY_LOCAL_ONLY:
+            strict_status["operational_eligible"] = strict_status["disposition"].eq(
+                "operational"
+            )
         status_commit = LOCAL_STATUS_COMMIT
         status_source = local_status_path
     raw_curves = load_raw_curves(inputs.manifest)
@@ -1193,7 +1222,7 @@ def build(
             how="inner",
             validate="one_to_one",
         )
-        local = policy == POLICY_LOCAL
+        local = policy in {POLICY_LOCAL, POLICY_LOCAL_ONLY}
         status_summary = {
             "path": str(status_source),
             "sha256": _sha256(status_source),

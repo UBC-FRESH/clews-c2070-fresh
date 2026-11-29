@@ -1,321 +1,243 @@
-# WS4 119 Mm3 on the local-calibrated v2 operational subset
+# WS4 119 Mm3 on local plus pre-registered validated-donor curves
 
-**Status:** flagged diagnostic. Not a validated national yield, AAC, policy
-supply, legal THLB, investment case, official OSeCAN change, or chain v5.1
-revision.
+**Status:** flagged diagnostic. Not a validated national yield, AAC, policy supply, legal THLB, investment case, official OSeCAN change, or chain v5.1 revision.
 
-## 1. Local-calibrated applicability set
+## 1. Applicability set
 
-- Status commit: `4f8b9f1`; source: `tmp/v2_local_calibration/v2_status_local.json`.
-- Operational **191** (BC 72, QC 119).
-- Review-required **397**; excluded **0**; no-model **571**.
-- Review reasons: donor_fit_quality 5, donor_species_bec 337, fit_quality 28, level_plausibility 5, strict_comparison_gate 22.
-- UID 1023 is `no_model / no_species_points`; the F3 PSP cloud has no
-  same-tile, same-species, same-BEC points. It is not used as v2.
-- `v2_operational` is used only for the 191 local-calibrated operational
-  curves and for transfer-province curves that pass their transfer gate.
-  Review-required, no-model, no-level, regression, and unsupported curves use
-  **raw RSYC**.
-- No v1 is used. v1 remains `experimental_no_fit` and is not a benchmark or
-  fallback.
+- Local calibration commit: `1885c0d`; source: `tmp/v2_local_calibration/v2_status_local.json`.
+- Operational **446** = local **194** + validated donor **252** (BC 163, QC 283).
+- Review-required **207**; excluded **0**; no-model **506**.
+- Review reasons: donor_fit_quality 5, donor_tier_gate 147, fit_quality 28, level_plausibility 5, strict_comparison_gate 22.
+- Donor tier is fixed and pre-registered: n>=20, bins>=5, median |log bias|<=0.15, within +/-20%>=0.75, quality ok, label confidence high/medium, and no >2x local-level contradiction.
+- UID 1023 remains `no_model / no_species_points`; no cross-species forcing.
+- `v2_operational` is used for local and validated-donor curves plus transfer-province curves that pass their own gate. Weak donors, review, no-model, no-level, regression and unsupported curves use raw RSYC. No v1 is used.
 
 | Disposition | Curves | BC | QC | Area Mha |
 |---|---|---|---|---|
-| operational | 191 | 72 | 119 | 68.985 |
-| review_required | 397 | 136 | 261 | 48.960 |
+| operational_local | 194 | 72 | 122 | 21.876 |
+| operational_donor | 252 | 91 | 161 | 17.695 |
+| review_required | 207 | 64 | 143 | 16.508 |
 | excluded | 0 | 0 | 0 | 0.000 |
-| no_model | 571 | 277 | 294 | 30.326 |
+| no_model | 506 | 258 | 248 | 25.248 |
 
-The supplied accounting reports operational coverage of
-**26.74% of WS4-mapped BC/QC area** and **12.79% of full national WS4 area**.
-The direct curve-to-WS4 allocation here gives
-34.26% of WS4-mapped area in total v2, of which
-13.56% is BC/QC core; the difference reflects the status-file tile allocation versus direct
-curve-to-WS4 allocation, not a different curve set.
+Operational coverage is **48.66% of WS4-mapped BC/QC area** (26.90% local + 21.76% donor) and **23.27% of full national WS4 area**. Modelled share is **68.96%**.
 
 ## 2. Source mix
 
-| Scope | v2_operational | v2_core | v2_transfer | raw_rsyc | withheld |
+| Scope | v2 cells | v2 area | v2_core cells | v2_core area | v2_transfer cells | v2_transfer area | raw cells | raw area |
+|---|---|---|---|---|---|---|---|---|
+| global | 1,689 | 46.60% | 249 | 17.67% | 1,440 | 28.93% | 2,259 | 53.40% |
+| ws4 | 1,058 | 36.66% | 107 | 15.96% | 951 | 20.70% | 1,665 | 63.34% |
+
+- Global v2 area: **46.60%**; WS4-mapped v2 area: **36.66%**.
+- WS4-mapped flags: regression 763 rows (37.48% area), no-level 185 rows, SCANFI-unsupported 37 rows. All use raw RSYC.
+- V100 is not preserved: max 743.744720 m3/ha, mean 29.368534 m3/ha, 369 of 718 curves above 0.01 m3/ha.
+
+## 3. Local and donor evidence
+
+| Evidence | Curves | Bias median |log| | Bias mean |log| | Within +/-20% | Note |
 |---|---|---|---|---|---|
-| Global cells | 1,609 | 169 | 1,440 | 2,339 | 0 |
-| Global area | 43.70% | 14.77% | 28.93% | 56.30% | 0.00% |
-| WS4-mapped cells | 1,022 | 71 | 951 | 1,701 | 0 |
-| WS4-mapped area | 34.26% | 13.56% | 20.70% | 65.74% | 0.00% |
+| local fit (in-sample) | 194 | 0.000000 | 0.024878 | 0.9607 | same bins used to fit; operational_local only |
+| donor operational (out-of-sample at stratum) | 252 | 0.000000 | 0.050661 | 0.9283 | donor bins, not tile local validation |
+| donor review (weak) | 152 | 0.110801 | 0.150739 | 0.6781 | kept review |
 
-- Local-191 versus strict-98: global v2 cells 1,538 -> 1,609;
-  WS4-mapped v2 cells 1,004 -> 1,022; WS4-mapped v2 area
-  23.07% -> 34.26%.
-- Global v2 area rises from 35.03% to
-  43.70%; the increase is BC/QC core, not transfer.
-- Flags in the WS4-mapped cells: regression 763 rows
-  (37.48% area), no-level
-  185 rows, SCANFI-unsupported 37
-  rows. All use raw RSYC.
-- V100 is not preserved: max 743.744720 m3/ha, mean
-  28.760340 m3/ha, 351
-  of 718 curves above 0.01 m3/ha.
-- Fit evidence is in-sample: median absolute log bias 0.289 -> 0.000 and
-  within ±20% share 32.5% -> 96.0%. Donor/local-level out-of-sample evidence
-  is weaker. No validation is claimed.
-- National holdout failed; QC delay/hump and missing BEC/species evidence
-  remain.
+Local-fit bias is in-sample. Donor bias is out-of-sample at the stratum, not tile-level local validation. National holdout still failed; QC delay/hump and no-species-point gaps remain.
 
-## 3. Local-191 v2/raw versus all-raw RSYC
+## 4. Sustainable and operable 119 Mm3: raw RSYC vs local+validated donor
 
-### Sustainable 119 Mm3/yr
+| Section | Metric | Unit/key | Raw | Local+donor | Delta | Delta % |
+|---|---|---|---|---|---|---|
+| sustainable | annual_min_m3 | province_control_119m | 119,040,196.499731 | 118,948,607.583595 | -91,588.916135 | -0.0769% |
+| sustainable | annual_max_m3 | province_control_119m | 122,452,006.950946 | 122,154,785.643610 | -297,221.307336 | -0.2427% |
+| sustainable | annual_mean_m3 | province_control_119m | 119,877,856.917964 | 119,959,515.190708 | +81,658.272744 | +0.0681% |
+| sustainable | annual_cv | province_control_119m | 0.008408 | 0.007899 | -0.000508 | -6.0459% |
+| sustainable | period_shortfall_m3 | province_control_119m | 0.000000 | 0.000000 | +0.000000 | n/a |
+| sustainable | selected_blocks | province_control_119m | 312,625.000000 | 243,945.000000 | -68,680.000000 | -21.9688% |
+| sustainable | selected_area_ha | province_control_119m | 83,309,366.610000 | 73,332,530.550000 | -9,976,836.060000 | -11.9756% |
+| operable | annual_min_m3 | operable_119m | 97,678,239.435455 | 95,721,042.278882 | -1,957,197.156574 | -2.0037% |
+| operable | annual_max_m3 | operable_119m | 122,964,664.673125 | 123,240,771.563246 | +276,106.890121 | +0.2245% |
+| operable | annual_mean_m3 | operable_119m | 113,090,479.701327 | 111,371,769.106967 | -1,718,710.594360 | -1.5198% |
+| operable | annual_cv | operable_119m | 0.071382 | 0.079051 | +0.007669 | +10.7440% |
+| operable | period_shortfall_m3 | operable_119m | 630,980,455.164776 | 817,842,377.726792 | +186,861,922.562016 | +29.6145% |
+| operable | selected_blocks | operable_119m | 351,067.000000 | 295,910.000000 | -55,157.000000 | -15.7112% |
+| operable | selected_area_ha | operable_119m | 76,527,369.180000 | 67,861,285.650000 | -8,666,083.530000 | -11.3242% |
+| operable | province_shortfall_m3 | operable_119m | 758,443,838.947046 | 948,507,484.790174 | +190,063,645.843129 | +25.0597% |
 
-| Metric | Unit | Raw RSYC | Local-191 | Delta | Delta % |
-|---|---|---|---|---|---|
-| annual_min_m3 | m3/yr | 119,040,196.499731 | 119,057,627.088525 | +17,430.588794 | +0.0146% |
-| annual_max_m3 | m3/yr | 122,452,006.950946 | 122,144,665.375856 | -307,341.575090 | -0.2510% |
-| annual_mean_m3 | m3/yr | 119,877,856.917964 | 119,992,156.178242 | +114,299.260278 | +0.0953% |
-| annual_cv | fraction | 0.008408 | 0.007325 | -0.001083 | -12.8816% |
-| period_shortfall_m3 | m3 | 0.000000 | 0.000000 | +0.000000 | n/a |
-| selected_blocks | blocks | 312,625.000000 | 244,889.000000 | -67,736.000000 | -21.6669% |
-| selected_area_ha | ha | 83,309,366.610000 | 73,502,290.890000 | -9,807,075.720000 | -11.7719% |
+### Max operable
 
-| Province | Raw Mm3/yr | Local-191 Mm3/yr | Delta Mm3/yr | Delta % |
+| Metric | Raw | Local+donor | Delta | Delta % |
 |---|---|---|---|---|
-| CAN | 118.977339 | 118.977339 | +0.000000 | +0.0000% |
-| AB | 22.787781 | 22.824327 | +0.036546 | +0.1604% |
-| BC | 39.680871 | 39.659461 | -0.021409 | -0.0540% |
-| MB | 1.211493 | 1.157504 | -0.053989 | -4.4564% |
-| NB | 6.202322 | 6.196201 | -0.006121 | -0.0987% |
-| NL | 1.453098 | 1.460083 | +0.006985 | +0.4807% |
-| NS | 2.709273 | 2.719251 | +0.009978 | +0.3683% |
-| NT | 0.038984 | 0.037386 | -0.001598 | -4.0999% |
-| NU | 0.000000 | 0.000000 | +0.000000 | n/a |
-| ON | 13.454206 | 13.548591 | +0.094385 | +0.7015% |
-| PE | 0.302563 | 0.305461 | +0.002899 | +0.9581% |
-| QC | 26.604261 | 26.534085 | -0.070176 | -0.2638% |
-| SK | 4.488007 | 4.490550 | +0.002543 | +0.0567% |
-| YT | 0.044481 | 0.044439 | -0.000042 | -0.0953% |
+| max_nominal_control_m3 | 67,618,616.861502 | 80,057,038.621973 | +12,438,421.760472 | +18.3950% |
+| max_operable_harvest_m3 | 68,463,420.889013 | 80,809,026.352433 | +12,345,605.463420 | +18.0324% |
+| uncovered_provinces |  | PE, NU |  |  |
+| binding_provinces |  | QC, NB, SK, NL, NS |  |  |
 
-### Operable 119 Mm3/yr
+### Province annual 119 Mm3
 
-| Metric | Unit | Raw RSYC | Local-191 | Delta | Delta % |
+| Section | Province | Raw Mm3/yr | Local+donor Mm3/yr | Delta Mm3/yr | Delta % |
 |---|---|---|---|---|---|
-| annual_min_m3 | m3/yr | 97,678,239.435455 | 95,802,484.425733 | -1,875,755.009722 | -1.9203% |
-| annual_max_m3 | m3/yr | 122,964,664.673125 | 123,234,608.566325 | +269,943.893199 | +0.2195% |
-| annual_mean_m3 | m3/yr | 113,090,479.701327 | 111,427,096.625013 | -1,663,383.076314 | -1.4708% |
-| annual_cv | fraction | 0.071382 | 0.078697 | +0.007315 | +10.2479% |
-| period_shortfall_m3 | m3 | 630,980,455.164776 | 810,013,429.101363 | +179,032,973.936587 | +28.3738% |
-| selected_blocks | blocks | 351,067.000000 | 296,351.000000 | -54,716.000000 | -15.5856% |
-| selected_area_ha | ha | 76,527,369.180000 | 68,098,789.800000 | -8,428,579.380000 | -11.0138% |
-| province_shortfall_m3 | m3 | 758,443,838.947046 | 938,806,132.447360 | +180,362,293.500314 | +23.7806% |
-| max_nominal_control_m3 | m3/yr | 67,618,616.861502 | 80,281,140.337830 | +12,662,523.476328 | +18.7264% |
-| max_operable_harvest_m3 | m3/yr | 68,463,420.889013 | 81,012,878.091776 | +12,549,457.202763 | +18.3302% |
-
-No target is forced; provincial shortfalls are retained. The operable landbase
-is the unchanged share-based `screen_core30` proxy, not legal THLB, a slope
-screen, or a road/tenure overlay.
+| sustainable | AB | 22.787781 | 22.779981 | -0.007800 | -0.0342% |
+| sustainable | BC | 39.680871 | 39.667886 | -0.012985 | -0.0327% |
+| sustainable | MB | 1.211493 | 1.157720 | -0.053773 | -4.4386% |
+| sustainable | NB | 6.202322 | 6.197516 | -0.004806 | -0.0775% |
+| sustainable | NL | 1.453098 | 1.460234 | +0.007136 | +0.4911% |
+| sustainable | NS | 2.709273 | 2.720073 | +0.010800 | +0.3986% |
+| sustainable | NT | 0.038984 | 0.037412 | -0.001572 | -4.0322% |
+| sustainable | NU | 0.000000 | 0.000000 | +0.000000 | n/a |
+| sustainable | ON | 13.454206 | 13.549966 | +0.095760 | +0.7117% |
+| sustainable | PE | 0.302563 | 0.305564 | +0.003001 | +0.9919% |
+| sustainable | QC | 26.604261 | 26.565786 | -0.038474 | -0.1446% |
+| sustainable | SK | 4.488007 | 4.490750 | +0.002743 | +0.0611% |
+| sustainable | YT | 0.044481 | 0.044451 | -0.000030 | -0.0681% |
+| operable | AB | 22.952211 | 22.936540 | -0.015671 | -0.0683% |
+| operable | BC | 39.980302 | 39.983072 | +0.002769 | +0.0069% |
+| operable | MB | 1.205980 | 1.180034 | -0.025946 | -2.1514% |
+| operable | NB | 6.298893 | 6.325630 | +0.026737 | +0.4245% |
+| operable | NL | 1.456684 | 1.475217 | +0.018534 | +1.2723% |
+| operable | NS | 2.413215 | 2.431314 | +0.018099 | +0.7500% |
+| operable | NT | 0.036792 | 0.037931 | +0.001139 | +3.0953% |
+| operable | NU | 0.000000 | 0.000000 | +0.000000 | n/a |
+| operable | ON | 13.583689 | 13.652698 | +0.069008 | +0.5080% |
+| operable | PE | 0.000000 | 0.000000 | +0.000000 | n/a |
+| operable | QC | 26.725103 | 26.762479 | +0.037376 | +0.1399% |
+| operable | SK | 4.390370 | 4.369084 | -0.021287 | -0.4848% |
+| operable | YT | 0.047612 | 0.047592 | -0.000020 | -0.0418% |
 
 ### Chain residues and product shares
 
-| Section | Basis | Metric | Unit | Raw | Local-191 | Delta | Delta % |
+| Section | Basis | Metric | Unit | Raw | Local+donor | Delta | Delta % |
 |---|---|---|---|---|---|---|---|
-| sustainable | sustainable_119m | harvest_m3 | m3 | 118,977,339.100000 | 118,977,339.100000 | -0.000000 | -0.0000% |
-| sustainable | sustainable_119m | solid_product_m3 | m3 | 37,537,789.235149 | 37,537,681.641400 | -107.593750 | -0.0003% |
-| sustainable | sustainable_119m | pulp_product_odt | odt | 12,098,592.607596 | 12,098,193.606463 | -399.001133 | -0.0033% |
-| sustainable | sustainable_119m | process_residue_pj | PJ | 498.576196 | 498.572425 | -0.003772 | -0.0008% |
-| sustainable | sustainable_119m | harvest_residue_gross_pj | PJ | 446.393568 | 446.427606 | +0.034038 | +0.0076% |
-| sustainable | sustainable_119m | total_residue_gross_pj | PJ | 944.969764 | 945.000031 | +0.030267 | +0.0032% |
-| sustainable | sustainable_119m | solid_product_share_of_harvest | fraction | 0.315504 | 0.315503 | -0.000001 | -0.0003% |
-| sustainable | sustainable_119m | pulp_odt_per_m3 | odt/m3 | 0.101688 | 0.101685 | -0.000003 | -0.0033% |
-| operable | operable_119m | harvest_m3 | m3 | 119,090,852.014442 | 119,186,852.340088 | +96,000.325646 | +0.0806% |
-| operable | operable_119m | solid_product_m3 | m3 | 37,724,357.446509 | 37,759,641.753276 | +35,284.306768 | +0.0935% |
-| operable | operable_119m | pulp_product_odt | odt | 12,069,947.163582 | 12,079,622.766166 | +9,675.602584 | +0.0802% |
-| operable | operable_119m | process_residue_pj | PJ | 499.220754 | 499.643147 | +0.422393 | +0.0846% |
-| operable | operable_119m | harvest_residue_gross_pj | PJ | 445.000153 | 445.250342 | +0.250190 | +0.0562% |
-| operable | operable_119m | total_residue_gross_pj | PJ | 944.220907 | 944.893490 | +0.672583 | +0.0712% |
-| operable | operable_119m | solid_product_share_of_harvest | fraction | 0.316770 | 0.316810 | +0.000041 | +0.0129% |
-| operable | operable_119m | pulp_odt_per_m3 | odt/m3 | 0.101351 | 0.101350 | -0.000000 | -0.0004% |
+| sustainable | sustainable_119m | harvest_m3 | m3 | 118,977,339.100000 | 118,977,339.100000 | +0.000000 | +0.0000% |
+| sustainable | sustainable_119m | solid_product_m3 | m3 | 37,537,789.235149 | 37,537,890.191481 | +100.956332 | +0.0003% |
+| sustainable | sustainable_119m | pulp_product_odt | odt | 12,098,592.607596 | 12,098,041.148427 | -551.459168 | -0.0046% |
+| sustainable | sustainable_119m | process_residue_pj | PJ | 498.576196 | 498.574608 | -0.001588 | -0.0003% |
+| sustainable | sustainable_119m | harvest_residue_gross_pj | PJ | 446.393568 | 446.468039 | +0.074471 | +0.0167% |
+| sustainable | sustainable_119m | total_residue_gross_pj | PJ | 944.969764 | 945.042647 | +0.072883 | +0.0077% |
+| sustainable | sustainable_achieved | harvest_m3 | m3 | 119,877,856.917964 | 119,959,515.190708 | +81,658.272745 | +0.0681% |
+| sustainable | sustainable_achieved | solid_product_m3 | m3 | 37,821,905.927529 | 37,847,771.203450 | +25,865.275921 | +0.0684% |
+| sustainable | sustainable_achieved | pulp_product_odt | odt | 12,190,164.652305 | 12,197,912.324319 | +7,747.672015 | +0.0636% |
+| sustainable | sustainable_achieved | process_residue_pj | PJ | 502.349829 | 502.690418 | +0.340589 | +0.0678% |
+| sustainable | sustainable_achieved | harvest_residue_gross_pj | PJ | 449.772239 | 450.153700 | +0.381461 | +0.0848% |
+| sustainable | sustainable_achieved | total_residue_gross_pj | PJ | 952.122068 | 952.844118 | +0.722050 | +0.0758% |
+| operable | operable_119m | harvest_m3 | m3 | 119,090,852.014442 | 119,201,590.827572 | +110,738.813130 | +0.0930% |
+| operable | operable_119m | solid_product_m3 | m3 | 37,724,357.446509 | 37,762,052.912590 | +37,695.466082 | +0.0999% |
+| operable | operable_119m | pulp_product_odt | odt | 12,069,947.163582 | 12,081,912.511555 | +11,965.347972 | +0.0991% |
+| operable | operable_119m | process_residue_pj | PJ | 499.220754 | 499.703476 | +0.482722 | +0.0967% |
+| operable | operable_119m | harvest_residue_gross_pj | PJ | 445.000153 | 445.308810 | +0.308658 | +0.0694% |
+| operable | operable_119m | total_residue_gross_pj | PJ | 944.220907 | 945.012287 | +0.791380 | +0.0838% |
+| operable | sustainable_achieved | harvest_m3 | m3 | 113,090,479.701327 | 111,371,769.106967 | -1,718,710.594360 | -1.5198% |
+| operable | sustainable_achieved | solid_product_m3 | m3 | 36,456,834.800658 | 36,093,531.982313 | -363,302.818345 | -0.9965% |
+| operable | sustainable_achieved | pulp_product_odt | odt | 11,270,642.417164 | 11,045,457.376497 | -225,185.040668 | -1.9980% |
+| operable | sustainable_achieved | process_residue_pj | PJ | 474.703350 | 467.738259 | -6.965091 | -1.4673% |
+| operable | sustainable_achieved | harvest_residue_gross_pj | PJ | 417.172344 | 409.486712 | -7.685632 | -1.8423% |
+| operable | sustainable_achieved | total_residue_gross_pj | PJ | 891.875693 | 877.224970 | -14.650723 | -1.6427% |
 
-`solid_product_share_of_harvest` is solid product m3 divided by harvest m3;
-`pulp_odt_per_m3` uses the same harvest denominator. The sustainable primary
-basis is the achieved 100-year average scaled to 118,977,339.1 m3/yr; the
-operable primary basis is the first-period annual average.
+## 5. OSeCAN outputs
 
-### OSeCAN outputs
-
-| Section | Basis | Stream | Availability | Raw PJ | Local-191 PJ | Delta |
+| Section | Basis | Stream | Availability | Raw PJ | Local+donor PJ | Delta PJ |
 |---|---|---|---|---|---|---|
-| sustainable | sustainable_119m | harvest | harvest_recovery_035 | 156.237749 | 156.249662 | +0.011913 |
-| sustainable | sustainable_119m | harvest | harvest_recovery_060 | 267.836141 | 267.856563 | +0.020423 |
-| sustainable | sustainable_119m | harvest | harvest_recovery_075 | 334.795176 | 334.820704 | +0.025529 |
-| sustainable | sustainable_119m | process | process_availability_000 | 0.000000 | 0.000000 | +0.000000 |
-| sustainable | sustainable_119m | process | process_availability_025 | 124.644049 | 124.643106 | -0.000943 |
-| sustainable | sustainable_119m | process | process_availability_050 | 249.288098 | 249.286212 | -0.001886 |
-| sustainable | sustainable_119m | process | process_availability_075 | 373.932147 | 373.929319 | -0.002829 |
-| sustainable | sustainable_achieved | harvest | harvest_recovery_035 | 157.420284 | 157.582393 | +0.162110 |
-| sustainable | sustainable_achieved | harvest | harvest_recovery_060 | 269.863344 | 270.141246 | +0.277902 |
-| sustainable | sustainable_achieved | harvest | harvest_recovery_075 | 337.329179 | 337.676557 | +0.347378 |
-| sustainable | sustainable_achieved | process | process_availability_000 | 0.000000 | 0.000000 | +0.000000 |
-| sustainable | sustainable_achieved | process | process_availability_025 | 125.587457 | 125.706249 | +0.118792 |
-| sustainable | sustainable_achieved | process | process_availability_050 | 251.174914 | 251.412499 | +0.237584 |
-| sustainable | sustainable_achieved | process | process_availability_075 | 376.762372 | 377.118748 | +0.356377 |
-| operable | operable_119m | harvest | harvest_recovery_035 | 155.750053 | 155.837620 | +0.087566 |
-| operable | operable_119m | harvest | harvest_recovery_060 | 267.000092 | 267.150205 | +0.150114 |
-| operable | operable_119m | harvest | harvest_recovery_075 | 333.750114 | 333.937757 | +0.187642 |
-| operable | operable_119m | process | process_availability_000 | 0.000000 | 0.000000 | +0.000000 |
-| operable | operable_119m | process | process_availability_025 | 124.805189 | 124.910787 | +0.105598 |
-| operable | operable_119m | process | process_availability_050 | 249.610377 | 249.821574 | +0.211197 |
-| operable | operable_119m | process | process_availability_075 | 374.415566 | 374.732361 | +0.316795 |
-| operable | sustainable_achieved | harvest | harvest_recovery_035 | 146.010320 | 143.434757 | -2.575563 |
-| operable | sustainable_achieved | harvest | harvest_recovery_060 | 250.303406 | 245.888155 | -4.415251 |
-| operable | sustainable_achieved | harvest | harvest_recovery_075 | 312.879258 | 307.360194 | -5.519064 |
-| operable | sustainable_achieved | process | process_availability_000 | 0.000000 | 0.000000 | +0.000000 |
-| operable | sustainable_achieved | process | process_availability_025 | 118.675837 | 116.989407 | -1.686431 |
-| operable | sustainable_achieved | process | process_availability_050 | 237.351675 | 233.978814 | -3.372861 |
-| operable | sustainable_achieved | process | process_availability_075 | 356.027512 | 350.968221 | -5.059292 |
+| sustainable | 119m | process | process_availability_000 | 0.000000 | 0.000000 | +0.000000 |
+| sustainable | 119m | process | process_availability_025 | 124.644049 | 124.643652 | -0.000397 |
+| sustainable | 119m | process | process_availability_050 | 249.288098 | 249.287304 | -0.000794 |
+| sustainable | 119m | process | process_availability_075 | 373.932147 | 373.930956 | -0.001191 |
+| sustainable | 119m | harvest | harvest_recovery_035 | 156.237749 | 156.263814 | +0.026065 |
+| sustainable | 119m | harvest | harvest_recovery_060 | 267.836141 | 267.880823 | +0.044683 |
+| sustainable | 119m | harvest | harvest_recovery_075 | 334.795176 | 334.851029 | +0.055853 |
+| operable | 119m | process | process_availability_000 | 0.000000 | 0.000000 | +0.000000 |
+| operable | 119m | process | process_availability_025 | 124.805189 | 124.925869 | +0.120681 |
+| operable | 119m | process | process_availability_050 | 249.610377 | 249.851738 | +0.241361 |
+| operable | 119m | process | process_availability_075 | 374.415566 | 374.777607 | +0.362042 |
+| operable | 119m | harvest | harvest_recovery_035 | 155.750053 | 155.858084 | +0.108030 |
+| operable | 119m | harvest | harvest_recovery_060 | 267.000092 | 267.185286 | +0.185195 |
+| operable | 119m | harvest | harvest_recovery_075 | 333.750114 | 333.981608 | +0.231493 |
 
-| Section | Stream | Availability | Metric | Raw | Local-191 |
+### Tier positions
+
+| Section | Stream | Availability | Tier | Raw | Local+donor |
 |---|---|---|---|---|---|
-| sustainable | harvest | harvest_recovery_035 | tier_primary | T4 | T4 |
-| sustainable | harvest | harvest_recovery_035 | tier_secondary | T4 | T4 |
-| sustainable | harvest | harvest_recovery_060 | tier_primary | above_T4 | above_T4 |
-| sustainable | harvest | harvest_recovery_060 | tier_secondary | above_T4 | above_T4 |
-| sustainable | harvest | harvest_recovery_075 | tier_primary | above_T4 | above_T4 |
-| sustainable | harvest | harvest_recovery_075 | tier_secondary | above_T4 | above_T4 |
-| sustainable | process | process_availability_000 | tier_primary | T1 | T1 |
-| sustainable | process | process_availability_000 | tier_secondary | T1 | T1 |
-| sustainable | process | process_availability_025 | tier_primary | T3 | T3 |
-| sustainable | process | process_availability_025 | tier_secondary | T3 | T3 |
-| sustainable | process | process_availability_050 | tier_primary | above_T4 | above_T4 |
-| sustainable | process | process_availability_050 | tier_secondary | above_T4 | above_T4 |
-| sustainable | process | process_availability_075 | tier_primary | above_T4 | above_T4 |
-| sustainable | process | process_availability_075 | tier_secondary | above_T4 | above_T4 |
-| operable | harvest | harvest_recovery_035 | tier_primary | T4 | T4 |
-| operable | harvest | harvest_recovery_035 | tier_secondary | T3 | T3 |
-| operable | harvest | harvest_recovery_060 | tier_primary | above_T4 | above_T4 |
-| operable | harvest | harvest_recovery_060 | tier_secondary | above_T4 | above_T4 |
-| operable | harvest | harvest_recovery_075 | tier_primary | above_T4 | above_T4 |
-| operable | harvest | harvest_recovery_075 | tier_secondary | above_T4 | above_T4 |
-| operable | process | process_availability_000 | tier_primary | T1 | T1 |
-| operable | process | process_availability_000 | tier_secondary | T1 | T1 |
-| operable | process | process_availability_025 | tier_primary | T3 | T3 |
-| operable | process | process_availability_025 | tier_secondary | T3 | T3 |
-| operable | process | process_availability_050 | tier_primary | above_T4 | above_T4 |
-| operable | process | process_availability_050 | tier_secondary | above_T4 | above_T4 |
-| operable | process | process_availability_075 | tier_primary | above_T4 | above_T4 |
-| operable | process | process_availability_075 | tier_secondary | above_T4 | above_T4 |
+| sustainable | harvest | harvest_recovery_035 | primary | T4 | T4 |
+| sustainable | harvest | harvest_recovery_035 | secondary | T4 | T4 |
+| sustainable | harvest | harvest_recovery_060 | primary | above_T4 | above_T4 |
+| sustainable | harvest | harvest_recovery_060 | secondary | above_T4 | above_T4 |
+| sustainable | harvest | harvest_recovery_075 | primary | above_T4 | above_T4 |
+| sustainable | harvest | harvest_recovery_075 | secondary | above_T4 | above_T4 |
+| sustainable | process | process_availability_000 | primary | T1 | T1 |
+| sustainable | process | process_availability_000 | secondary | T1 | T1 |
+| sustainable | process | process_availability_025 | primary | T3 | T3 |
+| sustainable | process | process_availability_025 | secondary | T3 | T3 |
+| sustainable | process | process_availability_050 | primary | above_T4 | above_T4 |
+| sustainable | process | process_availability_050 | secondary | above_T4 | above_T4 |
+| sustainable | process | process_availability_075 | primary | above_T4 | above_T4 |
+| sustainable | process | process_availability_075 | secondary | above_T4 | above_T4 |
+| operable | harvest | harvest_recovery_035 | primary | T4 | T4 |
+| operable | harvest | harvest_recovery_035 | secondary | T3 | T3 |
+| operable | harvest | harvest_recovery_060 | primary | above_T4 | above_T4 |
+| operable | harvest | harvest_recovery_060 | secondary | above_T4 | above_T4 |
+| operable | harvest | harvest_recovery_075 | primary | above_T4 | above_T4 |
+| operable | harvest | harvest_recovery_075 | secondary | above_T4 | above_T4 |
+| operable | process | process_availability_000 | primary | T1 | T1 |
+| operable | process | process_availability_000 | secondary | T1 | T1 |
+| operable | process | process_availability_025 | primary | T3 | T3 |
+| operable | process | process_availability_025 | secondary | T3 | T3 |
+| operable | process | process_availability_050 | primary | above_T4 | above_T4 |
+| operable | process | process_availability_050 | secondary | above_T4 | above_T4 |
+| operable | process | process_availability_075 | primary | above_T4 | above_T4 |
+| operable | process | process_availability_075 | secondary | above_T4 | above_T4 |
 
-## 4. Effect of moving from strict-98 to local-191
+Official OSeCAN files were not changed. The WS4 handoff is diagnostic.
 
-| Section | Metric | Unit | Strict-98 | Local-191 | Delta | Delta % |
+## 6. Comparison sets
+
+- All-raw RSYC is the reference in every table above.
+- Local-only-194 WS4 run: available.
+- Strict-98 WS4 run: available.
+
+### Local-only-194 vs local+validated donor
+
+| Section | Metric | Unit/key | Local-194 | Local+donor | Delta | Delta % |
 |---|---|---|---|---|---|---|
-| sustainable | annual_min_m3 | m3/yr | 118,901,420.737758 | 119,057,627.088525 | +156,206.350766 | +0.1314% |
-| sustainable | annual_max_m3 | m3/yr | 122,139,677.599660 | 122,144,665.375856 | +4,987.776196 | +0.0041% |
-| sustainable | annual_mean_m3 | m3/yr | 119,938,224.708894 | 119,992,156.178242 | +53,931.469348 | +0.0450% |
-| sustainable | annual_cv | fraction | 0.007686 | 0.007325 | -0.000361 | -4.7023% |
-| sustainable | period_shortfall_m3 | m3 | 0.000000 | 0.000000 | +0.000000 | n/a |
-| sustainable | selected_blocks | blocks | 311,118.000000 | 244,889.000000 | -66,229.000000 | -21.2874% |
-| sustainable | selected_area_ha | ha | 81,875,972.790000 | 73,502,290.890000 | -8,373,681.900000 | -10.2273% |
-| operable | annual_min_m3 | m3/yr | 96,628,137.507282 | 95,802,484.425733 | -825,653.081549 | -0.8545% |
-| operable | annual_max_m3 | m3/yr | 123,252,326.286174 | 123,234,608.566325 | -17,717.719849 | -0.0144% |
-| operable | annual_mean_m3 | m3/yr | 112,342,280.164335 | 111,427,096.625013 | -915,183.539322 | -0.8146% |
-| operable | annual_cv | fraction | 0.077369 | 0.078697 | +0.001328 | +1.7163% |
-| operable | period_shortfall_m3 | m3 | 725,312,524.778045 | 810,013,429.101363 | +84,700,904.323318 | +11.6778% |
-| operable | selected_blocks | blocks | 340,949.000000 | 296,351.000000 | -44,598.000000 | -13.0805% |
-| operable | selected_area_ha | ha | 74,104,099.200000 | 68,098,789.800000 | -6,005,309.400000 | -8.1039% |
-| operable | province_shortfall_m3 | m3 | 858,671,999.321903 | 938,806,132.447360 | +80,134,133.125456 | +9.3323% |
-| operable | max_nominal_control_m3 | m3/yr | 81,481,514.539214 | 80,281,140.337830 | -1,200,374.201384 | -1.4732% |
-| operable | max_operable_harvest_m3 | m3/yr | 83,725,155.405346 | 81,012,878.091776 | -2,712,277.313570 | -3.2395% |
+| sustainable | annual_min_m3 | province_control_119m | 119,040,100.745201 | 118,948,607.583595 | -91,493.161605 | -0.0769% |
+| sustainable | annual_max_m3 | province_control_119m | 122,434,145.607055 | 122,154,785.643610 | -279,359.963445 | -0.2282% |
+| sustainable | annual_mean_m3 | province_control_119m | 120,022,543.100556 | 119,959,515.190708 | -63,027.909848 | -0.0525% |
+| sustainable | annual_cv | province_control_119m | 0.007601 | 0.007899 | +0.000298 | +3.9198% |
+| sustainable | period_shortfall_m3 | province_control_119m | 0.000000 | 0.000000 | +0.000000 | n/a |
+| sustainable | selected_blocks | province_control_119m | 245,004.000000 | 243,945.000000 | -1,059.000000 | -0.4322% |
+| sustainable | selected_area_ha | province_control_119m | 73,543,270.320000 | 73,332,530.550000 | -210,739.770000 | -0.2866% |
+| operable | annual_min_m3 | operable_119m | 95,670,025.717837 | 95,721,042.278882 | +51,016.561045 | +0.0533% |
+| operable | annual_max_m3 | operable_119m | 123,236,369.614693 | 123,240,771.563246 | +4,401.948554 | +0.0036% |
+| operable | annual_mean_m3 | operable_119m | 111,436,778.384569 | 111,371,769.106967 | -65,009.277602 | -0.0583% |
+| operable | annual_cv | operable_119m | 0.078667 | 0.079051 | +0.000384 | +0.4880% |
+| operable | period_shortfall_m3 | operable_119m | 809,191,080.784792 | 817,842,377.726792 | +8,651,296.942000 | +1.0691% |
+| operable | selected_blocks | operable_119m | 296,347.000000 | 295,910.000000 | -437.000000 | -0.1475% |
+| operable | selected_area_ha | operable_119m | 68,116,218.750000 | 67,861,285.650000 | -254,933.100000 | -0.3743% |
+| operable | province_shortfall_m3 | operable_119m | 939,631,522.712798 | 948,507,484.790174 | +8,875,962.077377 | +0.9446% |
 
-| Section | Basis | Metric | Unit | Strict-98 | Local-191 | Delta | Delta % |
-|---|---|---|---|---|---|---|---|
-| sustainable | sustainable_119m | solid_product_m3 | m3 | 37,536,744.787481 | 37,537,681.641400 | +936.853918 | +0.0025% |
-| sustainable | sustainable_119m | pulp_product_odt | odt | 12,098,265.379068 | 12,098,193.606463 | -71.772606 | -0.0006% |
-| sustainable | sustainable_119m | total_residue_gross_pj | PJ | 945.070972 | 945.000031 | -0.070941 | -0.0075% |
-| operable | operable_119m | solid_product_m3 | m3 | 37,794,700.190308 | 37,759,641.753276 | -35,058.437032 | -0.0928% |
-| operable | operable_119m | pulp_product_odt | odt | 12,100,102.794223 | 12,079,622.766166 | -20,480.028056 | -0.1693% |
-| operable | operable_119m | total_residue_gross_pj | PJ | 946.111804 | 944.893490 | -1.218315 | -0.1288% |
+### Strict-98 vs local+validated donor
 
-The local calibration roughly doubles BC/QC operational area but leaves the
-national aggregates close: sustainable mean changes by
-+0.045%,
-operable mean by -0.815%,
-operable period shortfall by +11.678%,
-and maximum operable by -3.240%.
-The local calibration adds BC/QC core area but transfer-province v2 and raw
-RSYC still dominate the national total.
+| Section | Metric | Unit/key | Strict-98 | Local+donor | Delta | Delta % |
+|---|---|---|---|---|---|---|
+| sustainable | annual_min_m3 | province_control_119m | 118,901,420.737758 | 118,948,607.583595 | +47,186.845837 | +0.0397% |
+| sustainable | annual_max_m3 | province_control_119m | 122,139,677.599660 | 122,154,785.643610 | +15,108.043950 | +0.0124% |
+| sustainable | annual_mean_m3 | province_control_119m | 119,938,224.708894 | 119,959,515.190708 | +21,290.481814 | +0.0178% |
+| sustainable | annual_cv | province_control_119m | 0.007686 | 0.007899 | +0.000213 | +2.7752% |
+| sustainable | period_shortfall_m3 | province_control_119m | 0.000000 | 0.000000 | +0.000000 | n/a |
+| sustainable | selected_blocks | province_control_119m | 311,118.000000 | 243,945.000000 | -67,173.000000 | -21.5908% |
+| sustainable | selected_area_ha | province_control_119m | 81,875,972.790000 | 73,332,530.550000 | -8,543,442.240000 | -10.4346% |
+| operable | annual_min_m3 | operable_119m | 96,628,137.507282 | 95,721,042.278882 | -907,095.228400 | -0.9387% |
+| operable | annual_max_m3 | operable_119m | 123,252,326.286174 | 123,240,771.563246 | -11,554.722928 | -0.0094% |
+| operable | annual_mean_m3 | operable_119m | 112,342,280.164335 | 111,371,769.106967 | -970,511.057368 | -0.8639% |
+| operable | annual_cv | operable_119m | 0.077369 | 0.079051 | +0.001682 | +2.1740% |
+| operable | period_shortfall_m3 | operable_119m | 725,312,524.778045 | 817,842,377.726792 | +92,529,852.948747 | +12.7572% |
+| operable | selected_blocks | operable_119m | 340,949.000000 | 295,910.000000 | -45,039.000000 | -13.2099% |
+| operable | selected_area_ha | operable_119m | 74,104,099.200000 | 67,861,285.650000 | -6,242,813.550000 | -8.4244% |
+| operable | province_shortfall_m3 | operable_119m | 858,671,999.321903 | 948,507,484.790174 | +89,835,485.468271 | +10.4621% |
 
-## 5. Portal status handoff
 
-The next status build should use:
+## 7. Remaining blockers
 
-```json
-{
-  "status": "diagnostic_available",
-  "rerun_required": false,
-  "local_operational_curves": 191,
-  "operational_by_province": {
-    "BC": 72,
-    "QC": 119
-  },
-  "review_required_curves": 397,
-  "excluded_curves": 0,
-  "no_model_curves": 571,
-  "national_holdout": "failed",
-  "v1_used": false,
-  "source_mix": {
-    "global_v2_curves": 1609,
-    "global_v2_area_share": 0.436988,
-    "ws4_v2_curves": 1022,
-    "ws4_v2_area_share": 0.342622,
-    "ws4_bcqc_core_area_share": 0.135593,
-    "ws4_transfer_area_share": 0.207029,
-    "reported_bcqc_operational_share_of_mapped": 0.2674219851608204,
-    "reported_operational_share_of_national_ws4": 0.12790210501678193
-  },
-  "fit_evidence": {
-    "median_abs_log_bias_before": 0.289,
-    "median_abs_log_bias_after": 0.0,
-    "within_20_share_before": 0.325,
-    "within_20_share_after": 0.96,
-    "note": "in-sample fit; donor/local-level out-of-sample evidence is weaker"
-  },
-  "sustainable_119m": {
-    "annual_min_m3": 119057627.08852476,
-    "annual_max_m3": 122144665.3758564,
-    "annual_mean_m3": 119992156.17824186,
-    "period_shortfall_m3": 0.0
-  },
-  "operable_119m": {
-    "annual_min_m3": 95802484.4257328,
-    "annual_max_m3": 123234608.56632482,
-    "annual_mean_m3": 111427096.625013,
-    "period_shortfall_m3": 810013429.101363,
-    "max_operable_harvest_m3": 81012878.09177577
-  },
-  "osecan": {
-    "sustainable_primary_matches": 7,
-    "sustainable_secondary_matches": 7,
-    "operable_primary_matches": 7,
-    "operable_secondary_matches": 6
-  },
-  "reason": "local-calibrated v2 diagnostic complete; no national validation"
-}
-```
+- 506 no-model curves: 470 no_species_points, 31 insufficient_local_points, 5 missing_bec (M29).
+- 207 review curves: 147 donor_tier_gate, 28 fit_quality, 22 strict_comparison_gate, 5 donor_fit_quality, 5 level_plausibility.
+- QC delay/hump and the national holdout failure remain; no national validation is claimed.
+- The operable landbase is the unchanged share-based `screen_core30` proxy, not legal THLB, slope screen, or tenure overlay.
 
-## 6. Integrity
-
-- WS4 validate: `Dataset is valid → /srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/ws4_v2_operational/dataset_local`.
-- Official OSeCAN unchanged: `True`
-  (146 files, SHA-256
-  `80caa91c3e91c89006b8d5e3ad78232eade70a298a83657510fffa26924bc64a`).
-- Chain v5.1 unchanged: `True`
-  (SHA-256 `b43b34ce4b52f544cc47abf5cfeb88788161060c3a829b68bb89610ddc99743f`).
-- v1 dataset (`experimental_no_fit`, read-only) byte-identical:
-  `True`.
-- No unexpected deletions: `True`.
-- v2 source commit: `263e661`; status commit `4f8b9f1`.
-
-## 7. Interpretation
-
-The local-191 diagnostic is a bounded sensitivity with
-34.3% of WS4-mapped area on v2 and only
-13.6% BC/QC core. The in-sample
-fit improvement is not validation. It is not a national yield, AAC, policy
-supply, or investment case. National holdout failed; QC delay/hump and missing
-BEC/species evidence remain. No v1 baseline or fallback is used.
+**Labels:** diagnostic-only; no production/AAC/policy claim; official OSeCAN/chain/data unchanged; no v1.
