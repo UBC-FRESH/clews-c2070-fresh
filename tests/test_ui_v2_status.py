@@ -165,30 +165,41 @@ def test_excluded_status_is_rendered_rather_than_hidden(status: dict) -> None:
     assert "Basis &amp; status" in details
 
 
-def test_ws4_diagnostic_must_be_rerun(status: dict) -> None:
+def test_ws4_strict_diagnostic_is_available(status: dict) -> None:
     ws4 = status["ws4_119m"]
-    assert ws4["status"] == "rerun_required"
-    assert ws4["rerun_required"] is True
+    assert ws4["status"] == "diagnostic_available"
+    assert ws4["rerun_required"] is False
     assert ws4["national_holdout"] == "failed"
+    assert ws4["v1_used"] is False
+    assert ws4["source_mix"]["ws4_v2_area_share"] == pytest.approx(0.230704, abs=1e-9)
+    assert ws4["source_mix"]["ws4_bcqc_core_v2_area_share"] == pytest.approx(0.023675, abs=1e-9)
+    assert ws4["sustainable_delta_pct"] == pytest.approx(0.0503577495, abs=1e-9)
+    assert ws4["operable_delta_pct"] == pytest.approx(-0.6615937424, abs=1e-9)
+    assert ws4["shortfall_delta_pct"] == pytest.approx(14.9500779051, abs=1e-9)
+    assert ws4["max_operable_delta_pct"] == pytest.approx(22.2918082651, abs=1e-9)
+    assert ws4["osecan"] == {
+        "sustainable_primary_matches": 7,
+        "sustainable_positions": 7,
+        "operable_primary_matches": 7,
+        "operable_positions": 7,
+        "operable_secondary_matches": 6,
+        "official_unchanged": True,
+    }
     assert ws4["operational_curves"] == 98
     assert ws4["review_required_curves"] == 142
     assert ws4["excluded_curves"] == 214
-    assert ws4["prior_curve_result"]["status"] == "stale_not_reused"
-    assert "rerun" in ws4["reason"]
-    assert "v1_status" not in ws4
+    assert ws4["no_model_curves"] == 705
+    assert ws4["commits"]["ws4"] == "5034863"
     assert ws4["references"]["report"] == "docs/ws4-v2-operational-119m.md"
     assert ws4["references"]["audit_report"] == "tmp/v2_audit/REPORT.md"
     assert ws4["references"]["source_mix"] == "tmp/ws4_v2_operational/curve_source_mix.csv"
     app = APP_JS.read_text(encoding="utf-8")
-    assert "WS4 119 Mm3 diagnostic must be re-run" in app
-    assert "prior 273-curve result is stale" in app
-    assert "WS4 re-run required" in app
+    assert "Strict WS4 119 Mm3 diagnostic: " in app
+    assert "sustainable " in app
+    assert "operable " in app
+    assert "shortfall " in app
+    assert "not a national yield." in app
     assert "YIELD_V2_STATUS_PATH" in app
-    assert "yield_curves/v2_status.json" in app
-    assert "validateYieldV2StatusPayload" in app
-    assert "yieldV2StatusRecord" in app
-    assert "updateYieldV2StatusPanel" in app
-    assert "loadYieldV2Status" in app
 
 
 def test_status_copy_does_not_hardcode_the_audit_counts() -> None:
@@ -197,7 +208,7 @@ def test_status_copy_does_not_hardcode_the_audit_counts() -> None:
         assert literal not in app
     assert "'V2 ' + fmt(totals.operational, 0) + ' op / '" in app
     assert "review / '" in app
-    assert "WS4 re-run required" in app
+    assert "WS4 area · sustainable " in app
     assert "v1 experimental" not in app.lower()
     assert "yield-show-transformed" not in app
     assert "points.transformed" not in app
@@ -238,9 +249,7 @@ def test_v1_is_absent_from_ws4_validation_text() -> None:
     docs = (ROOT / "docs/ws4-v2-operational-119m.md").read_text(encoding="utf-8")
     assert "v1 is `experimental_no_fit`" not in docs
     assert "not used as a fallback, benchmark, or" not in docs
-    assert "Archived provenance only" in docs
-    assert "v1 experimental outputs remain" in docs
-    assert "v1 dataset (`experimental_no_fit`, read-only) byte-identical" not in docs
+    assert "No v1 baseline or fallback is used" in docs
 
 
 def test_status_export_is_not_stale(status: dict) -> None:

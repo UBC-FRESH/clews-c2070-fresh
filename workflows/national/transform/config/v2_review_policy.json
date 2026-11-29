@@ -34,7 +34,14 @@
   },
   "prior_operational_curves": 273,
   "ws4_119m": {
-    "rerun_required": true,
-    "reason": "the operational set changed under the applicability gate; the prior 273-curve WS4 result is stale"
+    "status": "diagnostic_available",
+    "rerun_required": false,
+    "strict_operational_curves": 98,
+    "ws4_v2_area_share": 0.230704,
+    "sustainable_delta_pct": 0.0503577495,
+    "operable_delta_pct": -0.6615937424,
+    "shortfall_delta_pct": 14.9500779051,
+    "national_holdout": "failed",
+    "v1_used": false
   }
 }

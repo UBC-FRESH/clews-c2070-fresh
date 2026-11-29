@@ -8685,10 +8685,15 @@
       requireTrue(bucket.modelled === bucket.operational + bucket.review_required + bucket.excluded, 'v2 status ' + code + ' modelled counts do not conserve');
     });
     var ws4 = data.ws4_119m;
-    requireTrue(ws4 && ws4.status === 'rerun_required', 'v2 status WS4 rerun marker is missing');
-    requireTrue(ws4.rerun_required === true, 'v2 status WS4 must require a rerun');
+    requireTrue(ws4 && ws4.status === 'diagnostic_available', 'v2 status WS4 diagnostic is missing');
+    requireTrue(ws4.rerun_required === false, 'v2 status WS4 must not require a rerun');
     requireTrue(ws4.national_holdout === 'failed', 'v2 status WS4 national holdout must be failed');
-    requireTrue(ws4.prior_curve_result && ws4.prior_curve_result.status === 'stale_not_reused', 'prior WS4 result must be marked stale');
+    requireTrue(ws4.v1_used === false, 'v2 status WS4 must not use v1');
+    requireTrue(ws4.source_mix && Number.isFinite(Number(ws4.source_mix.ws4_v2_area_share)), 'WS4 source mix is missing');
+    ['sustainable_delta_pct', 'operable_delta_pct', 'shortfall_delta_pct', 'max_operable_delta_pct'].forEach(function (field) {
+      requireTrue(Number.isFinite(Number(ws4[field])), 'WS4 field is invalid: ' + field);
+    });
+    requireTrue(ws4.osecan && ws4.osecan.sustainable_positions === 7 && ws4.osecan.operable_positions === 7, 'WS4 OSeCAN positions are invalid');
     requireTrue(ws4.references && ws4.references.report && ws4.references.audit_report && ws4.references.source_mix, 'v2 status reference paths are missing');
     requireTrue(data.provinces && data.provinces.BC && data.provinces.QC, 'v2 status province records are missing');
     var recordCount = 0;
@@ -9437,12 +9442,29 @@
     if (counts) {
       counts.textContent = 'V2 ' + fmt(totals.operational, 0) + ' op / ' +
         fmt(totals.review_required, 0) + ' review / ' +
-        fmt(totals.excluded, 0) + ' excl / ' + fmt(totals.no_model, 0) + ' no-model · WS4 re-run required';
+        fmt(totals.excluded, 0) + ' excl / ' + fmt(totals.no_model, 0) + ' no-model · ' +
+        fmt(Number(ws4.source_mix.ws4_v2_area_share) * 100, 1) + '% WS4 area · sustainable ' +
+        fmtSignedPct(ws4.sustainable_delta_pct, 3) + ' / operable ' +
+        fmtSignedPct(ws4.operable_delta_pct, 3) + ' / shortfall ' +
+        fmtSignedPct(ws4.shortfall_delta_pct, 2) + ' · holdout ' +
+        String(ws4.national_holdout).replace(/_/g, ' ');
     }
     var strip = $('yield-v2-release-ws4');
     if (strip) {
-      strip.textContent = 'WS4 119 Mm3 diagnostic must be re-run on the corrected operational set; ' +
-        'the prior 273-curve result is stale and is not reused.';
+      strip.textContent = 'Strict WS4 119 Mm3 diagnostic: ' +
+        fmt(Number(ws4.source_mix.ws4_v2_area_share) * 100, 1) + '% WS4-mapped area v2 (' +
+        fmt(Number(ws4.source_mix.ws4_bcqc_core_v2_area_share) * 100, 1) + '% BC/QC core); ' +
+        'sustainable ' + fmtSignedPct(ws4.sustainable_delta_pct, 3) +
+        '; operable ' + fmtSignedPct(ws4.operable_delta_pct, 3) +
+        '; shortfall ' + fmtSignedPct(ws4.shortfall_delta_pct, 2) +
+        '; max operable ' + fmtSignedPct(ws4.max_operable_delta_pct, 2) +
+        '; OSeCAN ' + fmt(ws4.osecan.sustainable_primary_matches, 0) + '/' +
+        fmt(ws4.osecan.sustainable_positions, 0) + ' sustainable, ' +
+        fmt(ws4.osecan.operable_primary_matches, 0) + '/' +
+        fmt(ws4.osecan.operable_positions, 0) + ' primary operable, ' +
+        fmt(ws4.osecan.operable_secondary_matches, 0) + '/' +
+        fmt(ws4.osecan.operable_positions, 0) + ' achieved; national holdout ' +
+        String(ws4.national_holdout).replace(/_/g, ' ') + '; not a national yield.';
     }
     var note = $('yield-v2-release-note');
     if (note) {

@@ -32,6 +32,7 @@ AUDIT_CSV = Path("tmp/v2_audit/v2_curve_audit.csv")
 AUDIT_REPORT = Path("tmp/v2_audit/REPORT.md")
 WS4_AUDITED = Path("tmp/ws4_v2_operational/cases_audited/summary.json")
 WS4_RAW = Path("tmp/ws4_v2_operational/cases_raw/summary.json")
+WS4_STATUS = Path("tmp/ws4_v2_operational/ws4_119m_status.json")
 WS4_REPORT = Path("docs/ws4-v2-operational-119m.md")
 WS4_SOURCE_MIX = Path("tmp/ws4_v2_operational/curve_source_mix.csv")
 
@@ -511,7 +512,7 @@ def _operational_area_share(mix: dict[str, Any]) -> float:
 
 
 def _ws4_status(
-    audited: dict[str, Any],
+    strict: dict[str, Any],
     raw: dict[str, Any],
     report_text: str,
     counts: dict[str, Any],
@@ -520,25 +521,53 @@ def _ws4_status(
         "National holdout failed" in report_text,
         "WS4 report no longer records a failed national holdout",
     )
-    totals = counts["totals"]
+    _require(
+        strict.get("status") == "diagnostic_available",
+        "strict WS4 status is not diagnostic_available",
+    )
+    _require(strict.get("rerun_required") is False, "strict WS4 status still requires a rerun")
+    _require(strict.get("v1_used") is False, "strict WS4 status must not use v1")
+    _require(
+        strict.get("strict_operational_curves") == counts["totals"]["operational"],
+        "strict WS4 operational count mismatch",
+    )
+    raw_schedule = raw["sustainable"]["schedule"]
+    raw_operable = raw["operable"]["schedule"]
+    raw_max = raw["operable"]["max_sustainable"]["max_operable_harvest_m3"]
+    strict_sustainable = strict["sustainable_119m"]["annual_mean_m3"]
+    strict_operable = strict["operable_119m"]["annual_mean_m3"]
+    strict_shortfall = strict["operable_119m"]["period_shortfall_m3"]
+    strict_max = strict["operable_119m"]["max_operable_harvest_m3"]
+    mix = strict["source_mix"]
+    osecan = strict["osecan"]
     return {
-        "status": "rerun_required",
-        "rerun_required": True,
-        "reason": (
-            "v2 operational set changed under the strict applicability gate; "
-            "rerun the WS4 119 Mm3 diagnostic on the corrected operational set "
-            "before using any WS4 supply number"
-        ),
-        "national_holdout": "failed",
-        "operational_curves": totals["operational"],
-        "review_required_curves": totals["review_required"],
-        "excluded_curves": totals["excluded"],
-        "no_model_curves": totals["no_model"],
-        "prior_curve_result": {
-            "status": "stale_not_reused",
-            "operational_curves": 273,
-            "excluded_curves": 214,
-            "note": "prior audited WS4 result; not current after applicability reclassification",
+        "status": "diagnostic_available",
+        "rerun_required": False,
+        "reason": strict.get("reason"),
+        "national_holdout": strict.get("national_holdout"),
+        "v1_used": False,
+        "not_national_yield": True,
+        "operational_curves": counts["totals"]["operational"],
+        "review_required_curves": counts["totals"]["review_required"],
+        "excluded_curves": counts["totals"]["excluded"],
+        "no_model_curves": counts["totals"]["no_model"],
+        "source_mix": {
+            "ws4_v2_area_share": float(mix["ws4_v2_area_share"]),
+            "ws4_bcqc_core_v2_area_share": float(mix["ws4_bcqc_core_v2_area_share"]),
+            "ws4_raw_area_share": 1.0 - float(mix["ws4_v2_area_share"]),
+            "global_v2_area_share": float(mix["global_v2_area_share"]),
+        },
+        "sustainable_delta_pct": _pct_change(float(strict_sustainable), float(raw_schedule["annual_mean_m3"])),
+        "operable_delta_pct": _pct_change(float(strict_operable), float(raw_operable["annual_mean_m3"])),
+        "shortfall_delta_pct": _pct_change(float(strict_shortfall), float(raw_operable["period_shortfall_m3"])),
+        "max_operable_delta_pct": _pct_change(float(strict_max), float(raw_max)),
+        "osecan": {
+            "sustainable_primary_matches": int(osecan["sustainable_primary_matches"]),
+            "sustainable_positions": 7,
+            "operable_primary_matches": int(osecan["operable_primary_matches"]),
+            "operable_positions": 7,
+            "operable_secondary_matches": int(osecan["operable_secondary_matches"]),
+            "official_unchanged": True,
         },
         "references": {
             "report": WS4_REPORT.as_posix(),
@@ -549,7 +578,7 @@ def _ws4_status(
         },
         "commits": {
             "audit": AUDIT_COMMIT,
-            "ws4": WS4_COMMIT,
+            "ws4": "5034863",
             "v2_core": V2_CORE_COMMIT,
         },
     }
@@ -561,12 +590,13 @@ def build_status(
     ws4_audited: Path | None = None,
     ws4_raw: Path | None = None,
     ws4_report: Path | None = None,
+    ws4_status: Path | None = None,
 ) -> dict[str, Any]:
     root = root.resolve()
     audit_path = _resolve(root, audit_csv or AUDIT_CSV)
-    audited_path = _resolve(root, ws4_audited or WS4_AUDITED)
     raw_path = _resolve(root, ws4_raw or WS4_RAW)
     report_path = _resolve(root, ws4_report or WS4_REPORT)
+    status_path = _resolve(root, ws4_status or WS4_STATUS)
     _require(report_path.is_file(), f"missing WS4 report: {report_path}")
 
     audit = _read_audit(audit_path)
@@ -621,10 +651,10 @@ def build_status(
     _require(counts["totals"]["operational"] > 0, "no operational v2 curves")
     _require(counts["totals"]["excluded"] > 0, "no excluded v2 curves")
 
-    audited = _load_json(audited_path)
+    strict_status = _load_json(status_path)
     raw = _load_json(raw_path)
     report_text = report_path.read_text(encoding="utf-8")
-    ws4 = _ws4_status(audited, raw, report_text, counts)
+    ws4 = _ws4_status(strict_status, raw, report_text, counts)
 
     return {
         "schema_version": SCHEMA_VERSION,
