@@ -77,7 +77,7 @@ def test_every_curve_has_a_disposition_and_excluded_curves_stay_visible(
         records = status["provinces"][code]["curves"]
         assert set(records) == set(payload["curves"])
         total += len(records)
-        for uid, curve in payload["curves"].items():
+        for uid in payload["curves"]:
             record = records[uid]
             assert record["curve_uid"] == int(uid)
             assert record["province"] == code

@@ -633,7 +633,6 @@ def build_status(
     _require(report_path.is_file(), f"missing WS4 report: {report_path}")
 
     audit = _read_audit(audit_path)
-    context = _applicability_context(root)
     records: dict[str, dict[str, dict[str, Any]]] = {}
     provinces: dict[str, Any] = {}
     expected_curves: dict[str, int] = {}
