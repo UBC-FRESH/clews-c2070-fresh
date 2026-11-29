@@ -45,12 +45,17 @@ V1_BUILD_SUMMARY = V1_ROOT / "build_summary.json"
 V2_ROOT = Path("/srv/shared-data/gep/jupyterhub16-projects/tmp/rsyc_transform_v2")
 V2_CURVES = V2_ROOT / "v2_operational_curves.csv"
 V2_MANIFEST = V2_ROOT / "v2_operational_manifest.csv"
+V2_AUDIT = Path(
+    "/srv/shared-data/gep/jupyterhub16-projects/tmp/v2_audit/v2_curve_audit.csv"
+)
+V2_MODEL_FLAGS = REPO_ROOT / "workflows/national/transform/config/v2_model_flags.json"
 RSYC_LIBRARY = (
     DATA_ROOT
     / "derived/national/assortments/rsyc_tile_production/rsyc_tile_production_library.csv"
 )
 
 SOURCE_COMMIT = "263e661"
+AUDIT_COMMIT = "d564bc6"
 ARTIFACT = "ws4_v2_operational_dataset_v1"
 ARTIFACT_VERSION = "1.1.0"
 
@@ -64,7 +69,13 @@ EXPECTED_OPERATIONAL_CELLS = 3948
 POLICY_V2_ELSE_RAW = "v2_else_raw"
 POLICY_V2_ELSE_WITHHELD = "v2_else_withheld"
 POLICY_RAW = "raw"
-POLICIES = (POLICY_V2_ELSE_RAW, POLICY_V2_ELSE_WITHHELD, POLICY_RAW)
+POLICY_AUDITED = "v2_audited_else_raw"
+POLICIES = (
+    POLICY_V2_ELSE_RAW,
+    POLICY_V2_ELSE_WITHHELD,
+    POLICY_RAW,
+    POLICY_AUDITED,
+)
 
 V2_SOURCE_VALUES = ("v2_core", "v2_transfer")
 SELECTED_SOURCE_VALUES = ("v2_core", "v2_transfer", "raw_rsyc", "withheld")
@@ -314,12 +325,87 @@ def load_raw_curves(manifest: pd.DataFrame) -> pd.DataFrame:
     )
 
 
-def _eligible_for_v2(manifest: pd.DataFrame) -> pd.Series:
-    """Return the fitted, non-regression, supported v2 cell mask."""
-    return (
+def load_audit_dispositions(path: Path = V2_AUDIT) -> pd.DataFrame:
+    """Load the BC/QC v2_potential audit dispositions."""
+    if not path.is_file():
+        raise Ws4V2OperationalDatasetError(f"v2 curve audit is missing: {path}")
+    audit = pd.read_csv(path, low_memory=False)
+    required = {
+        "curve_uid",
+        "basis",
+        "province",
+        "disposition",
+        "operational_eligible",
+        "disposition_reason",
+        "model_operational_policy",
+    }
+    missing = required - set(audit.columns)
+    if missing:
+        raise Ws4V2OperationalDatasetError(
+            f"v2 audit is missing column(s): {sorted(missing)}"
+        )
+    audit = audit[audit["basis"] == "v2_potential"].copy()
+    if len(audit) != 1159 or audit["curve_uid"].nunique() != 1159:
+        raise Ws4V2OperationalDatasetError(
+            "v2_potential audit does not cover 1,159 unique BC/QC curves"
+        )
+    if not set(audit["province"]).issubset({"BC", "QC"}):
+        raise Ws4V2OperationalDatasetError("v2 audit contains a non-BC/QC province")
+    counts = audit["disposition"].value_counts(dropna=False).to_dict()
+    if int(counts.get("include_flagged", 0)) != 273:
+        raise Ws4V2OperationalDatasetError(
+            f"v2 audit has {counts.get('include_flagged', 0)} operational curves, "
+            "expected 273"
+        )
+    if int(counts.get("exclude_operational", 0)) != 214:
+        raise Ws4V2OperationalDatasetError(
+            f"v2 audit has {counts.get('exclude_operational', 0)} excluded curves, "
+            "expected 214"
+        )
+    return audit[
+        [
+            "curve_uid",
+            "province",
+            "disposition",
+            "operational_eligible",
+            "disposition_reason",
+            "model_operational_policy",
+        ]
+    ].reset_index(drop=True)
+
+
+def _eligible_for_v2(
+    manifest: pd.DataFrame, audit: pd.DataFrame | None = None
+) -> pd.Series:
+    """Return the fitted, non-regression, supported v2 cell mask.
+
+    When an audit is supplied, BC/QC cells must also be in the 273-curve
+    operational subset.  Transfer-province cells keep their own existing
+    no-regression/no-unsupported rules.
+    """
+    eligible = (
         manifest["source"].isin(V2_SOURCE_VALUES)
         & manifest["regression_flag"].isna()
         & manifest["quality_flag"].astype(str).ne("scafi_unsupported")
+    )
+    if audit is None:
+        return eligible
+    merged = manifest[["curve_uid", "province"]].merge(
+        audit[["curve_uid", "disposition"]],
+        on="curve_uid",
+        how="left",
+        validate="one_to_one",
+    )
+    bcqc = manifest["province"].isin(["BC", "QC"]).to_numpy(dtype=bool)
+    bcqc_v2 = bcqc & manifest["source"].isin(V2_SOURCE_VALUES).to_numpy(dtype=bool)
+    if bcqc_v2.any() and merged.loc[bcqc_v2, "disposition"].isna().any():
+        raise Ws4V2OperationalDatasetError(
+            "a BC/QC v2 operational cell is missing an audit disposition"
+        )
+    audit_ok = merged["disposition"].eq("include_flagged").to_numpy(dtype=bool)
+    return pd.Series(
+        np.where(bcqc, eligible.to_numpy(dtype=bool) & audit_ok, eligible),
+        index=manifest.index,
     )
 
 
@@ -327,6 +413,7 @@ def selected_cell_curves(
     inputs: OperationalInputs,
     raw_curves: pd.DataFrame,
     policy: str,
+    audit: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Return one chosen volume row per operational cell and age.
 
@@ -336,6 +423,10 @@ def selected_cell_curves(
     """
     if policy not in POLICIES:
         raise Ws4V2OperationalDatasetError(f"unknown source policy: {policy}")
+    if policy == POLICY_AUDITED and audit is None:
+        raise Ws4V2OperationalDatasetError(
+            "the audited policy requires audit dispositions"
+        )
     base = inputs.manifest[
         [
             "curve_uid",
@@ -345,7 +436,7 @@ def selected_cell_curves(
             "quality_flag",
         ]
     ].copy()
-    eligible = _eligible_for_v2(inputs.manifest)
+    eligible = _eligible_for_v2(inputs.manifest, audit)
     if policy == POLICY_RAW:
         eligible = pd.Series(False, index=inputs.manifest.index)
     base["v2_eligible"] = eligible.to_numpy()
@@ -729,6 +820,7 @@ def _update_manifest(
     manifest.setdefault("metadata", {})
     manifest["metadata"]["operational_curves"] = summary["operational_curves"]
     manifest["metadata"]["source_policy"] = summary["policy"]
+    manifest["metadata"]["audit"] = summary.get("audit")
     manifest["metadata"]["raw_rsyc"] = summary["raw_rsyc"]
     manifest["metadata"]["v100_delta"] = summary["v100_delta"]
     manifest["metadata"]["source_mix"] = summary["mix"]
@@ -855,6 +947,12 @@ def _policy_description(policy: str) -> str:
         )
     if policy == POLICY_RAW:
         return "raw RSYC for every operational cell"
+    if policy == POLICY_AUDITED:
+        return (
+            "v2_operational for the 273 audited BC/QC curves and for "
+            "transfer-province curves that pass their own rules; raw RSYC "
+            "for every excluded/no-level/regression/unsupported curve"
+        )
     raise Ws4V2OperationalDatasetError(f"unknown source policy: {policy}")
 
 
@@ -863,6 +961,7 @@ def build(
     force: bool = False,
     policy: str = POLICY_V2_ELSE_RAW,
     target_dataset: Path = DATASET_DIR,
+    audit_path: Path = V2_AUDIT,
 ) -> dict[str, Any]:
     """Build the diagnostic dataset and return its build summary."""
     if policy not in POLICIES:
@@ -877,8 +976,9 @@ def build(
             f"unexpected v1 curves columns: {list(v1_curves.columns)}"
         )
     inputs = load_inputs()
+    audit = load_audit_dispositions(audit_path) if policy == POLICY_AUDITED else None
     raw_curves = load_raw_curves(inputs.manifest)
-    selected = selected_cell_curves(inputs, raw_curves, policy)
+    selected = selected_cell_curves(inputs, raw_curves, policy, audit)
     model_curves = aggregate_model_curves(inputs, selected)
     raw_selected = selected_cell_curves(inputs, raw_curves, POLICY_RAW)
     raw_model_curves = aggregate_model_curves(inputs, raw_selected)
@@ -896,6 +996,38 @@ def build(
     )
     if links["selected_source"].isna().any():
         raise Ws4V2OperationalDatasetError("an operational cell has no selected source")
+    audit_summary: dict[str, Any] | None = None
+    if audit is not None:
+        audit_join = inputs.manifest[["curve_uid", "province", "area_ha"]].merge(
+            audit[["curve_uid", "disposition", "disposition_reason"]],
+            on="curve_uid",
+            how="inner",
+            validate="one_to_one",
+        )
+        included = audit_join[audit_join["disposition"] == "include_flagged"]
+        excluded = audit_join[audit_join["disposition"] == "exclude_operational"]
+        audit_summary = {
+            "path": str(audit_path),
+            "sha256": _sha256(audit_path),
+            "commit": AUDIT_COMMIT,
+            "basis": "v2_potential",
+            "operational_curves": len(included),
+            "excluded_curves": len(excluded),
+            "operational_by_province": {
+                str(province): len(group)
+                for province, group in included.groupby("province")
+            },
+            "excluded_by_province": {
+                str(province): len(group)
+                for province, group in excluded.groupby("province")
+            },
+            "operational_area_ha": float(included["area_ha"].sum()),
+            "excluded_area_ha": float(excluded["area_ha"].sum()),
+            "excluded_reasons": {
+                str(reason): len(group)
+                for reason, group in excluded.groupby("disposition_reason")
+            },
+        }
     source_mix = _source_shares(links)
     v100_table = v100_delta_table(
         v1_curves, model_curves, raw_model_curves, inputs.mapping
@@ -958,6 +1090,7 @@ def build(
             "v1_status": "experimental_no_fit",
             "v1_production_baseline": False,
         },
+        "audit": audit_summary,
         "raw_rsyc": {
             "path": str(RSYC_LIBRARY),
             "sha256": _sha256(RSYC_LIBRARY),
@@ -1069,9 +1202,18 @@ def main() -> None:
         default=DATASET_DIR,
         help="output dataset directory",
     )
+    parser.add_argument(
+        "--audit-path",
+        type=Path,
+        default=V2_AUDIT,
+        help="v2 curve audit CSV",
+    )
     args = parser.parse_args()
     summary = build(
-        force=args.force, policy=args.policy, target_dataset=args.target_dataset
+        force=args.force,
+        policy=args.policy,
+        target_dataset=args.target_dataset,
+        audit_path=args.audit_path,
     )
     print(
         json.dumps(
