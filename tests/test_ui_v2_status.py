@@ -223,6 +223,32 @@ def test_header_breakdown_sums_and_basis_note_uses_bc_counts(status: dict) -> No
     assert "BC rotation-weighted casebook: ' +" not in app
 
 
+def test_sources_line_omits_undefined_and_flags_missing_refs(status: dict) -> None:
+    refs = status["ws4_119m"]["references"]
+    assert refs["report"] == "docs/ws4-v2-operational-119m.md"
+    assert "audit_report" not in refs
+    assert "audit_table" not in refs
+    assert "source_mix" not in refs
+    assert "model_flags" not in refs
+
+    app = APP_JS.read_text(encoding="utf-8")
+    block = app[
+        app.index("var sources = $('yield-v2-release-sources');") :
+        app.index("if (status && status.disposition === 'no_model' && note)")
+    ]
+    assert "sourceRef(" in block
+    for raw_concat in (
+        "'WS4 report: ' + ws4.references.report",
+        "'Audit report: ' + ws4.references.audit_report",
+        "'Audit table: ' + ws4.references.audit_table",
+        "'Source mix: ' + ws4.references.source_mix",
+        "'Model flags: ' + ws4.references.model_flags",
+    ):
+        assert raw_concat not in block
+    assert "not published in this static bundle" in block
+    assert "typeof value !== 'string' || value.trim() === ''" in app
+
+
 def test_group_badge_priority_and_bfec_prior_copy() -> None:
     app = APP_JS.read_text(encoding="utf-8")
     assert "status.operational_tier === 'casebook_group' ? 'OPERATIONAL — GROUP'" in app

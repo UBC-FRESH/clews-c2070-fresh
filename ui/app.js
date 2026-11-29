@@ -9501,6 +9501,11 @@
     }
   }
 
+  function sourceRef(label, value) {
+    if (typeof value !== 'string' || value.trim() === '') return null;
+    return label + ': ' + value.trim();
+  }
+
   function yieldBcTierCounts(data) {
     var counts = { verified: 0, provisional: 0, group: 0, donor: 0 };
     var records = (data && data.provinces && data.provinces.BC && data.provinces.BC.curves) || {};
@@ -9596,14 +9601,22 @@
     updateYieldCasebookPanel(data);
     var sources = $('yield-v2-release-sources');
     if (sources) {
-      sources.textContent = [
-        'WS4 report: ' + ws4.references.report,
-        'Audit report: ' + ws4.references.audit_report,
-        'Audit table: ' + ws4.references.audit_table,
-        'Source mix: ' + ws4.references.source_mix,
-        'Casebook: ' + (data.casebook ? data.casebook.csv : 'tmp/bc_casebook/casebook.csv'),
-        'Model flags: ' + ws4.references.model_flags
-      ].join(' · ');
+      var refs = (ws4 && ws4.references) || {};
+      var sourceParts = [
+        sourceRef('WS4 report', refs.report),
+        sourceRef('Audit report', refs.audit_report),
+        sourceRef('Audit table', refs.audit_table),
+        sourceRef('Source mix', refs.source_mix),
+        sourceRef('Casebook', (data.casebook && data.casebook.csv) || refs.casebook_csv),
+        sourceRef('Model flags', refs.model_flags)
+      ].filter(Boolean);
+      var missingAuditRefs = ['audit_report', 'audit_table', 'source_mix', 'model_flags'].filter(function (key) {
+        return !(typeof refs[key] === 'string' && refs[key].trim() !== '');
+      });
+      if (missingAuditRefs.length) {
+        sourceParts.push('Audit/source refs not published in this static bundle');
+      }
+      sources.textContent = sourceParts.join(' · ');
     }
     if (status && status.disposition === 'no_model' && note) {
       note.textContent += ' Selected curve has no v2 model; its coverage is a gap, not zero volume.';
