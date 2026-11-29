@@ -10,7 +10,7 @@
     static_only: true,
     release: 'National portal v4.13 QC 5-param casebook',
     tag: 'ui-national-portal-v4.13',
-    commit: '9522fd3'
+    commit: '13c6222'
   };
 
   var nativeFetch = window.fetch ? window.fetch.bind(window) : null;

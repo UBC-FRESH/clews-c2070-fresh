@@ -1,6 +1,6 @@
 {
   "schema_version": "clews.ui_payload.v1",
-  "generated_utc": "2026-11-29T19:32:08Z",
+  "generated_utc": "2026-11-29T19:35:01Z",
   "files": [
     {
       "path": "api.js",
@@ -15,7 +15,7 @@
     {
       "path": "index.html",
       "bytes": 71109,
-      "sha256": "44586caa45eda09eef6198222efc03ea74ad6c4dd42cdaa10835d4d03438c95e"
+      "sha256": "17ecd62392ed7be04fbc4a5fd4290e25af0e4652b574a0722106b7c4fcacf1ad"
     },
     {
       "path": "public/data/economics/detail.csv",
@@ -385,12 +385,12 @@
     {
       "path": "public/data/yield_curves/index.json",
       "bytes": 2911888,
-      "sha256": "b2f9bcd18735746f8621e460aab7ca9b01c7a6ff1729fe0e57db6791687f516e"
+      "sha256": "ea0a6edcd1dc33adaa716e8372241f6b7f340795aaf7103b73bcff0bbe52fe7f"
     },
     {
       "path": "public/data/yield_curves/manifest.json",
       "bytes": 57537,
-      "sha256": "3f79bcd77484aaf8b4c2fae1597e1f0d7bc66e9c3965130320799ab308a7f85d"
+      "sha256": "886756ad9fefedeb59722dde78ce7ba5898e7c7f438513d4d88d9bb24ec6f92a"
     },
     {
       "path": "public/data/yield_curves/nfi_knn_bc.json",
@@ -510,17 +510,17 @@
     {
       "path": "public/data/yield_curves/v2_qc.json",
       "bytes": 2539044,
-      "sha256": "d741cc2b7d42405df5d4c7f35b7100affc841f669fc21782188f742a11ccaca1"
+      "sha256": "5783609293316578bb0e126182b68e83ac08070becc94b4a1caacdf5eebc7088"
     },
     {
       "path": "public/data/yield_curves/v2_status.json",
       "bytes": 835853,
-      "sha256": "0c109574fb99b48001b0a7b6f3b747643826ee8509b95edac0665705def913b6"
+      "sha256": "20afcceed5b605bdea5c85e733b1d1462ff49569a53cf99dfc355ac5714fd325"
     },
     {
       "path": "publication-mode.js",
       "bytes": 1173,
-      "sha256": "a2983a73913c9f02bd0fe75ddf39c3a0dee756bc6237cfe43bf79dbb3dcd5342"
+      "sha256": "7615a0ab11beec7f2f8c6d72cd2317348b6ba0ca3a1021e5121ef965071e505d"
     },
     {
       "path": "styles.css",

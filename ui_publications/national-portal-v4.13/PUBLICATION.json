@@ -5,9 +5,9 @@
     "tag": "ui-national-portal-v4.13",
     "tag_type": "annotated",
     "date": "2026-11-29",
-    "generated_utc": "2026-11-29T19:32:08Z",
+    "generated_utc": "2026-11-29T19:35:01Z",
     "source_branch": "feature/osecan-zonal-bc-supply",
-    "source_commit": "9522fd3"
+    "source_commit": "13c6222"
   },
   "publication": {
     "path": "ui_publications/national-portal-v4.13",
@@ -584,7 +584,7 @@
   "manifest": {
     "path": "manifest.json",
     "bytes": 21923,
-    "sha256": "a83aa3415803696c9c6b14a24f3fbccc46651f5d9abfd60fcc19c7e75de730cc",
+    "sha256": "ba15ebdafd1e5f01f7892402ffd317705d00e4356331328fd41b6bdcee539e6d",
     "files": 120,
     "total_bytes": 60934307,
     "excluded": [
@@ -608,7 +608,7 @@
     "index_html": {
       "path": "index.html",
       "bytes": 71109,
-      "sha256": "44586caa45eda09eef6198222efc03ea74ad6c4dd42cdaa10835d4d03438c95e"
+      "sha256": "17ecd62392ed7be04fbc4a5fd4290e25af0e4652b574a0722106b7c4fcacf1ad"
     },
     "app_js": {
       "path": "app.js",
@@ -628,7 +628,7 @@
     "publication_mode_js": {
       "path": "publication-mode.js",
       "bytes": 1173,
-      "sha256": "a2983a73913c9f02bd0fe75ddf39c3a0dee756bc6237cfe43bf79dbb3dcd5342"
+      "sha256": "7615a0ab11beec7f2f8c6d72cd2317348b6ba0ca3a1021e5121ef965071e505d"
     },
     "data_manifest": {
       "path": "public/data/manifest.json",
