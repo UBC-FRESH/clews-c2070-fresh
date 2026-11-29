@@ -15,7 +15,6 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from workflows.ui import export_qc_pep_ui as pep_exporter
-from workflows.ui import export_yield_curves_ui as exporter
 
 BUNDLE = ROOT / "ui/public/data/yield_curves"
 APP_JS = ROOT / "ui/app.js"
