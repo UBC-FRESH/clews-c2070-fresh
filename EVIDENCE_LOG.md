@@ -58,6 +58,121 @@ is pushed separately; the remote head is checked in the final session report.
 
 ---
 
+## 2026-11-29 — P4.1 BC freeze and v4.17 publication
+
+### Entry: EL-20261129-003
+**Claim**: The stale `app.js` content hash was fixed, and the in-scope P4.1
+tests pass with the v4.17 BC validator and header.
+**Status Symbol**: ✅
+**Evidence Type**: Test execution output
+**Command**: `sha256sum ui/app.js`; `.venv/bin/python -m pytest
+tests/test_ui_yield_curves.py tests/test_ui_yield_curves_v2.py
+tests/test_ui_yield_curves_qc.py tests/test_ui_curve_quality_gate.py
+tests/test_ui_v2_status.py tests/test_ui_v2_casebook_snapshot.py
+tests/test_qc_casebook.py tests/test_local_calibration.py
+tests/test_unimodal_fit.py tests/test_ui_app_guards.py -q`
+**Exit Code**: 0
+**Output Summary**:
+```
+ui/app.js sha256 prefix 00db9bf0c659
+108 passed in 64.75s
+```
+**Verification Timestamp**: 2026-11-29
+**Verified By**: Coder agent session
+**Artifact Reference**: `ui/index.html` (`app.js?v=00db9bf0c659`);
+`ui/app.js`; `tests/test_ui_app_guards.py::test_index_assets_carry_content_hashes`
+**Limit**: The targeted set is in-scope. The full suite is recorded separately
+and is not claimed green.
+
+### Entry: EL-20261129-004
+**Claim**: The full test suite has one reproducible out-of-scope failure, the
+national model-card hash check; the previously reported OSeCAN failure did not
+reproduce in this session.
+**Status Symbol**: ⚠️
+**Evidence Type**: Test execution output
+**Command**: `.venv/bin/python -m pytest tests -q`
+**Exit Code**: 1
+**Output Summary**:
+```
+1 failed, 1977 passed, 8 skipped, 29 subtests passed in 571.75s
+FAILED tests/test_harvest_residue_component_breakdown_v1.py::test_outputs_fields_manifest_and_labels
+AssertionError: docs/model-card-national-facility-chain.md
+  expected bbfcf07dc8b4...2d1b135da1032
+  actual   1ef9d5c82008...18aea6fdf6f8c
+OSeCAN-named test files: 97 passed, 8 skipped.
+tests/test_ui_osecan_model_setup.py: 8 skipped because the local C2070
+checkout with a Python environment is unavailable.
+```
+**Verification Timestamp**: 2026-11-29
+**Verified By**: Coder agent session
+**Artifact Reference**: `tmp/p4_1/full_suite.log`
+**Limit**: The OSeCAN failure named in the P4.0 note did not reproduce; no
+OSeCAN test or OSeCAN file was edited. The national-doc failure is pre-existing
+and was not repaired in P4.1.
+
+### Entry: EL-20261129-005
+**Claim**: v4.17 publishes BC 26/254/205 and keeps QC at v4.16 156/362/156;
+the merged status is 182/616/361 and every operational curve has a 200-point
+payload.
+**Status Symbol**: ✅
+**Evidence Type**: Publication build, audit, HTTP payload check, and browser
+read-back
+**Command**: `.venv/bin/python scripts/assemble_v417_bc_publication.py`;
+`.venv/bin/python scripts/build_static_publication.py --source
+tmp/p4_1/portal-source-v4.17 --destination
+ui_publications/national-portal-v4.17 --release v4.17 --tag
+ui-national-portal-v4.17 --label 'National portal v4.17 BC freeze'
+--source-commit 0fec561 --source-branch feature/p4-bc-qc-yield-curve`;
+`.venv/bin/python scripts/audit_yield_curve_bundle.py --bundle
+ui_publications/national-portal-v4.17 --out tmp/p4_1/p4_1_reason_audit.csv`;
+`.venv/bin/python tmp/p4_1/live_v417_qa.py`
+**Exit Code**: 0
+**Output Summary**:
+```
+Live header: V2 182 operational (BC 26: 4 verified + 8 provisional exact +
+7 group + 2 unimodal + 5 anchor · QC 156: 129 group + 27 provisional) /
+616 review / 361 broken · QC 362 review · 156 BFEC prior · WS4 not rerun
+BC casebook panel: 55 casebook operational (31 exact · 22 group · 2 donor) ·
+26 gate-passing · 225 review · 205 broken
+Audit: 1,159 rows; 0 blank reasons; BC 26/26 payloads; QC 156/156 payloads;
+0 non-operational payloads; 1,159/1,159 raw arrays at 200 points
+HTTP 8131: 200; 120/120 publication payloads match manifest bytes and sha256
+Browser: 0 console errors; 0 non-API failed responses
+```
+**Verification Timestamp**: 2026-11-29
+**Verified By**: Coder agent session
+**Artifact Reference**: `ui_publications/national-portal-v4.17`;
+`tmp/p4_1/p4_1_reason_audit.csv`;
+`tmp/bc_casebook/v417_live_8131.png`
+**Limit**: Static publication only; no tag, GitHub release, or merge. The
+staged local QC 148/370/156 remains unpublished in `ui/public`.
+
+### Entry: EL-20261129-006
+**Claim**: The BC operational contact sheet shows no disqualifying flat,
+level-high, double-peak, or empty curve; no curve was demoted.
+**Status Symbol**: ✅
+**Evidence Type**: Rendered contact-sheet inspection and gate data
+**Command**: `tmp/bc_casebook/render_v417_sheet.py` (existing output);
+visual inspection of `tmp/bc_casebook/v417_operational_contact_sheet.png`
+**Exit Code**: 0
+**Output Summary**:
+```
+26/26 panels present; every payload is a 200-point array.
+1601 and 1945 high levels are supported by their local clouds:
+1601 level pass (15 bins; median |log| 0.247; IQR share 0.867);
+1945 level pass (19 bins; median |log| 0.093; IQR share 0.842).
+783 retains PROVISIONAL — VDYP PRIOR and the tile-fit-poor note.
+No demotions: BC remains 26 operational.
+```
+**Verification Timestamp**: 2026-11-29
+**Verified By**: Coder agent session
+**Artifact Reference**: `tmp/bc_casebook/v417_operational_contact_sheet.png`;
+`tmp/bc_casebook/v417_hard_gate.csv`
+**Limit**: 2672 retains a mild local-binned-median mid-age wiggle; it passes
+the pre-registered peak-prominence gate (one prominent peak), is group display,
+and is inside the local cloud, so it was not treated as a disqualifying double
+peak.
+
 ## 2026-08-09 — v0.1.0a1 Conceptual Alpha Release Verification
 
 ### Entry: EL-20260809-001

@@ -2,6 +2,26 @@
 
 ## 2026-11-29
 
+- **P4.1 froze BC at 26/254/205 and published national portal v4.17.**
+  Fixed the stale `app.js` content hash in `ui/index.html` and aligned the BC
+  status validator/header with the v4.17 gate: 26 operational = 4 verified + 8
+  provisional exact + 7 group + 2 unimodal + 5 unused-anchor; 254 review; 205
+  no-model. Kept QC frozen at the published v4.16 156/362/156 (129 group + 27
+  provisional; 362 review; 156 BFEC prior) instead of publishing the staged
+  148/370/156. Added `scripts/assemble_v417_bc_publication.py` to merge the
+  v4.17 BC status/snapshot/payload with the v4.16 QC status/payload and
+  `scripts/audit_yield_curve_bundle.py` for the 1,159-row audit. Published
+  `ui_publications/national-portal-v4.17` with totals 182/616/361 and the BC
+  casebook panel at 55 casebook operational (31 exact / 22 group / 2 donor) /
+  26 gate-passing / 225 review / 205 broken; updated the 8131 static unit and
+  verified the live header, 120 payloads, and no console errors. Audit:
+  `tmp/p4_1/p4_1_reason_audit.csv` (1,159 rows, 0 blank reasons, 26/26 BC and
+  156/156 QC operational payloads, 0 non-operational payloads). Contact sheet
+  `tmp/bc_casebook/v417_operational_contact_sheet.png` inspected with no
+  demotions; 1601/1945 high levels are local-cloud supported and 783 keeps its
+  provisional tile-fit-poor label. No tag, release, merge, WS4, OSeCAN, chain,
+  or data-submodule change.
+
 - **P4.0 scaffolded the BC/QC yield-curve phase and preserved the prepared
   v4.17 state.** Committed the unpublished v4.17 working tree on
   `feature/osecan-zonal-bc-supply` as `1cdf9a7` (29 files: 24 tracked

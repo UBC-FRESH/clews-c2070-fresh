@@ -151,9 +151,11 @@ historical.
   and create the P4 branch and issues, write the plan and ADR 0010, and add this
   roadmap surface. No publication, tag, release, merge, reset, clean, or force
   push.
-- [ ] P4.1 Freeze BC at 26 operational / 254 review / 205 no-model. Publish BC (#34)
-  only; QC remains the live v4.16 156/362/156. Fix the in-scope cache-key test,
-  render the BC contact sheet, and complete the payload/status audit.
+- [x] P4.1 Freeze BC at 26 operational / 254 review / 205 no-model. Publish BC (#34)
+  only; QC remains the live v4.16 156/362/156. Fixed the in-scope cache-key
+  test, rendered and inspected the BC contact sheet, and completed the
+  1,159-row payload/status audit. Published `national-portal-v4.17`; no tag,
+  release, or merge.
 - [ ] P4.2 Make the BC review and no-model boundary explicit in the product (#35)
   with 254 review and 205 no-model reasons, optional labelled VDYP-prior
   display, metadata cleanup, and no new model.

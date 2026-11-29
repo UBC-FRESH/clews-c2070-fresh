@@ -8692,8 +8692,8 @@
     var casebook = data.casebook;
     requireTrue(casebook && casebook.after_tiers, 'casebook summary is missing');
     var bcCounts = (data.counts.by_province && data.counts.by_province.BC) || {};
-    requireTrue(bcCounts.operational === 19, 'default BC operational count must be 19 after the hard gate');
-    requireTrue(bcCounts.review_required === 261, 'BC review count must be 261 after the hard gate');
+    requireTrue(bcCounts.operational === 26, 'default BC operational count must be 26 after the hard gate');
+    requireTrue(bcCounts.review_required === 254, 'BC review count must be 254 after the hard gate');
     requireTrue(bcCounts.no_model === 205, 'BC casebook broken count must be 205');
     requireTrue(casebook.qc_status === 'casebook_pending' || casebook.qc_status === 'qc_casebook_graded', 'QC casebook status is missing');
     requireTrue(data.provinces && data.provinces.BC && data.provinces.QC, 'v2 status province records are missing');
@@ -9515,12 +9515,14 @@
   }
 
   function yieldBcTierCounts(data) {
-    var counts = { verified: 0, provisional: 0, group: 0, donor: 0 };
+    var counts = { verified: 0, provisional: 0, group: 0, unimodal: 0, anchor: 0, donor: 0 };
     var records = (data && data.provinces && data.provinces.BC && data.provinces.BC.curves) || {};
     Object.keys(records).forEach(function (uid) {
       var record = records[uid];
       if (!record || record.disposition !== 'operational') return;
       if (record.grade === 'verified') counts.verified += 1;
+      else if (record.unimodal) counts.unimodal += 1;
+      else if (record.anchor_diagnostic_only) counts.anchor += 1;
       else if (record.operational_tier === 'casebook_group') counts.group += 1;
       else if (record.operational_tier === 'casebook_donor') counts.donor += 1;
       else if (record.grade === 'provisional') counts.provisional += 1;
@@ -9548,10 +9550,14 @@
       var bcCounts = (data.counts.by_province && data.counts.by_province.BC) || {};
       var bcTiers = yieldBcTierCounts(data);
       var bcDonorText = bcTiers.donor ? ' + ' + fmt(bcTiers.donor, 0) + ' donor' : '';
+      var bcFeatureText = (bcTiers.unimodal || bcTiers.anchor)
+        ? ' + ' + fmt(bcTiers.unimodal, 0) + ' unimodal + ' + fmt(bcTiers.anchor, 0) + ' anchor'
+        : '';
       var qcDonorText = (qcGrades.DONOR || 0) ? ' + ' + fmt(qcGrades.DONOR, 0) + ' donor' : '';
       counts.textContent = 'V2 ' + fmt(totals.operational, 0) + ' operational (BC ' +
         fmt(bcCounts.operational, 0) + ': ' + fmt(bcTiers.verified, 0) + ' verified + ' +
         fmt(bcTiers.provisional, 0) + ' provisional exact + ' + fmt(bcTiers.group, 0) + ' group' + bcDonorText +
+        bcFeatureText +
         ' · QC ' + fmt(qcCounts.operational, 0) + ': ' + fmt(qcGrades.GROUP || 0, 0) + ' group + ' +
         fmt(qcGrades.PROVISIONAL || 0, 0) + ' provisional' + qcDonorText + ') / ' +
         fmt(totals.review_required, 0) + ' review / ' + fmt(totals.no_model, 0) + ' broken · QC ' +
@@ -9568,10 +9574,13 @@
       var bcCountsNote = (data.counts.by_province && data.counts.by_province.BC) || {};
       var bcTiersNote = yieldBcTierCounts(data);
       var qcGradesNote = data.qc_grades || {};
+      var bcFeatureTextNote = (bcTiersNote.unimodal || bcTiersNote.anchor)
+        ? ' + ' + fmt(bcTiersNote.unimodal, 0) + ' unimodal + ' + fmt(bcTiersNote.anchor, 0) + ' anchor'
+        : '';
       note.textContent = 'BC v4.17: ' + fmt(bcCountsNote.operational, 0) + ' operational (' +
         fmt(bcTiersNote.verified, 0) + ' verified + ' +
         fmt(bcTiersNote.provisional, 0) + ' provisional exact + ' +
-        fmt(bcTiersNote.group, 0) + ' group); ' +
+        fmt(bcTiersNote.group, 0) + ' group' + bcFeatureTextNote + '); ' +
         fmt(bcCountsNote.review_required, 0) + ' review; ' +
         fmt(bcCountsNote.no_model, 0) + ' no-model. QC casebook: ' +
         fmt(qcGradesNote.GROUP || 0, 0) + ' group + ' +
