@@ -385,10 +385,8 @@ def _apply_applicability(
             if not species_ok and not group_ok:
                 status = "review_required"
                 reason_code = "model_misfit" if uid == 1023 else "no_matching_psp"
-                reason = (
-                    MODEL_MISFIT_CURVES[(province, uid)]
-                    if (province, uid) in MODEL_MISFIT_CURVES
-                    else "no PSP species or group match in the tile"
+                reason = MODEL_MISFIT_CURVES.get(
+                    (province, uid), "no PSP species or group match in the tile"
                 )
             elif not species_ok:
                 if not (0.8 <= ratio <= 1.25 and psp_pass):
