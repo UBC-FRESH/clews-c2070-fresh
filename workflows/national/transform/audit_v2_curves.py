@@ -42,6 +42,7 @@ PROV_DIR = V2_DIR / "province"
 PSP_FITS = ROOT / "tmp" / "psp_anchor" / "psp_curve_fits.csv"
 QC_FITS = ROOT / "tmp" / "qc_pep" / "qc_curve_fits.csv"
 QC_RATIO = ROOT / "tmp" / "qc_pep" / "qc_ratio_by_age.csv"
+MODEL_FLAGS = CLEWS / "workflows" / "national" / "transform" / "config" / "v2_model_flags.json"
 OUT = ROOT / "tmp" / "v2_audit"
 
 AGES = np.arange(1, 201, dtype=float)
@@ -86,6 +87,43 @@ EXTRA_FLAGS = (
     "beyond_model_age_max",
     "before_model_age_min",
 )
+
+# Curve-level dispositions.  The audit-definition ``unusable_v2`` is kept for
+# comparability with the first report; ``hard_unusable`` is the stricter
+# operational definition that does not treat a data-supported mature ratio
+# extreme as automatically broken.
+ZERO_CLASSES = (
+    "none",
+    "valid_zero_at_age1",
+    "invalid_zero_in_fitted_range",
+    "invalid_zero_extrapolated_rounding",
+    "all_zero_curve",
+)
+JUVENILE_RATIO_CLASSES = (
+    "none",
+    "juvenile_ratio_extreme_harmless",
+    "juvenile_ratio_extreme_harmful",
+)
+MATURE_RATIO_CLASSES = (
+    "none",
+    "mature_ratio_extreme_data_supported",
+    "mature_ratio_extreme_unsupported",
+)
+QC_DELAY_CLASSES = (
+    "not_applicable",
+    "qc_young_delay_supported",
+    "qc_young_delay_exaggerated",
+)
+QC_SHAPE_CLASSES = ("none", "qc_midage_hump_flattened")
+DISPOSITIONS = (
+    "no_model",
+    "include",
+    "include_flagged",
+    "exclude_operational",
+)
+OPERATIONAL_POLICIES = ("all_curves", "per_curve", "exclude_all_curves")
+RATIO_HARMFUL_FLOOR = 0.01
+RATIO_HARMFUL_RAW_VOLUME = 20.0
 
 
 # ---------------------------------------------------------------------------
@@ -527,11 +565,215 @@ def qc_model_ratio_table(qc_curves: dict) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------------------
+# Curve disposition classification
+# ---------------------------------------------------------------------------
+
+
+def load_model_flags(path: Path = MODEL_FLAGS) -> dict[tuple[str, str, str], dict]:
+    """Load the committed model-level disposition flags.
+
+    The flags are a separate config file so a refit of ``v2_models.json`` does
+    not silently carry stale judgments.  Every modelled key must be listed.
+    """
+    payload = read_json(path)
+    if payload.get("artifact") != "rsyc_transform_v2_model_flags":
+        raise ValueError(f"unexpected v2 model flag artifact in {path}")
+    flags = {}
+    for item in payload["models"]:
+        key = (str(item["province"]), str(item["domain"]), str(item["group"]))
+        if key in flags:
+            raise ValueError(f"duplicate v2 model flag key: {key}")
+        policy = str(item["operational_policy"])
+        if policy not in OPERATIONAL_POLICIES:
+            raise ValueError(f"{key}: unknown operational policy {policy!r}")
+        flags[key] = item
+    return flags
+
+
+def _age_span(ages: np.ndarray) -> str:
+    if len(ages) == 0:
+        return ""
+    low, high = int(ages.min()), int(ages.max())
+    return str(low) if low == high else f"{low}-{high}"
+
+
+def classify_v2_curve(
+    rec: dict,
+    arr: np.ndarray,
+    raw: np.ndarray,
+    *,
+    province: str,
+    metrics: dict,
+    model_flags: dict[tuple[str, str, str], dict],
+) -> dict:
+    """Classify one modelled v2 curve with a reason and a disposition.
+
+    The classification is deliberately data-driven: every threshold is applied
+    to the published arrays or to the committed model-level evidence.  It does
+    not change a model or tune a curve to pass an audit.
+    """
+    key = (str(province), str(rec.get("domain")), str(rec.get("group")))
+    model_flag = model_flags.get(key, {})
+    model_reasons = [str(value) for value in model_flag.get("reasons", [])]
+    policy = str(model_flag.get("operational_policy", "per_curve"))
+    amin, amax = rec.get("model_age_range") or [1, 200]
+    amin, amax = int(amin), int(amax)
+
+    arr = np.asarray(arr, dtype=float)
+    raw = np.asarray(raw, dtype=float)
+    ratio = np.divide(
+        arr,
+        raw,
+        out=np.full_like(arr, np.nan, dtype=float),
+        where=raw > 0.0,
+    )
+
+    zero_mask = arr <= 0.0
+    zero_class = "none"
+    zero_detail = ""
+    zero_count = int(zero_mask.sum())
+    if zero_count == len(arr):
+        zero_class = "all_zero_curve"
+        zero_detail = "every published v2 volume is zero"
+    elif zero_count:
+        zero_ages = AGES[zero_mask]
+        inside = bool(((zero_ages >= amin) & (zero_ages <= amax)).any())
+        if inside:
+            zero_class = "invalid_zero_in_fitted_range"
+        elif raw[0] <= 0.0:
+            zero_class = "valid_zero_at_age1"
+        else:
+            zero_class = "invalid_zero_extrapolated_rounding"
+        first_age = int(zero_ages.min())
+        first_index = first_age - 1
+        zero_detail = (
+            f"{zero_count} zeros at ages {_age_span(zero_ages)}; "
+            f"model range {amin}-{amax}; raw={raw[first_index]:.3f}, "
+            f"ratio={ratio[first_index]:.3g} at age {first_age}"
+        )
+
+    extreme_mask = (ratio < 0.2) | (ratio > 2.0)
+    juvenile_extreme = extreme_mask & (AGES < 50)
+    mature_extreme = extreme_mask & (AGES >= 50)
+    ratio_min = float(np.nanmin(ratio)) if np.isfinite(ratio).any() else float("nan")
+    ratio_max = float(np.nanmax(ratio)) if np.isfinite(ratio).any() else float("nan")
+    ratio_min_age = (
+        int(AGES[int(np.nanargmin(ratio))]) if np.isfinite(ratio).any() else None
+    )
+    ratio_max_age = (
+        int(AGES[int(np.nanargmax(ratio))]) if np.isfinite(ratio).any() else None
+    )
+    harmful_mask = (
+        (ratio < RATIO_HARMFUL_FLOOR)
+        & (raw >= RATIO_HARMFUL_RAW_VOLUME)
+        & np.isfinite(ratio)
+    )
+    harmful_ages = AGES[harmful_mask]
+
+    juvenile_class = "none"
+    if juvenile_extreme.any():
+        if harmful_mask.any() and harmful_ages.min() < 50:
+            juvenile_class = "juvenile_ratio_extreme_harmful"
+        else:
+            juvenile_class = "juvenile_ratio_extreme_harmless"
+
+    mature_class = "none"
+    if mature_extreme.any():
+        if "mature_ratio_extreme_data_supported" in model_reasons:
+            mature_class = "mature_ratio_extreme_data_supported"
+        else:
+            mature_class = "mature_ratio_extreme_unsupported"
+
+    hard_reasons = []
+    if zero_class in {"invalid_zero_in_fitted_range", "all_zero_curve"}:
+        hard_reasons.append(zero_class)
+    if not np.isfinite(metrics.get("cmai_peak", float("nan"))):
+        hard_reasons.append("nonfinite_cmai")
+    if int(metrics.get("flag_cmai_age_lt10", 0) or 0):
+        hard_reasons.append("cmai_age_lt10")
+    if int(metrics.get("flag_old_age_collapse", 0) or 0):
+        hard_reasons.append("old_age_collapse")
+
+    if "qc_young_delay_exaggerated" in model_reasons:
+        qc_delay = "qc_young_delay_exaggerated"
+    elif "qc_young_delay_supported" in model_reasons:
+        qc_delay = "qc_young_delay_supported"
+    else:
+        qc_delay = "not_applicable"
+    qc_shape = (
+        "qc_midage_hump_flattened"
+        if "qc_midage_hump_flattened" in model_reasons
+        else "none"
+    )
+
+    operational_eligible = True
+    disposition_reason = ""
+    if policy == "exclude_all_curves":
+        operational_eligible = False
+        disposition_reason = "model_excluded:" + (
+            model_reasons[0] if model_reasons else "no_reason"
+        )
+    elif zero_class in {
+        "invalid_zero_in_fitted_range",
+        "invalid_zero_extrapolated_rounding",
+        "all_zero_curve",
+    }:
+        operational_eligible = False
+        disposition_reason = zero_class
+    elif juvenile_class == "juvenile_ratio_extreme_harmful":
+        operational_eligible = False
+        disposition_reason = "juvenile_ratio_extreme_harmful"
+    elif hard_reasons:
+        operational_eligible = False
+        disposition_reason = "hard_unusable:" + "+".join(hard_reasons)
+
+    flagged = bool(
+        model_reasons
+        or juvenile_class != "none"
+        or mature_class != "none"
+        or qc_delay != "not_applicable"
+        or qc_shape != "none"
+        or hard_reasons
+    )
+    if not operational_eligible:
+        disposition = "exclude_operational"
+    elif flagged:
+        disposition = "include_flagged"
+    else:
+        disposition = "include"
+
+    return {
+        "zero_class": zero_class,
+        "zero_count_payload": zero_count,
+        "zero_detail": zero_detail,
+        "ratio_min": ratio_min,
+        "ratio_min_age": ratio_min_age,
+        "ratio_max": ratio_max,
+        "ratio_max_age": ratio_max_age,
+        "ratio_extreme_count": int(extreme_mask.sum()),
+        "ratio_extreme_ages": _age_span(AGES[extreme_mask]),
+        "juvenile_ratio_class": juvenile_class,
+        "mature_ratio_class": mature_class,
+        "harmful_ratio_ages": _age_span(harmful_ages),
+        "hard_unusable": int(bool(hard_reasons)),
+        "hard_unusable_reasons": "+".join(hard_reasons),
+        "qc_young_delay_class": qc_delay,
+        "qc_shape_class": qc_shape,
+        "model_operational_policy": policy,
+        "model_flag_reasons": "+".join(model_reasons),
+        "operational_eligible": int(operational_eligible),
+        "disposition": disposition,
+        "disposition_reason": disposition_reason,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Audit table
 # ---------------------------------------------------------------------------
 
 def build_audit_table() -> tuple[pd.DataFrame, dict]:
     observed = build_observed_ranges()
+    model_flags = load_model_flags()
     frames = []
     for province in PROVINCES:
         curves = load_payload(province)
@@ -597,6 +839,17 @@ def build_audit_table() -> tuple[pd.DataFrame, dict]:
                     metrics.get("peak_age", np.nan) - raw_metrics["peak_age"]
                 )
                 row.update(flags)
+                if basis in V2_BASES and arr is not None:
+                    row.update(
+                        classify_v2_curve(
+                            rec,
+                            arr,
+                            raw,
+                            province=province,
+                            metrics={**metrics, **flags},
+                            model_flags=model_flags,
+                        )
+                    )
                 anchor_metrics = (
                     anchor_p if basis == "v2_potential"
                     else anchor_l if basis == "v2_landscape"
@@ -749,6 +1002,16 @@ def summarize_audit(df: pd.DataFrame) -> pd.DataFrame:
         }
         for col in flag_cols:
             rec[col.replace("flag_", "n_")] = int(g[col].fillna(0).sum())
+        rec["n_operational_eligible"] = (
+            int(g["operational_eligible"].fillna(0).sum())
+            if basis in V2_BASES
+            else 0
+        )
+        rec["n_operational_excluded"] = (
+            int((1 - g["operational_eligible"]).fillna(0).sum())
+            if basis in V2_BASES
+            else 0
+        )
         rows.append(rec)
 
     base = pd.DataFrame(rows)
@@ -765,6 +1028,12 @@ def summarize_audit(df: pd.DataFrame) -> pd.DataFrame:
         rec["n_no_model"] = int(v2p["n_no_model"].sum())
         rec["n_unusable_v2"] = int(v2p["n_unusable_v2"].sum())
         rec["n_unusable_v2_any_age"] = int(v2p["n_unusable_v2_any_age"].sum())
+        rec["n_operational_eligible"] = int(
+            v2p["n_operational_eligible"].sum()
+        ) if not v2p.empty else 0
+        rec["n_operational_excluded"] = int(
+            v2p["n_operational_excluded"].sum()
+        ) if not v2p.empty else 0
         for col in ("mean_cmai_age", "median_cmai_age", "mean_cmai_value",
                     "median_cmai_value", "mean_shape_r_vs_raw",
                     "median_ratio_20", "median_ratio_100"):
@@ -786,6 +1055,8 @@ def summarize_audit(df: pd.DataFrame) -> pd.DataFrame:
             "n_no_model": int(v2p["n_no_model"].sum()),
             "n_unusable_v2": int(v2p["n_unusable_v2"].sum()),
             "n_unusable_v2_any_age": int(v2p["n_unusable_v2_any_age"].sum()),
+            "n_operational_eligible": int(v2p["n_operational_eligible"].sum()),
+            "n_operational_excluded": int(v2p["n_operational_excluded"].sum()),
         }
         for col in ("mean_cmai_age", "median_cmai_age", "mean_cmai_value",
                     "median_cmai_value", "mean_shape_r_vs_raw",
@@ -797,6 +1068,192 @@ def summarize_audit(df: pd.DataFrame) -> pd.DataFrame:
     out = pd.concat([base, pd.DataFrame(aggregates), pd.DataFrame(province_aggs)], ignore_index=True)
     out = out.sort_values(["province", "domain", "group", "basis"]).reset_index(drop=True)
     return out
+
+
+# ---------------------------------------------------------------------------
+# Disposition summaries
+# ---------------------------------------------------------------------------
+
+
+def modelled_v2(df: pd.DataFrame) -> pd.DataFrame:
+    """Rows for curves that actually carry a v2 array."""
+    return df[(df.basis == "v2_potential") & (df["is_model_estimate"] == 1)].copy()
+
+
+def disposition_summary(df: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    modelled = modelled_v2(df)
+    for province in PROVINCES:
+        sub = modelled[modelled.province == province]
+        rows.append(
+            {
+                "province": province,
+                "modelled": len(sub),
+                "zero_any_age": int((sub["zero_class"] != "none").sum()),
+                "zero_in_fitted_range": int(
+                    (sub["zero_class"] == "invalid_zero_in_fitted_range").sum()
+                ),
+                "zero_extrapolated_rounding": int(
+                    (sub["zero_class"] == "invalid_zero_extrapolated_rounding").sum()
+                ),
+                "valid_zero_at_age1": int(
+                    (sub["zero_class"] == "valid_zero_at_age1").sum()
+                ),
+                "all_zero_curve": int((sub["zero_class"] == "all_zero_curve").sum()),
+                "hard_unusable_audit": int(sub["unusable_v2"].sum()),
+                "hard_unusable_strict": int(sub["hard_unusable"].sum()),
+                "ratio_extreme_any": int((sub["ratio_extreme_count"] > 0).sum()),
+                "juvenile_extreme_harmless": int(
+                    (sub["juvenile_ratio_class"] == "juvenile_ratio_extreme_harmless").sum()
+                ),
+                "juvenile_extreme_harmful": int(
+                    (sub["juvenile_ratio_class"] == "juvenile_ratio_extreme_harmful").sum()
+                ),
+                "mature_ratio_extreme_data_supported": int(
+                    (sub["mature_ratio_class"] == "mature_ratio_extreme_data_supported").sum()
+                ),
+                "mature_ratio_extreme_unsupported": int(
+                    (sub["mature_ratio_class"] == "mature_ratio_extreme_unsupported").sum()
+                ),
+                "qc_young_delay_supported": int(
+                    (sub["qc_young_delay_class"] == "qc_young_delay_supported").sum()
+                ),
+                "qc_young_delay_exaggerated": int(
+                    (sub["qc_young_delay_class"] == "qc_young_delay_exaggerated").sum()
+                ),
+                "qc_midage_hump_flattened": int(
+                    (sub["qc_shape_class"] == "qc_midage_hump_flattened").sum()
+                ),
+                "operational_eligible": int(sub["operational_eligible"].sum()),
+                "operational_excluded": int((1 - sub["operational_eligible"]).sum()),
+                "include": int((sub["disposition"] == "include").sum()),
+                "include_flagged": int((sub["disposition"] == "include_flagged").sum()),
+                "exclude_operational": int(
+                    (sub["disposition"] == "exclude_operational").sum()
+                ),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def disposition_by_model(df: pd.DataFrame) -> pd.DataFrame:
+    modelled = modelled_v2(df)
+    rows = []
+    for (province, domain, group), g in modelled.groupby(
+        ["province", "domain", "group"], dropna=False, sort=True
+    ):
+        rows.append(
+            {
+                "province": province,
+                "domain": domain,
+                "group": group,
+                "modelled": len(g),
+                "zero_in_fitted_range": int(
+                    (g["zero_class"] == "invalid_zero_in_fitted_range").sum()
+                ),
+                "zero_extrapolated_rounding": int(
+                    (g["zero_class"] == "invalid_zero_extrapolated_rounding").sum()
+                ),
+                "juvenile_extreme_harmful": int(
+                    (g["juvenile_ratio_class"] == "juvenile_ratio_extreme_harmful").sum()
+                ),
+                "juvenile_extreme_harmless": int(
+                    (g["juvenile_ratio_class"] == "juvenile_ratio_extreme_harmless").sum()
+                ),
+                "mature_ratio_extreme": int(
+                    (g["mature_ratio_class"] != "none").sum()
+                ),
+                "qc_young_delay_supported": int(
+                    (g["qc_young_delay_class"] == "qc_young_delay_supported").sum()
+                ),
+                "qc_young_delay_exaggerated": int(
+                    (g["qc_young_delay_class"] == "qc_young_delay_exaggerated").sum()
+                ),
+                "qc_midage_hump_flattened": int(
+                    (g["qc_shape_class"] == "qc_midage_hump_flattened").sum()
+                ),
+                "operational_eligible": int(g["operational_eligible"].sum()),
+                "operational_excluded": int((1 - g["operational_eligible"]).sum()),
+                "disposition": (
+                    "exclude_operational"
+                    if int((1 - g["operational_eligible"]).sum())
+                    else "include_flagged"
+                ),
+                "policy": str(g["model_operational_policy"].iloc[0]),
+                "reasons": str(g["model_flag_reasons"].iloc[0]),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def before_after_summary(df: pd.DataFrame) -> pd.DataFrame:
+    """Before (all modelled) versus after (operational-eligible) counts."""
+    modelled = modelled_v2(df)
+    operational = modelled[modelled["operational_eligible"] == 1]
+
+    def count(frame: pd.DataFrame, mask) -> int:
+        return int(mask(frame).sum()) if len(frame) else 0
+
+    metrics = [
+        (
+            "modelled / operational curves",
+            lambda f: pd.Series(True, index=f.index),
+        ),
+        (
+            "zero-volume (any age)",
+            lambda f: f["zero_class"] != "none",
+        ),
+        (
+            "zero inside fitted range",
+            lambda f: f["zero_class"] == "invalid_zero_in_fitted_range",
+        ),
+        (
+            "hard-unusable (audit definition)",
+            lambda f: f["unusable_v2"] == 1,
+        ),
+        (
+            "hard-unusable (strict: zero in fit only)",
+            lambda f: f["hard_unusable"] == 1,
+        ),
+        (
+            "ratio extreme (any age)",
+            lambda f: f["ratio_extreme_count"] > 0,
+        ),
+        (
+            "juvenile ratio extreme harmful",
+            lambda f: f["juvenile_ratio_class"] == "juvenile_ratio_extreme_harmful",
+        ),
+        (
+            "juvenile ratio extreme harmless",
+            lambda f: f["juvenile_ratio_class"] == "juvenile_ratio_extreme_harmless",
+        ),
+        (
+            "mature ratio extreme (data-supported)",
+            lambda f: f["mature_ratio_class"] == "mature_ratio_extreme_data_supported",
+        ),
+        (
+            "QC young delay supported",
+            lambda f: f["qc_young_delay_class"] == "qc_young_delay_supported",
+        ),
+        (
+            "QC young delay exaggerated",
+            lambda f: f["qc_young_delay_class"] == "qc_young_delay_exaggerated",
+        ),
+        (
+            "QC mid-age hump flattened",
+            lambda f: f["qc_shape_class"] == "qc_midage_hump_flattened",
+        ),
+    ]
+    rows = []
+    for label, mask in metrics:
+        row = {"metric": label}
+        for province in PROVINCES:
+            before = modelled[modelled.province == province]
+            after = operational[operational.province == province]
+            row[f"{province} before"] = count(before, mask)
+            row[f"{province} after"] = count(after, mask)
+        rows.append(row)
+    return pd.DataFrame(rows)
 
 
 # ---------------------------------------------------------------------------
@@ -1034,6 +1491,9 @@ def build_report(df: pd.DataFrame, summary: pd.DataFrame, qc_ratio: pd.DataFrame
     qc = v2p[v2p.province == "QC"]
     modelled_bc = bc[bc.cmai_peak.notna()]
     modelled_qc = qc[qc.cmai_peak.notna()]
+    by_model = disposition_by_model(df)
+    before_after = before_after_summary(df)
+    operational = modelled_v2(df)[modelled_v2(df)["operational_eligible"] == 1]
 
     def count(frame, flag):
         return int(frame[f"flag_{flag}"].fillna(0).sum())
@@ -1332,8 +1792,10 @@ def build_report(df: pd.DataFrame, summary: pd.DataFrame, qc_ratio: pd.DataFrame
     # Fix list is derived from the audit, never from v1 agreement.
     report = f"""# v2 BC/QC curve audit — nonsense and CMAI sanity
 
-**Status:** read-only audit of the v2 provisional BC/QC total-volume curves.
-No model, portal, WS4, OSeCAN, chain or `data` submodule file was changed.
+**Status:** audit of the v2 provisional BC/QC total-volume curves.
+No portal, WS4, OSeCAN, chain or `data` submodule file was changed. Model
+coefficients and the V100 anchor are unchanged; the dispositions are committed
+config (`v2_model_flags.json`) only.
 **Date:** 2026-11-29
 
 ## 1. What was audited
@@ -1392,9 +1854,11 @@ which is the expected landscape `gamma` adjustment, not an anchor failure.
 The `volume_nonpositive` count is dominated by exact zeros in the first
 10-20 years of the v2 arrays (the UI payload rounds sub-0.05 values to zero).
 It is not a negative-volume bug, but it is a real presentation/nonsense
-problem because a zero is displayed as a valid yield. The
-`volume_nonpositive within model ages` row shows how many survive inside the
-fitted age range.
+problem because a zero is displayed as a valid yield. Raw RSYC is never zero
+at age 1 in the modelled set, so there is no `valid_zero_at_age1` case here;
+the zero is always a v2 ratio underflow. The `volume_nonpositive within model
+ages` row shows how many survive inside the fitted age range. Section 6 gives
+the per-curve disposition and the operational-set counts.
 
 ## 3. QC shape answer: RSYC level-shifted with a regen delay?
 
@@ -1622,6 +2086,31 @@ BC 1-9 extrapolation). `no_model` is counted separately and is never called a
 bad curve. `outside_observed` is also separate because the observed ranges
 are coarse and censored.
 
+**Stricter operational definition (used in section 6):** hard-unusable is only
+an invalid zero inside the fitted range (or an all-zero curve, non-finite
+CMAI, CMAI age <10, or old-age collapse). A mature ratio outside [0.2, 2.0] is
+not automatically hard-unusable because R100 equals the observed stable fit
+for every such model. That reclassifies the audit-definition 176 BC / 77 QC
+hard-unusable count to 61 BC / 71 QC strict hard-unusable; the 117 BC / 6 QC
+mature-extreme curves become explicit `mature_ratio_extreme_data_supported`
+review flags.
+
+Reason decomposition of the audit-definition counts:
+
+- **BC 176** = 61 zero-inside-fit + 117 mature ratio extreme - 2 overlap.
+  The zero-inside-fit domains are `boreal_spruce_fir|spruce_fir` (25),
+  `dry_interior|conifer_mixed` (10), `dry_interior|pine` (9),
+  `moist_interior|spruce_fir` (15) and `coastal_fir|spruce_fir` (2). The
+  mature-extreme domains are `boreal_spruce_fir|pine` (61),
+  `coastal|conifer_mixed` (40), `coastal_spruce|spruce_fir` (14) and
+  `coastal_fir|spruce_fir` (2).
+- **QC 77** = 71 zero-inside-fit + 6 mature ratio extreme - 0 overlap.
+  The zeros are `boreal_mixedwood_white|deciduous` (11),
+  `boreal_mixedwood_yellow|spruce_fir` (13),
+  `temperate_hardwood|deciduous` (13) and
+  `temperate_hardwood|spruce_fir` (34). The mature extreme is
+  `boreal_lichen|spruce_fir` (6, all below 0.2 because R100 is 0.46).
+
 ### 5.2 By domain and group (v2 potential)
 
 {md_table(dom_view, ["province", "domain", "group", "n_curves", "n_available",
@@ -1644,20 +2133,137 @@ are coarse and censored.
   explicit coverage gaps (`no_ratio_model`). They must stay visibly no-model
   and must not be backfilled silently.
 
-## 6. Fix recommendation before v4.0
+## 6. Curve dispositions and operational set
+
+Every modelled curve now carries a reason and a disposition. The full
+per-curve list is in `v2_curve_audit.csv` (`zero_class`,
+`juvenile_ratio_class`, `mature_ratio_class`, `hard_unusable`,
+`qc_young_delay_class`, `qc_shape_class`, `operational_eligible`,
+`disposition`, `disposition_reason`). The model-level policy is committed in
+`workflows/national/transform/config/v2_model_flags.json`; it is referenced
+from `v2_models.json` but does not change any fitted coefficient or the V100
+anchor.
+
+### 6.1 Before and after
+
+“Before” is all modelled v2 curves. “After” is the operational-eligible subset
+after the explicit exclusions below. No curve was deleted from the provisional
+payload; excluded curves remain published as flagged provisional curves.
+
+{md_table(before_after, ["metric", "BC before", "BC after", "QC before", "QC after"])}
+
+Operational set: **{len(operational[operational.province=='BC'])} BC** and
+**{len(operational[operational.province=='QC'])} QC** curves
+({len(operational)} of {len(modelled_v2(df))} modelled). The other modelled
+curves stay in the provisional display with `disposition=exclude_operational`
+and a reason; they are not silently dropped and their v2 arrays are unchanged.
+
+### 6.2 Model-level policy and reasons
+
+`all_curves` means the model is allowed and a curve-level rule may still
+exclude; `per_curve` means the model is allowed but every curve is screened;
+`exclude_all_curves` means no curve using this model is operational until the
+model is refit. `flag` reasons are review flags, not production validation.
+
+{md_table(by_model, ["province", "domain", "group", "modelled",
+                     "zero_in_fitted_range", "zero_extrapolated_rounding",
+                     "juvenile_extreme_harmful", "juvenile_extreme_harmless",
+                     "mature_ratio_extreme", "qc_young_delay_supported",
+                     "qc_young_delay_exaggerated", "qc_midage_hump_flattened",
+                     "operational_eligible", "operational_excluded", "policy",
+                     "reasons"])}
+
+### 6.3 Zero-volume answer
+
+Raw RSYC is **never zero at age 1** in the 487 modelled curves. No curve is
+all-zero. {int((modelled_v2(df)['zero_class'] != 'none').sum())} curves have at
+least one published zero; {int((modelled_v2(df)['zero_class'] == 'invalid_zero_in_fitted_range').sum())}
+have a zero inside the fitted age range and
+{int((modelled_v2(df)['zero_class'] == 'invalid_zero_extrapolated_rounding').sum())}
+have zeros only before the model minimum age (ages 1-9, or age 1 for QC models
+with minimum 20/50). Every one is a v2 ratio underflow: the fitted ratio at the
+first fitted age is about 1e-6 to 1e-4, and the one-decimal payload rounds the
+product to 0.0. The defect is not a zero raw curve and not a negative-volume
+bug.
+
+**No young-age ratio floor was added.** The observed age-10 ratios are
+themselves 1e-6 to 1e-4 (including the literal QC `-13.8155` sentinel), so the
+data do not support a floor large enough to remove the display zero; such a
+floor would be invented. The defensible fix is exclusion/truncation, which is
+what the operational disposition does.
+
+### 6.4 Ratio-extreme answer
+
+{int((modelled_v2(df)['ratio_extreme_count'] > 0).sum())} modelled curves have
+at least one ratio outside [0.2, 2.0]. They split into three cases:
+
+- **Harmful juvenile suppression:** {int((modelled_v2(df)['juvenile_ratio_class'] == 'juvenile_ratio_extreme_harmful').sum())}
+  curves have v2/raw < 0.01 at an age where raw volume is at least 20 m3/ha.
+  This is not “raw near zero”; a material raw volume is suppressed to near
+  zero. These curves are excluded from the operational set.
+- **Harmless juvenile delay:** {int((modelled_v2(df)['juvenile_ratio_class'] == 'juvenile_ratio_extreme_harmless').sum())}
+  curves have a ratio below 0.2 but a material v2 volume at the extreme (ratio
+  >= 0.01). The delay is consistent with the observed juvenile ratio and is
+  flagged, not excluded.
+- **Mature level review:** {int((modelled_v2(df)['mature_ratio_class'] == 'mature_ratio_extreme_data_supported').sum())}
+  curves have a mature ratio outside [0.2, 2.0], but R100 equals the observed
+  stable PSP/PEP fit at age 100. BC coastal and boreal-pine R100 values are
+  2.3-3.8; the high CMAI is about 1.2-1.7x the observed group maximum, not a
+  3x coding error. QC `boreal_lichen` is below 0.2 because the observed lichen
+  R100 is 0.46 and the domain is genuinely low-productivity. These are
+  review flags, not automatic nonsense, and are not capped.
+
+### 6.5 QC shape and delay
+
+- Mean normalized shape r vs raw: **{qc_shape_mean:.4f}** (median
+  {qc_shape_median:.4f}); no QC curve meets the strict shape-identical test.
+- Young delay supported: **{int((modelled_v2(df)['qc_young_delay_class'] == 'qc_young_delay_supported').sum())}**
+  modelled QC curves (`boreal_lichen`, white spruce-fir, and the donor
+  deciduous model). The age-20 ratio matches the observed median within about
+  25%.
+- Young delay exaggerated: **{int((modelled_v2(df)['qc_young_delay_class'] == 'qc_young_delay_exaggerated').sum())}**
+  modelled QC curves. `boreal_moss` is the clear case: model ratio 0.174 at
+  age 20 vs observed median 0.525. `temperate_hardwood|spruce_fir` is also
+  below the observed level but is excluded for the zero defect and is marked
+  `fit_thin_unusable`.
+- Mid-age hump flattened: **{int((modelled_v2(df)['qc_shape_class'] == 'qc_midage_hump_flattened').sum())}**
+  modelled QC curves, in white and yellow spruce-fir. The monotone spline
+  under-predicts the observed age-50 ratio (white: 0.79 vs 0.93; yellow: 0.71
+  vs 0.83). This is a model-shape limitation, not a reason to tune the audit;
+  the curves are flagged and the yellow model is excluded for its zero defect.
+
+The lower QC level is supported by observed V100 ratios. The juvenile delay is
+only partly supported: supported in `boreal_lichen` and white spruce-fir,
+exaggerated in `boreal_moss`, and flattened at mid-age in white/yellow
+spruce-fir. No model was refitted to make these counts smaller.
+
+### 6.6 Anchor rounding
+
+`anchor_age` is 100 and `anchor_ratio` equals `r100_potential` for every
+modelled curve. The strict 1e-6 test still fails for all 487 modelled curves
+only because the UI payload is rounded to one decimal; the beyond-rounding
+count is 0 under `0.05 x (1 + R100) / raw_V100`. The anchor is enforced to
+payload precision. Do not change the anchor and do not refit because the
+literal 1e-6 test fails on the rounded arrays.
+
+## 7. Fix recommendation before v4.0
 
 No silent patch. Each item needs a model refit or an explicit display/quality
 flag, followed by validation against observed PSP/PEP data.
 
-1. **P0 — juvenile ratio floor and age truncation.** The monotone ratio
+1. **P0 — juvenile ratio underflow and age truncation.** The monotone ratio
    spline produces ratios below 0.01 (and exact zero payload values) at ages
    10-20 for `BC|moist_interior|spruce_fir`, `BC|moist_interior|conifer_mixed`,
    `BC|dry_interior|conifer_mixed`, `BC|boreal_spruce_fir|spruce_fir` and
-   several QC moss/mixedwood models. Refit with a positive floor / lower-age
-   constraint, or truncate the published curve at the fitted age minimum.
-   Do not display 0 m3/ha as a valid juvenile yield. This is the largest
-   user-facing nonsense in the payload (121 BC and 77 QC modelled curves have
-   at least one zero; 61 BC and 71 QC have a zero inside the fitted ages).
+   several QC moss/mixedwood models. Refit with a lower-age constraint that is
+   supported by observations, or truncate the published curve at the fitted age
+   minimum. **No floor was added here**: the observed age-10 ratios are
+   themselves 1e-6 to 1e-4, so a display-clearing floor would be invented. The
+   explicit fix in this audit is the operational exclusion of curves with a
+   zero or a harmful juvenile suppression; the provisional payload still shows
+   them with a flag. This is the largest user-facing nonsense in the payload
+   (121 BC and 77 QC modelled curves have at least one zero; 61 BC and 71 QC
+   have a zero inside the fitted ages).
 2. **P1 — BC level errors, high and low: review, do not blindly cap.** The
    `coastal_spruce` (R100 3.85, CMAI up to 22), `coastal` conifer-mixed
    (R100 2.62, CMAI up to 17),
@@ -1706,7 +2312,7 @@ flag, followed by validation against observed PSP/PEP data.
    check, or run the 1e-6 test on the unrounded model output in the build
    pipeline. Do not refit merely because the rounded payload fails 1e-6.
 
-## 7. Caveats
+## 8. Caveats
 
 - Observed CMAI ranges are from fitted curves, not independent plot CMAI.
   BC PSP CMAI is the maximum of the reported 50/100/150/culmination values;
@@ -1725,17 +2331,22 @@ flag, followed by validation against observed PSP/PEP data.
   zero. The audit treats those as non-positive display values, which is the
   correct user-facing behavior even if the underlying model value is tiny.
 
-## 8. Outputs
+## 9. Outputs
 
-- `v2_curve_audit.csv` — one row per curve x basis (4,636 rows).
+- `v2_curve_audit.csv` — one row per curve x basis (4,636 rows), including
+  `zero_class`, `juvenile_ratio_class`, `mature_ratio_class`, `hard_unusable`,
+  `qc_young_delay_class`, `qc_shape_class`, `operational_eligible`,
+  `disposition` and `disposition_reason`.
 - `v2_audit_summary.csv` — flags by province/domain/group/basis plus
-  domain and province aggregates.
+  domain and province aggregates and operational counts.
 - `v2_cmai_audit.png` — CMAI age/value distributions, v2 scatter, ratio
   profile, shape correlation and flag counts.
 - `workflows/national/transform/audit_v2_curves.py` — reusable audit script
   (the CSV/PNG/report above remain uncommitted under `tmp/v2_audit/`).
+- `workflows/national/transform/config/v2_model_flags.json` — committed
+  per-model disposition, policy, reasons and evidence.
 
-## 9. Bottom line
+## 10. Bottom line
 
 - QC v2 is **not** shape-identical to RSYC: 0/190 meet the strict definition.
   It is a lower, delayed RSYC: mean normalized shape r {qc_shape_mean:.3f},
@@ -1756,6 +2367,15 @@ flag, followed by validation against observed PSP/PEP data.
   `anchor_ratio` = `r100_potential`) and matches the published arrays within
   one-decimal rounding; the strict 1e-6 test fails for all 487 modelled
   curves only because of that rounding, with 0 beyond the rounding tolerance.
+- The operational subset is **{len(operational[operational.province=='BC'])} BC**
+  and **{len(operational[operational.province=='QC'])} QC** curves. It contains
+  0 zero-volume curves, 0 strict hard-unusable curves, and 0 harmful juvenile
+  suppressions. Ratio extremes that remain are either harmless juvenile delays
+  or data-supported mature levels, and are explicitly flagged.
+- v2 is clean enough for a **provisional** portal display of the operational
+  subset with the flags above. It is **not** production or national validation:
+  the BC mature level, QC mid-age hump, QC no-model coverage (484/674), and the
+  extrapolation beyond fitted ages remain open.
 """
     path.write_text(report, encoding="utf-8")
 
@@ -1816,6 +2436,11 @@ def main():
                 print(f"  {name}: {n}")
         print(f"  anchor_mismatch (strict 1e-6): {int(sub['flag_anchor_mismatch'].fillna(0).sum())}")
         print(f"  anchor_mismatch_beyond_rounding: {int(sub['flag_anchor_mismatch_beyond_rounding'].fillna(0).sum())}")
+
+    print("\n=== Curve dispositions (v2 potential, modelled) ===")
+    print(disposition_summary(df).to_string(index=False))
+    print("\n=== Before / after operational set ===")
+    print(before_after_summary(df).to_string(index=False))
 
     print(f"\nWrote {audit_path} ({len(df)} rows)")
     print(f"Wrote {summary_path} ({len(summary)} rows)")
