@@ -725,7 +725,6 @@ def build_status(
 ) -> dict[str, Any]:
     root = root.resolve()
     audit_path = _resolve(root, audit_csv or AUDIT_CSV)
-    raw_path = _resolve(root, ws4_raw or WS4_RAW)
     report_path = _resolve(root, ws4_report or WS4_REPORT)
     casebook_path = _resolve(root, CASEBOOK_CSV)
     casebook_summary_path = _resolve(root, CASEBOOK_SUMMARY)
