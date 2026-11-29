@@ -222,3 +222,4 @@ curve, and the cloud-fit payload is hashed in `index.json` / `manifest.json`.
 - `tmp/v_sane_anchors/ui_desktop_tilefit_poor.png`
 - `tmp/v_sane_anchors/ui_qc_pep.png`
 - `tmp/v_sane_anchors/ui_mobile_sane.png`
+- `tmp/v_sane_anchors/ui_v311_live.png` (live v3.11 footer badge)
