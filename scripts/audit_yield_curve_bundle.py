@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_BUNDLE = Path("ui_publications/national-portal-v4.17")
+DEFAULT_BUNDLE = Path("ui_publications/national-portal-v4.18")
 DEFAULT_OUT = Path("tmp/p4_1/p4_1_reason_audit.csv")
 PROVINCES = ("BC", "QC")
 BC_CASEBOOK_EXPECTED = {
@@ -39,13 +39,13 @@ QC_EXPECTED = {
     "no_model": 156,
 }
 BC_EXPECTED = {
-    "operational": 26,
-    "review_required": 254,
+    "operational": 24,
+    "review_required": 256,
     "no_model": 205,
 }
 TOTALS_EXPECTED = {
-    "operational": 182,
-    "review_required": 616,
+    "operational": 180,
+    "review_required": 618,
     "no_model": 361,
 }
 
@@ -109,7 +109,7 @@ def _bc_header_breakdown(records: dict[str, dict[str, Any]]) -> dict[str, int]:
         "verified": 4,
         "provisional": 8,
         "group": 7,
-        "unimodal": 2,
+        "unimodal": 0,
         "anchor": 5,
         "donor": 0,
     }
@@ -130,14 +130,14 @@ def main() -> int:
     status = _load(curves_dir / "v2_status.json")
     payloads = {province: _load(curves_dir / f"v2_{province.lower()}.json") for province in PROVINCES}
 
-    _require(status["counts"]["totals"] == {**TOTALS_EXPECTED, "curves": 1159, "modelled": 798, "excluded": 0, "casebook_pending": 0}, "status totals do not match 182/616/361")
-    _require(status["counts"]["by_province"]["BC"] == {**BC_EXPECTED, "curves": 485, "modelled": 280, "excluded": 0, "casebook_pending": 0}, "BC status is not 26/254/205")
+    _require(status["counts"]["totals"] == {**TOTALS_EXPECTED, "curves": 1159, "modelled": 798, "excluded": 0, "casebook_pending": 0}, "status totals do not match 180/618/361")
+    _require(status["counts"]["by_province"]["BC"] == {**BC_EXPECTED, "curves": 485, "modelled": 280, "excluded": 0, "casebook_pending": 0}, "BC status is not 24/256/205")
     _require(status["counts"]["by_province"]["QC"] == {**QC_EXPECTED, "curves": 674, "modelled": 518, "excluded": 0, "casebook_pending": 0}, "QC status is not 156/362/156")
     _require(status["qc_grades"] == {"BFEC_PRIOR": 156, "DONOR": 0, "GROUP": 129, "NO_MODEL": 0, "PROVISIONAL": 27, "REVIEW": 362, "VERIFIED": 0}, "QC grades are not v4.16")
     _require(status["casebook"]["after_tiers"] == BC_CASEBOOK_EXPECTED, "BC casebook panel counts do not match")
-    _require(status["casebook"]["gate"]["passed"] == 26, "BC casebook gate pass is not 26")
-    _require(status["casebook"]["gate"]["demoted"] == 37, "BC casebook gate demotions are not 37")
-    _require(status["casebook"]["live_operational"] == 26, "BC live operational is not 26")
+    _require(status["casebook"]["gate"]["passed"] == 24, "BC casebook gate pass is not 24")
+    _require(status["casebook"]["gate"]["demoted"] == 39, "BC casebook gate demotions are not 39")
+    _require(status["casebook"]["live_operational"] == 24, "BC live operational is not 24")
     _require(status["qc_casebook"]["operational"] == 156, "QC casebook operational is not 156")
     _require(status["qc_casebook"]["review"] == 362, "QC casebook review is not 362")
     _require(status["qc_casebook"]["no_model"] == 156, "QC casebook no-model is not 156")
@@ -196,7 +196,7 @@ def main() -> int:
     _require(len(rows) == 1159, f"audit has {len(rows)} rows, expected 1159")
     _require(blank_reasons == 0, f"audit found {blank_reasons} blank reasons")
     _require(blank_codes == 0, f"audit found {blank_codes} blank reason codes")
-    _require(operational_payloads == {"BC": 26, "QC": 156}, f"operational payload counts are {operational_payloads}")
+    _require(operational_payloads == {"BC": 24, "QC": 156}, f"operational payload counts are {operational_payloads}")
     _require(non_operational_payloads == 0, "non-operational records carry payloads")
     _require(raw_lengths == {200: 1159}, f"raw reference arrays are not all 200 points: {raw_lengths}")
 

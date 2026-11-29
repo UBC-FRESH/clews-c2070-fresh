@@ -2,7 +2,7 @@
 
 Diagnostic analysis of all 485 BC curves. No national/WS4, OSeCAN, chain, or data-submodule state is changed.
 
-> **Published v4.17 status (2026-11-29):** BC live is **26 operational** = 4 verified + 12 provisional exact + 10 group + 0 donor; **254 review**; **205 no-model**. The seven additions over v4.16 are two local-unimodal exact curves (773, 800) and five unused-anchor diagnostic-only local curves (796, 2421, 2672, 2678, 2924). None is VERIFIED. Sections below are the pre-publication casebook analysis; the v4.16 and v4.17 rescue gates are recorded at the end.
+> **Published v4.18 status (2026-11-29):** BC live is **24 operational** = 4 verified + 8 provisional exact + 7 group + 5 unused-anchor diagnostic-only curves; **256 review**; **205 no-model**. The two local-unimodal curves (773, 800) were demoted after visual inspection of the v4.17 contact sheet; the five unused-anchor curves (796, 2421, 2672, 2678, 2924) are the only new BC additions over v4.16. None is VERIFIED. Sections below are the pre-publication casebook analysis; the v4.16 gate and the v4.17/v4.18 correction are recorded at the end.
 
 ## Headline
 
@@ -471,9 +471,11 @@ Step check for the visible contact-sheet kinks: 778 has a maximum adjacent 1-yea
 
 <!-- END VDYP_PRIOR -->
 
-### v4.17 flexible-fit and diagnostic-anchor rescues: 19 -> 26 operational
+### v4.17 flexible-fit and diagnostic-anchor rescues, with v4.18 visual correction: 19 -> 24 operational
 
 The v4.17 pass re-ran the unchanged display gate on two evidence-backed sets.
+The numeric gate passed 26 curves, but the follow-up v4.18 visual inspection
+removed two non-working local-unimodal curves, leaving 24.
 
 **Local unimodal PCHIP (2 passes).** The pre-registered unimodal fallback in
 `scripts/analysis/unimodal_fit.py` was applied to the 44 v4.16 hard-gate review
@@ -481,10 +483,11 @@ curves and the 34 `heldout_bias` review curves (78 targets frozen in
 `config/bc_local_unimodal.json`). It builds a monotone non-decreasing PCHIP
 from age 0 to the maximum bin and a monotone non-increasing PCHIP to age 200,
 then applies the same shape/level gate and the same older-half held-out limit
-(0.35). Two curves pass: **773** (PINU.CON / ICH, exact, V100 380.1, held-out
-0.196, level |log| 0.106) and **800** (PINU.PON / IDF, exact, V100 173.3,
-held-out 0.262, level |log| 0.023). Both are labelled `PROVISIONAL — LOCAL
-UNIMODAL`; neither is VERIFIED. The 76 failures are recorded in
+(0.35). Two curves passed the numeric gate: **773** (PINU.CON / ICH, exact,
+V100 380.1, held-out 0.196, level |log| 0.106) and **800** (PINU.PON / IDF,
+exact, V100 173.3, held-out 0.262, level |log| 0.023). Both were later demoted
+to review by the v4.18 visual correction; neither is VERIFIED. The 76 failures
+are recorded in
 `tmp/bc_casebook/unimodal_casebook.csv` with exact hard-gate/held-out reasons.
 No QC cell was rescued by the fallback (see `docs/qc_casebook_report.md`).
 
@@ -501,29 +504,34 @@ anchor is diagnostic only.
 
 Arithmetic:
 
-| Province | v4.16 | v4.17 change | v4.17 |
+| Province | v4.16 | v4.17 gate + v4.18 correction | v4.18 |
 |---|---:|---:|---:|
-| BC operational | 19 | +2 local unimodal +5 diagnostic anchor | **26** |
-| BC review | 261 | -7 | **254** |
+| BC operational | 19 | +5 diagnostic anchor, 0 useful unimodal | **24** |
+| BC review | 261 | +2 visual demotions -7 gate passes | **256** |
 | BC no-model | 205 | 0 | **205** |
-| QC operational | 156 | -8 flat tolerant_hardwood cell | **148** |
-| QC review | 362 | +8 | **370** |
-| QC no-model | 156 | 0 | **156** |
-| Combined operational | 175 | -1 | **174** |
+| QC operational | 156 | live v4.16 retained | **156** |
+| QC review | 362 | live v4.16 retained | **362** |
+| QC no-model | 156 | live v4.16 retained | **156** |
+| Combined operational (with QC v4.16) | 175 | +5 | **180** |
 
-The combined total is **174**, not 179: the five BC diagnostic-anchor curves
-are added, but the QC tolerant_hardwood cell contributes eight demotions, not
-one. The user's `19 - 1 + 5 = 23` arithmetic treated 57 as a BC curve; 57 is QC,
-and its entire eight-curve cell shares the same flat group median. No BC curve
-was demoted.
+The published combined total is **180 operational / 618 review / 361
+no-model**, with QC frozen at the live v4.16 surface. The staged QC v4.17
+`148/370/156` remains unpublished.
 
-Visual QA: `tmp/bc_casebook/v417_operational_contact_sheet.png` shows all 26
-curves with tile PSP cloud, IQR, raw, v2 and V_sane. The five diagnostic-anchor
-curves are smooth single-peak/asymptotic local curves; none has a double peak,
-adjacent jump, post-drop flat plateau, terminal collapse, or level-high
-mismatch. 773 and 800 rise monotonically to the oldest-bin plateau permitted by
-the pre-registered construction; the gate passes them and they are not
-special-cased.
+**v4.18 visual correction.** The v4.17 contact sheet showed **773** as a flat
+~500 m3/ha plateau from age 125 to 200 and **800** as a visible step at ~140 y.
+Both passed the numeric unimodal gate but neither is a working yield curve.
+They are demoted to `review_required` with the exact reason `unimodal gate pass
+but visual artifact (flat plateau/step); not a working yield curve`, and their
+operational payloads were removed. The unimodal fallback therefore produced **0
+useful BC rescues** and **0/179 QC**; the five unused-anchor curves are the only
+new BC additions. **778** and **1113** retain visible steps as residual visual
+caveats; they were not demoted in this pass.
 
-Hard-gate table: `tmp/bc_casebook/v417_hard_gate.csv` (63 candidates, 26 pass,
-37 fail). Audit: `tmp/v417_reason_audit.csv`.
+Visual QA: `tmp/bc_casebook/v418_operational_contact_sheet.png` shows all 24
+operational curves with tile PSP cloud, IQR, raw, v2 and V_sane. 773 and 800 are
+absent, and no other curve is clearly flat/step/level-high beyond the documented
+778/1113 caveats.
+
+Hard-gate table: `tmp/bc_casebook/v418_hard_gate.csv` (63 candidates, 24 pass,
+39 fail). Audit: `tmp/p4_1/p4_18_reason_audit.csv`.

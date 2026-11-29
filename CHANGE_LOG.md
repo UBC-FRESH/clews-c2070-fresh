@@ -2,6 +2,24 @@
 
 ## 2026-11-29
 
+- **P4.1 corrected the BC visual artifacts and published national portal
+  v4.18.** Demoted **773** (flat ~500 m3/ha plateau from age 125 to 200) and
+  **800** (visible step at ~140 y) from operational to review with the exact
+  reason `unimodal gate pass but visual artifact (flat plateau/step); not a
+  working yield curve`, and removed their operational payloads. BC is now
+  **24 operational / 256 review / 205 no-model**; QC remains the live v4.16
+  **156/362/156** and the staged 148/370/156 is still unpublished. Combined is
+  **180 operational / 618 review / 361 broken**. The unimodal fallback
+  therefore produced **0 useful BC rescues** and **0/179 QC**; the five
+  unused-anchor curves are the only new BC additions over v4.16. The v4.18
+  contact sheet `tmp/bc_casebook/v418_operational_contact_sheet.png` shows the
+  24 survivors; 778/1113 retain residual visible steps but were not demoted
+  in this pass. Rebuilt `ui_publications/national-portal-v4.18`, updated the
+  8131 unit, and verified the live header, payloads, and no console errors.
+  Audit: `tmp/p4_1/p4_18_reason_audit.csv` (1,159 rows, 0 blank reasons,
+  24/24 BC + 156/156 QC operational payloads, 0 non-operational payloads).
+  No tag, release, merge, WS4, OSeCAN, chain, or data-submodule change.
+
 - **P4.1 froze BC at 26/254/205 and published national portal v4.17.**
   Fixed the stale `app.js` content hash in `ui/index.html` and aligned the BC
   status validator/header with the v4.17 gate: 26 operational = 4 verified + 8
@@ -20,7 +38,8 @@
   `tmp/bc_casebook/v417_operational_contact_sheet.png` inspected with no
   demotions; 1601/1945 high levels are local-cloud supported and 783 keeps its
   provisional tile-fit-poor label. No tag, release, merge, WS4, OSeCAN, chain,
-  or data-submodule change.
+  or data-submodule change. Superseded by the v4.18 correction above: 773/800
+  were demoted and v4.17's 26 operational is no longer the live count.
 
 - **P4.0 scaffolded the BC/QC yield-curve phase and preserved the prepared
   v4.17 state.** Committed the unpublished v4.17 working tree on

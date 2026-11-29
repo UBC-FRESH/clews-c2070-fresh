@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Assemble the v4.17 BC publication source with the live v4.16 QC surface.
+"""Assemble the v4.18 BC publication source with the live v4.16 QC surface.
 
-P4.1 freezes the prepared v4.17 BC status/snapshot/payload at 26 operational
-curves while the QC surface remains the published v4.16 156/362/156 set.  This
-script builds a throwaway source tree from ``ui/`` and replaces only the QC
-status/payload and the derived bundle metadata.  It never writes to ``ui/`` and
-never runs the staged QC v4.17 exporter.
+P4.1 correction freezes BC at 24 operational curves (773 and 800 demoted for
+visible visual artifacts) while the QC surface remains the published v4.16
+156/362/156 set.  This script builds a throwaway source tree from ``ui/`` and
+replaces only the QC status/payload and the derived bundle metadata.  It never
+writes to ``ui/`` and never runs the staged QC v4.17 exporter.
 
 Usage:
     .venv/bin/python scripts/assemble_v417_bc_publication.py \
-        --destination tmp/p4_1/portal-source-v4.17
+        --destination tmp/p4_1/portal-source-v4.18
 
 The destination is then passed to ``scripts/build_static_publication.py``.
 """
@@ -27,13 +27,13 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = Path("ui")
 DEFAULT_QC_BUNDLE = Path("ui_publications/national-portal-v4.16")
-DEFAULT_DESTINATION = Path("tmp/p4_1/portal-source-v4.17")
+DEFAULT_DESTINATION = Path("tmp/p4_1/portal-source-v4.18")
 CURVES = Path("public/data/yield_curves")
 BC_EXPECTED = {
     "curves": 485,
     "modelled": 280,
-    "operational": 26,
-    "review_required": 254,
+    "operational": 24,
+    "review_required": 256,
     "excluded": 0,
     "no_model": 205,
     "casebook_pending": 0,
@@ -59,8 +59,8 @@ QC_GRADES_EXPECTED = {
 MERGED_TOTALS_EXPECTED = {
     "curves": 1159,
     "modelled": 798,
-    "operational": 182,
-    "review_required": 616,
+    "operational": 180,
+    "review_required": 618,
     "excluded": 0,
     "no_model": 361,
     "casebook_pending": 0,
@@ -140,12 +140,12 @@ def validate_bc(
 ) -> None:
     require(
         status["counts"]["by_province"]["BC"] == BC_EXPECTED,
-        "BC v4.17 status counts are not 26/254/205",
+        "BC v4.18 status counts are not 24/256/205",
     )
-    require(v2["counts"].get("operational_payloads") == 26, "BC v2 payload count is not 26")
+    require(v2["counts"].get("operational_payloads") == 24, "BC v2 payload count is not 24")
     records = status["provinces"]["BC"]["curves"]
     operational = [uid for uid, record in records.items() if record["disposition"] == "operational"]
-    require(len(operational) == 26, "BC status does not contain 26 operational curves")
+    require(len(operational) == 24, "BC status does not contain 24 operational curves")
     for uid in operational:
         require(
             records[uid].get("payload_available") is True,
@@ -164,7 +164,7 @@ def validate_bc(
             f"BC non-operational curve {uid} declares a payload",
         )
         require_no_payload("BC", uid, v2["curves"][uid])
-    require(snapshot["counts"]["passed"] == 26, "BC snapshot does not pass 26 curves")
+    require(snapshot["counts"]["passed"] == 24, "BC snapshot does not pass 24 curves")
 
 
 def validate_qc_frozen(status: dict[str, Any], v2: dict[str, Any]) -> None:
@@ -243,18 +243,23 @@ def merge_status(bc_status: dict[str, Any], qc_status: dict[str, Any]) -> dict[s
     merged["generated_utc"] = utc_now()
     require(
         merged["counts"]["review_reasons"]
-        == {"casebook_review": 217, "qc_casebook_review": 362, "quality_gate": 37},
-        "merged review reasons do not reconcile to 616",
+        == {
+            "casebook_review": 217,
+            "qc_casebook_review": 362,
+            "quality_gate": 37,
+            "visual_artifact": 2,
+        },
+        "merged review reasons do not reconcile to 618",
     )
     require(
         merged["counts"]["operational_tiers"]
         == {
             "casebook_donor": 0,
-            "casebook_exact": 16,
+            "casebook_exact": 14,
             "casebook_group": 139,
             "casebook_provisional": 27,
         },
-        "merged operational tiers do not reconcile to 182",
+        "merged operational tiers do not reconcile to 180",
     )
     return merged
 
@@ -336,7 +341,7 @@ def audit_merged_status(
         for uid, record in status["provinces"]["QC"]["curves"].items()
         if record["disposition"] == "operational" and qc_v2["curves"][uid].get("v2_potential")
     )
-    require(bc_operational_payloads == 26, "merged BC payload audit is not 26/26")
+    require(bc_operational_payloads == 24, "merged BC payload audit is not 24/24")
     require(qc_operational_payloads == 156, "merged QC payload audit is not 156/156")
     non_operational_payloads = 0
     for province, payload in (("BC", bc_v2), ("QC", qc_v2)):
@@ -420,8 +425,8 @@ def main() -> int:
         "written QC status is not the frozen v4.16 156/362/156",
     )
     require(
-        written_status["counts"]["by_province"]["BC"]["operational"] == 26,
-        "written BC status is not 26 operational",
+        written_status["counts"]["by_province"]["BC"]["operational"] == 24,
+        "written BC status is not 24 operational",
     )
 
     summary = {

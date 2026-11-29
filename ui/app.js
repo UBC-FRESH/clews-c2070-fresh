@@ -8692,8 +8692,8 @@
     var casebook = data.casebook;
     requireTrue(casebook && casebook.after_tiers, 'casebook summary is missing');
     var bcCounts = (data.counts.by_province && data.counts.by_province.BC) || {};
-    requireTrue(bcCounts.operational === 26, 'default BC operational count must be 26 after the hard gate');
-    requireTrue(bcCounts.review_required === 254, 'BC review count must be 254 after the hard gate');
+    requireTrue(bcCounts.operational === 24, 'default BC operational count must be 24 after the visual correction');
+    requireTrue(bcCounts.review_required === 256, 'BC review count must be 256 after the visual correction');
     requireTrue(bcCounts.no_model === 205, 'BC casebook broken count must be 205');
     requireTrue(casebook.qc_status === 'casebook_pending' || casebook.qc_status === 'qc_casebook_graded', 'QC casebook status is missing');
     requireTrue(data.provinces && data.provinces.BC && data.provinces.QC, 'v2 status province records are missing');
@@ -9577,7 +9577,7 @@
       var bcFeatureTextNote = (bcTiersNote.unimodal || bcTiersNote.anchor)
         ? ' + ' + fmt(bcTiersNote.unimodal, 0) + ' unimodal + ' + fmt(bcTiersNote.anchor, 0) + ' anchor'
         : '';
-      note.textContent = 'BC v4.17: ' + fmt(bcCountsNote.operational, 0) + ' operational (' +
+      note.textContent = 'BC v4.18: ' + fmt(bcCountsNote.operational, 0) + ' operational (' +
         fmt(bcTiersNote.verified, 0) + ' verified + ' +
         fmt(bcTiersNote.provisional, 0) + ' provisional exact + ' +
         fmt(bcTiersNote.group, 0) + ' group' + bcFeatureTextNote + '); ' +

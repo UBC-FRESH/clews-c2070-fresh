@@ -198,6 +198,95 @@ https://github.com/UBC-FRESH/clews-c2070-fresh/issues/34#issuecomment-7263382461
 named in the P4.0 note did not reproduce; that deviation is recorded in the
 issue comment and entry EL-20261129-004.
 
+## 2026-11-29 — P4.1 correction (v4.18 BC visual artifacts)
+
+### Entry: EL-20261129-008
+**Claim**: 773 and 800 were demoted from operational to review after visual
+inspection, with their operational payloads removed; BC is 24/256/205.
+**Status Symbol**: ✅
+**Evidence Type**: Snapshot/status/payload regeneration and inspection
+**Command**: `.venv/bin/python workflows/ui/export_v2_casebook_snapshot.py`;
+`.venv/bin/python workflows/ui/export_v2_status_ui.py`;
+`.venv/bin/python tmp/bc_casebook/render_v418_sheet.py`
+**Exit Code**: 0
+**Output Summary**:
+```
+773 review_required visual_artifact
+800 review_required visual_artifact
+reason: unimodal gate pass but visual artifact (flat plateau/step); not a working yield curve
+BC 24 operational / 256 review / 205 no-model
+v2_bc operational_payloads=24; 773/800 v2_potential=null and v2_landscape=null
+snapshot passed=24 failed=39 unimodal_passed=0 unimodal_failed=2
+contact sheet: tmp/bc_casebook/v418_operational_contact_sheet.png (24 curves)
+```
+**Verification Timestamp**: 2026-11-29
+**Verified By**: Coder agent session
+**Artifact Reference**: `ui/public/data/yield_curves/v2_casebook_snapshot.json`;
+`ui/public/data/yield_curves/v2_status.json`;
+`ui/public/data/yield_curves/v2_bc.json`;
+`tmp/bc_casebook/v418_operational_contact_sheet.png`
+**Limit**: 778 and 1113 retain visible steps and were not demoted in this pass.
+
+### Entry: EL-20261129-009
+**Claim**: v4.18 publishes BC 24/256/205 with QC still at v4.16 156/362/156;
+the live header is 180/618/361 and all payloads and console checks pass.
+**Status Symbol**: ✅
+**Evidence Type**: Publication build, HTTP payload check, and browser read-back
+**Command**: `.venv/bin/python scripts/assemble_v417_bc_publication.py`;
+`.venv/bin/python scripts/build_static_publication.py --source
+tmp/p4_1/portal-source-v4.18 --destination
+ui_publications/national-portal-v4.18 --release v4.18 --tag
+ui-national-portal-v4.18 --label 'National portal v4.18 BC visual correction'
+--source-commit 15849b2 --source-branch feature/p4-bc-qc-yield-curve`;
+`.venv/bin/python tmp/p4_1/live_v418_qa.py`
+**Exit Code**: 0
+**Output Summary**:
+```
+Live header: V2 180 operational (BC 24: 4 verified + 8 provisional exact +
+7 group + 0 unimodal + 5 anchor · QC 156: 129 group + 27 provisional) /
+618 review / 361 broken · QC 362 review · 156 BFEC prior · WS4 not rerun
+BC casebook panel: 55 casebook operational (31 exact · 22 group · 2 donor) ·
+24 gate-passing · 225 review · 205 broken
+HTTP 8131: 200; 120/120 publication payloads match manifest bytes and sha256
+Browser: 0 console errors; 0 non-API failed responses
+```
+**Verification Timestamp**: 2026-11-29
+**Verified By**: Coder agent session
+**Artifact Reference**: `ui_publications/national-portal-v4.18`;
+`tmp/bc_casebook/v418_live_8131.png`
+**Limit**: Static publication only; no tag, GitHub release, or merge.
+
+### Entry: EL-20261129-010
+**Claim**: The v4.18 audit proves 0 blank reasons, 24/24 BC and 156/156 QC
+operational payloads, and 0 non-operational payloads; in-scope tests pass and
+the pre-existing national-doc failure remains.
+**Status Symbol**: ✅
+**Evidence Type**: Audit CSV and test execution
+**Command**: `.venv/bin/python scripts/audit_yield_curve_bundle.py --bundle
+ui_publications/national-portal-v4.18 --out tmp/p4_1/p4_18_reason_audit.csv`;
+`.venv/bin/python -m pytest tests/test_ui_yield_curves.py
+tests/test_ui_yield_curves_v2.py tests/test_ui_yield_curves_qc.py
+tests/test_ui_curve_quality_gate.py tests/test_ui_v2_status.py
+tests/test_ui_v2_casebook_snapshot.py tests/test_qc_casebook.py
+tests/test_local_calibration.py tests/test_unimodal_fit.py
+tests/test_ui_app_guards.py -q`
+**Exit Code**: 0
+**Output Summary**:
+```
+Audit: 1,159 rows; 0 blank reasons; BC 24/24; QC 156/156; 0 non-operational;
+1,159/1,159 raw arrays at 200 points; totals 180/618/361
+In-scope tests: 108 passed in 60.95s
+Out-of-scope failure (unchanged):
+tests/test_harvest_residue_component_breakdown_v1.py::test_outputs_fields_manifest_and_labels
+OSeCAN-named tests: 97 passed, 8 skipped; no OSeCAN failure reproduced
+```
+**Verification Timestamp**: 2026-11-29
+**Verified By**: Coder agent session
+**Artifact Reference**: `tmp/p4_1/p4_18_reason_audit.csv`
+**Limit**: The full suite was not rerun after the test-contract updates; the
+previous full-suite run was 1 failed / 1977 passed / 8 skipped, and the same
+national-doc nodeid was rechecked directly.
+
 ## 2026-08-09 — v0.1.0a1 Conceptual Alpha Release Verification
 
 ### Entry: EL-20260809-001

@@ -1,6 +1,11 @@
 # BC and QC v2 grade-and-reason audit (v4.17)
 
-Read-only audit of the published BC/QC v2 status artifact and its payloads. No portal file, grade, or payload was modified. The status artifact was generated `2026-11-29T20:01:55Z`.
+> **v4.18 correction:** curves 773 and 800 were demoted from operational to
+> review after visual inspection; BC is 24/256/205 and the published combined
+> total is 180/618/361. This page records the pre-correction v4.17 audit; the
+> current audit is `tmp/p4_1/p4_18_reason_audit.csv`.
+
+Read-only audit of the BC/QC v2 status artifact and its payloads. No portal file, grade, or payload was modified. The status artifact was generated `2026-11-29T20:01:55Z`.
 
 **Scope limits.** This is a BC/QC grade-and-reason audit, not national validation. It does not assert the WS4 119 Mm3 result; `v2_status.json` records WS4 as `not_rerun_for_casebook`, so no WS4 claim is made here.
 

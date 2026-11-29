@@ -40,9 +40,21 @@ INDEX = Path("ui/public/data/yield_curves/index.json")
 MANIFEST = Path("ui/public/data/yield_curves/manifest.json")
 SNAPSHOT = Path("ui/public/data/yield_curves/v2_casebook_snapshot.json")
 
-SNAPSHOT_VERSION = "bc-casebook-unimodal-2026-11-29"
+SNAPSHOT_VERSION = "bc-casebook-v4.18-2026-11-29"
 HELDOUT_MAX_ABS_LOG = 0.35
 VERIFIED_UIDS = {771, 1117, 1125, 2424}
+# The unimodal gate passed these two curves, but the rendered contact sheet
+# shows a flat terminal plateau (773) and a visible step (800).  They are not
+# usable yield curves; keep the numeric gate result and apply this explicit
+# visual correction after it.
+VISUAL_ARTIFACT_UIDS = {
+    773: "flat ~500 m3/ha plateau from age 125 to 200",
+    800: "visible step at ~140 y",
+}
+VISUAL_ARTIFACT_REASON = (
+    "unimodal gate pass but visual artifact (flat plateau/step); "
+    "not a working yield curve"
+)
 # VDYP-shape prior + local PSP level rescues that pass the hard display gate.
 VDYP_PRIOR_UIDS = {783, 778, 1128, 1601, 1777, 1945}
 # The 15 VDYP rescues absent from the 57-row v4.11 gate. 771 is already in that
@@ -443,6 +455,19 @@ def build_snapshot(root: Path) -> dict[str, Any]:
             ),
             **curve,
         }
+
+    for uid, artifact in VISUAL_ARTIFACT_UIDS.items():
+        curve = curves.get(str(uid))
+        _require(curve is not None, f"visual-artifact curve {uid} is missing from the snapshot")
+        _require(curve.get("unimodal"), f"visual-artifact curve {uid} is not unimodal")
+        curve.update({
+            "gate_pass": False,
+            "hard_failures": ["visual_artifact"],
+            "casebook_status": "review",
+            "visual_artifact": True,
+            "visual_artifact_note": artifact,
+            "visual_artifact_reason": VISUAL_ARTIFACT_REASON,
+        })
 
     verified = [uid for uid in sorted(VERIFIED_UIDS) if curves.get(str(uid), {}).get("gate_pass")]
     passed = [uid for uid, curve in curves.items() if curve["gate_pass"]]

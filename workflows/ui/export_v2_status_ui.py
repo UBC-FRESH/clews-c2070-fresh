@@ -540,6 +540,25 @@ def _apply_casebook(
         _require(row is not None, f"BC casebook is missing curve {uid_text}")
         snapshot_curve = snapshot_curves.get(str(uid_text))
         uid = int(uid_text)
+        if snapshot_curve and snapshot_curve.get("visual_artifact"):
+            record.update({
+                "coverage": "modelled",
+                "disposition": "review_required",
+                "operational_tier": None,
+                "grade": None,
+                "reason_code": "visual_artifact",
+                "reason": snapshot_curve["visual_artifact_reason"],
+                "payload_available": False,
+                "casebook_tier": "review",
+                "casebook_cause": snapshot_curve.get("visual_artifact_note"),
+                "casebook_fix": snapshot_curve.get("method"),
+                "vdyp_prior": False,
+                "unimodal": True,
+                "v2_raw_ratio_v100": row.get("v2_raw_ratio_v100") or None,
+                "level_family": row.get("current_level_family") or None,
+            })
+            _apply_snapshot_fields(record, snapshot_curve)
+            continue
         verified = uid in snapshot_exporter.VERIFIED_UIDS
         is_vdyp_prior = uid in snapshot_exporter.VDYP_PRIOR_UIDS
         is_unimodal = bool(snapshot_curve and snapshot_curve.get("unimodal"))
@@ -1004,8 +1023,8 @@ def build_status(
             "level_min_bin_n": curve_quality_gate.LEVEL_MIN_BIN_N,
             "level_min_bins": curve_quality_gate.LEVEL_MIN_BINS,
         },
-        "table": "tmp/bc_casebook/v417_hard_gate.csv",
-        "contact_sheet": "tmp/bc_casebook/v417_operational_contact_sheet.png",
+        "table": "tmp/bc_casebook/v418_hard_gate.csv",
+        "contact_sheet": "tmp/bc_casebook/v418_operational_contact_sheet.png",
         "vdyp_prior": {
             "candidates": int(snapshot["counts"]["vdyp_prior_candidates"]),
             "passed": int(snapshot["counts"]["vdyp_prior_passed"]),

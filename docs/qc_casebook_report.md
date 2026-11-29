@@ -3,6 +3,10 @@
 Diagnostic QC-only casebook. No WS4, OSeCAN, chain, or data-submodule change.
 The BC v4.11 grades are unchanged; QC is graded from the frozen QC PEP snapshot.
 
+> **Publication note (v4.18):** QC remains the live **v4.16 156/362/156**.
+> The v4.17 QC `148/370/156` recorded on this page is staged and was not
+> published in P4.1 or the P4.1 correction.
+
 ## Headline (v4.17)
 
 - QC curves: **674**
