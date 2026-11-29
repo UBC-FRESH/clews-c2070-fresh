@@ -166,19 +166,28 @@ age. Quality flags:
 * the national raw RSYC library and v1 curve metadata.
 
 The exact requested cell is province x ecozone x species group x 10-year age.
-The national sample caps each province x ecozone x age stratum at 8 pixels,
-so **no exact cell reaches n>=20**. The exact cells are still reported and
-flagged. The level multiplier is fitted at province x domain x group with a
-national domain x group fallback, using the robust weighted median of
-10-year-bin ratios over ages 31-130. A multiplier is emitted only when the
-calibration cell has at least 20 inverted rows and at least 2 age bins; thin
-cells remain `thin`, and unsupported cells remain `scafi_unsupported`.
+The tracked sampler (`workflows/national/biomass/build_national_sample.py`)
+supports `--max-per-stratum`; the default remains 8, and the dense comparison
+run uses 30. With the dense sample, exact cells are fitted directly where
+inverted n>=20, then province x domain x group, then national domain x group.
+Exact cells override only their own 10-year age bin; a curve that mixes exact
+and scalar bins is flagged `exact_cell+...` rather than smoothed. A multiplier
+is emitted only when the calibration cell has at least 20 inverted rows and
+(at the broad scopes) at least 2 age bins; thin cells remain `thin`, and
+unsupported cells remain `scafi_unsupported`.
 
 For BC/QC keys with a fitted ratio profile, the profile is retained and the
 SCANFI multiplier is used only as a check. Other keys use an explicit donor
 shape from `config/national_v2.json` plus the SCANFI level. Donor shapes are
 always reported as `thin`, even when the donor domain passed its own
 validation.
+
+The SCANFI inversion resolves a missing requested species table through a
+fixed documented donor list in `national_inversion.py` (for example
+`GENH.SPP -> POPU.SPP`, `GENC.SPP -> PICE.SPP`), but only when the donor has a
+complete B3/B4/B6/B7/B14 set in the same province/ecozone. Every donor row is
+flagged `donor_model:<requested>-><donor>`. Ambiguous tables and keys with no
+supported donor remain unsupported.
 
 Outputs (analysis only, under `tmp/rsyc_transform_v2/`):
 

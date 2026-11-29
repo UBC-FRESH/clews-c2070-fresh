@@ -205,6 +205,12 @@ def _synthetic_curve(
             "species": ["PICE.GLA"],
             "group": ["spruce_fir"],
             "domain": [domain],
+            "tile_ecozone": ["Boreal Shield East"],
+            "tile_ecoprovince": ["Boreal Shield East"],
+            "basis": ["total"],
+            "managed": [False],
+            "usable": [True],
+            "species_group_known": [True],
             "b1": [300.0],
             "b2": [0.03],
             "b3": [1.2],
@@ -505,3 +511,136 @@ def test_exact_cells_keep_unsupported_and_unknown_visible() -> None:
     assert flags[("AB", "Taiga Plains")] == "scafi_unsupported"
     assert flags[("AB", "Boreal Plains")] == "thin_cell"
     assert not bool(cells["n_ge_20"].any())
+
+
+# ---------------------------------------------------------------------------
+# Exact-cell levels (dense sample)
+# ---------------------------------------------------------------------------
+
+
+def test_exact_cell_level_uses_n_ge_20_cell_and_reports_scope() -> None:
+    config = _levels_config()
+    curves = _synthetic_curve()
+    sample = _synthetic_sample(curves, rows_per_bin=3)
+    base = sample[sample["age_bin"] == "31-40"].iloc[0]
+    extras = []
+    for _ in range(23):
+        row = base.copy()
+        row["vol_total"] = float(base["vol_total"]) * 1.5
+        row["vol_merch"] = float(base["vol_merch"]) * 1.5
+        extras.append(row)
+    sample = pd.concat([sample, pd.DataFrame(extras)], ignore_index=True)
+
+    fits, cells = national.fit_level_multipliers(
+        sample, curves, v2.load_models(), config
+    )
+    assert cells["level_scope"].eq("exact_cell").any()
+    exact = fits[
+        (fits["level_scope"] == "exact_cell")
+        & (fits["province"] == "ON")
+        & (fits["ecozone"] == "Boreal Shield East")
+        & (fits["age_bin"] == "31-40")
+    ]
+    assert len(exact) == 1
+    row = exact.iloc[0]
+    assert int(row["n_rows"]) == 26
+    assert row["quality_flag"] == "thin"
+    assert row["level_multiplier"] == pytest.approx(3.0, rel=1e-6)
+
+    # The scalar fallback still covers every age; the exact cell overrides
+    # only its own 10-year bin.
+    levels = national.select_levels(curves, fits, v2.load_models())
+    metadata, prototype = national.apply_national_v2(
+        curves,
+        v2.load_models(),
+        levels,
+        config,
+        exact_levels=fits[fits["level_scope"].eq("exact_cell")],
+    )
+    assert metadata.iloc[0]["quality_flag"] == national.QUALITY_THIN
+    assert "exact_cell" in str(metadata.iloc[0]["level_scope"])
+    in_bin = prototype[prototype["age"].between(31, 40)]
+    out_bin = prototype[~prototype["age"].between(31, 40)]
+    assert in_bin["level_is_exact"].all()
+    assert not out_bin["level_is_exact"].any()
+    assert in_bin["level_multiplier"].to_numpy() == pytest.approx(3.0)
+    assert out_bin["level_multiplier"].to_numpy() == pytest.approx(2.0)
+
+
+def test_exact_cell_below_20_keeps_scalar_fallback() -> None:
+    config = _levels_config()
+    curves = _synthetic_curve()
+    sample = _synthetic_sample(curves, rows_per_bin=2)
+    fits, _ = national.fit_level_multipliers(
+        sample, curves, v2.load_models(), config
+    )
+    exact = fits[fits["level_scope"].eq("exact_cell")]
+    assert not exact["quality_flag"].isin(
+        [national.QUALITY_OK, national.QUALITY_THIN]
+    ).any()
+    assert (exact["n_rows"] == 2).all()
+    province = fits[fits["level_scope"].eq("province_domain")].iloc[0]
+    assert province["quality_flag"] == national.QUALITY_THIN
+
+
+# ---------------------------------------------------------------------------
+# Explicit donor resolution
+# ---------------------------------------------------------------------------
+
+
+def test_donor_resolution_is_documented_and_flag_only() -> None:
+    from workflows.national.biomass.national_inversion import (
+        DONOR_ASSUMPTIONS,
+        resolve_species_model,
+    )
+
+    resolved = resolve_species_model("ON", 6, "GENH.SPP")
+    assert resolved.support.supported
+    assert resolved.donor_code == "POPU.SPP"
+    assert "POPU" in DONOR_ASSUMPTIONS["GENH.SPP"]
+
+    # Ambiguous parameter tables are never rescued by a donor.
+    ambiguous = resolve_species_model("NS", 7, "GENH.SPP")
+    assert not ambiguous.support.supported
+    assert ambiguous.donor_code is None
+    assert ambiguous.support.reason == "ambiguous_B4"
+
+    # A missing same-genus aggregate with no listed donor stays unsupported.
+    missing = resolve_species_model("NU", 4, "PICE.MAR")
+    assert not missing.support.supported
+    assert missing.donor_code is None
+
+
+def test_donor_inversion_carries_explicit_flag() -> None:
+    import json
+
+    from workflows.national.biomass.national_inversion import invert_sample_rows
+    from workflows.national.biomass.scanfi_inversion import EcozoneLookup
+
+    row = {
+        "province": "ON",
+        "tile_id": "T1",
+        "age": 50,
+        "age_bin": "41-50",
+        "biomass_t_ha": 100.0,
+        "species_top": "broadleaf",
+        "species_pct": json.dumps({"broadleaf": 100.0}),
+        "ecozone": "Boreal Shield East",
+        "ecozone_code": 6,
+        "x": 0.0,
+        "y": 0.0,
+        "row": 0,
+        "col": 0,
+    }
+    annotations, summary = invert_sample_rows(
+        [row],
+        EcozoneLookup(by_name={"Boreal Shield East": 6}, source="test"),
+        caps=True,
+    )
+    flags = annotations[0]["flags"]
+    assert "ok" in flags.split(";")
+    assert "donor_model:GENH.SPP->POPU.SPP" in flags.split(";")
+    assert annotations[0]["species_code"] == "POPU.SPP"
+    assert annotations[0]["requested_species_code"] == "GENH.SPP"
+    assert summary["donor_rows"] == 1
+    assert annotations[0]["vol_total"] > annotations[0]["vol_merch"] > 0

@@ -3,6 +3,13 @@
   "description": "National RSYC v2 prototype: level-calibration thresholds, explicit shape donors, and species-group mappings.",
   "min_cell_n": 20,
   "min_age_bins": 2,
+  "exact_cell_min_n": 20,
+  "exact_cell_min_age_bins": 1,
+  "level_scope_order": [
+    "exact_cell",
+    "province_domain",
+    "national_domain"
+  ],
   "ok_cell_n": 40,
   "ok_age_bins": 3,
   "mid_age_min": 31,

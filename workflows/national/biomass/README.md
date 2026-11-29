@@ -51,3 +51,29 @@ extrapolated value is returned.
 
 See `parameters/README.md` for source URLs, OGL-Canada attribution, SHA-256
 digests, retrieval date, and the numerical-oracle commit.
+
+## National SCANFI sample and inversion
+
+`build_national_sample.py` builds the reusable national SCANFI 2025 forest
+sample and inverts it with the jurisdiction-aware wrapper in
+`national_inversion.py`.
+
+```bash
+.venv/bin/python -m workflows.national.biomass.build_national_sample \
+  --max-per-stratum 30 \
+  --output tmp/scanfi_national/scanfi_2025_national_sample_30.csv
+```
+
+`--max-per-stratum` defaults to 8, which keeps the original comparison sample.
+The draw budget scales with the cap and is capped per frame; the summary records
+the budget, available-versus-selected counts per stratum, inversion convergence,
+and donor/unsupported counts. `--output` controls the CSV path; summary and
+report names are derived from its stem so multiple densities coexist.
+
+Donor resolution is fail-closed. A missing requested table may use the first
+complete entry in the documented `DONOR_CANDIDATES` order for the same
+province/ecozone, and the row is flagged
+`donor_model:<requested>-><donor>`. Ambiguous tables, unknown jurisdictions,
+and cases with no supported donor stay `unsupported_model:*`. SCANFI biomass
+inversion is an estimate, not a measured volume; merchantable and total volume
+remain separate model stages.

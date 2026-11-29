@@ -83,6 +83,9 @@ def load_config(path: Path = CONFIG_PATH) -> dict[str, Any]:
     required = {
         "min_cell_n",
         "min_age_bins",
+        "exact_cell_min_n",
+        "exact_cell_min_age_bins",
+        "level_scope_order",
         "ok_cell_n",
         "ok_age_bins",
         "mid_age_min",
@@ -135,6 +138,16 @@ def _age_bounds(frame: pd.DataFrame) -> pd.DataFrame:
     return frame
 
 
+def age_bin_label_for_age(age: int) -> str:
+    """Return the SCANFI 10-year bin label for ages 1-250."""
+    value = int(age)
+    if not 1 <= value <= 250:
+        raise NationalV2Error(f"age outside 1-250: {age}")
+    lower = ((value - 1) // 10) * 10 + 1
+    upper = min(lower + 9, 250)
+    return f"{lower}-{upper}"
+
+
 def load_scanfi_sample(
     path: Path = SAMPLE_PATH, config: dict[str, Any] | None = None
 ) -> pd.DataFrame:
@@ -172,6 +185,15 @@ def load_scanfi_sample(
     )
     frame["mixed_stand"] = frame["flags_set"].map(
         lambda flags: "mixed_stand" in flags
+    )
+    frame["donor"] = frame["flags_set"].map(
+        lambda flags: any(flag.startswith("donor_model:") for flag in flags)
+    )
+    frame["donor_flag"] = frame["flags_set"].map(
+        lambda flags: next(
+            (flag for flag in sorted(flags) if flag.startswith("donor_model:")),
+            "",
+        )
     )
     frame["unsupported_reason"] = frame["flags_set"].map(_unsupported_reason)
     native_map = {
@@ -608,9 +630,9 @@ def build_exact_cells(sample: pd.DataFrame) -> pd.DataFrame:
     grouped["quality_flag"] = grouped.apply(flag, axis=1)
     grouped["record_type"] = "exact_cell"
     grouped["n_ge_20_relaxed_note"] = (
-        "Exact cells are capped by the national sample design (up to 8 pixels "
-        "per province x ecozone x age bin); n>=20 is applied at the "
-        "province x domain x group calibration cell."
+        "Exact cells are province x ecozone x group x 10-year age cells. "
+        "n>=20 is evaluated directly; cells below 20 are reported and may "
+        "fall back to a broader level scope."
     )
     return grouped
 
@@ -741,6 +763,8 @@ def _fit_scope(
     keys: Sequence[str],
     scope: str,
     config: dict[str, Any],
+    *,
+    exact_cell: bool = False,
 ) -> pd.DataFrame:
     valid = cells[
         np.isfinite(cells["log_ratio_total"].to_numpy(dtype=float))
@@ -784,6 +808,8 @@ def _fit_scope(
                 n_inverted=n_inverted,
                 support_share=support_share,
                 config=config,
+                min_bins=1 if exact_cell else None,
+                exact_cell=exact_cell,
             )
             v100 = group[
                 (group["age_bin_lower"] == int(config["v100_bin_lower"]))
@@ -878,13 +904,34 @@ def _level_quality(
     n_inverted: int,
     support_share: float,
     config: dict[str, Any],
+    min_bins: int | None = None,
+    exact_cell: bool = False,
 ) -> str:
     if n_inverted == 0:
         return QUALITY_SCAFI_UNSUPPORTED
-    if n_rows < int(config["min_cell_n"]) or n_bins < int(config["min_age_bins"]):
+    required_n = (
+        int(config["exact_cell_min_n"])
+        if exact_cell
+        else int(config["min_cell_n"])
+    )
+    required_bins = (
+        int(config["exact_cell_min_age_bins"])
+        if exact_cell
+        else (
+            int(config["min_age_bins"]) if min_bins is None else min_bins
+        )
+    )
+    if n_rows < required_n or n_bins < required_bins:
         if math.isfinite(support_share) and support_share < 0.5:
             return QUALITY_SCAFI_UNSUPPORTED
         return QUALITY_NO_LEVEL
+    if exact_cell:
+        if n_rows >= int(config["ok_cell_n"]) and (
+            not math.isfinite(support_share)
+            or support_share >= float(config["scafi_support_share_ok"])
+        ):
+            return QUALITY_OK
+        return QUALITY_THIN
     if (
         n_rows >= int(config["ok_cell_n"])
         and n_bins >= int(config["ok_age_bins"])
@@ -903,13 +950,23 @@ def fit_level_multipliers(
     models: Mapping[tuple[str, str, str], Mapping[str, v2.RatioProfile]],
     config: dict[str, Any],
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Fit province-domain and national-domain SCANFI level multipliers.
+    """Fit exact-cell, province-domain, and national-domain level multipliers.
 
-    The exact n>=20 cell gate is reported separately.  Because the national
-    sample caps each province x ecozone x age bin at 8 pixels, no exact cell
-    can reach 20; the multiplier is fitted at the province x domain x group
-    cell, with a national domain x group fallback.
+    Scope order is province x ecozone x group x 10-year age cell (n>=20),
+    then province x domain x group, then national domain x group.  The broad
+    scopes keep the historical behaviour; the exact scope is new and is used
+    only where the denser sample actually supports it.
     """
+    exact_cells = _scanfi_bin_cells(
+        sample,
+        keys=["province", "ecozone", "domain", "group"],
+        config=config,
+        curves=curves,
+        raw_key_columns=["province", "domain", "group"],
+    )
+    exact_cells = _attach_shape(
+        exact_cells, models, config, province_col="province"
+    )
     province_cells = _scanfi_bin_cells(
         sample,
         keys=["province", "domain", "group"],
@@ -930,8 +987,19 @@ def fit_level_multipliers(
     national_cells = _attach_shape(
         national_cells, models, config, province_col=None
     )
+    exact_support = _support_table(
+        sample, ["province", "ecozone", "domain", "group", "age_bin"]
+    )
     province_support = _support_table(sample, ["province", "domain", "group"])
     national_support = _support_table(sample, ["domain", "group"])
+    exact_fits = _fit_scope(
+        exact_cells,
+        exact_support,
+        ["province", "ecozone", "domain", "group", "age_bin"],
+        "exact_cell",
+        config,
+        exact_cell=True,
+    )
     province_fits = _fit_scope(
         province_cells,
         province_support,
@@ -946,9 +1014,12 @@ def fit_level_multipliers(
         "national_domain",
         config,
     )
-    fits = pd.concat([province_fits, national_fits], ignore_index=True)
+    fits = pd.concat(
+        [exact_fits, province_fits, national_fits], ignore_index=True
+    )
     return fits, pd.concat(
         [
+            exact_cells.assign(level_scope="exact_cell"),
             province_cells.assign(level_scope="province_domain"),
             national_cells.assign(level_scope="national_domain"),
         ],
@@ -1071,13 +1142,43 @@ def apply_national_v2(
     levels: pd.DataFrame,
     config: dict[str, Any],
     ages: np.ndarray | Sequence[float] = AGES,
+    exact_levels: pd.DataFrame | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Apply one explicit shape and level to every natural RSYC curve."""
+    """Apply one explicit shape and level to every natural RSYC curve.
+
+    ``levels`` supplies the scalar province-domain / national-domain fallback.
+    ``exact_levels`` optionally supplies passing province x ecozone x group x
+    10-year age cells; those override the scalar fallback for the age bins
+    where they exist.  Mixing exact and fallback bins is reported explicitly.
+    """
     age_values = np.asarray(ages, dtype=float)
     level_index = {
         (str(row.province), str(row.domain), str(row.group)): row
         for row in levels.itertuples(index=False)
     }
+    exact_index: dict[tuple[str, str, str, str, str], Any] = {}
+    if exact_levels is not None and not exact_levels.empty:
+        for row in exact_levels.itertuples(index=False):
+            if str(getattr(row, "level_scope", "")) != "exact_cell":
+                continue
+            if str(getattr(row, "quality_flag", "")) not in {
+                QUALITY_OK,
+                QUALITY_THIN,
+            }:
+                continue
+            multiplier = float(getattr(row, "level_multiplier", math.nan))
+            if not math.isfinite(multiplier) or multiplier <= 0.0:
+                continue
+            exact_index[
+                (
+                    str(row.province),
+                    str(row.ecozone),
+                    str(row.domain),
+                    str(row.group),
+                    str(row.age_bin),
+                )
+            ] = row
+    age_bin_labels = [age_bin_label_for_age(int(age)) for age in age_values]
     metadata_rows: list[dict[str, Any]] = []
     curve_frames: list[pd.DataFrame] = []
     for row in curves.itertuples(index=False):
@@ -1090,8 +1191,8 @@ def apply_national_v2(
             "species_group": str(row.group),
             "group": str(row.group),
             "domain": str(row.domain),
-            "tile_ecozone": str(row.tile_ecozone),
-            "tile_ecoprovince": str(row.tile_ecoprovince),
+            "tile_ecozone": str(getattr(row, "tile_ecozone", "") or ""),
+            "tile_ecoprovince": str(getattr(row, "tile_ecoprovince", "") or ""),
             "shape_source": "",
             "shape_key": "",
             "shape_donor": "",
@@ -1105,6 +1206,11 @@ def apply_national_v2(
             "level_n_rows": 0,
             "level_n_bins": 0,
             "level_quality": "",
+            "level_multiplier_min": math.nan,
+            "level_multiplier_max": math.nan,
+            "exact_cell_ages": 0,
+            "exact_cell_bins": 0,
+            "exact_cell_n_rows": 0,
             "scafi_support_share": math.nan,
             "scafi_check_ratio": math.nan,
             "scafi_check_flag": "unavailable",
@@ -1173,6 +1279,36 @@ def apply_national_v2(
                     "scafi_support_share": float(level.scafi_support_share),
                 }
             )
+        exact_multipliers = np.full(len(age_values), math.nan, dtype=float)
+        exact_rows: dict[str, Any] = {}
+        curve_ecozone = str(getattr(row, "tile_ecozone", "") or "")
+        for position, label in enumerate(age_bin_labels):
+            candidate = exact_index.get(
+                (
+                    str(row.province),
+                    curve_ecozone,
+                    str(row.domain),
+                    str(row.group),
+                    str(label),
+                )
+            )
+            if candidate is not None:
+                exact_multipliers[position] = float(candidate.level_multiplier)
+                exact_rows[str(label)] = candidate
+        exact_bins = int(np.isfinite(exact_multipliers).sum())
+        exact_cell_bins = {
+            label
+            for position, label in enumerate(age_bin_labels)
+            if np.isfinite(exact_multipliers[position])
+        }
+        base["exact_cell_ages"] = exact_bins
+        base["exact_cell_bins"] = len(exact_cell_bins)
+        base["exact_cell_n_rows"] = int(
+            sum(int(getattr(candidate, "n_rows", 0)) for candidate in exact_rows.values())
+        )
+        if exact_bins:
+            base["level_multiplier_min"] = float(np.nanmin(exact_multipliers))
+            base["level_multiplier_max"] = float(np.nanmax(exact_multipliers))
         if shape["shape_source"] == "fitted_v2":
             profile_quality = str(profile.quality_flag)
             quality = QUALITY_OK if profile_quality in {"ok", "ok_donor"} else QUALITY_THIN
@@ -1184,6 +1320,9 @@ def apply_national_v2(
             base["level_scope"] = "fitted_v2"
             base["level_key"] = str(shape["shape_key"])
             base["level_quality"] = profile_quality
+            base["exact_cell_ages"] = 0
+            base["exact_cell_bins"] = 0
+            base["exact_cell_n_rows"] = 0
             base["uncertainty"] = str(profile.uncertainty)
             base["scafi_check_ratio"] = (
                 float(level.level_multiplier) if level is not None else math.nan
@@ -1206,27 +1345,72 @@ def apply_national_v2(
             else:
                 base["notes"] = "fitted BC/QC v2 ratio retained; SCANFI is a check"
         else:
-            if level is None:
+            scalar_available = (
+                level is not None
+                and str(level.level_quality) in {QUALITY_OK, QUALITY_THIN}
+                and np.isfinite(float(level.level_multiplier))
+            )
+            exact_complete = exact_bins == len(age_values)
+            if level is None and not exact_complete:
                 base["quality_flag"] = QUALITY_NO_LEVEL
                 base["notes"] = "no SCANFI level cell for this key"
-            elif str(level.level_quality) == QUALITY_SCAFI_UNSUPPORTED:
+            elif (
+                not exact_complete
+                and str(level.level_quality) == QUALITY_SCAFI_UNSUPPORTED
+            ):
                 base["quality_flag"] = QUALITY_SCAFI_UNSUPPORTED
                 base["notes"] = "SCANFI v2b inversion unsupported for this key"
-            elif str(level.level_quality) == QUALITY_NO_LEVEL:
+            elif (
+                not exact_complete
+                and str(level.level_quality) == QUALITY_NO_LEVEL
+            ):
                 base["quality_flag"] = QUALITY_NO_LEVEL
                 base["notes"] = "no SCANFI level cell with n>=20 and >=2 age bins"
-            elif not np.isfinite(float(level.level_multiplier)):
+            elif not exact_complete and not scalar_available:
                 base["quality_flag"] = QUALITY_NO_LEVEL
                 base["notes"] = "non-finite SCANFI level multiplier"
             else:
                 base["quality_flag"] = QUALITY_THIN
+                if exact_bins and exact_bins < len(age_values):
+                    base["level_scope"] = (
+                        f"exact_cell+{base['level_scope']}"
+                        if base["level_scope"]
+                        else "exact_cell+fallback"
+                    )
+                    base["notes"] = (
+                        "donor shape is a proxy; exact 10-year cells override "
+                        f"the scalar fallback in {exact_bins}/{len(age_values)} "
+                        "ages"
+                    )
+                elif exact_complete:
+                    base["level_scope"] = "exact_cell"
+                    base["level_key"] = (
+                        f"{row.province}|{curve_ecozone}|{row.domain}|"
+                        f"{row.group}|all-bins"
+                    )
+                    base["level_quality"] = QUALITY_OK
+                    base["level_multiplier"] = float(
+                        np.median(exact_multipliers)
+                    )
+                    base["level_lo"] = float(np.nanmin(exact_multipliers))
+                    base["level_hi"] = float(np.nanmax(exact_multipliers))
+                    base["level_sigma_log"] = float(
+                        np.std(np.log(exact_multipliers))
+                    )
+                    base["notes"] = (
+                        "donor shape is a proxy; every age uses an exact "
+                        "province x ecozone x group x 10-year cell"
+                    )
+                else:
+                    base["notes"] = (
+                        "donor shape is a proxy; SCANFI level calibrated at "
+                        f"{level.level_scope}"
+                    )
                 base["uncertainty"] = (
                     "donor_shape+scafi_level; "
-                    f"level log sigma={float(level.level_sigma_log):.3f}"
-                )
-                base["notes"] = (
-                    "donor shape is a proxy; SCANFI level calibrated at "
-                    f"{level.level_scope}"
+                    f"level log sigma={float(base['level_sigma_log']):.3f}"
+                    if np.isfinite(float(base["level_sigma_log"]))
+                    else "donor_shape+scafi_level"
                 )
         if base["quality_flag"] not in {QUALITY_OK, QUALITY_THIN}:
             metadata_rows.append(base)
@@ -1240,9 +1424,18 @@ def apply_national_v2(
             age_values,
         )
         level_multiplier = (
-            1.0
+            np.ones(len(age_values), dtype=float)
             if shape["shape_source"] == "fitted_v2"
-            else float(base["level_multiplier"])
+            else np.where(
+                np.isfinite(exact_multipliers),
+                exact_multipliers,
+                float(base["level_multiplier"]),
+            )
+        )
+        level_is_exact = (
+            np.zeros(len(age_values), dtype=bool)
+            if shape["shape_source"] == "fitted_v2"
+            else np.isfinite(exact_multipliers)
         )
         band_lo, band_hi = profile.eval_band(age_values)
         extrapolated = profile.extrapolation_mask(age_values)
@@ -1262,6 +1455,7 @@ def apply_national_v2(
                     "shape_key": str(shape["shape_key"]),
                     "level_scope": str(base["level_scope"]),
                     "level_multiplier": level_multiplier,
+                    "level_is_exact": level_is_exact,
                     "quality_flag": str(base["quality_flag"]),
                     "age": age_values.astype(int),
                     "volume_raw": raw,
@@ -1605,7 +1799,8 @@ def national_domain_table(curves: pd.DataFrame) -> pd.DataFrame:
 
 def _write_plot(
     domain_table: pd.DataFrame,
-    levels: pd.DataFrame,
+    fits: pd.DataFrame,
+    prototype: pd.DataFrame,
     validation: pd.DataFrame,
     path: Path,
 ) -> None:
@@ -1614,7 +1809,7 @@ def _write_plot(
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    figure, axes = plt.subplots(1, 3, figsize=(18, 7))
+    figure, axes = plt.subplots(1, 4, figsize=(24, 7))
     top = (
         domain_table.groupby("domain", as_index=False)["curves"]
         .sum()
@@ -1626,14 +1821,31 @@ def _write_plot(
     axes[0].set_xlabel("curves")
     axes[0].tick_params(axis="y", labelsize=8)
 
-    level_plot = levels[
-        np.isfinite(levels["level_multiplier"]) & levels["level_multiplier"].gt(0)
-    ].sort_values("level_n_rows", ascending=False).head(20)
+    applied = fits[
+        fits["level_scope"].isin(
+            ["exact_cell", "province_domain", "national_domain"]
+        )
+        & fits["quality_flag"].isin([QUALITY_OK, QUALITY_THIN])
+        & np.isfinite(fits["level_multiplier"])
+        & fits["level_multiplier"].gt(0)
+    ].copy()
+    exact_applied = applied[applied["level_scope"].eq("exact_cell")].sort_values(
+        "n_rows", ascending=False
+    )
+    broad = applied[~applied["level_scope"].eq("exact_cell")].sort_values(
+        "n_rows", ascending=False
+    )
+    level_plot = pd.concat([exact_applied.head(12), broad.head(8)], ignore_index=True)
     labels = [
+        f"{'E ' if row.level_scope == 'exact_cell' else ''}"
         f"{row.domain}:{row.group}"
         for row in level_plot.itertuples(index=False)
     ]
     y = np.arange(len(level_plot))
+    colors = [
+        "#9b4d2e" if scope == "exact_cell" else "#c9a227"
+        for scope in level_plot["level_scope"]
+    ]
     axes[1].errorbar(
         level_plot["level_multiplier"],
         y,
@@ -1641,16 +1853,32 @@ def _write_plot(
             level_plot["level_multiplier"] - level_plot["level_lo"],
             level_plot["level_hi"] - level_plot["level_multiplier"],
         ],
-        fmt="o",
-        color="#9b4d2e",
-        ecolor="#c9a227",
-        capsize=3,
+        fmt="none",
+        ecolor="#777777",
+        capsize=2,
+    )
+    axes[1].scatter(
+        level_plot["level_multiplier"], y, c=colors, s=28, zorder=3
     )
     axes[1].axvline(1.0, color="#444444", linestyle="--", linewidth=1)
     axes[1].set_yticks(y)
     axes[1].set_yticklabels(labels, fontsize=7)
-    axes[1].set_title("SCANFI level multipliers (10-90% band)")
+    axes[1].set_title("Passing level multipliers\n(red=exact cell, gold=broad)")
     axes[1].set_xlabel("multiplier")
+
+    quality = prototype["quality_flag"].value_counts()
+    order = [
+        QUALITY_OK,
+        QUALITY_THIN,
+        QUALITY_SCAFI_UNSUPPORTED,
+        QUALITY_NO_LEVEL,
+        QUALITY_NO_DOMAIN,
+        QUALITY_NO_SHAPE,
+    ]
+    values = [int(quality.get(flag, 0)) for flag in order]
+    axes[2].barh(order[::-1], values[::-1], color="#336b55")
+    axes[2].set_title("Curve coverage flags")
+    axes[2].set_xlabel("curves")
 
     lopo = validation[
         validation["validation_type"].eq("leave_one_province_out")
@@ -1660,13 +1888,13 @@ def _write_plot(
         "#336b55" if verdict == "pass" else "#a33a2a"
         for verdict in lopo["pass_fail"]
     ]
-    axes[2].bar(lopo["holdout_unit"], lopo["median_abs_log_error"], color=colors)
-    axes[2].axhline(
+    axes[3].bar(lopo["holdout_unit"], lopo["median_abs_log_error"], color=colors)
+    axes[3].axhline(
         math.log(1.5), color="#444444", linestyle="--", linewidth=1
     )
-    axes[2].set_title("Leave-one-province-out MdALE")
-    axes[2].set_ylabel("median |log(v2/SCANFI)|")
-    axes[2].tick_params(axis="x", labelrotation=45, labelsize=8)
+    axes[3].set_title("Leave-one-province-out MdALE")
+    axes[3].set_ylabel("median |log(v2/SCANFI)|")
+    axes[3].tick_params(axis="x", labelrotation=45, labelsize=8)
     figure.tight_layout()
     figure.savefig(path, dpi=160)
     plt.close(figure)
@@ -1713,14 +1941,22 @@ def write_report(
     )
     lines.append(
         f"- SCANFI sample: **{len(sample):,}** pixels; **{int(sample['inverted'].sum()):,}** "
-        f"inverted; **{int(sample['unsupported'].sum()):,}** unsupported; "
+        f"inverted; **{int(sample['donor'].sum()):,}** donor model rows; "
+        f"**{int(sample['unsupported'].sum()):,}** unsupported; "
         f"**{int(sample['unknown_ecozone'].sum()):,}** unknown ecozone; "
         f"**{int(sample['non_converged'].sum()):,}** non-converged."
     )
     lines.append(
         f"- Exact province x ecozone x group x 10-year cells with n>=20: "
-        f"**{int(exact['n_ge_20'].sum()):,}**. The sample caps each such stratum at "
-        "8 pixels, so the multiplier is fitted at province x domain x group."
+        f"**{int(exact['n_ge_20'].sum()):,}**. Passing exact level cells: "
+        f"**{int(fits[fits['level_scope'].eq('exact_cell')]['quality_flag'].isin([QUALITY_OK, QUALITY_THIN]).sum()):,}**."
+    )
+    exact_used = prototype["exact_cell_ages"].gt(0)
+    lines.append(
+        f"- Curves using at least one exact-cell level: "
+        f"**{int(exact_used.sum()):,}** "
+        f"({int(prototype['level_scope'].astype(str).str.startswith('exact_cell').sum()):,} "
+        "with an exact-cell scope, including mixed exact+fallback)."
     )
     lines.append(
         f"- v2 coverage: **{quality.get(QUALITY_OK, 0):,} ok**, "
@@ -1761,10 +1997,19 @@ def write_report(
     )
     lines.append("")
     applied = fits[fits["quality_flag"].isin([QUALITY_OK, QUALITY_THIN])]
+    exact_applied = applied[applied["level_scope"].eq("exact_cell")]
     lines.append(
         f"Passing multiplier cells: **{len(applied):,}** "
-        f"(province-domain: {int(applied['level_scope'].eq('province_domain').sum()):,}; "
+        f"(exact-cell: {len(exact_applied):,}; "
+        f"province-domain: {int(applied['level_scope'].eq('province_domain').sum()):,}; "
         f"national-domain: {int(applied['level_scope'].eq('national_domain').sum()):,})."
+    )
+    lines.append("")
+    lines.append(
+        "Scope order is exact province x ecozone x group x 10-year age cell "
+        "(n>=20), then province x domain x group, then national domain x group. "
+        "Exact cells override the scalar fallback only for their own age bin; "
+        "mixed curves are flagged `exact_cell+...`."
     )
     lines.append("")
     lines.append("| Scope | Province | Domain | Group | n rows | bins | multiplier | 10-90% | quality |")
@@ -1797,6 +2042,24 @@ def write_report(
         "a volume only when its quality flag is `ok` or `thin`."
     )
     lines.append("")
+    donor_counts = (
+        sample[sample["donor"]]["donor_flag"].value_counts().sort_index()
+    )
+    if len(donor_counts):
+        lines.append("### Donor model substitutions in the SCANFI sample")
+        lines.append("")
+        lines.append("| Donor flag | Rows |")
+        lines.append("|---|---:|")
+        for flag, count in donor_counts.items():
+            lines.append(f"| `{flag}` | {int(count):,} |")
+        lines.append("")
+        lines.append(
+            "A donor is used only when the requested code has a missing table "
+            "and the first documented same-province/ecozone donor has a complete "
+            "B3/B4/B6/B7/B14 set. Ambiguous tables and keys with no supported "
+            "donor remain unsupported."
+        )
+        lines.append("")
     lines.append("| Quality flag | Curves |")
     lines.append("|---|---:|")
     for flag, count in sorted(quality.items(), key=lambda item: -item[1]):
@@ -1846,11 +2109,16 @@ def write_report(
     lines.append("- This is a prototype. It is not a validated national yield and must")
     lines.append("  not be used for AAC, supply, or investment claims.")
     lines.append("- The SCANFI national sample is a stratified sample, not a census;")
-    lines.append("  its 8-pixel-per-stratum cap prevents exact n>=20 10-year cells.")
+    lines.append("  exact-cell levels exist only where the dense sample reaches n>=20.")
+    lines.append("- Exact-cell levels are 10-year step functions. A curve that mixes")
+    lines.append("  exact and scalar fallback bins is flagged, not smoothed.")
     lines.append("- New national domains use explicit BC/QC donor shapes because no")
     lines.append("  local plot-fitted shape exists. Donor-shape rows are always `thin`.")
-    lines.append("- SCANFI v2b inversion is unsupported for 959 sample rows; those keys")
-    lines.append("  emit no v2 volume and stay flagged.")
+    lines.append(
+        f"- SCANFI v2b inversion remains unsupported for "
+        f"{int(sample['unsupported'].sum()):,} sample rows after donor "
+        "resolution; those keys emit no v2 volume and stay flagged."
+    )
     lines.append("- Holdout failure is reported, not tuned away.")
     lines.append("")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -1882,8 +2150,13 @@ def run_national(
     exact = build_exact_cells(sample)
     fits, calibration_cells = fit_level_multipliers(sample, curves, models, config)
     levels = select_levels(curves, fits, models)
+    exact_levels = fits[fits["level_scope"].eq("exact_cell")].copy()
     metadata, prototype_curves = apply_national_v2(
-        curves, models, levels, config
+        curves,
+        models,
+        levels,
+        config,
+        exact_levels=exact_levels,
     )
     validation = validate_holdout(sample, curves, models, config)
     domain_table = national_domain_table(curves)
@@ -1905,7 +2178,8 @@ def run_national(
     validation.to_csv(output_dir / "national_validation.csv", index=False)
     _write_plot(
         domain_table,
-        levels,
+        fits,
+        metadata,
         validation,
         output_dir / "v2_national_prototype.png",
     )
