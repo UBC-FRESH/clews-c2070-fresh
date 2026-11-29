@@ -583,10 +583,10 @@ def test_export_is_not_stale_against_sources(
     assert committed_qc_casebook["grades"] == {
         "BFEC_PRIOR": 156,
         "DONOR": 0,
-        "GROUP": 129,
+        "GROUP": 121,
         "NO_MODEL": 0,
         "PROVISIONAL": 27,
-        "REVIEW": 362,
+        "REVIEW": 370,
         "VERIFIED": 0,
     }
     assert committed_core == fresh_core

@@ -2,7 +2,7 @@
 
 Diagnostic analysis of all 485 BC curves. No national/WS4, OSeCAN, chain, or data-submodule state is changed.
 
-> **Published v4.16 status (2026-11-29):** BC live is **19 operational** = 4 verified + 8 provisional exact (4 existing + 4 VDYP prior) + 7 group (5 existing + 2 VDYP prior) + 0 donor; **261 review**; **205 no-model**. The 6 new VDYP rescues are gate-passing only as `PROVISIONAL — VDYP PRIOR` (exact) or `OPERATIONAL — GROUP · VDYP PRIOR` (group), never VERIFIED. Sections below are the pre-publication casebook analysis; the v4.16 rescue gate is recorded at the end.
+> **Published v4.17 status (2026-11-29):** BC live is **26 operational** = 4 verified + 12 provisional exact + 10 group + 0 donor; **254 review**; **205 no-model**. The seven additions over v4.16 are two local-unimodal exact curves (773, 800) and five unused-anchor diagnostic-only local curves (796, 2421, 2672, 2678, 2924). None is VERIFIED. Sections below are the pre-publication casebook analysis; the v4.16 and v4.17 rescue gates are recorded at the end.
 
 ## Headline
 
@@ -470,3 +470,60 @@ Visual QA: `tmp/bc_casebook/v416_operational_contact_sheet.png` shows the 19 liv
 Step check for the visible contact-sheet kinks: 778 has a maximum adjacent 1-year jump of **10.41 m3/ha** (age 39 -> 40) and a maximum 10-year bin-median step of **88.31 m3/ha**; 1113 has **9.31 m3/ha** (age 44 -> 45) and **92.22 m3/ha**. The gate threshold is 100 m3/ha (or 35% of V100). Both v2 arrays are smooth through the ages where the plotted local PSP medians step, so no demotion is warranted.
 
 <!-- END VDYP_PRIOR -->
+
+### v4.17 flexible-fit and diagnostic-anchor rescues: 19 -> 26 operational
+
+The v4.17 pass re-ran the unchanged display gate on two evidence-backed sets.
+
+**Local unimodal PCHIP (2 passes).** The pre-registered unimodal fallback in
+`scripts/analysis/unimodal_fit.py` was applied to the 44 v4.16 hard-gate review
+curves and the 34 `heldout_bias` review curves (78 targets frozen in
+`config/bc_local_unimodal.json`). It builds a monotone non-decreasing PCHIP
+from age 0 to the maximum bin and a monotone non-increasing PCHIP to age 200,
+then applies the same shape/level gate and the same older-half held-out limit
+(0.35). Two curves pass: **773** (PINU.CON / ICH, exact, V100 380.1, held-out
+0.196, level |log| 0.106) and **800** (PINU.PON / IDF, exact, V100 173.3,
+held-out 0.262, level |log| 0.023). Both are labelled `PROVISIONAL — LOCAL
+UNIMODAL`; neither is VERIFIED. The 76 failures are recorded in
+`tmp/bc_casebook/unimodal_casebook.csv` with exact hard-gate/held-out reasons.
+No QC cell was rescued by the fallback (see `docs/qc_casebook_report.md`).
+
+**Diagnostic-only unused V_sane anchor (5 passes).** The rule is implemented in
+`workflows/ui/curve_quality_gate.py::apply_diagnostic_anchor_rule`: an
+`unstable_vsane` failure is downgraded only when it is the *only* hard failure
+and the selected payload method does not consume the V_sane anchor. The curve
+must still pass shape/level/held-out and the visual sheet. It promotes **796,
+2421, 2672, 2678, 2924**; every other unstable-anchor curve keeps its review
+failure. These are local 5-parameter or binned-median curves, labelled
+`PROVISIONAL` (exact display) or `OPERATIONAL — GROUP`, not VERIFIED. The
+status records `anchor_diagnostic_only=true` and the reason says the unstable
+anchor is diagnostic only.
+
+Arithmetic:
+
+| Province | v4.16 | v4.17 change | v4.17 |
+|---|---:|---:|---:|
+| BC operational | 19 | +2 local unimodal +5 diagnostic anchor | **26** |
+| BC review | 261 | -7 | **254** |
+| BC no-model | 205 | 0 | **205** |
+| QC operational | 156 | -8 flat tolerant_hardwood cell | **148** |
+| QC review | 362 | +8 | **370** |
+| QC no-model | 156 | 0 | **156** |
+| Combined operational | 175 | -1 | **174** |
+
+The combined total is **174**, not 179: the five BC diagnostic-anchor curves
+are added, but the QC tolerant_hardwood cell contributes eight demotions, not
+one. The user's `19 - 1 + 5 = 23` arithmetic treated 57 as a BC curve; 57 is QC,
+and its entire eight-curve cell shares the same flat group median. No BC curve
+was demoted.
+
+Visual QA: `tmp/bc_casebook/v417_operational_contact_sheet.png` shows all 26
+curves with tile PSP cloud, IQR, raw, v2 and V_sane. The five diagnostic-anchor
+curves are smooth single-peak/asymptotic local curves; none has a double peak,
+adjacent jump, post-drop flat plateau, terminal collapse, or level-high
+mismatch. 773 and 800 rise monotonically to the oldest-bin plateau permitted by
+the pre-registered construction; the gate passes them and they are not
+special-cased.
+
+Hard-gate table: `tmp/bc_casebook/v417_hard_gate.csv` (63 candidates, 26 pass,
+37 fail). Audit: `tmp/v417_reason_audit.csv`.

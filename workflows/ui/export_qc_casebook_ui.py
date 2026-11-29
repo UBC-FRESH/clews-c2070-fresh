@@ -110,6 +110,7 @@ def update_v2_qc(v2: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]
             curve["r100_potential"] = None
             curve["r100_landscape"] = None
             curve["anchor_source"] = ""
+            curve["model_age_range"] = None
             curve["profile_quality"] = "no_ratio_model"
             curve["quality"] = "no_ratio_model"
             curve["extrapolated"] = False

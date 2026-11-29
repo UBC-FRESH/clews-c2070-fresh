@@ -84,6 +84,25 @@ def test_unstable_vsane_anchor_never_certifies() -> None:
     assert "unstable_vsane" in gate.evaluate(base_row(), {"v2_potential": smooth_curve()}, "unstable")
 
 
+def test_diagnostic_anchor_rule_is_narrow_and_fail_closed() -> None:
+    # Only an unused unstable anchor can be downgraded, and only when it is
+    # the sole remaining hard failure.
+    assert gate.apply_diagnostic_anchor_rule(["unstable_vsane"], "rotation_weighted_5param") == ([], True)
+    assert gate.apply_diagnostic_anchor_rule(["unstable_vsane"], "local_unimodal") == ([], True)
+    # Any other failure keeps the certification failure.
+    assert gate.apply_diagnostic_anchor_rule(
+        ["unstable_vsane", "flat_plateau"], "rotation_weighted_5param"
+    ) == (["unstable_vsane", "flat_plateau"], False)
+    # A payload that actually consumes V_sane cannot use the diagnostic rule.
+    assert gate.apply_diagnostic_anchor_rule(["unstable_vsane"], "vsane_anchor_5param") == (
+        ["unstable_vsane"],
+        False,
+    )
+    assert gate.method_uses_vsane("V_SANE_ANCHOR") is True
+    assert gate.method_uses_vsane("local_binned_median") is False
+    assert gate.method_uses_vsane(None) is False
+
+
 def test_thin_exact_and_group_evidence_fail() -> None:
     row = base_row(local_n="5", local_bins="1")
     assert "exact_evidence" in gate.evaluate(row, {"v2_potential": smooth_curve()}, "ok")

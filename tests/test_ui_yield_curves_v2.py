@@ -65,7 +65,7 @@ def _sha256(path: Path) -> str:
 def test_payload_counts_match_the_reviewed_bc_qc_core(payloads: dict[str, dict]) -> None:
     expected = {
         "BC": {"count": 485, "modelled": 311, "no_model": 174, "ok": 163, "thin": 146, "fail": 2},
-        "QC": {"count": 674, "modelled": 156, "no_model": 518, "ok": 129, "thin": 27, "fail": 0},
+        "QC": {"count": 674, "modelled": 148, "no_model": 526, "ok": 121, "thin": 27, "fail": 0},
     }
     for code, payload in payloads.items():
         assert payload["schema_version"] == "yield-curves/v2/1"
@@ -172,8 +172,8 @@ def test_index_and_manifest_carry_v2_hashes(
     assert v2["core_commit"] == exporter.CORE_COMMIT
     assert v2["note"] == NOTE
     assert v2["counts"]["curves"] == 1159
-    assert v2["counts"]["modelled"] == 467
-    assert v2["counts"]["no_model"] == 692
+    assert v2["counts"]["modelled"] == 459
+    assert v2["counts"]["no_model"] == 700
     assert v2["domains"] == {
         "pass": PASS_DOMAINS,
         "fail": FAIL_DOMAINS,

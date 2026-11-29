@@ -430,10 +430,16 @@ def test_committed_bundle_recomputes_without_cross_species_and_conserves(tmp_pat
     assert totals["curves"] == 1159
     assert totals["curves"] == totals["modelled"] + totals["no_model"]
     assert totals["modelled"] == totals["operational"] + totals["review_required"] + totals["excluded"]
-    assert totals["operational"] == 446
-    assert totals["operational_local"] == 194
-    assert totals["operational_donor"] == 252
-    assert totals["review_required"] == 207
+    # 1392 and 1393 (QC G32 PICE.GLA/PICE.MAR) became reachable validated
+    # donors after the QC v4.13 casebook stripped their review payloads: the
+    # local-level branch cannot run without a shape, so the unchanged donor
+    # tier applies.  Both have donor_n=1092, donor_bins=22, quality ok, high
+    # label confidence, and a 1.15 local level ratio, so they pass the frozen
+    # donor gate.  The previous 446/194/252 snapshot predates that change.
+    assert totals["operational"] == 448
+    assert totals["operational_local"] == 193
+    assert totals["operational_donor"] == 255
+    assert totals["review_required"] == 205
     assert totals["no_model"] == 506
     assert totals["operational"] == totals["operational_local"] + totals["operational_donor"]
     assert status["point_sources"]["BC"]["psp_bc"] == 20419
@@ -447,7 +453,7 @@ def test_committed_bundle_recomputes_without_cross_species_and_conserves(tmp_pat
     # A donor never becomes operational without local validation.
     assert not (operational["calibration"] == "donor_species_bec").any()
     validated = frame[frame["disposition"] == "operational_donor"]
-    assert len(validated) == 252
+    assert len(validated) == 255
     assert (validated["calibration"] == "donor_species_bec").all()
     assert validated["label_confidence"].isin(["high", "medium"]).all()
     assert (validated["donor_n"] >= 20).all()

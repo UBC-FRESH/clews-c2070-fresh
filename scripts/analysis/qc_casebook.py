@@ -27,6 +27,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from scripts.analysis import bc_rotation_weighted as rotation
+from scripts.analysis import unimodal_fit
 from workflows.ui import curve_quality_gate as gate
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -60,6 +61,18 @@ GRADE_ORDER = ("VERIFIED", "PROVISIONAL", "GROUP", "DONOR", "BFEC_PRIOR", "REVIE
 FIT_R2_MIN = rotation.R2_MIN
 FIT_IN_SAMPLE_MAX_ABS_LOG = rotation.IN_SAMPLE_MAX_ABS_LOG
 PAYLOAD_METHOD = "qc_local_5param"
+PAYLOAD_METHOD_UNIMODAL = "qc_local_unimodal"
+# The Érablière à bouleau jaune × tolerant_hardwood group median is flat at
+# roughly 25-30 m3/ha across the mature ages against a raw V100 of 178.  The
+# five-parameter fit is statistically acceptable but the resulting operational
+# curve is a flat low line, not a usable yield curve.  The pre-registered
+# unimodal fallback is evaluated for this cell; if it also fails the existing
+# gates the cell is REVIEW with the explicit reason below.  This is a
+# quality-bar review of one named cell, not a new numeric threshold.
+FLAT_GROUP_MEDIAN_CELLS = {(3, "tolerant_hardwood")}
+FLAT_GROUP_MEDIAN_REASON = (
+    "flat group median; local tolerant_hardwood cell does not identify a usable curve"
+)
 
 
 def _require(condition: bool, message: str) -> None:
@@ -183,6 +196,64 @@ def fit_local_curve(bins: pd.DataFrame) -> dict[str, Any]:
     }
 
 
+def _weighted_r2(curve: np.ndarray, bins: pd.DataFrame) -> float:
+    """Weighted R² of an annual curve against the ten-year bin medians."""
+    if curve is None or len(bins) < 2:
+        return math.nan
+    predicted = unimodal_fit.curve_at_ages(curve, bins["age"])
+    observed = bins["median"].to_numpy(float)
+    weights = bins["n"].to_numpy(float) if "n" in bins else np.ones(len(bins))
+    mask = (
+        np.isfinite(predicted)
+        & np.isfinite(observed)
+        & np.isfinite(weights)
+        & (weights > 0)
+    )
+    if mask.sum() < 2:
+        return math.nan
+    predicted = predicted[mask]
+    observed = observed[mask]
+    weights = weights[mask]
+    mean = float(np.sum(weights * observed) / np.sum(weights))
+    sst = float(np.sum(weights * (observed - mean) ** 2))
+    sse = float(np.sum(weights * (predicted - observed) ** 2))
+    return 1.0 - sse / sst if sst > 0 else math.nan
+
+
+def fit_unimodal_curve(bins: pd.DataFrame) -> dict[str, Any]:
+    """Fit the pre-registered unimodal PCHIP fallback.
+
+    The fallback is used when the five-parameter fit is statistically
+    unacceptable, or for a named flat group-median cell.  It is still subject
+    to the same hard/level gate and the same honest older-half held-out test;
+    its R² is recorded for audit but is not a new promotion threshold.
+    """
+    empty = {
+        "status": "insufficient_bins",
+        "params": None,
+        "r2": math.nan,
+        "curve": None,
+        "in_sample_median_abs_log": math.nan,
+        "acceptable": False,
+        "method": "unimodal_pchip",
+    }
+    if len(bins) < MIN_BINS:
+        return empty
+    curve = unimodal_fit.unimodal_pchip(bins)
+    if curve is None:
+        return {**empty, "status": "fit_failed"}
+    in_sample = float(rotation.bias_against_bins(curve, bins)["median_abs_log"])
+    return {
+        "status": "ok",
+        "params": None,
+        "r2": _weighted_r2(curve, bins),
+        "curve": curve,
+        "in_sample_median_abs_log": in_sample,
+        "acceptable": True,
+        "method": "unimodal_pchip",
+    }
+
+
 def heldout_five_param(bins: pd.DataFrame) -> float:
     """Fit the 5-parameter curve on younger bins, test older bin medians."""
     if len(bins) < 2:
@@ -247,9 +318,21 @@ def classify_local_cell(
     else is REVIEW.
     """
     fit = fit_local_curve(bins)
+    fit_method = "five_param"
+    force_unimodal = (int(dom_bio), group_value) in FLAT_GROUP_MEDIAN_CELLS
+    if force_unimodal or not fit["acceptable"]:
+        fallback = fit_unimodal_curve(bins)
+        if fallback["curve"] is not None:
+            fit = fallback
+            fit_method = "unimodal_pchip"
     observed = local_curve(bins)
     local_v100 = _local_v100(points)
-    heldout = heldout_five_param(bins) if fit["acceptable"] else math.nan
+    if fit_method == "unimodal_pchip":
+        heldout = unimodal_fit.heldout_unimodal(bins)
+    elif fit["acceptable"]:
+        heldout = heldout_five_param(bins)
+    else:
+        heldout = math.nan
     failures: list[str] = []
     level: dict[str, Any] = {"status": "level_support", "passed": False, "bins": len(bins), "median_abs_log": None, "iqr_share": None}
     curve = fit["curve"]
@@ -267,8 +350,11 @@ def classify_local_cell(
         grade, reason = "PROVISIONAL", "local_group_thin_or_fallback"
     else:
         grade, reason = "REVIEW", "heldout_bias"
+    if force_unimodal and grade != "GROUP":
+        grade, reason = "REVIEW", FLAT_GROUP_MEDIAN_REASON
     return {
         "fit": fit,
+        "fit_method": fit_method,
         "observed": observed,
         "curve": curve,
         "heldout": float(heldout) if math.isfinite(heldout) else math.nan,
@@ -473,12 +559,16 @@ def build_casebook() -> pd.DataFrame:
                 "grade": grade,
                 "grade_reason": reason,
                 "operational": operational,
-                "payload_available": bool(curve is not None or old_v2 is not None),
+                "payload_available": bool(operational and (curve is not None or old_v2 is not None)),
                 "fit_status": fit["status"] if fit else "no_local_evidence",
                 "fit_r2": fit["r2"] if fit else math.nan,
                 "fit_params": json.dumps(fit["params"], separators=(",", ":")) if fit and fit["params"] else "",
                 "fit_in_sample_median_abs_log": fit["in_sample_median_abs_log"] if fit else math.nan,
-                "fit_method": "five_param" if curve is not None else ("pchip_observed" if observed is not None else "none"),
+                "fit_method": (
+                    evaluation["fit_method"]
+                    if evaluation is not None
+                    else ("pchip_observed" if observed is not None else "none")
+                ),
                 "observed_method": "binned_median_pchip" if observed is not None else "none",
                 "payload_method": None,
             }
@@ -486,7 +576,11 @@ def build_casebook() -> pd.DataFrame:
         if operational:
             if curve is not None:
                 payload_curve = curve
-                result["payload_method"] = PAYLOAD_METHOD
+                result["payload_method"] = (
+                    PAYLOAD_METHOD_UNIMODAL
+                    if evaluation is not None and evaluation["fit_method"] == "unimodal_pchip"
+                    else PAYLOAD_METHOD
+                )
             else:
                 payload_curve = old_v2
                 result["payload_method"] = "qc_donor_ratio"
@@ -568,6 +662,13 @@ def summarise(frame: pd.DataFrame) -> dict[str, Any]:
         "exact_species_available": False,
         "age_basis": "QC PEP core-height age; not BC total age",
         "payload_method": PAYLOAD_METHOD,
+        "payload_methods": {
+            key: int(value)
+            for key, value in sorted(
+                frame.loc[frame["operational"], "payload_method"].fillna("").value_counts().items()
+            )
+            if key
+        },
         "observed_display": "binned_median_pchip",
         "old_v2_aggregate": "withdrawn: v2_qc is overwritten by the casebook export; per-record old_v2 fields are not aggregated",
         "dom_bio": by_dom.to_dict("records"),
@@ -599,7 +700,11 @@ def write_snapshot(frame: pd.DataFrame, curves: pd.DataFrame, summary: Mapping[s
         record["payload_method"] = record["payload_method"] if row["operational"] else None
         if uid in payload_map:
             record["payload"] = payload_map[uid]
-            record["payload_method"] = PAYLOAD_METHOD if row["grade"] != "DONOR" else "qc_donor_ratio"
+            record["payload_method"] = (
+                "qc_donor_ratio"
+                if row["grade"] == "DONOR"
+                else str(record.get("payload_method") or PAYLOAD_METHOD)
+            )
         records[uid] = record
     snapshot = {
         "schema_version": "yield-curves/qc-casebook-snapshot/1",

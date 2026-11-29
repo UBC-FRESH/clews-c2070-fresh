@@ -2,6 +2,23 @@
 
 ## 2026-11-29
 
+- **Prepared v4.17 flexible-fit and diagnostic-anchor gate.** Added the
+  pre-registered unimodal PCHIP fallback (`scripts/analysis/unimodal_fit.py`,
+  `scripts/analysis/bc_unimodal.py`, `config/bc_local_unimodal.json`) and the
+  narrow unused-anchor rule
+  (`curve_quality_gate.apply_diagnostic_anchor_rule`). BC moves 19 -> 26
+  operational: 773/800 pass the unimodal fit; 796/2421/2672/2678/2924 pass
+  because `unstable_vsane` is their only failure and their payload does not use
+  V_sane. QC moves 156 -> 148: the eight-curve Érablière à bouleau jaune ×
+  tolerant_hardwood flat cell is REVIEW with an explicit reason. The QC
+  unimodal fallback rescued 0 of 179 noisy cells; no threshold was changed.
+  Rebuilt BC/QC snapshots and payloads (26 + 148 operational, each 200 points;
+  no review/BFEC payload). Combined **174 operational / 624 review / 361
+  no-model**. Updated audit `tmp/v417_reason_audit.csv`, BC/QC reports, and
+  contact sheets `tmp/bc_casebook/v417_operational_contact_sheet.png` and
+  `tmp/qc_casebook/qc_v417_operational_contact_sheet.png`. No WS4, OSeCAN,
+  chain, or data-submodule change.
+
 - **Published national portal v4.16 with 6 gate-passing BC VDYP-prior rescues.**
   Re-ran the pre-registered hard display gate on the 15 frozen
   `vdyp_prior_shrinkage` rescues absent from the v4.11 57-row gate: 6 pass

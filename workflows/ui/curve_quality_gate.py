@@ -177,6 +177,33 @@ def level_metrics(
     }
 
 
+V_SANE_METHOD_MARKERS = ("vsane", "v_sane", "sane_anchor")
+
+
+def method_uses_vsane(method: str | None) -> bool:
+    """Return True when a payload method actually consumes the V_sane anchor."""
+    text = str(method or "").lower()
+    return any(marker in text for marker in V_SANE_METHOD_MARKERS)
+
+
+def apply_diagnostic_anchor_rule(
+    failures: Iterable[str],
+    method: str | None,
+) -> tuple[list[str], bool]:
+    """Downgrade an unused unstable V_sane anchor to a diagnostic caveat.
+
+    The rule is deliberately narrow: ``unstable_vsane`` must be the *only*
+    remaining hard failure, and the selected payload method must not consume the
+    V_sane anchor.  Any other failure, or a V_sane-derived payload, keeps the
+    certification failure.  The caller still re-runs the shape/level gate and
+    the held-out test; this function cannot rescue a curve on its own.
+    """
+    cleaned = list(failures)
+    if cleaned == ["unstable_vsane"] and not method_uses_vsane(method):
+        return [], True
+    return cleaned, False
+
+
 def evaluate(
     row: dict[str, Any],
     curve: dict[str, Any],

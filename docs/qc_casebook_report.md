@@ -3,7 +3,27 @@
 Diagnostic QC-only casebook. No WS4, OSeCAN, chain, or data-submodule change.
 The BC v4.11 grades are unchanged; QC is graded from the frozen QC PEP snapshot.
 
-## Headline (v4.13, 5-parameter)
+## Headline (v4.17)
+
+- QC curves: **674**
+- Operational: **148** — **121 GROUP + 27 PROVISIONAL**
+- Review: **370**
+- No-model / prior-only: **156** — all `BFEC_PRIOR`
+- Exact-species **VERIFIED: 0**
+
+The v4.17 decrease from 156 to 148 is a quality-bar demotion of one flat
+cell, not threshold tuning. The Érablière à bouleau jaune × tolerant_hardwood
+cell has a flat ~25-30 m3/ha group median across mature ages against a raw V100
+of 178. Its eight curves (57, 73, 89, 121, 217, 241, 258, 435) are now REVIEW
+with the explicit reason `flat group median; local tolerant_hardwood cell does
+not identify a usable curve` and no payload. The unimodal fallback was
+evaluated for that cell and still fails `flat_plateau`/`terminal_collapse`, so
+it does not qualify. The five-parameter fallback rescued **0 of the 179**
+`five_param_unacceptable` cells: the PEP bins peak at a noisy late age and then
+collapse, so the same hard/level/held-out gate rejects every candidate. No
+threshold was changed to change that result.
+
+### Historical headline (v4.13, 5-parameter)
 
 - QC curves: **674**
 - Operational: **156** — **129 GROUP + 27 PROVISIONAL**
@@ -234,3 +254,51 @@ reference.
   operational curves returns zero hard/level failures.
 - No unexpected deletions (`D`) in `git status`; no WS4/OSeCAN/chain/data
   submodule changes.
+
+## v4.17 flexible-fit review and flat-cell demotion
+
+The pre-registered unimodal PCHIP fallback was implemented in
+`scripts/analysis/unimodal_fit.py` and wired into `scripts/analysis/qc_casebook.py`.
+It uses the same ten-year bins, the same hard/level gate, the same older-half
+held-out limit (0.35), and the same GROUP/PROVISIONAL/REVIEW rules. It is
+labelled `qc_local_unimodal` when it produces a payload. The five-parameter fit
+remains the first choice.
+
+Results on the 179 `five_param_unacceptable` curves (10 cells):
+
+| Outcome | Curves | Cells |
+|---|---:|---|
+| Rescued to GROUP/PROVISIONAL | **0** | 0 |
+| Still REVIEW | **179** | 10 |
+
+The PEP bins in the failing cells peak at a noisy late age and then fall
+sharply (for example Pessière à mousses × pine: bin peak 46.7 at 125, last
+qualifying bin 16.3 at 105, sparse tail bins 13.0/15.0/6.1). The unimodal
+construction therefore produces terminal collapse, flat post-peak plateau, or
+CMAI/peak failures; the gate rightly rejects them. No threshold was changed.
+
+The only operational-set change is the flat tolerant_hardwood cell:
+
+| uid | species | v4.16 | v4.17 | reason |
+|---:|---|---|---|---|
+| 57 | BROADLEAF | GROUP | REVIEW | flat group median; local tolerant_hardwood cell does not identify a usable curve |
+| 73 | BROADLEAF | GROUP | REVIEW | same cell-level reason |
+| 89 | BROADLEAF | GROUP | REVIEW | same cell-level reason |
+| 121 | BROADLEAF | GROUP | REVIEW | same cell-level reason |
+| 217 | BROADLEAF | GROUP | REVIEW | same cell-level reason |
+| 241 | BROADLEAF | GROUP | REVIEW | same cell-level reason |
+| 258 | BROADLEAF | GROUP | REVIEW | same cell-level reason |
+| 435 | BROADLEAF | GROUP | REVIEW | same cell-level reason |
+
+The cell has n=6304 and a group median of roughly 25-30 m3/ha across mature
+ages; its raw V100 is 178. The 5-parameter curve is a smooth low line, and the
+unimodal alternative fails `flat_plateau`/`terminal_collapse`; neither is a
+usable yield curve. The eight payloads are removed, and the status is REVIEW
+for every curve in the cell.
+
+Counts after v4.17: **148 operational (121 GROUP + 27 PROVISIONAL), 370
+review, 156 BFEC_PRIOR**. All 148 operational records have 200-point payloads;
+no review/BFEC record has a payload. The v2 QC `modelled` count is 148 and
+`no_model` is 526 (the 156 BFEC records plus the 370 review records without a
+payload). Contact sheet: `tmp/qc_casebook/qc_v417_operational_contact_sheet.png`
+(4 unique operational cells, plus 57 and 58 for the demotion/fallback record).

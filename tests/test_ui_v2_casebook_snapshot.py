@@ -18,15 +18,19 @@ def test_snapshot_hash_and_verified_set() -> None:
 
     checked = check_snapshot(SNAPSHOT)
     assert checked["snapshot_sha256"] == snapshot["snapshot_sha256"]
-    assert snapshot["snapshot_version"] == "bc-casebook-vdyp-prior-2026-11-29"
+    assert snapshot["snapshot_version"] == "bc-casebook-unimodal-2026-11-29"
     assert snapshot["verified_uids"] == [771, 1117, 1125, 2424]
     assert snapshot["counts"]["candidates"] == 63
-    assert snapshot["counts"]["passed"] == 19
-    assert snapshot["counts"]["failed"] == 44
+    assert snapshot["counts"]["passed"] == 26
+    assert snapshot["counts"]["failed"] == 37
     assert snapshot["counts"]["verified_present"] == 4
     assert snapshot["counts"]["vdyp_prior_candidates"] == 15
     assert snapshot["counts"]["vdyp_prior_passed"] == 6
     assert snapshot["counts"]["vdyp_prior_failed"] == 9
+    assert snapshot["counts"]["unimodal_candidates"] == 2
+    assert snapshot["counts"]["unimodal_passed"] == 2
+    assert snapshot["counts"]["unimodal_failed"] == 0
+    assert snapshot["counts"]["anchor_diagnostic_only"] == 5
     for uid in ("771", "1117", "1125", "2424"):
         assert snapshot["curves"][str(uid)]["verified"] is True
         assert snapshot["curves"][str(uid)]["gate_pass"] is True
@@ -53,7 +57,7 @@ def test_every_operational_curve_matches_the_frozen_snapshot() -> None:
         uid for uid, record in status["provinces"]["BC"]["curves"].items()
         if record["disposition"] == "operational"
     ]
-    assert len(operational) == 19
+    assert len(operational) == 26
     for uid in operational:
         curve = snapshot["curves"][uid]
         assert curve["gate_pass"] is True
@@ -70,7 +74,7 @@ def test_every_operational_curve_matches_the_frozen_snapshot() -> None:
         and record.get("payload_available") is True
     ]
     assert review_or_no_model_with_payload == []
-    assert v2["counts"]["operational_payloads"] == 19
+    assert v2["counts"]["operational_payloads"] == 26
     non_operational_with_array = [
         uid for uid, record in status["provinces"]["BC"]["curves"].items()
         if record["disposition"] != "operational"
@@ -81,6 +85,30 @@ def test_every_operational_curve_matches_the_frozen_snapshot() -> None:
         len(v2["curves"][uid]["v2_potential"]) == 200
         for uid in operational
     )
+
+
+def test_anchor_diagnostic_only_promotes_only_unused_unstable_anchors() -> None:
+    snapshot = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
+    expected = {796, 2421, 2672, 2678, 2924}
+    promoted = {
+        int(uid)
+        for uid, curve in snapshot["curves"].items()
+        if curve.get("anchor_diagnostic_only")
+    }
+    assert promoted == expected
+    assert snapshot["counts"]["anchor_diagnostic_only"] == 5
+    for uid in expected:
+        curve = snapshot["curves"][str(uid)]
+        assert curve["gate_pass"] is True
+        assert curve["hard_failures"] == []
+        assert curve["anchor_quality"] in {"unstable", "flagged"}
+        assert curve["method"] not in {"vsane", "v_sane", "sane_anchor"}
+        assert curve["heldout_older_half_median_abs_log"] <= 0.35
+    # Every other unstable-anchor curve keeps its review failure.
+    for uid, curve in snapshot["curves"].items():
+        if "unstable_vsane" in curve["hard_failures"]:
+            assert curve["gate_pass"] is False
+            assert curve.get("anchor_diagnostic_only") is not True
 
 
 def test_vdyp_prior_gate_passes_six_and_rejects_nine() -> None:

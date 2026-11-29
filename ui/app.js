@@ -9568,7 +9568,7 @@
       var bcCountsNote = (data.counts.by_province && data.counts.by_province.BC) || {};
       var bcTiersNote = yieldBcTierCounts(data);
       var qcGradesNote = data.qc_grades || {};
-      note.textContent = 'BC v4.11: ' + fmt(bcCountsNote.operational, 0) + ' operational (' +
+      note.textContent = 'BC v4.17: ' + fmt(bcCountsNote.operational, 0) + ' operational (' +
         fmt(bcTiersNote.verified, 0) + ' verified + ' +
         fmt(bcTiersNote.provisional, 0) + ' provisional exact + ' +
         fmt(bcTiersNote.group, 0) + ' group); ' +

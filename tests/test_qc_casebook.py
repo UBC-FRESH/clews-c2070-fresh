@@ -86,16 +86,35 @@ def test_integration_qc_casebook_grades_and_snapshot() -> None:
     assert summary["age_basis"].startswith("QC PEP core-height")
     assert sum(summary["grades"].values()) == 674
     assert summary["grades"]["VERIFIED"] == 0
-    assert summary["grades"]["GROUP"] == 129
+    assert summary["grades"]["GROUP"] == 121
     assert summary["grades"]["PROVISIONAL"] == 27
     assert summary["grades"]["BFEC_PRIOR"] == 156
-    assert summary["grades"]["REVIEW"] == 362
-    assert summary["operational"] == 156
+    assert summary["grades"]["REVIEW"] == 370
+    assert summary["operational"] == 148
     assert summary["payload_method"] == "qc_local_5param"
     assert "old_v2_level_median_abs_log" not in summary["evidence"]
     assert "Pessière à mousses" in set(frame["qc_dom_bio_name"])
     assert not curves.empty
     assert set(curves["age_basis"]) == {"core_height"}
+
+
+@pytest.mark.skipif(
+    not (qc.OUT / "qc_casebook_snapshot.json").exists(),
+    reason="QC snapshot has not been written",
+)
+def test_flat_tolerant_hardwood_cell_is_review_without_payload() -> None:
+    import json
+
+    snapshot = json.loads((qc.OUT / "qc_casebook_snapshot.json").read_text(encoding="utf-8"))
+    demoted = {57, 73, 89, 121, 217, 241, 258, 435}
+    assert qc.FLAT_GROUP_MEDIAN_CELLS == {(3, "tolerant_hardwood")}
+    for uid in demoted:
+        record = snapshot["curves"][str(uid)]
+        assert record["operational"] is False
+        assert record["grade"] == "REVIEW"
+        assert record["grade_reason"] == qc.FLAT_GROUP_MEDIAN_REASON
+        assert record["payload_available"] is False
+        assert "payload" not in record
 
 
 @pytest.mark.skipif(
@@ -108,7 +127,7 @@ def test_qc_status_export_has_no_operational_without_payload() -> None:
     status = exporter.update_status(exporter._load(exporter.ROOT / exporter.V2_STATUS), snapshot)
     qc_records = status["provinces"]["QC"]["curves"]
     operational = [record for record in qc_records.values() if record["disposition"] == "operational"]
-    assert len(operational) == 156
+    assert len(operational) == 148
     for record in operational:
         payload = v2["curves"][str(record["curve_uid"])].get("v2_potential")
         assert isinstance(payload, list) and len(payload) == 200
@@ -116,7 +135,7 @@ def test_qc_status_export_has_no_operational_without_payload() -> None:
         assert record["age_basis"] == "qc_pep_core_height"
         assert record["qc_fit_method"] == "five_param"
     review = [record for record in qc_records.values() if record["disposition"] == "review_required"]
-    assert len(review) == 362
+    assert len(review) == 370
     for record in review:
         assert v2["curves"][str(record["curve_uid"])]["v2_potential"] is None
     bfec = [record for record in qc_records.values() if record["grade"] == "bfec_prior"]

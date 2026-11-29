@@ -31,6 +31,8 @@ CASEBOOK_CSV = Path("tmp/bc_casebook/rotation_weighted_casebook.csv")
 ROTATION_CURVES = Path("tmp/bc_casebook/rotation_weighted_curves.csv")
 VDYP_CASEBOOK = Path("tmp/bc_casebook/vdyp_prior_casebook.csv")
 VDYP_CURVES = Path("tmp/bc_casebook/vdyp_prior_curves.csv")
+UNIMODAL_CASEBOOK = Path("tmp/bc_casebook/unimodal_casebook.csv")
+UNIMODAL_CURVES = Path("tmp/bc_casebook/unimodal_curves.csv")
 PSP_PAYLOAD = Path("ui/public/data/yield_curves/psp_bc.json")
 SANE_PAYLOAD = Path("ui/public/data/yield_curves/sane_bc.json")
 V2_BC = Path("ui/public/data/yield_curves/v2_bc.json")
@@ -38,7 +40,8 @@ INDEX = Path("ui/public/data/yield_curves/index.json")
 MANIFEST = Path("ui/public/data/yield_curves/manifest.json")
 SNAPSHOT = Path("ui/public/data/yield_curves/v2_casebook_snapshot.json")
 
-SNAPSHOT_VERSION = "bc-casebook-vdyp-prior-2026-11-29"
+SNAPSHOT_VERSION = "bc-casebook-unimodal-2026-11-29"
+HELDOUT_MAX_ABS_LOG = 0.35
 VERIFIED_UIDS = {771, 1117, 1125, 2424}
 # VDYP-shape prior + local PSP level rescues that pass the hard display gate.
 VDYP_PRIOR_UIDS = {783, 778, 1128, 1601, 1777, 1945}
@@ -140,7 +143,16 @@ def _anchor_quality(
     return min((str(anchor.get("quality") or "") for anchor in pool), key=lambda quality: ANCHOR_RANK.get(quality, 9))
 
 
-def _method_order(row: dict[str, str], uid: int) -> list[str]:
+def _method_order(
+    row: dict[str, str],
+    uid: int,
+    unimodal_promoted: frozenset[int] = frozenset(),
+) -> list[str]:
+    if uid in unimodal_promoted:
+        # The fallback is the only admissible curve for a promoted review
+        # cell.  It must not fall back to a five-parameter or donor curve that
+        # never passed the held-out test for this target.
+        return ["local_unimodal"]
     if uid in VDYP_PRIOR_UIDS:
         return ["vdyp_prior_shrinkage"]
     preferred = METHOD_BY_CASEBOOK.get(str(row.get("method") or ""), "vdyp_prior_shrinkage")
@@ -160,21 +172,31 @@ def _select_curve(
     uid: int,
     rotation: dict[str, dict[str, dict[int, float]]],
     vdyp: dict[str, dict[str, dict[int, float]]],
+    unimodal: dict[str, dict[str, dict[int, float]]],
     psp_points: list[dict[str, Any]],
     anchor_quality: str | None,
+    unimodal_promoted: frozenset[int] = frozenset(),
 ) -> dict[str, Any]:
     tried: list[dict[str, Any]] = []
     selected: dict[str, Any] | None = None
-    for method in _method_order(row, uid):
+    for method in _method_order(row, uid, unimodal_promoted):
         values = _array(rotation, str(uid), method)
         source = "rotation_weighted_curves.csv"
         if values is None:
             values = _array(vdyp, str(uid), method)
             source = "vdyp_prior_curves.csv"
         if values is None:
+            values = _array(unimodal, str(uid), method)
+            source = "unimodal_curves.csv"
+        if values is None:
             continue
         level = gate.level_metrics(row, values, psp_points)
         failures = gate.evaluate(row, {"v2_potential": values}, anchor_quality, level)
+        failures, anchor_diagnostic = gate.apply_diagnostic_anchor_rule(failures, method)
+        if anchor_diagnostic:
+            heldout = _optional_float(row.get("heldout_older_half_median_abs_log"))
+            if heldout is None or heldout > HELDOUT_MAX_ABS_LOG:
+                failures = ["heldout_bias"]
         candidate = {
             "method": method,
             "source": source,
@@ -184,6 +206,7 @@ def _select_curve(
             "level": level,
             "gate_pass": not failures,
             "anchor_quality": anchor_quality,
+            "anchor_diagnostic_only": anchor_diagnostic,
             "verified": uid in VERIFIED_UIDS,
         }
         tried.append({"method": method, "failures": failures, "level": level})
@@ -192,7 +215,7 @@ def _select_curve(
             break
         if selected is None:
             selected = candidate
-    if selected is None:
+    if selected is None and uid not in unimodal_promoted:
         for method in ("vdyp_prior_shrinkage", "local_binned_median"):
             values = _array(rotation, str(uid), method)
             source = "rotation_weighted_curves.csv"
@@ -203,6 +226,11 @@ def _select_curve(
                 continue
             level = gate.level_metrics(row, values, psp_points)
             failures = gate.evaluate(row, {"v2_potential": values}, anchor_quality, level)
+            failures, anchor_diagnostic = gate.apply_diagnostic_anchor_rule(failures, method)
+            if anchor_diagnostic:
+                heldout = _optional_float(row.get("heldout_older_half_median_abs_log"))
+                if heldout is None or heldout > HELDOUT_MAX_ABS_LOG:
+                    failures = ["heldout_bias"]
             selected = {
                 "method": method,
                 "source": source,
@@ -212,6 +240,7 @@ def _select_curve(
                 "level": level,
                 "gate_pass": not failures,
                 "anchor_quality": anchor_quality,
+                "anchor_diagnostic_only": anchor_diagnostic,
                 "verified": uid in VERIFIED_UIDS,
                 "tried_methods": tried,
             }
@@ -238,6 +267,14 @@ def _vdyp_prior_label(display_kind: str) -> str:
         "OPERATIONAL — GROUP · VDYP PRIOR"
         if display_kind == "group"
         else "PROVISIONAL — VDYP PRIOR"
+    )
+
+
+def _unimodal_label(display_kind: str) -> str:
+    return (
+        "OPERATIONAL — GROUP · LOCAL UNIMODAL"
+        if display_kind == "group"
+        else "PROVISIONAL — LOCAL UNIMODAL"
     )
 
 
@@ -311,13 +348,36 @@ def build_snapshot(root: Path) -> dict[str, Any]:
     root = root.resolve()
     casebook = _read_csv(root / CASEBOOK_CSV)
     vdyp_casebook = _read_csv(root / VDYP_CASEBOOK)
+    unimodal_casebook = _read_csv(root / UNIMODAL_CASEBOOK)
     rotation = _load_long_curves(root / ROTATION_CURVES)
     vdyp = _load_long_curves(root / VDYP_CURVES)
+    unimodal = _load_long_curves(root / UNIMODAL_CURVES)
     psp_points = _load_json(root / PSP_PAYLOAD)["points"]
     anchors = _load_json(root / SANE_PAYLOAD)["anchors"]
     candidates = _casebook_candidates(casebook)
     rotation_by_uid = {int(row["curve_uid"]): row for row in casebook}
     vdyp_by_uid = {int(row["curve_uid"]): row for row in vdyp_casebook}
+    unimodal_by_uid = {int(row["curve_uid"]): row for row in unimodal_casebook}
+    unimodal_promoted = frozenset(
+        uid
+        for uid, row in unimodal_by_uid.items()
+        if str(row.get("unimodal_promote") or "").lower() == "true"
+    )
+    _require(unimodal_promoted, "unimodal casebook has no promoted curves")
+
+    for uid in sorted(unimodal_promoted):
+        _require(uid in rotation_by_uid, f"unimodal rescue {uid} is missing from the rotation casebook")
+        _require(uid in unimodal_by_uid, f"unimodal rescue {uid} is missing from the unimodal casebook")
+        row = dict(rotation_by_uid[uid])
+        display_kind = str(row.get("display_kind") or "")
+        row["after_status"] = (
+            "operational_local_unimodal_group"
+            if display_kind == "group"
+            else "operational_local_unimodal_exact"
+        )
+        row["after_reason"] = "local_unimodal_pass"
+        row["unimodal_label"] = _unimodal_label(display_kind)
+        candidates[uid] = row
 
     for uid in VDYP_PRIOR_UIDS:
         _require(uid in rotation_by_uid, f"VDYP-prior rescue {uid} is missing from the rotation casebook")
@@ -349,9 +409,12 @@ def build_snapshot(root: Path) -> dict[str, Any]:
             uid,
             rotation,
             vdyp,
+            unimodal,
             psp_points,
             _anchor_quality(row, uid, anchors),
+            unimodal_promoted,
         )
+        unimodal_row = unimodal_by_uid.get(uid, {})
         curves[str(uid)] = {
             "curve_uid": uid,
             "verified": uid in VERIFIED_UIDS,
@@ -365,6 +428,19 @@ def build_snapshot(root: Path) -> dict[str, Any]:
             "vdyp_prior_heldout_median_abs_log": _optional_float(
                 row.get("vdyp_prior_heldout_median_abs_log")
             ) if uid in VDYP_PRIOR_UIDS else None,
+            "unimodal": uid in unimodal_promoted,
+            "unimodal_label": _unimodal_label(str(row.get("display_kind") or ""))
+            if uid in unimodal_promoted
+            else None,
+            "unimodal_reason": unimodal_row.get("unimodal_reason")
+            if uid in unimodal_promoted
+            else None,
+            "unimodal_heldout_median_abs_log": _optional_float(
+                unimodal_row.get("unimodal_heldout_median_abs_log")
+            ) if uid in unimodal_promoted else None,
+            "heldout_older_half_median_abs_log": _optional_float(
+                row.get("heldout_older_half_median_abs_log")
+            ),
             **curve,
         }
 
@@ -386,6 +462,12 @@ def build_snapshot(root: Path) -> dict[str, Any]:
             "vdyp_prior_candidates": len(VDYP_PRIOR_RESCUE_UIDS),
             "vdyp_prior_passed": len(vdyp_passed),
             "vdyp_prior_failed": len(VDYP_PRIOR_RESCUE_UIDS) - len(vdyp_passed),
+            "unimodal_candidates": len(unimodal_promoted),
+            "unimodal_passed": len([uid for uid in unimodal_promoted if curves[str(uid)]["gate_pass"]]),
+            "unimodal_failed": len([uid for uid in unimodal_promoted if not curves[str(uid)]["gate_pass"]]),
+            "anchor_diagnostic_only": len(
+                [uid for uid, curve in curves.items() if curve.get("anchor_diagnostic_only")]
+            ),
             "verified_overrides": 2,
             "passed": len(passed),
             "failed": len(curves) - len(passed),
@@ -400,11 +482,34 @@ def build_snapshot(root: Path) -> dict[str, Any]:
             ),
             "curves": vdyp_gate,
         },
+        "unimodal": {
+            "status": "gate_evaluated",
+            "targets": len(unimodal_by_uid),
+            "promoted_uids": sorted(int(uid) for uid in unimodal_promoted),
+            "passed_uids": sorted(
+                int(uid) for uid in unimodal_promoted if curves[str(uid)]["gate_pass"]
+            ),
+            "failed_uids": sorted(
+                int(uid) for uid in unimodal_promoted if not curves[str(uid)]["gate_pass"]
+            ),
+            "casebook": {
+                str(uid): {
+                    "reason": row.get("unimodal_reason"),
+                    "heldout_median_abs_log": _optional_float(
+                        row.get("unimodal_heldout_median_abs_log")
+                    ),
+                    "hard_failures": row.get("unimodal_hard_failures"),
+                }
+                for uid, row in unimodal_by_uid.items()
+            },
+        },
         "sources": {
             "casebook_csv": {"path": CASEBOOK_CSV.as_posix(), "sha256": _sha256_file(root / CASEBOOK_CSV)},
             "rotation_curves_csv": {"path": ROTATION_CURVES.as_posix(), "sha256": _sha256_file(root / ROTATION_CURVES)},
             "vdyp_prior_casebook_csv": {"path": VDYP_CASEBOOK.as_posix(), "sha256": _sha256_file(root / VDYP_CASEBOOK)},
             "vdyp_prior_curves_csv": {"path": VDYP_CURVES.as_posix(), "sha256": _sha256_file(root / VDYP_CURVES)},
+            "unimodal_casebook_csv": {"path": UNIMODAL_CASEBOOK.as_posix(), "sha256": _sha256_file(root / UNIMODAL_CASEBOOK)},
+            "unimodal_curves_csv": {"path": UNIMODAL_CURVES.as_posix(), "sha256": _sha256_file(root / UNIMODAL_CURVES)},
             "psp_payload": {"path": PSP_PAYLOAD.as_posix(), "sha256": _sha256_file(root / PSP_PAYLOAD)},
             "sane_payload": {"path": SANE_PAYLOAD.as_posix(), "sha256": _sha256_file(root / SANE_PAYLOAD)},
         },
@@ -446,6 +551,9 @@ def _update_display_curve(curve: dict[str, Any], snapshot_curve: dict[str, Any])
     curve["casebook_display_kind"] = snapshot_curve["display_kind"]
     curve["casebook_grade"] = grade
     curve["vdyp_prior"] = bool(snapshot_curve.get("vdyp_prior"))
+    curve["unimodal"] = bool(snapshot_curve.get("unimodal"))
+    curve["unimodal_label"] = snapshot_curve.get("unimodal_label")
+    curve["unimodal_heldout_median_abs_log"] = snapshot_curve.get("unimodal_heldout_median_abs_log")
     if curve.get("quality") == "no_ratio_model":
         curve["quality"] = "thin"
     if curve.get("model_age_range") is None:

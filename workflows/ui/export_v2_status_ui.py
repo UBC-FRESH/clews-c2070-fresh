@@ -519,6 +519,12 @@ def _apply_snapshot_fields(record: dict[str, Any], snapshot_curve: dict[str, Any
         "vdyp_prior_label": snapshot_curve.get("vdyp_prior_label"),
         "vdyp_prior_reason": snapshot_curve.get("vdyp_prior_reason"),
         "vdyp_prior_heldout_median_abs_log": snapshot_curve.get("vdyp_prior_heldout_median_abs_log"),
+        "unimodal": bool(snapshot_curve.get("unimodal")),
+        "unimodal_label": snapshot_curve.get("unimodal_label"),
+        "unimodal_reason": snapshot_curve.get("unimodal_reason"),
+        "unimodal_heldout_median_abs_log": snapshot_curve.get("unimodal_heldout_median_abs_log"),
+        "anchor_diagnostic_only": bool(snapshot_curve.get("anchor_diagnostic_only")),
+        "heldout_older_half_median_abs_log": snapshot_curve.get("heldout_older_half_median_abs_log"),
     })
 
 
@@ -536,8 +542,12 @@ def _apply_casebook(
         uid = int(uid_text)
         verified = uid in snapshot_exporter.VERIFIED_UIDS
         is_vdyp_prior = uid in snapshot_exporter.VDYP_PRIOR_UIDS
+        is_unimodal = bool(snapshot_curve and snapshot_curve.get("unimodal"))
         if is_vdyp_prior:
             _require(snapshot_curve is not None, f"snapshot is missing VDYP-prior candidate {uid_text}")
+            tier = str(snapshot_curve["casebook_status"])
+        elif is_unimodal:
+            _require(snapshot_curve is not None, f"snapshot is missing unimodal candidate {uid_text}")
             tier = str(snapshot_curve["casebook_status"])
         else:
             tier = "operational_local_median_exact" if verified else row["after_status"]
@@ -551,6 +561,19 @@ def _apply_casebook(
                 snapshot_curve.get("anchor_quality"),
                 snapshot_curve.get("level"),
             )
+            failures, anchor_diagnostic = curve_quality_gate.apply_diagnostic_anchor_rule(
+                failures, snapshot_curve.get("method")
+            )
+            if anchor_diagnostic:
+                heldout = snapshot_curve.get("heldout_older_half_median_abs_log")
+                if heldout is None:
+                    heldout = row.get("heldout_older_half_median_abs_log")
+                try:
+                    heldout_value = float(heldout)
+                except (TypeError, ValueError):
+                    heldout_value = float("nan")
+                if not math.isfinite(heldout_value) or heldout_value > 0.35:
+                    failures = ["heldout_bias"]
             if failures:
                 record.update({
                     "coverage": "modelled",
@@ -564,7 +587,11 @@ def _apply_casebook(
                 _apply_snapshot_fields(record, snapshot_curve)
                 continue
             display = str(row.get("display_kind") or "")
-            heldout = snapshot_curve.get("vdyp_prior_heldout_median_abs_log")
+            heldout = (
+                snapshot_curve.get("unimodal_heldout_median_abs_log")
+                if is_unimodal
+                else snapshot_curve.get("vdyp_prior_heldout_median_abs_log")
+            )
             if is_vdyp_prior:
                 operational_tier = "casebook_group" if display == "group" else "casebook_exact"
                 grade = "group" if display == "group" else "provisional"
@@ -576,6 +603,25 @@ def _apply_casebook(
                     "VDYP-shape prior + local PSP level; held-out older-half pass"
                     + (f" (median |log| {heldout:.3f})" if heldout is not None else "")
                     + "; not exact-species observed evidence"
+                )
+            elif is_unimodal:
+                operational_tier = "casebook_group" if display == "group" else "casebook_exact"
+                grade = "group" if display == "group" else "provisional"
+                reason_code = (
+                    "casebook_unimodal_group" if display == "group"
+                    else "casebook_unimodal"
+                )
+                heldout_note = (
+                    f" (median |log| {heldout:.3f})" if heldout is not None else ""
+                )
+                reason = (
+                    "local unimodal PCHIP fallback; single-peak shape and held-out "
+                    f"older-half pass{heldout_note}; "
+                    + (
+                        "group evidence, not exact-species validation"
+                        if display == "group"
+                        else "provisional exact-species casebook curve"
+                    )
                 )
             elif tier == "operational_donor":
                 operational_tier = "casebook_donor"
@@ -592,6 +638,11 @@ def _apply_casebook(
                 grade = "verified" if verified else "provisional"
                 reason_code = "casebook_verified" if verified else "casebook_provisional"
                 reason = "verified exact-species casebook curve" if verified else "provisional exact-species casebook curve"
+            if snapshot_curve.get("anchor_diagnostic_only"):
+                reason += (
+                    "; unstable V_sane anchor is diagnostic only because the payload "
+                    "method does not use it"
+                )
             record.update({
                 "coverage": "modelled",
                 "disposition": "operational",
@@ -621,17 +672,26 @@ def _apply_casebook(
             })
         record.update({
             "casebook_tier": (
-                snapshot_curve["casebook_status"] if is_vdyp_prior and snapshot_curve else row["after_status"]
+                snapshot_curve["casebook_status"]
+                if (is_vdyp_prior or is_unimodal) and snapshot_curve
+                else row["after_status"]
             ),
             "casebook_cause": (
                 snapshot_curve.get("vdyp_prior_reason")
                 if is_vdyp_prior and snapshot_curve
+                else snapshot_curve.get("unimodal_reason")
+                if is_unimodal and snapshot_curve
                 else row.get("after_reason") or None
             ),
-            "casebook_fix": row.get("method") or None,
+            "casebook_fix": (
+                snapshot_curve.get("method")
+                if is_unimodal and snapshot_curve
+                else row.get("method") or None
+            ),
             "v2_raw_ratio_v100": row.get("v2_raw_ratio_v100") or None,
             "level_family": row.get("current_level_family") or None,
             "vdyp_prior": is_vdyp_prior,
+            "unimodal": is_unimodal,
         })
         if snapshot_curve is not None:
             _apply_snapshot_fields(record, snapshot_curve)
@@ -944,14 +1004,23 @@ def build_status(
             "level_min_bin_n": curve_quality_gate.LEVEL_MIN_BIN_N,
             "level_min_bins": curve_quality_gate.LEVEL_MIN_BINS,
         },
-        "table": "tmp/bc_casebook/v416_hard_gate.csv",
-        "contact_sheet": "tmp/bc_casebook/v416_operational_contact_sheet.png",
+        "table": "tmp/bc_casebook/v417_hard_gate.csv",
+        "contact_sheet": "tmp/bc_casebook/v417_operational_contact_sheet.png",
         "vdyp_prior": {
             "candidates": int(snapshot["counts"]["vdyp_prior_candidates"]),
             "passed": int(snapshot["counts"]["vdyp_prior_passed"]),
             "failed": int(snapshot["counts"]["vdyp_prior_failed"]),
             "pass_uids": snapshot["vdyp_prior"]["passed_uids"],
             "fail_uids": snapshot["vdyp_prior"]["failed_uids"],
+        },
+        "unimodal": {
+            "candidates": int(snapshot["counts"]["unimodal_candidates"]),
+            "passed": int(snapshot["counts"]["unimodal_passed"]),
+            "failed": int(snapshot["counts"]["unimodal_failed"]),
+            "pass_uids": snapshot["unimodal"]["passed_uids"],
+            "fail_uids": snapshot["unimodal"]["failed_uids"],
+            "targets": int(snapshot["unimodal"]["targets"]),
+            "label": "PROVISIONAL — LOCAL UNIMODAL / OPERATIONAL — GROUP · LOCAL UNIMODAL",
         },
         "snapshot": {
             "path": SNAPSHOT_FILE.as_posix(),
@@ -980,6 +1049,7 @@ def build_status(
             if record.get("operational_tier") == "casebook_donor"
         ),
         "vdyp_prior": sum(1 for record in bc_operational if record.get("vdyp_prior")),
+        "unimodal": sum(1 for record in bc_operational if record.get("unimodal")),
     }
     vdyp_casebook_summary = dict(casebook_summary.get("vdyp_prior") or {})
     vdyp_casebook_summary.update({
@@ -993,6 +1063,19 @@ def build_status(
             "not exact-species observed evidence"
         ),
     })
+    unimodal_casebook_summary = {
+        "status": "gate_evaluated",
+        "targets": int(snapshot["unimodal"]["targets"]),
+        "gate": gate["unimodal"],
+        "labels": {
+            "exact": "PROVISIONAL — LOCAL UNIMODAL",
+            "group": "OPERATIONAL — GROUP · LOCAL UNIMODAL",
+        },
+        "reason": (
+            "local unimodal PCHIP fallback; single peak by construction and "
+            "held-out older-half pass; group/local evidence, not exact-species validation"
+        ),
+    }
 
     payload = {
         "schema_version": SCHEMA_VERSION,
@@ -1013,6 +1096,7 @@ def build_status(
             "weighted_vs_unweighted": casebook_summary.get("weighted_vs_unweighted"),
             "fit_metrics": casebook_summary.get("fit_metrics"),
             "vdyp_prior": vdyp_casebook_summary,
+            "unimodal": unimodal_casebook_summary,
             "live_operational": live_tiers["operational"],
             "live_tiers": live_tiers,
             "level_families": casebook_families,
