@@ -283,7 +283,6 @@
       species: 'all',
       curveUid: null,
       showRaw: true,
-      showTransformed: true,
       showV2: false,
       showSane: false,
       v2Mode: 'potential',
@@ -8667,9 +8666,7 @@
     requireTrue(data.schema_version === YIELD_V2_STATUS_SCHEMA, 'v2 status schema mismatch');
     requireTrue(data.artifact === YIELD_V2_STATUS_ARTIFACT, 'v2 status artifact mismatch');
     requireTrue(data.provisional === true, 'v2 status must be provisional');
-    requireTrue(data.labels && data.labels.v1_baseline === false, 'v2 status must reject a v1 baseline');
-    requireTrue(data.labels.v1_experimental_no_fit === true, 'v2 status must label v1 experimental');
-    requireTrue(data.labels.national_yield === false, 'v2 status must reject a national yield');
+    requireTrue(data.labels && data.labels.national_yield === false, 'v2 status must reject a national yield');
     var totals = data.counts && data.counts.totals;
     requireTrue(totals && Number.isInteger(totals.curves) && totals.curves > 0, 'v2 status total count is invalid');
     ['modelled', 'operational', 'excluded', 'no_model'].forEach(function (field) {
@@ -9391,8 +9388,10 @@
     var ws4 = data.ws4_119m;
     var counts = $('yield-v2-release-counts');
     if (counts) {
-      counts.textContent = fmt(totals.operational, 0) + ' operational · ' +
-        fmt(totals.excluded, 0) + ' excluded · ' + fmt(totals.no_model, 0) + ' no-model v2 curves';
+      counts.textContent = 'V2 ' + fmt(totals.operational, 0) + ' op / ' +
+        fmt(totals.excluded, 0) + ' excl / ' + fmt(totals.no_model, 0) + ' no-model · ' +
+        fmt(Number(ws4.ws4_mapped_area_share_v2) * 100, 1) + '% WS4 area · holdout ' +
+        String(ws4.national_holdout).replace(/_/g, ' ');
     }
     var strip = $('yield-v2-release-ws4');
     if (strip) {
@@ -9410,7 +9409,7 @@
         'OSeCAN ' + fmt(ws4.osecan.sustainable_primary_matches, 0) + '/' + fmt(ws4.osecan.sustainable_positions, 0) +
         ' sustainable, ' + fmt(ws4.osecan.operable_primary_matches, 0) + '/' + fmt(ws4.osecan.operable_positions, 0) +
         ' primary operable, ' + fmt(ws4.osecan.operable_secondary_matches, 0) + '/' + fmt(ws4.osecan.operable_positions, 0) +
-        ' achieved. v1 is experimental and is not a baseline or fallback. Excluded curves remain selectable and are badged.';
+        ' achieved. Validation compares v2 with raw RSYC and observed data only. Excluded curves remain selectable and are badged.';
     }
     var sources = $('yield-v2-release-sources');
     if (sources) {
@@ -9538,6 +9537,23 @@
     return yc.pspPromise;
   }
 
+  function updateYieldOverlayCaption(psp, scanfi, nfi) {
+    var yc = state.yieldCurves;
+    var caption = $('yield-overlay-caption');
+    if (!caption) return;
+    function part(label, selection, enabled, available, unit) {
+      if (!available) return label + ' n/a';
+      if (!enabled) return label + ' hidden';
+      if (!selection || selection.mode === 'loading') return label + ' …';
+      return label + ' ' + fmt(selection.points ? selection.points.length : 0, 0) + ' ' + unit;
+    }
+    caption.textContent = [
+      part('PSP', psp, yc.showPsp, !!yieldOverlaySummary('psp', yc.province), 'visits'),
+      part('SCANFI', scanfi, yc.showScanfi, !!yieldOverlaySummary('scanfi_2025', yc.province), 'px'),
+      part('kNN', nfi, yc.showNfiKnn, !!yieldOverlaySummary('nfi_knn', yc.province), 'px')
+    ].join(' · ');
+  }
+
   function updateYieldOverlayNote() {
     var yc = state.yieldCurves;
     var note = $('yield-overlay-note');
@@ -9584,28 +9600,6 @@
     var basis = $('yield-psp-basis');
     if (basis && summary) basis.textContent = summary.basis_note;
     updateYieldOverlayNote();
-  }
-
-  function yieldPspEnvelopeWarning(bucket, curvePoints) {
-    var yc = state.yieldCurves;
-    if (!bucket || !bucket.meta || !yc.pspData) return null;
-    var matureMedian = bucket.meta.mature_median_m3ha;
-    if (!Number.isFinite(matureMedian) || matureMedian <= 0 || bucket.meta.mature_count < 1) return null;
-    if (!curvePoints || !Array.isArray(curvePoints.transformed) || !curvePoints.transformed.length) return null;
-    var peak = 0;
-    curvePoints.transformed.forEach(function (point) {
-      var value = Number(point[1]);
-      if (Number.isFinite(value) && value > peak) peak = value;
-    });
-    if (!(peak > 0)) return null;
-    var ratio = peak / matureMedian;
-    if (!(ratio > Number(yc.pspData.envelope_ratio))) return null;
-    return {
-      ratio: ratio,
-      peak: peak,
-      median: matureMedian,
-      threshold: Number(yc.pspData.envelope_ratio)
-    };
   }
 
   function yieldPspGroupsForCurve(meta, summary) {
@@ -9693,7 +9687,7 @@
         mode: 'missing'
       };
     }
-    var warning = yieldPspEnvelopeWarning(bucket, curvePoints);
+    var warning = null;
     var sourceLabel = summary.province === 'QC' ? 'QC PEP' : 'PSP';
     if (!yc.showPsp) {
       return { points: [], note: sourceLabel + ' points hidden.', warning: warning, bucket: bucket, mode: 'hidden' };
@@ -9766,16 +9760,7 @@
       status.textContent = '';
       return;
     }
-    var parts = [];
-    if (psp.note) parts.push(psp.note);
-    if (psp.warning) {
-      parts.push(
-        (summary.province === 'QC' ? 'QC PEP' : 'PSP') + ' mature median ' +
-        fmt(psp.warning.median, 1) + ' m³/ha; v1 experimental transform peak ' +
-        fmt(psp.warning.peak, 1) + ' = ' + fmt(psp.warning.ratio, 2) + '× median.'
-      );
-    }
-    status.textContent = parts.join(' ');
+    status.textContent = psp.note || '';
   }
 
   function indexNfiPoints(data) {
@@ -10391,10 +10376,6 @@
       yc.showRaw = event.target.checked;
       renderYieldCurves();
     });
-    $('yield-show-transformed').addEventListener('change', function (event) {
-      yc.showTransformed = event.target.checked;
-      renderYieldCurves();
-    });
     $('yield-show-v2').addEventListener('change', function (event) {
       yc.showV2 = event.target.checked;
       if (yc.showV2 && !yc.v2Data[yc.province] && yieldV2ProvinceSummary(yc.province)) {
@@ -10520,7 +10501,7 @@
     return true;
   }
 
-  function updateYieldMeta(meta, warning, v2, sane, cloud, status) {
+  function updateYieldMeta(meta, v2, sane, cloud, status) {
     var yc = state.yieldCurves;
     function text(id, value) {
       var el = $(id);
@@ -10536,14 +10517,8 @@
     longText('yield-meta-model', meta.model_id);
     text('yield-meta-raw-cmai', fmt(meta.raw_cmai, 2) + ' m³/ha/yr');
     text('yield-meta-raw-cmai-sub', 'age ' + fmt(meta.raw_cmai_age, 0) + ' · raw RSYC');
-    text('yield-meta-transformed-cmai', fmt(meta.transformed_cmai, 2) + ' m³/ha/yr');
-    text('yield-meta-transformed-cmai-sub', 'age ' + fmt(meta.transformed_cmai_age, 0) + ' · volume peak age ' + fmt(meta.peak_age, 0));
     text('yield-meta-v100', fmt(meta.v100, 1) + ' m³/ha');
     text('yield-meta-v100-sub', 'raw volume at age 100');
-    longText('yield-meta-transform', 'v1 experimental · ' + meta.transform_class);
-    longText('yield-meta-transform-sub', 'not validated · ' + meta.transform_style + ' · source ' + meta.source_transform_style);
-    longText('yield-meta-donor', meta.donor_class);
-    text('yield-meta-donor-sub', 'donor distance ' + fmt(meta.donor_distance, 0) + ' · natural donor');
     text('yield-meta-qc', meta.qc_status + ' · ' + (meta.usable ? 'usable' : 'not usable'));
     text('yield-meta-qc-sub', 'basis_mismatch=' + String(meta.basis_mismatch));
     text('yield-meta-basis', meta.basis_mismatch ? 'basis mismatch' : (meta.source_managed_rebuilt ? 'managed source · natural rebuild' : 'natural source'));
@@ -10710,13 +10685,6 @@
       if (cloud && cloud.bec_match === 'low') {
         items.push('<span class="badge badge--yield-fit-low">BEC match low</span>');
       }
-      if (warning) {
-        var title = 'v1 experimental transform peak ' + fmt(warning.peak, 1) + ' m³/ha is ' + fmt(warning.ratio, 2) +
-          '× the PSP mature median (' + fmt(warning.median, 1) + ' m³/ha, age 120–200); threshold ' +
-          fmt(warning.threshold, 1) + '×. PSP mature points are a chronosequence, not a growth trajectory; ' +
-          'repeat visits show +2–4 m3/ha/yr after age 100 in IDF/ICH.';
-        items.push('<span class="badge badge--yield-envelope" title="' + esc(title) + '">TRANSFORM PEAK ABOVE PSP CROSS-SECTION</span>');
-      }
       if (meta.basis_mismatch) items.push('<span class="badge badge--yield-danger">basis mismatch</span>');
       if (!meta.usable) items.push('<span class="badge badge--yield-danger">not usable</span>');
       if (meta.source_managed_rebuilt || meta.source_basis_mismatch) items.push('<span class="badge badge--yield-warning">managed source rebuilt</span>');
@@ -10750,19 +10718,6 @@
         itemStyle: { color: '#7d837c' },
         emphasis: { focus: 'series' },
         z: 2
-      });
-    }
-    if (yc.showTransformed) {
-      series.push({
-        name: 'v1 experimental (not validated)',
-        type: 'line',
-        yAxisIndex: 0,
-        data: points.transformed,
-        showSymbol: false,
-        lineStyle: { color: '#a94f31', width: 2.6 },
-        itemStyle: { color: '#a94f31' },
-        emphasis: { focus: 'series' },
-        z: 3
       });
     }
     if (v2 && v2.shown && v2.values && v2.values.length) {
@@ -11000,18 +10955,6 @@
         z: 9
       });
     }
-    if (yc.showTransformed) {
-      series.push({
-        name: 'Transf. CMAI',
-        type: 'scatter',
-        yAxisIndex: 1,
-        data: [[meta.transformed_cmai_age, meta.transformed_cmai]],
-        symbol: 'circle',
-        symbolSize: 12,
-        itemStyle: { color: '#d98a2b', borderColor: '#17251d', borderWidth: 1.5 },
-        z: 10
-      });
-    }
     return series;
   }
 
@@ -11028,13 +10971,13 @@
       showYieldError('ECharts failed to load. Check vendor/echarts.min.js.');
       return;
     }
-    if (!yc.showRaw && !yc.showTransformed && !v2Line && !saneLine) {
+    if (!yc.showRaw && !v2Line && !saneLine) {
       if (sane && sane.noAnchor) {
         showYieldEmpty('No V_sane anchor for this curve');
       } else if (yc.showV2 && v2 && v2.noModel) {
         showYieldEmpty('No v2 model for this curve (domain/no_ratio_model)');
       } else {
-        showYieldEmpty('All sources are hidden. Turn on Raw RSYC, Transformed natural, V2 provisional, or V_sane anchor.');
+        showYieldEmpty('All sources are hidden. Turn on Raw RSYC, V2 provisional, or V_sane anchor.');
       }
       return;
     }
@@ -11046,7 +10989,6 @@
     var xMax = yc.ageMax;
     var volumeMax = 0;
     points.raw.forEach(function (point) { if (Number(point[1]) > volumeMax) volumeMax = Number(point[1]); });
-    points.transformed.forEach(function (point) { if (Number(point[1]) > volumeMax) volumeMax = Number(point[1]); });
     if (v2Line) {
       v2Line.forEach(function (value) { if (Number(value) > volumeMax) volumeMax = Number(value); });
     }
@@ -11314,7 +11256,8 @@
     var sane = yieldSaneSelection(meta);
     var cloud = yieldCloudFitRecord(meta);
     var status = yieldV2StatusRecord(meta);
-    updateYieldMeta(meta, psp.warning, v2, sane, cloud, status);
+    updateYieldMeta(meta, v2, sane, cloud, status);
+    updateYieldOverlayCaption(psp, scanfi, nfi);
     updateYieldPspNotes(psp);
     updateYieldScanfiNotes(scanfi);
     updateYieldNfiNotes(nfi);

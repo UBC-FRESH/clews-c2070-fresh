@@ -13,8 +13,8 @@ revision.
 - Excluded BC/QC curves, no-level curves, regression-flagged curves, and
   unsupported curves use **raw RSYC**.
 - Withheld is available as a fail-closed option; no cell was withheld.
-- v1 is `experimental_no_fit`. It is not used as a fallback, benchmark, or
-  baseline.
+- Archived provenance only: v1 experimental outputs remain in their committed
+  dataset; they are not used in this diagnostic or any validation comparison.
 
 | Disposition | Curves | BC | QC | Area Mha |
 |---|---|---|---|---|
@@ -234,8 +234,6 @@ diagnostics.
   `80caa91c3e91c89006b8d5e3ad78232eade70a298a83657510fffa26924bc64a`).
 - Chain v5.1 unchanged: `True`
   (SHA-256 `b43b34ce4b52f544cc47abf5cfeb88788161060c3a829b68bb89610ddc99743f`).
-- v1 dataset (`experimental_no_fit`, read-only) byte-identical:
-  `True`.
 - No unexpected deletions: `True`.
 - v2 source commit: `263e661`; audit commit
   `d564bc6`.

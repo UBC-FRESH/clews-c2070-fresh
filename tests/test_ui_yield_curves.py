@@ -6,6 +6,7 @@ import csv
 import hashlib
 import json
 import math
+import re
 import statistics
 import sys
 from pathlib import Path
@@ -355,7 +356,6 @@ def test_ui_is_lazy_static_and_wired_after_facilities() -> None:
         'id="yield-species"',
         'id="yield-curve"',
         'id="yield-show-raw"',
-        'id="yield-show-transformed"',
         'id="yield-show-psp"',
         'id="yield-psp-basis"',
         'id="yield-psp-status"',
@@ -490,7 +490,7 @@ def test_psp_payload_counts_ages_tiles_and_no_nan(index: dict, psp: dict) -> Non
         assert psp["source_bytes"] == source.stat().st_size
 
 
-def test_psp_basis_and_envelope_metadata(index: dict, psp: dict, provinces: dict) -> None:
+def test_psp_basis_metadata(index: dict, psp: dict) -> None:
     summary = index["psp"]
     assert summary["province"] == "BC"
     assert summary["observed"] is True
@@ -507,29 +507,24 @@ def test_psp_basis_and_envelope_metadata(index: dict, psp: dict, provinces: dict
     assert summary["fallback_min_points"] == 5
     assert summary["sha256"] == _sha256(BUNDLE / "psp_bc.json")
 
-    medians = {
-        tile["tile_id"]: tile["mature_median_m3ha"]
-        for tile in psp["tiles"]
-        if tile["mature_median_m3ha"] is not None
-    }
-    warnings = []
-    for curve in index["curves"]:
-        if curve["province"] != "BC":
-            continue
-        mature_median = medians.get(curve["tile_id"])
-        if mature_median is None:
-            continue
-        points = provinces["BC"]["curves"][str(curve["curve_uid"])]["transformed"]
-        peak = max(volume for _, volume in points)
-        ratio = peak / mature_median
-        if ratio > psp["envelope_ratio"]:
-            warnings.append((curve["tile_id"], curve["species"], ratio))
-    assert len(warnings) > 0
-    assert any(tile == "H4" and ratio > 1.5 for tile, _, ratio in warnings)
-    assert all(ratio > 1.5 for _, _, ratio in warnings)
+
+def test_every_yield_control_listener_has_a_matching_element() -> None:
+    roots = [ROOT / "ui"]
+    published = ROOT / "ui_publications/national-portal-v4.1"
+    if published.is_dir():
+        roots.append(published)
+    for root in roots:
+        html = (root / "index.html").read_text(encoding="utf-8")
+        app = (root / "app.js").read_text(encoding="utf-8")
+        controls = set(re.findall(r"\$\('(yield-show-[a-z0-9-]+)'\)", app))
+        assert controls, f"no yield show controls found in {root}"
+        for control in sorted(controls):
+            assert f'id="{control}"' in html, f"{root}: missing #{control}"
+        assert "yield-show-transformed" not in app, f"{root}: orphan v1 listener"
+        assert "yield-show-transformed" not in html, f"{root}: orphan v1 control"
 
 
-def test_psp_toggle_basis_and_warning_are_wired() -> None:
+def test_psp_toggle_basis_is_wired_without_v1_comparator() -> None:
     html = INDEX_HTML.read_text(encoding="utf-8")
     app = APP_JS.read_text(encoding="utf-8")
     css = STYLES_CSS.read_text(encoding="utf-8")
@@ -542,13 +537,11 @@ def test_psp_toggle_basis_and_warning_are_wired() -> None:
     assert "loadJSON(summary.path)" in app
     assert "function validateYieldPsp(data, summary)" in app
     assert "function yieldPspSelection(meta, curvePoints)" in app
-    assert "function yieldPspEnvelopeWarning(bucket, curvePoints)" in app
-    assert "bucket.meta.mature_median_m3ha" in app
-    assert "curvePoints.transformed" in app
-    assert "TRANSFORM PEAK ABOVE PSP CROSS-SECTION" in app
-    assert "PSP mature points are a chronosequence, not a growth trajectory" in app
-    assert "repeat visits show +2–4 m3/ha/yr after age 100 in IDF/ICH" in app
-    assert "transform above PSP envelope" not in app
+    assert "function yieldPspEnvelopeWarning" not in app
+    assert "v1 experimental" not in app.lower()
+    assert "yield-show-transformed" not in app
+    assert "points.transformed" not in app
+    assert "TRANSFORM PEAK ABOVE PSP CROSS-SECTION" not in app
     assert "PSP observations" in app
     assert "yield-psp-toggle" in css
     assert "badge--yield-envelope" in css

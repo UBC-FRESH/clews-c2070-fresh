@@ -4063,7 +4063,6 @@ tr.zone-row--national .zone-heat-cell { border-top: 3px solid var(--amber); }
 .yield-v1-note,
 .yield-v2-note,
 .yield-v2-status,
-.yield-v2-release,
 .yield-sane-note,
 .yield-sane-status {
   margin: 0 0 12px;
@@ -4098,72 +4097,87 @@ tr.zone-row--national .zone-heat-cell { border-top: 3px solid var(--amber); }
   background: rgba(169, 79, 49, 0.1);
   border-left-color: #a94f31;
 }
-.yield-v2-release {
-  background:
-    linear-gradient(135deg, rgba(29, 79, 134, 0.09), rgba(217, 138, 43, 0.07));
-  border: 1px solid rgba(29, 79, 134, 0.22);
-  border-left: 3px solid #1d4f86;
-  color: var(--ink-soft);
+.yield-overlay-caption {
+  margin: 0 0 7px;
+  color: var(--muted);
   font-family: var(--mono);
-  font-size: 0.61rem;
-  line-height: 1.55;
+  font-size: 0.6rem;
+  line-height: 1.45;
 }
-.yield-v2-release[hidden],
-.yield-v2-note[hidden],
-.yield-v2-status[hidden],
-.yield-v1-note[hidden],
-.yield-sane-note[hidden],
-.yield-sane-status[hidden] { display: none; }
-.yield-v2-release-head {
+.yield-status-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin: 0 0 5px;
-}
-.yield-v2-release-head strong {
-  color: var(--ink);
-  font-size: 0.61rem;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-.yield-v2-release-ws4 {
-  margin: 0 0 4px;
-  color: #1d4f86;
-  font-weight: 600;
-}
-.yield-v2-release-note {
-  margin: 0;
+  margin: 0 0 10px;
+  padding: 7px 10px;
+  background: rgba(47, 111, 176, 0.06);
+  border-left: 3px solid #1d4f86;
+  border-bottom: 1px solid rgba(29, 79, 134, 0.18);
   color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 0.61rem;
+  line-height: 1.45;
 }
-.yield-v2-release-sources {
-  margin-top: 6px;
-  padding-top: 5px;
-  border-top: 1px dashed rgba(29, 79, 134, 0.28);
+.yield-status-line[hidden],
+.yield-v2-note[hidden],
+.yield-v2-status[hidden],
+.yield-v1-note[hidden],
+.yield-sane-note[hidden],
+.yield-sane-status[hidden],
+.yield-overlay-note[hidden],
+.yield-basis-note[hidden] { display: none; }
+.yield-status-line strong {
+  color: #1d4f86;
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
-.yield-v2-release-sources summary {
+.yield-basis-details {
+  flex: 1 1 100%;
+  margin-top: 1px;
+}
+.yield-basis-details summary {
   cursor: pointer;
   color: #1d4f86;
   font-size: 0.57rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.yield-v2-release-sources p {
-  margin: 5px 0 0;
+.yield-basis-body {
+  display: grid;
+  gap: 4px;
+  margin-top: 5px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(29, 79, 134, 0.28);
+}
+.yield-basis-note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.58rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.yield-basis-body .yield-psp-notes,
+.yield-basis-body .yield-knn-notes,
+.yield-basis-body .yield-scanfi-notes {
+  margin: 0;
+  padding: 5px 8px;
+}
+.yield-basis-sources {
+  margin: 3px 0 0;
   color: var(--muted);
-  font-size: 0.57rem;
-  line-height: 1.55;
+  font-size: 0.56rem;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .yield-overlay-note {
-  flex: 1 1 100%;
   margin: 0;
   color: var(--muted);
   font-family: var(--mono);
   font-size: 0.6rem;
   line-height: 1.5;
 }
-.yield-overlay-note[hidden] { display: none; }
 @media screen and (min-width: 721px) {
   .yield-source-toggle label,
   .yield-psp-toggle label { flex: 0 0 auto; }

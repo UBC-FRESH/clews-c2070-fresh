@@ -122,8 +122,10 @@ def test_qc_toggles_are_province_driven_not_bc_hardcoded() -> None:
     assert 'id="yield-psp-label"' in html
     assert 'id="yield-overlay-note"' in html
     assert "PSP/PEP observations are not available" in app
-    assert "v1 experimental (not validated)" in html
-    assert "v1 is an experimental hand-made transform with no fitted regression" in html
+    assert "v1 experimental (not validated)" not in html
+    assert "yield-show-transformed" not in html
+    assert 'id="yield-basis-details"' in html
+    assert "Basis &amp; status" in html
     assert "V100 anchor" in html
     assert "v2_anchor" in app
     assert "No v2 model" in app

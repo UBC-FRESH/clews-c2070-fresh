@@ -40,8 +40,8 @@ def test_status_counts_match_the_audited_operational_set(status: dict) -> None:
     assert status["provisional"] is True
     assert status["labels"]["provisional"] is True
     assert status["labels"]["national_yield"] is False
-    assert status["labels"]["v1_baseline"] is False
-    assert status["labels"]["v1_experimental_no_fit"] is True
+    assert "v1_baseline" not in status["labels"]
+    assert "v1_experimental_no_fit" not in status["labels"]
     assert status["counts"]["totals"] == {
         "curves": 1159,
         "modelled": 487,
@@ -137,6 +137,11 @@ def test_excluded_status_is_rendered_rather_than_hidden(status: dict) -> None:
     assert 'id="yield-v2-release"' in html
     assert 'id="yield-v2-release-counts"' in html
     assert 'id="yield-v2-release-ws4"' in html
+    assert '<details class="yield-basis-details" id="yield-basis-details">' in html
+    assert 'id="yield-overlay-caption"' in html
+    details = html[html.index('id="yield-basis-details"') : html.index('id="yield-v2-release-ws4"')]
+    assert "open" not in details
+    assert "Basis &amp; status" in details
 
 
 def test_ws4_diagnostic_strip_is_payload_driven(status: dict) -> None:
@@ -160,7 +165,7 @@ def test_ws4_diagnostic_strip_is_payload_driven(status: dict) -> None:
     }
     assert ws4["operational_curves"] == 273
     assert ws4["excluded_curves"] == 214
-    assert ws4["v1_status"] == "experimental_no_fit_not_baseline"
+    assert "v1_status" not in ws4
     assert ws4["references"]["report"] == "docs/ws4-v2-operational-119m.md"
     assert ws4["references"]["audit_report"] == "tmp/v2_audit/REPORT.md"
     assert ws4["references"]["source_mix"] == "tmp/ws4_v2_operational/curve_source_mix.csv"
@@ -185,12 +190,29 @@ def test_status_copy_does_not_hardcode_the_audit_counts() -> None:
     app = APP_JS.read_text(encoding="utf-8")
     for literal in ("273", "214", "672", "29.5", "+0.119", "-1.032", "+21.01"):
         assert literal not in app
+    assert "'V2 ' + fmt(totals.operational, 0) + ' op / '" in app
+    assert "% WS4 area · holdout " in app
+    assert "v1 experimental" not in app.lower()
+    assert "yield-show-transformed" not in app
+    assert "points.transformed" not in app
     html = INDEX_HTML.read_text(encoding="utf-8")
     panel = html[html.index('id="yield-v2-release"') : html.index('id="yield-sane-note"')]
     for literal in ("273", "214", "672"):
         assert literal not in panel
     assert "PROVISIONAL" in panel
-    assert "Status sources and audit paths" in panel
+    assert "Basis &amp; status" in panel
+    assert "v1 experimental" not in panel.lower()
+    assert "yield-show-transformed" not in html
+    assert "yield-v1-note" not in html
+
+
+def test_v1_is_absent_from_ws4_validation_text() -> None:
+    docs = (ROOT / "docs/ws4-v2-operational-119m.md").read_text(encoding="utf-8")
+    assert "v1 is `experimental_no_fit`" not in docs
+    assert "not used as a fallback, benchmark, or" not in docs
+    assert "Archived provenance only" in docs
+    assert "v1 experimental outputs remain" in docs
+    assert "v1 dataset (`experimental_no_fit`, read-only) byte-identical" not in docs
 
 
 def test_status_export_is_not_stale(status: dict) -> None:

@@ -65,8 +65,6 @@ LABELS = {
     "national_claim": False,
     "provisional": True,
     "national_yield": False,
-    "v1_baseline": False,
-    "v1_experimental_no_fit": True,
     "official_osecan_changed": False,
     "chain_changed": False,
     "data_changed": False,
@@ -300,7 +298,6 @@ def _ws4_status(
         "operational_curves": totals["operational"],
         "excluded_curves": totals["excluded"],
         "no_model_curves": totals["no_model"],
-        "v1_status": "experimental_no_fit_not_baseline",
         "references": {
             "report": WS4_REPORT.as_posix(),
             "audit_report": AUDIT_REPORT.as_posix(),
