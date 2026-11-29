@@ -8894,7 +8894,7 @@
       });
       requireTrue(Array.isArray(curve.modes), context + ' mode availability is missing');
       requireTrue(Array.isArray(curve.age_range) && curve.age_range[0] === 1 && curve.age_range[1] === 200, context + ' age range is invalid');
-      if (curve.quality === 'no_ratio_model') {
+      if (curve.quality === 'no_ratio_model' || curve.modes.length === 0) {
         requireTrue(curve.modes.length === 0, context + ' no-model curve claims a mode');
         requireTrue(curve.v2_potential === null && curve.v2_landscape === null, context + ' no-model curve carries v2 volume');
         requireTrue(curve.r100 === null, context + ' no-model curve carries an R100');
@@ -8911,7 +8911,10 @@
         });
       });
     });
-    requireTrue(modelled === data.counts.modelled, 'v2 payload modelled curves do not conserve for ' + code);
+    var expectedPayloads = Number.isInteger(data.counts.operational_payloads)
+      ? data.counts.operational_payloads
+      : data.counts.modelled;
+    requireTrue(modelled === expectedPayloads, 'v2 payload operational arrays do not conserve for ' + code);
   }
 
   function validateYieldProvince(data, code) {
