@@ -1,0 +1,189 @@
+province,source,stratum,bec_zone,domain,group,group_native,age,log_ratio,se_log,n_obs,n_plots,stable_fit,quality_class,v_sane_m3ha,v_rsyc_m3ha,ratio_upper,bin_age_min,bin_age_max,in_fit_range
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|cedar,Sapinière à bouleau jaune,boreal_mixedwood,cedar,cedar,20,-13.8155,0.15,2,,False,unstable,0,82.8189,0,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|cedar,Sapinière à bouleau jaune,boreal_mixedwood,cedar,cedar,30,-0.38013,0.15,8,,False,unstable,74.9081,109.551,0.875132,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|cedar,Sapinière à bouleau jaune,boreal_mixedwood,cedar,cedar,40,-0.0719292,0.0388552,23,,False,unstable,120.242,129.21,0.99202,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|cedar,Sapinière à bouleau jaune,boreal_mixedwood,cedar,cedar,50,0.030057,0.0326275,27,,False,unstable,147.925,143.545,1.08733,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|cedar,Sapinière à bouleau jaune,boreal_mixedwood,cedar,cedar,60,0.0844254,0.0481681,22,,False,unstable,167.459,153.901,1.17782,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|cedar,Sapinière à bouleau jaune,boreal_mixedwood,cedar,cedar,70,0.12027,0.0341885,34,,False,unstable,181.906,161.293,1.19305,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|cedar,Sapinière à bouleau jaune,boreal_mixedwood,cedar,cedar,80,0.146622,0.0283995,44,,False,unstable,192.77,166.48,1.21329,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|cedar,Sapinière à bouleau jaune,boreal_mixedwood,cedar,cedar,90,0.167012,0.0289313,46,,False,unstable,200.938,170.031,1.23937,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|cedar,Sapinière à bouleau jaune,boreal_mixedwood,cedar,cedar,100,0.183048,0.0260969,37,,False,unstable,206.994,172.369,1.25355,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|cedar,Sapinière à bouleau jaune,boreal_mixedwood,cedar,cedar,110,0.195563,0.0444451,20,,False,unstable,211.351,173.809,1.30823,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|cedar,Sapinière à bouleau jaune,boreal_mixedwood,cedar,cedar,120,0.205049,0.0924475,10,,False,unstable,214.316,174.584,1.42921,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|cedar,Sapinière à bouleau jaune,boreal_mixedwood,cedar,cedar,130,0.211837,0.0623477,11,,False,unstable,216.126,174.867,1.36944,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|cedar,Sapinière à bouleau jaune,boreal_mixedwood,cedar,cedar,140,0.214532,0.0717138,13,,False,unstable,216.968,175.076,1.39445,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|cedar,Sapinière à bouleau jaune,boreal_mixedwood,cedar,cedar,150,0.213574,0.072971,10,,False,unstable,216.994,175.264,1.396,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|cedar,Sapinière à bouleau jaune,boreal_mixedwood,cedar,cedar,160,0.210417,0.15,5,,False,unstable,216.328,175.279,1.57959,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|cedar,Sapinière à bouleau jaune,boreal_mixedwood,cedar,cedar,170,0.205223,0.15,1,,False,unstable,215.074,175.171,1.57141,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|cedar,Sapinière à bouleau jaune,boreal_mixedwood,cedar,cedar,180,0.198146,0.15,2,,False,unstable,213.321,174.977,1.56033,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|cedar,Sapinière à bouleau jaune,boreal_mixedwood,cedar,cedar,190,0.18933,0.15,1,,False,unstable,211.143,174.724,1.54663,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|intolerant_hardwood,Pessière à mousses,boreal_mixedwood,deciduous,intolerant_hardwood,10,-1.695,0.15,9,,False,unstable,3.25474,17.7274,0.234982,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|intolerant_hardwood,Pessière à mousses,boreal_mixedwood,deciduous,intolerant_hardwood,20,-0.100266,0.033755,29,,False,unstable,37.7878,41.773,0.956247,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|intolerant_hardwood,Pessière à mousses,boreal_mixedwood,deciduous,intolerant_hardwood,30,0.244228,0.0303821,38,,False,unstable,79.5722,62.3296,1.34206,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|intolerant_hardwood,Pessière à mousses,boreal_mixedwood,deciduous,intolerant_hardwood,40,0.298997,0.0208648,48,,False,unstable,105.145,77.9716,1.39559,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|intolerant_hardwood,Pessière à mousses,boreal_mixedwood,deciduous,intolerant_hardwood,50,0.291561,0.021736,58,,False,unstable,119.442,89.2345,1.38724,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|intolerant_hardwood,Pessière à mousses,boreal_mixedwood,deciduous,intolerant_hardwood,60,0.283247,0.0250513,64,,False,unstable,128.855,97.0707,1.38328,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|intolerant_hardwood,Pessière à mousses,boreal_mixedwood,deciduous,intolerant_hardwood,70,0.287945,0.0253422,56,,False,unstable,136.54,102.378,1.39046,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|intolerant_hardwood,Pessière à mousses,boreal_mixedwood,deciduous,intolerant_hardwood,80,0.306014,0.02,43,,False,unstable,143.779,105.875,1.40342,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|intolerant_hardwood,Pessière à mousses,boreal_mixedwood,deciduous,intolerant_hardwood,90,0.334664,0.0251134,39,,False,unstable,151.071,108.103,1.45641,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|intolerant_hardwood,Pessière à mousses,boreal_mixedwood,deciduous,intolerant_hardwood,100,0.370994,0.0546652,25,,False,unstable,158.61,109.449,1.58553,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|intolerant_hardwood,Pessière à mousses,boreal_mixedwood,deciduous,intolerant_hardwood,110,0.412701,0.02,18,,False,unstable,166.481,110.187,1.56143,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|intolerant_hardwood,Pessière à mousses,boreal_mixedwood,deciduous,intolerant_hardwood,120,0.458113,0.0221818,18,,False,unstable,174.726,110.51,1.63985,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|intolerant_hardwood,Pessière à mousses,boreal_mixedwood,deciduous,intolerant_hardwood,130,0.506064,0.0802528,15,,False,unstable,183.373,110.549,1.89284,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|intolerant_hardwood,Pessière à mousses,boreal_mixedwood,deciduous,intolerant_hardwood,140,0.555746,0.15,7,,False,unstable,192.446,110.396,2.2311,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,10,-13.8155,0.0665658,26,,True,stable,0,26.6407,0,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,20,-1.02808,0.02,114,,True,stable,22.4548,62.7766,0.369658,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,30,-0.350975,0.02,230,,True,stable,65.9431,93.6691,0.727548,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,40,-0.13653,0.02,298,,True,stable,102.222,117.176,0.901559,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,50,-0.0425253,0.02,305,,True,stable,128.519,134.102,0.990421,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,60,-0.000348052,0.02,285,,True,stable,145.827,145.878,1.03309,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,70,0.0132461,0.02,240,,True,stable,155.905,153.853,1.04723,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,80,0.00812151,0.02,169,,True,stable,160.407,159.11,1.04187,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,90,-0.0108538,0.02,103,,True,stable,160.703,162.457,1.02229,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,100,-0.0409337,0.02,44,,True,stable,157.883,164.48,0.991998,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,110,-0.0803583,0.0251228,21,,True,stable,152.804,165.589,0.961721,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,120,-0.127866,0.0590233,15,,True,stable,146.141,166.075,0.969696,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,130,-0.182472,0.15,7,,True,stable,138.424,166.134,1.06639,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,140,-0.243368,0.15,2,,True,stable,130.065,165.903,1.00339,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,150,-0.309863,0.15,0,,True,stable,121.385,165.476,0.938838,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,160,-0.381362,0.15,0,,True,stable,112.627,164.917,0.874055,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,170,-0.457347,0.15,0,,True,stable,103.976,164.27,0.8101,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,180,-0.537363,0.15,0,,True,stable,95.5681,163.564,0.747805,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,190,-0.621011,0.15,1,,True,stable,87.4988,162.819,0.687797,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|intolerant_hardwood,Sapinière à bouleau blanc,boreal_mixedwood,deciduous,intolerant_hardwood,200,-0.707942,0.15,1,,True,stable,79.8343,162.048,0.630531,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|intolerant_hardwood,Sapinière à bouleau jaune,boreal_mixedwood,deciduous,intolerant_hardwood,10,-13.8155,0.0375723,36,,False,unstable,0,33.4523,0,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|intolerant_hardwood,Sapinière à bouleau jaune,boreal_mixedwood,deciduous,intolerant_hardwood,20,-0.692556,0.02,114,,False,unstable,39.4371,78.8275,0.517029,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|intolerant_hardwood,Sapinière à bouleau jaune,boreal_mixedwood,deciduous,intolerant_hardwood,30,-0.386033,0.02,232,,False,unstable,79.9511,117.619,0.702484,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|intolerant_hardwood,Sapinière à bouleau jaune,boreal_mixedwood,deciduous,intolerant_hardwood,40,-0.307167,0.02,329,,False,unstable,108.223,147.136,0.760129,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|intolerant_hardwood,Sapinière à bouleau jaune,boreal_mixedwood,deciduous,intolerant_hardwood,50,-0.269894,0.02,390,,False,unstable,128.559,168.389,0.788996,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|intolerant_hardwood,Sapinière à bouleau jaune,boreal_mixedwood,deciduous,intolerant_hardwood,60,-0.244782,0.02,404,,False,unstable,143.404,183.177,0.80906,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|intolerant_hardwood,Sapinière à bouleau jaune,boreal_mixedwood,deciduous,intolerant_hardwood,70,-0.224251,0.02,337,,False,unstable,154.382,193.191,0.825842,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|intolerant_hardwood,Sapinière à bouleau jaune,boreal_mixedwood,deciduous,intolerant_hardwood,80,-0.206256,0.02,249,,False,unstable,162.555,199.792,0.840839,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|intolerant_hardwood,Sapinière à bouleau jaune,boreal_mixedwood,deciduous,intolerant_hardwood,90,-0.190403,0.02,157,,False,unstable,168.627,203.995,0.854274,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|intolerant_hardwood,Sapinière à bouleau jaune,boreal_mixedwood,deciduous,intolerant_hardwood,100,-0.176767,0.02,71,,False,unstable,173.071,206.534,0.866003,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|intolerant_hardwood,Sapinière à bouleau jaune,boreal_mixedwood,deciduous,intolerant_hardwood,110,-0.165488,0.02,29,,False,unstable,176.215,207.928,0.875826,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|intolerant_hardwood,Sapinière à bouleau jaune,boreal_mixedwood,deciduous,intolerant_hardwood,120,-0.156653,0.0230348,12,,False,unstable,178.299,208.537,0.88802,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|intolerant_hardwood,Sapinière à bouleau jaune,boreal_mixedwood,deciduous,intolerant_hardwood,130,-0.150272,0.15,6,,False,unstable,179.504,208.611,1.10128,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|intolerant_hardwood,Sapinière à bouleau jaune,boreal_mixedwood,deciduous,intolerant_hardwood,140,-0.14629,0.15,2,,False,unstable,179.97,208.322,1.10568,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|intolerant_hardwood,Érablière à bouleau jaune,temperate_hardwood,deciduous,intolerant_hardwood,10,-13.8155,0.0691572,23,,False,unstable,0,34.257,0,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|intolerant_hardwood,Érablière à bouleau jaune,temperate_hardwood,deciduous,intolerant_hardwood,20,-0.753065,0.0258502,65,,False,unstable,38.0145,80.7237,0.491378,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|intolerant_hardwood,Érablière à bouleau jaune,temperate_hardwood,deciduous,intolerant_hardwood,30,-0.397059,0.02,96,,False,unstable,80.9766,120.448,0.694781,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|intolerant_hardwood,Érablière à bouleau jaune,temperate_hardwood,deciduous,intolerant_hardwood,40,-0.317891,0.02,146,,False,unstable,109.644,150.675,0.752021,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|intolerant_hardwood,Érablière à bouleau jaune,temperate_hardwood,deciduous,intolerant_hardwood,50,-0.285562,0.02,194,,False,unstable,129.604,172.44,0.77673,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|intolerant_hardwood,Érablière à bouleau jaune,temperate_hardwood,deciduous,intolerant_hardwood,60,-0.265865,0.02,182,,False,unstable,143.79,187.583,0.792181,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|intolerant_hardwood,Érablière à bouleau jaune,temperate_hardwood,deciduous,intolerant_hardwood,70,-0.250879,0.02,134,,False,unstable,153.941,197.838,0.804142,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|intolerant_hardwood,Érablière à bouleau jaune,temperate_hardwood,deciduous,intolerant_hardwood,80,-0.238863,0.02,105,,False,unstable,161.125,204.598,0.813863,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|intolerant_hardwood,Érablière à bouleau jaune,temperate_hardwood,deciduous,intolerant_hardwood,90,-0.229679,0.02,62,,False,unstable,166.033,208.902,0.821372,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|intolerant_hardwood,Érablière à bouleau jaune,temperate_hardwood,deciduous,intolerant_hardwood,100,-0.223508,0.02,31,,False,unstable,169.14,211.502,0.826457,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|intolerant_hardwood,Érablière à bouleau jaune,temperate_hardwood,deciduous,intolerant_hardwood,110,-0.220494,0.15,9,,False,unstable,170.796,212.93,1.0266,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|intolerant_hardwood,Érablière à bouleau jaune,temperate_hardwood,deciduous,intolerant_hardwood,120,-0.220673,0.15,3,,False,unstable,171.266,213.554,1.02642,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|intolerant_hardwood,Érablière à bouleau jaune,temperate_hardwood,deciduous,intolerant_hardwood,130,-0.22398,0.15,1,,False,unstable,170.761,213.629,1.02303,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|intolerant_hardwood,Érablière à bouleau jaune,temperate_hardwood,deciduous,intolerant_hardwood,140,-0.230282,0.15,2,,False,unstable,169.452,213.333,1.0166,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|intolerant_hardwood,Érablière à bouleau jaune,temperate_hardwood,deciduous,intolerant_hardwood,150,-0.239401,0.15,1,,False,unstable,167.482,212.784,1.00738,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à lichens|spruce_fir,Pessière à lichens,boreal_spruce_fir,spruce_fir,spruce_fir,20,-4.80933,0.15,1,,True,stable,0.249256,30.5711,0.0104351,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à lichens|spruce_fir,Pessière à lichens,boreal_spruce_fir,spruce_fir,spruce_fir,30,-3.49382,0.15,6,,True,stable,1.35841,44.7073,0.0388881,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à lichens|spruce_fir,Pessière à lichens,boreal_spruce_fir,spruce_fir,spruce_fir,40,-2.64544,0.172294,13,,True,stable,3.97206,55.965,0.09423,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à lichens|spruce_fir,Pessière à lichens,boreal_spruce_fir,spruce_fir,spruce_fir,50,-2.05021,0.09442,20,,True,stable,8.32026,64.6445,0.150335,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à lichens|spruce_fir,Pessière à lichens,boreal_spruce_fir,spruce_fir,spruce_fir,60,-1.6163,0.0537405,24,,True,stable,14.1505,71.24,0.21699,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à lichens|spruce_fir,Pessière à lichens,boreal_spruce_fir,spruce_fir,spruce_fir,70,-1.29557,0.0383091,39,,True,stable,20.8672,76.2295,0.291548,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à lichens|spruce_fir,Pessière à lichens,boreal_spruce_fir,spruce_fir,spruce_fir,80,-1.0594,0.0373417,35,,True,stable,27.7379,80.0136,0.368627,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à lichens|spruce_fir,Pessière à lichens,boreal_spruce_fir,spruce_fir,spruce_fir,90,-0.889258,0.0419749,35,,True,stable,34.0717,82.9074,0.440339,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à lichens|spruce_fir,Pessière à lichens,boreal_spruce_fir,spruce_fir,spruce_fir,100,-0.77237,0.0292545,38,,True,stable,39.3325,85.1506,0.484689,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à lichens|spruce_fir,Pessière à lichens,boreal_spruce_fir,spruce_fir,spruce_fir,110,-0.699473,0.0204931,46,,True,stable,43.1869,86.9219,0.513882,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à lichens|spruce_fir,Pessière à lichens,boreal_spruce_fir,spruce_fir,spruce_fir,120,-0.663599,0.02,55,,True,stable,45.5014,88.3531,0.53222,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à lichens|spruce_fir,Pessière à lichens,boreal_spruce_fir,spruce_fir,spruce_fir,130,-0.659346,0.0220561,52,,True,stable,46.3093,89.5403,0.536299,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à lichens|spruce_fir,Pessière à lichens,boreal_spruce_fir,spruce_fir,spruce_fir,140,-0.682424,0.0237348,44,,True,stable,45.7648,90.5534,0.525513,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à lichens|spruce_fir,Pessière à lichens,boreal_spruce_fir,spruce_fir,spruce_fir,150,-0.72936,0.0223852,46,,True,stable,44.0954,91.443,0.500305,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à lichens|spruce_fir,Pessière à lichens,boreal_spruce_fir,spruce_fir,spruce_fir,160,-0.797296,0.02,41,,True,stable,41.5609,92.2458,0.465615,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à lichens|spruce_fir,Pessière à lichens,boreal_spruce_fir,spruce_fir,spruce_fir,170,-0.883851,0.02,31,,True,stable,38.4216,92.9881,0.427009,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à lichens|spruce_fir,Pessière à lichens,boreal_spruce_fir,spruce_fir,spruce_fir,180,-0.987017,0.0279198,27,,True,stable,34.9166,93.6889,0.390203,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à lichens|spruce_fir,Pessière à lichens,boreal_spruce_fir,spruce_fir,spruce_fir,190,-1.10509,0.0343393,28,,True,stable,31.251,94.362,0.350428,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à lichens|spruce_fir,Pessière à lichens,boreal_spruce_fir,spruce_fir,spruce_fir,200,-1.2366,0.0423639,19,,True,stable,27.5902,95.0172,0.311327,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,10,-13.8155,0.15,9,,True,stable,0,16.9833,0,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,20,-1.74912,0.030636,70,,True,stable,6.27402,36.0729,0.182916,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,30,-0.77757,0.02,206,,True,stable,24.0126,52.2558,0.474891,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,40,-0.468239,0.02,333,,True,stable,40.7792,65.1316,0.647045,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,50,-0.309923,0.02,480,,True,stable,55.0242,75.0156,0.758037,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,60,-0.218564,0.02,623,,True,stable,66.2986,82.4947,0.830552,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,70,-0.165103,0.02,738,,True,stable,74.7133,88.1254,0.876163,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,80,-0.13623,0.02,838,,True,stable,80.6066,92.3707,0.901829,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,90,-0.12478,0.02,895,,True,stable,84.3795,95.5934,0.912215,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,100,-0.126451,0.02,977,,True,stable,86.4199,98.0688,0.910692,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,110,-0.138449,0.02,1015,,True,stable,87.0725,100.002,0.89983,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,120,-0.156088,0.02,955,,True,stable,86.6302,101.265,0.884097,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,130,-0.180127,0.02,914,,True,stable,85.3364,102.179,0.863098,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,140,-0.210175,0.02,883,,True,stable,83.39,102.894,0.837549,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,150,-0.245404,0.02,787,,True,stable,80.9532,103.469,0.808557,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,160,-0.285152,0.02,687,,True,stable,78.1567,103.946,0.777049,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,170,-0.328883,0.02,622,,True,stable,75.1065,104.354,0.7438,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,180,-0.37615,0.02,571,,True,stable,71.8876,104.716,0.709461,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,190,-0.42658,0.02,422,,True,stable,68.5686,105.048,0.67457,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Pessière à mousses|spruce_fir,Pessière à mousses,boreal_spruce_fir,spruce_fir,spruce_fir,200,-0.480277,0.02,282,,True,stable,65.2043,105.404,0.639303,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,10,-1.82974,0.0262201,70,,True,stable,4.32917,26.9806,0.167527,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,20,-0.472335,0.02,258,,True,stable,34.5704,55.4417,0.644401,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,30,-0.196406,0.02,526,,True,stable,67.6089,82.2815,0.849161,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,40,-0.0861145,0.02,768,,True,stable,94.5271,103.028,0.948177,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,50,-0.0451245,0.02,979,,True,stable,113.125,118.347,0.98785,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,60,-0.0431123,0.02,938,,True,stable,123.948,129.409,0.98984,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,70,-0.0667417,0.02,719,,True,stable,128.449,137.314,0.966725,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,80,-0.10892,0.02,520,,True,stable,128.196,142.948,0.926798,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,90,-0.165369,0.02,359,,True,stable,124.57,146.971,0.87593,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,100,-0.233267,0.02,260,,True,stable,118.684,149.864,0.818431,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,110,-0.310623,0.02,202,,True,stable,111.392,151.97,0.757506,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,120,-0.395965,0.02,157,,True,stable,103.329,153.528,0.695541,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,130,-0.488157,0.02,110,,True,stable,94.9522,154.707,0.634285,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,140,-0.586298,0.02,89,,True,stable,86.5864,155.624,0.574993,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,150,-0.689656,0.0246172,66,,True,stable,78.4539,156.361,0.522484,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,160,-0.797627,0.0324537,39,,True,stable,70.701,156.975,0.475095,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,170,-0.909703,0.0570083,31,,True,stable,63.4186,157.506,0.44223,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,180,-1.02545,0.051879,24,,True,stable,56.657,157.98,0.390584,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,190,-1.14451,0.0504383,15,,True,stable,50.4371,158.419,0.345922,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau blanc|spruce_fir,Sapinière à bouleau blanc,boreal_mixedwood,spruce_fir,spruce_fir,200,-1.26656,0.15,9,,True,stable,44.7592,158.834,0.360663,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,10,-13.8155,0.0400258,41,,True,stable,0,38.3403,0,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,20,-0.833325,0.02,180,,True,stable,32.5973,75.0049,0.449138,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,30,-0.413773,0.02,410,,True,stable,68.8995,104.212,0.683265,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,40,-0.27881,0.02,600,,True,stable,95.6273,126.377,0.781993,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,50,-0.231429,0.02,670,,True,stable,113.291,142.792,0.819936,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,60,-0.223625,0.02,606,,True,stable,123.748,154.76,0.82636,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,70,-0.23746,0.02,503,,True,stable,128.845,163.379,0.815006,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,80,-0.264862,0.02,363,,True,stable,130.071,169.515,0.792976,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,90,-0.301778,0.02,204,,True,stable,128.548,173.83,0.764236,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,100,-0.345995,0.02,129,,True,stable,125.1,176.816,0.731181,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,110,-0.396198,0.02,108,,True,stable,120.334,178.837,0.69538,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,120,-0.451535,0.02,80,,True,stable,114.699,180.16,0.657944,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,130,-0.511403,0.02,46,,True,stable,108.526,180.982,0.619711,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,140,-0.575333,0.0216985,21,,True,stable,102.065,181.442,0.582959,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,150,-0.642943,0.0465929,14,,True,stable,95.4989,181.646,0.567623,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,160,-0.713903,0.0596159,11,,True,stable,88.9671,181.666,0.540189,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,170,-0.787925,0.15,9,,True,stable,82.5702,181.558,0.582064,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,180,-0.864747,0.15,4,,True,stable,76.381,181.36,0.539023,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,190,-0.944139,0.15,2,,True,stable,70.4506,181.1,0.497883,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Sapinière à bouleau jaune|spruce_fir,Sapinière à bouleau jaune,boreal_mixedwood,spruce_fir,spruce_fir,200,-1.02589,0.15,3,,True,stable,64.8127,180.8,0.458801,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|spruce_fir,Érablière à bouleau jaune,temperate_hardwood,spruce_fir,spruce_fir,10,-13.8155,0.0420235,20,,True,stable,0,39.3488,0,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|spruce_fir,Érablière à bouleau jaune,temperate_hardwood,spruce_fir,spruce_fir,20,-0.638088,0.02,88,,True,stable,41.4289,78.4191,0.545972,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|spruce_fir,Érablière à bouleau jaune,temperate_hardwood,spruce_fir,spruce_fir,30,-0.380381,0.02,175,,True,stable,74.4645,108.93,0.706465,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|spruce_fir,Érablière à bouleau jaune,temperate_hardwood,spruce_fir,spruce_fir,40,-0.288208,0.02,234,,True,stable,99.0399,132.123,0.774678,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|spruce_fir,Érablière à bouleau jaune,temperate_hardwood,spruce_fir,spruce_fir,50,-0.242409,0.02,273,,True,stable,116.896,148.962,0.810982,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|spruce_fir,Érablière à bouleau jaune,temperate_hardwood,spruce_fir,spruce_fir,60,-0.215002,0.02,227,,True,stable,129.789,160.921,0.833517,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|spruce_fir,Érablière à bouleau jaune,temperate_hardwood,spruce_fir,spruce_fir,70,-0.196606,0.02,161,,True,stable,139.03,169.236,0.848992,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|spruce_fir,Érablière à bouleau jaune,temperate_hardwood,spruce_fir,spruce_fir,80,-0.183744,0.02,117,,True,stable,145.522,174.876,0.859982,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|spruce_fir,Érablière à bouleau jaune,temperate_hardwood,spruce_fir,spruce_fir,90,-0.175085,0.02,87,,True,stable,149.891,178.572,0.867461,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|spruce_fir,Érablière à bouleau jaune,temperate_hardwood,spruce_fir,spruce_fir,100,-0.170097,0.02,61,,True,stable,152.576,180.867,0.871798,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|spruce_fir,Érablière à bouleau jaune,temperate_hardwood,spruce_fir,spruce_fir,110,-0.168538,0.0218577,29,,True,stable,153.904,182.157,0.875831,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|spruce_fir,Érablière à bouleau jaune,temperate_hardwood,spruce_fir,spruce_fir,120,-0.170247,0.0505696,21,,True,stable,154.124,182.729,0.916622,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|spruce_fir,Érablière à bouleau jaune,temperate_hardwood,spruce_fir,spruce_fir,130,-0.175078,0.0770513,22,,True,stable,153.434,182.792,0.952821,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|spruce_fir,Érablière à bouleau jaune,temperate_hardwood,spruce_fir,spruce_fir,140,-0.182872,0.156686,13,,True,stable,151.995,182.494,1.07775,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|spruce_fir,Érablière à bouleau jaune,temperate_hardwood,spruce_fir,spruce_fir,150,-0.19346,0.15,8,,True,stable,149.939,181.943,1.05474,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|spruce_fir,Érablière à bouleau jaune,temperate_hardwood,spruce_fir,spruce_fir,160,-0.209152,0.15,3,,True,stable,147.381,181.666,1.03831,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|spruce_fir,Érablière à bouleau jaune,temperate_hardwood,spruce_fir,spruce_fir,170,-0.228898,0.15,2,,True,stable,144.413,181.558,1.01801,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à bouleau jaune|spruce_fir,Érablière à bouleau jaune,temperate_hardwood,spruce_fir,spruce_fir,180,-0.250896,0.15,1,,True,stable,141.117,181.36,0.995863,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à tilleul|spruce_fir,Érablière à tilleul,temperate_hardwood,spruce_fir,spruce_fir,10,-0.033499,0.15,8,,False,unstable,38.0525,39.3488,1.2377,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à tilleul|spruce_fir,Érablière à tilleul,temperate_hardwood,spruce_fir,spruce_fir,20,-0.0954939,0.0715673,23,,False,unstable,71.4839,78.6467,1.02248,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à tilleul|spruce_fir,Érablière à tilleul,temperate_hardwood,spruce_fir,spruce_fir,30,-0.122874,0.0225771,45,,False,unstable,97.0056,109.688,0.917838,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à tilleul|spruce_fir,Érablière à tilleul,temperate_hardwood,spruce_fir,spruce_fir,40,-0.114457,0.02,57,,False,unstable,118.473,132.84,0.92168,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à tilleul|spruce_fir,Érablière à tilleul,temperate_hardwood,spruce_fir,spruce_fir,50,-0.0861623,0.02,55,,False,unstable,137.236,149.585,0.948131,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à tilleul|spruce_fir,Érablière à tilleul,temperate_hardwood,spruce_fir,spruce_fir,60,-0.0472098,0.02,42,,False,unstable,153.978,161.422,0.985792,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à tilleul|spruce_fir,Érablière à tilleul,temperate_hardwood,spruce_fir,spruce_fir,70,-0.00290276,0.025955,20,,False,unstable,169.11,169.602,1.0406,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à tilleul|spruce_fir,Érablière à tilleul,temperate_hardwood,spruce_fir,spruce_fir,80,0.0436069,0.15,6,,False,unstable,182.907,175.102,1.3369,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à tilleul|spruce_fir,Érablière à tilleul,temperate_hardwood,spruce_fir,spruce_fir,90,0.0904085,0.15,5,,False,unstable,195.563,178.658,1.40096,,,True
+QC,PEP_dom_bio_fit_vs_RSYC,Érablière à tilleul|spruce_fir,Érablière à tilleul,temperate_hardwood,spruce_fir,spruce_fir,100,0.136343,0.15,3,,False,unstable,207.227,180.814,1.46681,,,True

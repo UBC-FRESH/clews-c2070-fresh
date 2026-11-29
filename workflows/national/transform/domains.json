@@ -1,0 +1,318 @@
+{
+  "version": 1,
+  "description": "First-pass RSYC v2 ecological domains for British Columbia and Quebec. Rules are deterministic and any unmatched curve is explicitly 'unknown'.",
+  "domains": [
+    {
+      "id": "coastal",
+      "description": "Coastal CWH/CDF/MH hypermaritime to maritime forests of British Columbia.",
+      "bec_zones": [
+        "CWH",
+        "CDF",
+        "MH"
+      ],
+      "qc_dom_bio": [],
+      "ecozones": [
+        "Pacific Maritime"
+      ],
+      "ecoprovinces": [
+        "Georgia Depression",
+        "Southern Coastal Mountains",
+        "Northern Coastal Mountains"
+      ]
+    },
+    {
+      "id": "dry_interior",
+      "description": "Dry interior IDF/PP/MS/BG forests of British Columbia.",
+      "bec_zones": [
+        "IDF",
+        "PP",
+        "MS",
+        "BG"
+      ],
+      "qc_dom_bio": [],
+      "ecozones": [],
+      "ecoprovinces": []
+    },
+    {
+      "id": "moist_interior",
+      "description": "Moist interior ICH/ESSF forests of British Columbia.",
+      "bec_zones": [
+        "ICH",
+        "ESSF"
+      ],
+      "qc_dom_bio": [],
+      "ecozones": [],
+      "ecoprovinces": []
+    },
+    {
+      "id": "boreal_spruce_fir",
+      "description": "Boreal spruce-fir forests (BWBS/SBS/SBPS in BC; Pessiere a mousses/lichens in QC).",
+      "bec_zones": [
+        "BWBS",
+        "SBS",
+        "SBPS"
+      ],
+      "qc_dom_bio": [
+        "Pessière à mousses",
+        "Pessière à lichens"
+      ],
+      "ecozones": [
+        "Boreal Plains",
+        "Boreal Cordillera",
+        "Boreal Shield East"
+      ],
+      "ecoprovinces": [
+        "Boreal Foothills",
+        "Southern Boreal Cordillera",
+        "Northern Boreal Cordillera",
+        "Southern Boreal Shield",
+        "Mid-Boreal Shield",
+        "Eastern Boreal Shield"
+      ]
+    },
+    {
+      "id": "boreal_mixedwood",
+      "description": "Boreal mixedwood (deciduous-leading boreal curves; QC Sapiniere a bouleau blanc/jaune).",
+      "bec_zones": [],
+      "qc_dom_bio": [
+        "Sapinière à bouleau blanc",
+        "Sapinière à bouleau jaune"
+      ],
+      "ecozones": [],
+      "ecoprovinces": []
+    },
+    {
+      "id": "temperate_hardwood",
+      "description": "Temperate hardwood (QC Erabliere a bouleau jaune/tilleul/caryer cordiforme).",
+      "bec_zones": [],
+      "qc_dom_bio": [
+        "Érablière à bouleau jaune",
+        "Érablière à tilleul",
+        "Érablière à caryer cordiforme"
+      ],
+      "ecozones": [
+        "Atlantic Maritime"
+      ],
+      "ecoprovinces": [
+        "Appalachian-Acadian Highlands",
+        "Northumberland Lowlands"
+      ]
+    },
+    {
+      "id": "unknown",
+      "description": "No defensible domain match. Explicit, never a silent default.",
+      "bec_zones": [],
+      "qc_dom_bio": [
+        "Toundra forestière"
+      ],
+      "ecozones": [
+        "Hudson Plains",
+        "Taiga Shield East",
+        "Taiga Plains"
+      ],
+      "ecoprovinces": [
+        "Hudson-James Lowlands",
+        "Eastern Taiga",
+        "Labrador Uplands",
+        "Whale River Lowland",
+        "Hay-Slave Lowlands"
+      ]
+    }
+  ],
+  "boreal_domains": [
+    "boreal_spruce_fir",
+    "boreal_mixedwood"
+  ],
+  "bec_zone_rules": {
+    "CWH": "coastal",
+    "CDF": "coastal",
+    "MH": "coastal",
+    "IDF": "dry_interior",
+    "PP": "dry_interior",
+    "MS": "dry_interior",
+    "BG": "dry_interior",
+    "ICH": "moist_interior",
+    "ESSF": "moist_interior",
+    "BWBS": "boreal_spruce_fir",
+    "SBS": "boreal_spruce_fir",
+    "SBPS": "boreal_spruce_fir"
+  },
+  "qc_dom_bio_rules": {
+    "Pessière à mousses": "boreal_spruce_fir",
+    "Pessière à lichens": "boreal_spruce_fir",
+    "Sapinière à bouleau blanc": "boreal_mixedwood",
+    "Sapinière à bouleau jaune": "boreal_mixedwood",
+    "Érablière à bouleau jaune": "temperate_hardwood",
+    "Érablière à tilleul": "temperate_hardwood",
+    "Érablière à caryer cordiforme": "temperate_hardwood",
+    "Toundra forestière": "unknown"
+  },
+  "ecozone_rules": {
+    "Pacific Maritime": "coastal",
+    "Boreal Plains": "boreal_spruce_fir",
+    "Boreal Cordillera": "boreal_spruce_fir",
+    "Boreal Shield East": "boreal_spruce_fir",
+    "Atlantic Maritime": "temperate_hardwood",
+    "Hudson Plains": "unknown",
+    "Taiga Shield East": "unknown",
+    "Taiga Plains": "unknown",
+    "Montane Cordillera": "unknown"
+  },
+  "ecoprovince_rules": {
+    "Georgia Depression": "coastal",
+    "Southern Coastal Mountains": "coastal",
+    "Northern Coastal Mountains": "coastal",
+    "Boreal Foothills": "boreal_spruce_fir",
+    "Southern Boreal Cordillera": "boreal_spruce_fir",
+    "Northern Boreal Cordillera": "boreal_spruce_fir",
+    "Southern Boreal Shield": "boreal_spruce_fir",
+    "Mid-Boreal Shield": "boreal_spruce_fir",
+    "Eastern Boreal Shield": "boreal_spruce_fir",
+    "Appalachian-Acadian Highlands": "temperate_hardwood",
+    "Northumberland Lowlands": "temperate_hardwood",
+    "Hudson-James Lowlands": "unknown",
+    "Eastern Taiga": "unknown",
+    "Labrador Uplands": "unknown",
+    "Whale River Lowland": "unknown",
+    "Hay-Slave Lowlands": "unknown"
+  },
+  "species_group_aliases": {
+    "spruce": "spruce_fir",
+    "fir": "spruce_fir",
+    "spruce_fir": "spruce_fir",
+    "spruce fir": "spruce_fir",
+    "sprue fir": "spruce_fir",
+    "pine": "pine",
+    "pinus": "pine",
+    "deciduous": "deciduous",
+    "hardwood": "deciduous",
+    "intolerant_hardwood": "deciduous",
+    "intolerant hardwood": "deciduous",
+    "tolerant_hardwood": "deciduous",
+    "tolerant hardwood": "deciduous",
+    "broadleaf": "deciduous",
+    "conifer_mixed": "conifer_mixed",
+    "mixed_conifer": "conifer_mixed",
+    "mixed conifer": "conifer_mixed",
+    "other_conifer": "conifer_mixed",
+    "other conifer": "conifer_mixed",
+    "conifer": "conifer_mixed",
+    "larch": "larch",
+    "cedar": "cedar",
+    "unknown": "unknown"
+  },
+  "bc_tile_bec": {
+    "E5": "ICH",
+    "E6": "ICH",
+    "E7": "IDF",
+    "F2": "CWH",
+    "F3": "CWH",
+    "F4": "CWH",
+    "F5": "ICH",
+    "F6": "ICH",
+    "F7": "MS",
+    "G2": "CWH",
+    "G3": "CWH",
+    "G4": "IDF",
+    "G5": "IDF",
+    "G6": "ICH",
+    "G7": "ICH",
+    "H1": "CWH",
+    "H2": "CWH",
+    "H3": "CWH",
+    "H4": "IDF",
+    "H5": "SBS",
+    "H6": "SBS",
+    "I2": "CWH",
+    "I3": "CWH",
+    "I4": "SBPS",
+    "I5": "SBS",
+    "I6": "SBS",
+    "J1": "CWH",
+    "J2": "CWH",
+    "J3": "SBS",
+    "J4": "SBS",
+    "J5": "SBS",
+    "J6": "BWBS",
+    "K1": "CWH",
+    "K2": "CWH",
+    "K3": "ICH",
+    "K4": "BWBS",
+    "K5": "SBS",
+    "K6": "BWBS",
+    "L2": "CWH",
+    "L3": "ICH",
+    "L5": "BWBS",
+    "L6": "BWBS",
+    "M3": "BWBS",
+    "M5": "BWBS",
+    "M6": "BWBS",
+    "M7": "BWBS",
+    "N3": "BWBS",
+    "N4": "BWBS",
+    "N5": "BWBS",
+    "O3": "BWBS"
+  },
+  "qc_tile_dom_bio": {
+    "B24": "Érablière à bouleau jaune",
+    "B25": "Érablière à bouleau jaune",
+    "B26": "Érablière à bouleau jaune",
+    "B27": "Érablière à tilleul",
+    "B28": "Érablière à tilleul",
+    "C24": "Érablière à bouleau jaune",
+    "C25": "Sapinière à bouleau jaune",
+    "C26": "Érablière à bouleau jaune",
+    "C27": "Érablière à bouleau jaune",
+    "C28": "Érablière à tilleul",
+    "C29": "Érablière à bouleau jaune",
+    "D24": "Sapinière à bouleau blanc",
+    "D25": "Sapinière à bouleau blanc",
+    "D26": "Sapinière à bouleau blanc",
+    "D27": "Sapinière à bouleau jaune",
+    "D28": "Sapinière à bouleau blanc",
+    "D29": "Érablière à bouleau jaune",
+    "E23": "Pessière à mousses",
+    "E24": "Pessière à mousses",
+    "E25": "Pessière à mousses",
+    "E26": "Pessière à mousses",
+    "E27": "Sapinière à bouleau blanc",
+    "E28": "Sapinière à bouleau blanc",
+    "E29": "Sapinière à bouleau jaune",
+    "E30": "Sapinière à bouleau jaune",
+    "F23": "Pessière à mousses",
+    "F24": "Pessière à mousses",
+    "F25": "Pessière à mousses",
+    "F26": "Pessière à mousses",
+    "F27": "Pessière à mousses",
+    "F28": "Pessière à mousses",
+    "F29": "Sapinière à bouleau blanc",
+    "F30": "Sapinière à bouleau blanc",
+    "F31": "Sapinière à bouleau jaune",
+    "G24": "Pessière à mousses",
+    "G25": "Pessière à mousses",
+    "G26": "Pessière à mousses",
+    "G27": "Pessière à mousses",
+    "G28": "Pessière à mousses",
+    "G29": "Pessière à mousses",
+    "G30": "Sapinière à bouleau blanc",
+    "G31": "Sapinière à bouleau blanc",
+    "G32": "Sapinière à bouleau blanc",
+    "H27": "Pessière à mousses",
+    "H28": "Pessière à mousses",
+    "H29": "Pessière à mousses",
+    "H30": "Pessière à mousses",
+    "H31": "Pessière à mousses",
+    "H32": "Pessière à mousses",
+    "I28": "Pessière à lichens",
+    "I29": "Pessière à lichens",
+    "I30": "Pessière à mousses",
+    "I31": "Pessière à mousses",
+    "I32": "Pessière à mousses",
+    "J31": "Pessière à mousses",
+    "J32": "Pessière à mousses"
+  },
+  "provenance": {
+    "bc_tile_bec": "dominant BEC zone by BC PSP plot count per tile (tmp/cloud_compare/tile_bec_region.csv)",
+    "qc_tile_dom_bio": "dominant QC PEP dom_bio by plot count per tile (tmp/qc_pep/qc_plot_tile_match.csv joined to qc_plot_observations.csv)"
+  }
+}
