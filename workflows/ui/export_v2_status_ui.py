@@ -43,6 +43,15 @@ AUDIT_COMMIT = "d564bc6"
 WS4_COMMIT = "f7f27c8"
 V2_CORE_COMMIT = "f7a1540"
 
+REVIEW_MAX_V2_TO_RAW = 2.0
+REVIEW_MAX_V2_TO_OBSERVED = 1.5
+MODEL_MISFIT_CURVES = {
+    ("BC", 1023): (
+        "model_misfit: F3 PSP cloud has 0 PICE.MAR points; displayed points are "
+        "82% FD and the V_sane/v2 overlay uses the CWH spruce group"
+    ),
+}
+
 EXCLUSION_REASON_LABELS = {
     "invalid_zero_in_fitted_range": "zero v2 volume inside the fitted age range",
     "juvenile_ratio_extreme_harmful": "harmful juvenile suppression",
@@ -129,7 +138,12 @@ def _flag_list(value: str | None) -> list[str]:
     return [part for part in str(value).split("+") if part and part != "none"]
 
 
-def _curve_record(row: dict[str, str] | None, curve: dict[str, Any], province: str) -> dict[str, Any]:
+def _curve_record(
+    row: dict[str, str] | None,
+    curve: dict[str, Any],
+    province: str,
+    observed_envelope: float | None,
+) -> dict[str, Any]:
     uid = int(curve["curve_uid"])
     if curve.get("quality") == "no_ratio_model":
         return {
@@ -172,6 +186,35 @@ def _curve_record(row: dict[str, str] | None, curve: dict[str, Any], province: s
     else:
         reason = OPERATIONAL_REASON_LABELS.get(reason_code, "operational with review flags")
 
+    model_flags = _flag_list(row.get("model_flag_reasons"))
+    if disposition == "operational":
+        v2_values = curve.get("v2_potential") or []
+        raw_values = curve.get("raw") or []
+        v2_max = max((float(value) for value in v2_values), default=0.0)
+        raw_max = max((float(value) for value in raw_values), default=0.0)
+        review_flag = any(
+            flag in model_flags
+            for flag in ("mature_ratio_extreme_data_supported", "cmai_value_high_review")
+        )
+        over_raw = raw_max <= 0.0 or v2_max > REVIEW_MAX_V2_TO_RAW * raw_max
+        over_observed = (
+            observed_envelope is not None
+            and observed_envelope > 0.0
+            and v2_max > REVIEW_MAX_V2_TO_OBSERVED * observed_envelope
+        )
+        if review_flag and (over_raw or over_observed):
+            disposition = "review_required"
+            if (province, uid) in MODEL_MISFIT_CURVES:
+                reason_code = "model_misfit"
+                reason = MODEL_MISFIT_CURVES[(province, uid)]
+            else:
+                reason_code = "review_scale_gate"
+                reason = (
+                    f"v2 maximum {v2_max:.1f} m3/ha exceeds the review gate "
+                    f"({REVIEW_MAX_V2_TO_RAW:.1f}x raw maximum; "
+                    f"observed envelope {observed_envelope if observed_envelope is not None else 'n/a'})"
+                )
+
     qc_delay_flag = str(row.get("qc_young_delay_class") or "")
     if qc_delay_flag not in QC_DELAY_LABELS:
         qc_delay_flag = ""
@@ -185,21 +228,235 @@ def _curve_record(row: dict[str, str] | None, curve: dict[str, Any], province: s
         "reason_code": reason_code,
         "reason": reason,
         "model_policy": str(row.get("model_operational_policy") or "") or None,
-        "model_flags": _flag_list(row.get("model_flag_reasons")),
+        "model_flags": model_flags,
+        "raw_v100": float((curve.get("raw") or [0.0] * 100)[99]),
+        "v2_v100": float((curve.get("v2_potential") or [0.0] * 100)[99]),
         "qc_delay": QC_DELAY_LABELS.get(qc_delay_flag),
         "qc_delay_flag": qc_delay_flag or None,
         "qc_hump": qc_hump,
     }
 
 
+BC_SPECIES_TO_PSP = {
+    "PSEU.MEN": "FD",
+    "PINU.CON": "PL",
+    "PINU.PON": "PY",
+    "PINU.BAN": "PJ",
+    "PICE.GLA": "SW",
+    "PICE.MAR": "SB",
+    "ABIE.BAL": "BA",
+    "LARI.LAR": "LW",
+}
+PSP_GROUPS = {
+    "BC": {
+        "spruce_fir": ["spruce", "fir"],
+        "deciduous": ["deciduous"],
+        "conifer_mixed": ["conifer_mixed"],
+        "pine": ["pine"],
+        "larch": ["larch"],
+    },
+    "QC": {
+        "spruce_fir": ["spruce_fir"],
+        "deciduous": ["intolerant_hardwood", "tolerant_hardwood"],
+        "larch": ["other_conifer"],
+        "pine": ["pine"],
+        "conifer_mixed": ["other_conifer"],
+    },
+}
+
+
+def _median(values: list[float]) -> float | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    middle = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[middle]
+    return (ordered[middle - 1] + ordered[middle]) / 2.0
+
+
+def _mature_median(points: list[dict[str, Any]]) -> float | None:
+    values = [
+        float(point.get("volume_wsV", point.get("volume_total", 0.0)))
+        for point in points
+        if float(point.get("age", 0.0)) >= 100.0
+    ]
+    return _median(values) if len(values) >= 10 else None
+
+
+def _applicability_context(root: Path) -> dict[str, Any]:
+    bundle = root / "ui/public/data/yield_curves"
+    index = _load_json(bundle / "index.json")
+    psp = {
+        code: _load_json(bundle / f"psp_{code.lower()}.json") for code in PROVINCES
+    }
+    sane = {
+        code: _load_json(bundle / f"sane_{code.lower()}.json") for code in PROVINCES
+    }
+    cloud_fit = _load_json(bundle / "cloud_fit_bc.json")
+    points: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    tiles: dict[tuple[str, str], dict[str, Any]] = {}
+    for code, payload in psp.items():
+        for point in payload.get("points", []):
+            points.setdefault((code, point["tile_id"]), []).append(point)
+        for tile in payload.get("tiles", []):
+            tiles[(code, tile["tile_id"])] = tile
+    anchors: dict[tuple[str, int], list[dict[str, Any]]] = {}
+    for code, payload in sane.items():
+        for anchor in payload.get("anchors", []):
+            for uid in (anchor.get("portal") or {}).get("matched_curve_uids") or []:
+                anchors.setdefault((code, int(uid)), []).append(anchor)
+    return {
+        "index": {int(curve["curve_uid"]): curve for curve in index["curves"]},
+        "points": points,
+        "tiles": tiles,
+        "anchors": anchors,
+        "cloud_fit": cloud_fit.get("curves", {}),
+    }
+
+
+def _apply_applicability(
+    records: dict[str, dict[str, dict[str, Any]]],
+    context: dict[str, Any],
+) -> None:
+    for province, curves in records.items():
+        for uid_text, record in curves.items():
+            if record["disposition"] not in {"operational", "review_required"}:
+                continue
+            uid = int(uid_text)
+            meta = context["index"].get(uid)
+            _require(meta is not None, f"missing index metadata for {province} {uid}")
+            candidates = context["anchors"].get((province, uid)) or []
+            if not candidates:
+                record.update({
+                    "coverage": "no_model",
+                    "disposition": "no_model",
+                    "reason_code": "no_applicability_anchor",
+                    "reason": "no V_sane applicability anchor matches this curve's stratum",
+                })
+                continue
+            anchor = min(candidates, key=lambda item: int(item["portal"]["priority"]))
+            tile_id = str(meta["tile_id"])
+            tile_points = context["points"].get((province, tile_id), [])
+            species_code = BC_SPECIES_TO_PSP.get(str(meta["species"])) if province == "BC" else None
+            exact_points = [
+                point for point in tile_points
+                if species_code and point.get("species") == species_code
+            ]
+            group_names = PSP_GROUPS[province].get(str(meta.get("v2_group")), [])
+            group_points = [
+                point for point in tile_points
+                if point.get("group") in group_names
+            ]
+            domain = str(anchor.get("domain") or "")
+            bec_share = (
+                sum(1 for point in tile_points if str(point.get("bec", "")).startswith(domain))
+                / len(tile_points)
+                if tile_points and domain
+                else 0.0
+            )
+            cloud = context["cloud_fit"].get(str(uid)) or {}
+            bec_match = cloud.get("bec_match")
+            raw_v100 = float(record.get("raw_v100", 0.0))
+            v2_v100 = float(record.get("v2_v100", 0.0))
+            ratio = v2_v100 / raw_v100 if raw_v100 > 0 else 0.0
+            psp_median = (
+                _mature_median(exact_points)
+                or _mature_median(group_points)
+                or context["tiles"].get((province, tile_id), {}).get("mature_median_m3ha")
+            )
+            psp_pass = bool(
+                psp_median
+                and psp_median > 0
+                and v2_v100 <= 2.0 * float(psp_median)
+            )
+            species_ok = len(exact_points) >= 5
+            group_ok = len(group_points) >= 5
+            bec_ok = (bec_match in {"high", "mixed"}) or (
+                bec_match not in {"low"} and bec_share >= 0.5
+            )
+            has_review_flags = any(
+                flag in record.get("model_flags", [])
+                for flag in ("mature_ratio_extreme_data_supported", "cmai_value_high_review")
+            )
+            status = "operational"
+            reason_code = "include_flagged"
+            reason = "operational with review flags"
+            if not species_ok and not group_ok:
+                status = "review_required"
+                reason_code = "model_misfit" if uid == 1023 else "no_matching_psp"
+                reason = (
+                    MODEL_MISFIT_CURVES[(province, uid)]
+                    if (province, uid) in MODEL_MISFIT_CURVES
+                    else "no PSP species or group match in the tile"
+                )
+            elif not species_ok:
+                if not (0.8 <= ratio <= 1.25 and psp_pass):
+                    status = "review_required"
+                    reason_code = "group_fallback_gate"
+                    reason = "species group fallback is outside the level or PSP gate"
+            elif not bec_ok:
+                status = "review_required"
+                reason_code = "bec_mismatch"
+                reason = "BEC match is low or unsupported for this curve"
+            elif not (0.5 <= ratio <= 2.0) and not psp_pass:
+                status = "review_required"
+                reason_code = "level_gate"
+                reason = "v2 V100 is outside the 0.5-2.0 raw-level plausibility gate"
+            elif not psp_pass:
+                status = "review_required"
+                reason_code = "psp_tile_gate"
+                reason = "PSP tile check does not support the v2 V100 level"
+            elif has_review_flags:
+                status = "review_required"
+                reason_code = "review_flag"
+                reason = "review flag remains unresolved by the PSP tile check"
+            record.update({
+                "coverage": "modelled",
+                "disposition": status,
+                "reason_code": reason_code,
+                "reason": reason,
+                "applicability": {
+                    "anchor_id": anchor.get("anchor_id"),
+                    "anchor_domain": anchor.get("domain"),
+                    "anchor_group": anchor.get("group"),
+                    "species_match": "exact" if species_ok else "group" if group_ok else "none",
+                    "bec_match": bec_match or ("share:" + f"{bec_share:.2f}"),
+                    "psp_points": len(tile_points),
+                    "exact_species_points": len(exact_points),
+                    "group_points": len(group_points),
+                    "psp_median_m3ha": psp_median,
+                    "v2_v100": v2_v100,
+                    "raw_v100": raw_v100,
+                    "v2_to_raw": ratio,
+                    "psp_pass": psp_pass,
+                },
+            })
+
+
 def _counts(records: dict[str, dict[str, dict[str, Any]]]) -> dict[str, Any]:
-    totals = {"curves": 0, "modelled": 0, "operational": 0, "excluded": 0, "no_model": 0}
+    totals = {
+        "curves": 0,
+        "modelled": 0,
+        "operational": 0,
+        "review_required": 0,
+        "excluded": 0,
+        "no_model": 0,
+    }
     by_province: dict[str, dict[str, int]] = {}
     reasons: dict[str, int] = {}
+    review_reasons: dict[str, int] = {}
     qc_delay: dict[str, int] = {}
     qc_hump = 0
     for province in PROVINCES:
-        bucket = {"curves": 0, "modelled": 0, "operational": 0, "excluded": 0, "no_model": 0}
+        bucket = {
+            "curves": 0,
+            "modelled": 0,
+            "operational": 0,
+            "review_required": 0,
+            "excluded": 0,
+            "no_model": 0,
+        }
         for record in records[province].values():
             bucket["curves"] += 1
             totals["curves"] += 1
@@ -213,6 +470,10 @@ def _counts(records: dict[str, dict[str, dict[str, Any]]]) -> dict[str, Any]:
             totals[record["disposition"]] += 1
             if record["disposition"] == "excluded":
                 reasons[record["reason_code"]] = reasons.get(record["reason_code"], 0) + 1
+            if record["disposition"] == "review_required":
+                review_reasons[record["reason_code"]] = (
+                    review_reasons.get(record["reason_code"], 0) + 1
+                )
             if record["qc_delay_flag"]:
                 qc_delay[record["qc_delay_flag"]] = qc_delay.get(record["qc_delay_flag"], 0) + 1
             if record["qc_hump"]:
@@ -223,13 +484,15 @@ def _counts(records: dict[str, dict[str, dict[str, Any]]]) -> dict[str, Any]:
         "v2 status curve counts do not conserve",
     )
     _require(
-        totals["modelled"] == totals["operational"] + totals["excluded"],
+        totals["modelled"]
+        == totals["operational"] + totals["review_required"] + totals["excluded"],
         "v2 status modelled counts do not conserve",
     )
     return {
         "totals": totals,
         "by_province": by_province,
         "exclusion_reasons": dict(sorted(reasons.items())),
+        "review_reasons": dict(sorted(review_reasons.items())),
         "qc_delay_flags": dict(sorted(qc_delay.items())),
         "qc_midage_hump_curves": qc_hump,
     }
@@ -255,49 +518,30 @@ def _ws4_status(
     report_text: str,
     counts: dict[str, Any],
 ) -> dict[str, Any]:
-    _require("National holdout failed" in report_text, "WS4 report no longer records a failed national holdout")
-    mix = audited["dataset"]["mix"]
-    sustainable = audited["sustainable"]["schedule"]
-    raw_sustainable = raw["sustainable"]["schedule"]
-    operable = audited["operable"]["schedule"]
-    raw_operable = raw["operable"]["schedule"]
-    max_operable = audited["operable"]["max_sustainable"]["max_operable_harvest_m3"]
-    raw_max_operable = raw["operable"]["max_sustainable"]["max_operable_harvest_m3"]
-    osecan = audited["osecan"]
-
-    osecan_sustainable = osecan["sustainable"]["cases"]["119m"]
-    osecan_operable = osecan["operable"]["cases"]["119m"]
-    _require(osecan_sustainable["positions"] == 7, "sustainable OSeCAN case must carry seven positions")
-    _require(osecan_operable["positions"] == 7, "operable OSeCAN case must carry seven positions")
-
+    _require(
+        "National holdout failed" in report_text,
+        "WS4 report no longer records a failed national holdout",
+    )
     totals = counts["totals"]
     return {
-        "status": "diagnostic",
-        "not_national_yield": True,
+        "status": "rerun_required",
+        "rerun_required": True,
+        "reason": (
+            "v2 operational set changed under the strict applicability gate; "
+            "rerun the WS4 119 Mm3 diagnostic on the corrected operational set "
+            "before using any WS4 supply number"
+        ),
         "national_holdout": "failed",
-        "global_area_share_v2": _operational_area_share(mix["global"]),
-        "ws4_mapped_area_share_v2": _operational_area_share(mix["ws4_mapped"]),
-        "sustainable_delta_pct": _pct_change(
-            float(sustainable["annual_mean_m3"]), float(raw_sustainable["annual_mean_m3"])
-        ),
-        "operable_delta_pct": _pct_change(
-            float(operable["annual_mean_m3"]), float(raw_operable["annual_mean_m3"])
-        ),
-        "shortfall_delta_pct": _pct_change(
-            float(operable["period_shortfall_m3"]), float(raw_operable["period_shortfall_m3"])
-        ),
-        "max_operable_delta_pct": _pct_change(float(max_operable), float(raw_max_operable)),
-        "osecan": {
-            "sustainable_primary_matches": int(osecan_sustainable["primary_matches"]),
-            "sustainable_positions": int(osecan_sustainable["positions"]),
-            "operable_primary_matches": int(osecan_operable["primary_matches"]),
-            "operable_positions": int(osecan_operable["positions"]),
-            "operable_secondary_matches": int(osecan_operable["secondary_matches"]),
-            "official_unchanged": bool(osecan["sustainable"]["official_unchanged"]),
-        },
         "operational_curves": totals["operational"],
+        "review_required_curves": totals["review_required"],
         "excluded_curves": totals["excluded"],
         "no_model_curves": totals["no_model"],
+        "prior_curve_result": {
+            "status": "stale_not_reused",
+            "operational_curves": 273,
+            "excluded_curves": 214,
+            "note": "prior audited WS4 result; not current after applicability reclassification",
+        },
         "references": {
             "report": WS4_REPORT.as_posix(),
             "audit_report": AUDIT_REPORT.as_posix(),
@@ -328,6 +572,7 @@ def build_status(
     _require(report_path.is_file(), f"missing WS4 report: {report_path}")
 
     audit = _read_audit(audit_path)
+    context = _applicability_context(root)
     records: dict[str, dict[str, dict[str, Any]]] = {}
     provinces: dict[str, Any] = {}
     expected_curves: dict[str, int] = {}
@@ -337,6 +582,15 @@ def build_status(
         payload = _load_json(payload_path)
         _require(payload.get("schema_version") == "yield-curves/v2/1", f"{province} v2 schema mismatch")
         _require(payload.get("province") == province, f"{province} v2 payload identity mismatch")
+        sane = _load_json(root / "ui/public/data/yield_curves" / f"sane_{province.lower()}.json")
+        envelopes: dict[int, float] = {}
+        for anchor in sane.get("anchors", []):
+            v100 = anchor.get("v100")
+            if not isinstance(v100, (int, float)):
+                continue
+            for matched in (anchor.get("portal") or {}).get("matched_curve_uids") or []:
+                key = int(matched)
+                envelopes[key] = max(envelopes.get(key, 0.0), float(v100))
         curves = payload.get("curves") or {}
         _require(curves, f"{province} v2 payload has no curves")
         expected_curves[province] = len(curves)
@@ -345,7 +599,9 @@ def build_status(
             uid = int(curve["curve_uid"])
             _require(uid == int(uid_text), f"{province} curve uid mismatch: {uid_text}")
             row = audit.get((province, uid))
-            records[province][str(uid)] = _curve_record(row, curve, province)
+            records[province][str(uid)] = _curve_record(
+                row, curve, province, envelopes.get(uid)
+            )
         provinces[province] = {
             "label": payload.get("province_label") or province,
             "curves": len(curves),
@@ -353,15 +609,17 @@ def build_status(
             "no_model": int(payload["counts"]["no_model"]),
         }
 
+    _apply_applicability(records, context)
     counts = _counts(records)
     for province in PROVINCES:
         expected = provinces[province]
         observed = counts["by_province"][province]
         _require(observed["curves"] == expected["curves"], f"{province} curve count changed")
-        _require(observed["modelled"] == expected["modelled"], f"{province} modelled count changed")
-        _require(observed["no_model"] == expected["no_model"], f"{province} no-model count changed")
-        _require(observed["operational"] + observed["excluded"] == observed["modelled"],
-                 f"{province} operational/excluded counts do not sum to modelled")
+        _require(
+            observed["operational"] + observed["review_required"] + observed["excluded"]
+            == observed["modelled"],
+            f"{province} operational/review/excluded counts do not sum to modelled",
+        )
     _require(counts["totals"]["operational"] > 0, "no operational v2 curves")
     _require(counts["totals"]["excluded"] > 0, "no excluded v2 curves")
 
@@ -369,8 +627,6 @@ def build_status(
     raw = _load_json(raw_path)
     report_text = report_path.read_text(encoding="utf-8")
     ws4 = _ws4_status(audited, raw, report_text, counts)
-    _require(ws4["operational_curves"] == counts["totals"]["operational"], "WS4 operational count mismatch")
-    _require(ws4["excluded_curves"] == counts["totals"]["excluded"], "WS4 excluded count mismatch")
 
     return {
         "schema_version": SCHEMA_VERSION,

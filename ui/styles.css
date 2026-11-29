@@ -4060,6 +4060,67 @@ tr.zone-row--national .zone-heat-cell { border-top: 3px solid var(--amber); }
   text-transform: none;
   white-space: nowrap;
 }
+.yield-selected-status {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 5px;
+  border: 1px solid var(--line-strong);
+  background: var(--card-warm);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.54rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+}
+.yield-selected-status.is-operational {
+  border-color: #2f6b45;
+  background: #dfeadf;
+  color: #1d4f2f;
+}
+.yield-selected-status.is-review_required {
+  border-color: #9a7a2f;
+  background: #f5e3b8;
+  color: #55350a;
+}
+.yield-selected-status.is-excluded {
+  border-color: #a94f31;
+  background: #f3d5c6;
+  color: #5f1f0d;
+}
+.yield-selected-status.is-no_model {
+  border-color: #9a7a2f;
+  background: #f0d59a;
+  color: #4b3208;
+}
+.yield-v2-warning {
+  margin: 0 0 10px;
+  padding: 8px 11px;
+  background: #f3d5c6;
+  border-left: 3px solid #a94f31;
+  color: #5f1f0d;
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.yield-v2-warning[hidden] { display: none; }
+.yield-scale-warning {
+  margin: 0 0 10px;
+  padding: 8px 11px;
+  background: #f5e3b8;
+  border-left: 3px solid #9a7a2f;
+  color: #55350a;
+  font-family: var(--mono);
+  font-size: 0.61rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.yield-scale-warning[hidden] { display: none; }
+.yield-v2-warning.is-error {
+  background: #f0c3ad;
+  border-left-color: #7f2d18;
+}
 .yield-v1-note,
 .yield-v2-note,
 .yield-v2-status,
@@ -4273,6 +4334,13 @@ tr.zone-row--national .zone-heat-cell { border-top: 3px solid var(--amber); }
   border-color: #9a7a2f;
   background: #f5e3b8;
   color: #55350a;
+}
+.yield-meta .badge--yield-review {
+  border-color: #9a7a2f;
+  background: #f5e3b8;
+  color: #55350a;
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 .yield-meta .badge--yield-excluded {
   border-color: #7f2d18;

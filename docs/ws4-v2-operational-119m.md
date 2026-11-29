@@ -4,6 +4,12 @@
 supply, legal THLB, investment case, official OSeCAN change, or chain v5.1
 revision.
 
+**Strict applicability reclassification (v4.2):** the v2 operational set is
+now 98 curves, with 142 review-required, 214 excluded, and 705 no-model.
+The prior 273-curve WS4 result in this document is **stale and must be
+re-run** on the corrected operational set before use. The old 29.5% WS4-area
+and delta values are retained only as prior-result provenance.
+
 ## 1. Audited source policy
 
 - Audit commit: `d564bc6`; basis: `v2_potential`.

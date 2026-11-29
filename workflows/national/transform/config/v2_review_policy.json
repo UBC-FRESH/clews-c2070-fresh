@@ -1,0 +1,40 @@
+{
+  "artifact": "v2_applicability_review_policy",
+  "version": "1.0.0",
+  "basis": "v2_potential",
+  "policy": "strict curve-level applicability",
+  "description": "A v2 group-level ratio is operational only when the curve stratum matches the anchor, the v2/raw level is plausible, and the PSP tile check supports it. Otherwise the curve is review_required or no_model.",
+  "thresholds": {
+    "v2_v100_to_raw_v100_min": 0.5,
+    "v2_v100_to_raw_v100_max": 2.0,
+    "group_fallback_v2_to_raw_min": 0.8,
+    "group_fallback_v2_to_raw_max": 1.25,
+    "v2_v100_to_psp_median_max": 2.0,
+    "bec_match_low_share": 0.5
+  },
+  "review_flags": [
+    "mature_ratio_extreme_data_supported",
+    "cmai_value_high_review"
+  ],
+  "model_misfit_curves": {
+    "BC|1023": {
+      "tile_id": "F3",
+      "species": "PICE.MAR",
+      "reason": "F3 PSP cloud has 0 PICE.MAR points; displayed points are 82% FD and the V_sane/v2 overlay uses the CWH spruce group",
+      "disposition": "review_required",
+      "reason_code": "model_misfit"
+    }
+  },
+  "counts": {
+    "curves": 1159,
+    "operational": 98,
+    "review_required": 142,
+    "excluded": 214,
+    "no_model": 705
+  },
+  "prior_operational_curves": 273,
+  "ws4_119m": {
+    "rerun_required": true,
+    "reason": "the operational set changed under the applicability gate; the prior 273-curve WS4 result is stale"
+  }
+}

@@ -175,8 +175,9 @@ def test_mature_ratio_extreme_is_a_data_supported_flag() -> None:
     )
     assert result["mature_ratio_class"] == "mature_ratio_extreme_data_supported"
     assert result["hard_unusable"] == 0
-    assert result["operational_eligible"] == 1
-    assert result["disposition"] == "include_flagged"
+    assert result["operational_eligible"] == 0
+    assert result["disposition"] == "review_required"
+    assert result["disposition_reason"].startswith("review_required:")
 
 
 def test_qc_delay_and_midage_flags_are_explicit() -> None:

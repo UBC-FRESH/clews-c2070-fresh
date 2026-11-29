@@ -284,6 +284,8 @@
       curveUid: null,
       showRaw: true,
       showV2: false,
+      v2Filter: 'operational',
+      includeV2Scale: false,
       showSane: false,
       v2Mode: 'potential',
       showPsp: true,
@@ -8669,27 +8671,24 @@
     requireTrue(data.labels && data.labels.national_yield === false, 'v2 status must reject a national yield');
     var totals = data.counts && data.counts.totals;
     requireTrue(totals && Number.isInteger(totals.curves) && totals.curves > 0, 'v2 status total count is invalid');
-    ['modelled', 'operational', 'excluded', 'no_model'].forEach(function (field) {
+    ['modelled', 'operational', 'review_required', 'excluded', 'no_model'].forEach(function (field) {
       requireTrue(Number.isInteger(totals[field]) && totals[field] >= 0, 'v2 status ' + field + ' count is invalid');
     });
     requireTrue(totals.curves === totals.modelled + totals.no_model, 'v2 status curve counts do not conserve');
-    requireTrue(totals.modelled === totals.operational + totals.excluded, 'v2 status modelled counts do not conserve');
-    requireTrue(totals.operational > 0 && totals.excluded > 0, 'v2 status must carry both operational and excluded curves');
+    requireTrue(totals.modelled === totals.operational + totals.review_required + totals.excluded, 'v2 status modelled counts do not conserve');
+    requireTrue(totals.operational > 0 && totals.review_required > 0 && totals.excluded > 0, 'v2 status must carry operational, review, and excluded curves');
     var byProvince = data.counts.by_province;
     requireTrue(byProvince && byProvince.BC && byProvince.QC, 'v2 status province counts are missing');
     ['BC', 'QC'].forEach(function (code) {
       var bucket = byProvince[code];
       requireTrue(bucket.curves === bucket.modelled + bucket.no_model, 'v2 status ' + code + ' curve counts do not conserve');
-      requireTrue(bucket.modelled === bucket.operational + bucket.excluded, 'v2 status ' + code + ' modelled counts do not conserve');
+      requireTrue(bucket.modelled === bucket.operational + bucket.review_required + bucket.excluded, 'v2 status ' + code + ' modelled counts do not conserve');
     });
     var ws4 = data.ws4_119m;
-    requireTrue(ws4 && ws4.status === 'diagnostic', 'v2 status WS4 diagnostic is missing');
-    requireTrue(ws4.not_national_yield === true, 'v2 status WS4 must reject a national yield');
+    requireTrue(ws4 && ws4.status === 'rerun_required', 'v2 status WS4 rerun marker is missing');
+    requireTrue(ws4.rerun_required === true, 'v2 status WS4 must require a rerun');
     requireTrue(ws4.national_holdout === 'failed', 'v2 status WS4 national holdout must be failed');
-    ['global_area_share_v2', 'ws4_mapped_area_share_v2', 'sustainable_delta_pct', 'operable_delta_pct', 'shortfall_delta_pct', 'max_operable_delta_pct'].forEach(function (field) {
-      requireTrue(Number.isFinite(Number(ws4[field])), 'v2 status WS4 field is invalid: ' + field);
-    });
-    requireTrue(ws4.osecan && ws4.osecan.sustainable_positions === 7 && ws4.osecan.operable_positions === 7, 'v2 status OSeCAN positions are invalid');
+    requireTrue(ws4.prior_curve_result && ws4.prior_curve_result.status === 'stale_not_reused', 'prior WS4 result must be marked stale');
     requireTrue(ws4.references && ws4.references.report && ws4.references.audit_report && ws4.references.source_mix, 'v2 status reference paths are missing');
     requireTrue(data.provinces && data.provinces.BC && data.provinces.QC, 'v2 status province records are missing');
     var recordCount = 0;
@@ -8701,9 +8700,9 @@
         var modelled = record.coverage === 'modelled';
         var missing = record.coverage === 'no_model';
         requireTrue(modelled || missing, 'v2 status ' + code + ' curve ' + uid + ' has an unknown coverage');
-        requireTrue(record.disposition === 'operational' || record.disposition === 'excluded' || record.disposition === 'no_model', 'v2 status ' + code + ' curve ' + uid + ' has an unknown disposition');
+        requireTrue(record.disposition === 'operational' || record.disposition === 'review_required' || record.disposition === 'excluded' || record.disposition === 'no_model', 'v2 status ' + code + ' curve ' + uid + ' has an unknown disposition');
         requireTrue(!missing || record.disposition === 'no_model', 'v2 status ' + code + ' curve ' + uid + ' coverage/disposition mismatch');
-        requireTrue(!modelled || record.disposition === 'operational' || record.disposition === 'excluded', 'v2 status ' + code + ' curve ' + uid + ' coverage/disposition mismatch');
+        requireTrue(!modelled || record.disposition === 'operational' || record.disposition === 'review_required' || record.disposition === 'excluded', 'v2 status ' + code + ' curve ' + uid + ' coverage/disposition mismatch');
         requireTrue(typeof record.reason === 'string' && record.reason.length > 0, 'v2 status ' + code + ' curve ' + uid + ' has no reason');
         recordCount += 1;
       });
@@ -9369,6 +9368,54 @@
     return yc.v2StatusByUid[meta.province].get(String(meta.curve_uid)) || null;
   }
 
+  function updateYieldSelectedStatus(status) {
+    var yc = state.yieldCurves;
+    var el = $('yield-selected-status');
+    if (!el) return;
+    el.className = 'yield-selected-status';
+    if (!status) {
+      el.textContent = yc.v2StatusData ? 'NO SELECTION' : 'V2 N/A';
+      el.title = yc.v2StatusData
+        ? 'No curve matches the current species and V2 status filter.'
+        : 'V2 audit status is available for BC and QC only.';
+      return;
+    }
+    el.textContent = status.disposition === 'operational'
+      ? 'OPERATIONAL'
+      : status.disposition === 'review_required' ? 'REVIEW REQUIRED'
+      : status.disposition === 'excluded' ? 'EXCLUDED' : 'NO MODEL';
+    el.classList.add('is-' + status.disposition);
+    el.title = status.reason;
+  }
+
+  function updateYieldV2Warning(status, v2) {
+    var warning = $('yield-v2-warning');
+    var yc = state.yieldCurves;
+    if (!warning) return;
+    var visible = false;
+    var message = '';
+    var isError = false;
+    if (status && yc.showV2) {
+      if (status.disposition === 'no_model') {
+        visible = true;
+        message = 'No v2 model for this curve — showing raw RSYC only.';
+      } else if (status.disposition === 'excluded') {
+        visible = true;
+        message = 'This curve is excluded from operational v2 — ' + status.reason + '. Raw RSYC remains visible.';
+      } else if (status.disposition === 'review_required') {
+        visible = true;
+        message = 'This curve requires review before operational v2 use — ' + status.reason + '.';
+      } else if (v2 && !v2.loading && !v2.shown) {
+        visible = true;
+        isError = true;
+        message = 'Operational v2 curve could not be rendered; showing raw RSYC only.';
+      }
+    }
+    warning.hidden = !visible;
+    warning.textContent = visible ? message : '';
+    warning.classList.toggle('is-error', isError);
+  }
+
   function fmtSignedPct(value, digits) {
     if (!Number.isFinite(Number(value))) return '—';
     var number = Number(value);
@@ -9389,27 +9436,20 @@
     var counts = $('yield-v2-release-counts');
     if (counts) {
       counts.textContent = 'V2 ' + fmt(totals.operational, 0) + ' op / ' +
-        fmt(totals.excluded, 0) + ' excl / ' + fmt(totals.no_model, 0) + ' no-model · ' +
-        fmt(Number(ws4.ws4_mapped_area_share_v2) * 100, 1) + '% WS4 area · holdout ' +
-        String(ws4.national_holdout).replace(/_/g, ' ');
+        fmt(totals.review_required, 0) + ' review / ' +
+        fmt(totals.excluded, 0) + ' excl / ' + fmt(totals.no_model, 0) + ' no-model · WS4 re-run required';
     }
     var strip = $('yield-v2-release-ws4');
     if (strip) {
-      strip.textContent = '119 Mm3 diagnostic: ' +
-        fmt(Number(ws4.ws4_mapped_area_share_v2) * 100, 1) + '% WS4-mapped area v2; sustainable ' +
-        fmtSignedPct(ws4.sustainable_delta_pct, 3) + '; operable ' +
-        fmtSignedPct(ws4.operable_delta_pct, 3) + '; shortfall ' +
-        fmtSignedPct(ws4.shortfall_delta_pct, 2) + '; national holdout ' +
-        String(ws4.national_holdout).replace(/_/g, ' ') + '; not a national yield.';
+      strip.textContent = 'WS4 119 Mm3 diagnostic must be re-run on the corrected operational set; ' +
+        'the prior 273-curve result is stale and is not reused.';
     }
     var note = $('yield-v2-release-note');
     if (note) {
       note.textContent = yc.province + ': ' + fmt(province.operational, 0) + ' operational · ' +
+        fmt(province.review_required, 0) + ' review required · ' +
         fmt(province.excluded, 0) + ' excluded · ' + fmt(province.no_model, 0) + ' no-model. ' +
-        'OSeCAN ' + fmt(ws4.osecan.sustainable_primary_matches, 0) + '/' + fmt(ws4.osecan.sustainable_positions, 0) +
-        ' sustainable, ' + fmt(ws4.osecan.operable_primary_matches, 0) + '/' + fmt(ws4.osecan.operable_positions, 0) +
-        ' primary operable, ' + fmt(ws4.osecan.operable_secondary_matches, 0) + '/' + fmt(ws4.osecan.operable_positions, 0) +
-        ' achieved. Validation compares v2 with raw RSYC and observed data only. Excluded curves remain selectable and are badged.';
+        'Validation compares v2 with raw RSYC and observed data only. Review and excluded curves remain selectable and are badged.';
     }
     var sources = $('yield-v2-release-sources');
     if (sources) {
@@ -10082,6 +10122,17 @@
         status: 'V2 payload has no curve for this selection.'
       });
     }
+    var statusRecord = yieldV2StatusRecord(meta);
+    if (statusRecord && statusRecord.disposition === 'no_model') {
+      return Object.assign({}, empty, {
+        available: false,
+        shown: true,
+        noModel: true,
+        quality: 'no_ratio_model',
+        curve: Object.assign({}, curve, { quality: 'no_ratio_model' }),
+        status: 'No v2 model for this curve (applicability gate)'
+      });
+    }
     if (curve.quality === 'no_ratio_model' || !curve.modes.length) {
       return Object.assign({}, empty, {
         available: false,
@@ -10121,13 +10172,23 @@
     }
   }
 
-  function yieldCurveOptions() {
+  function yieldCurveScope() {
     var yc = state.yieldCurves;
     if (!yc.index) return [];
     return yc.index.curves.filter(function (curve) {
       if (curve.province !== yc.province) return false;
       if (yc.species !== 'all' && curve.species !== yc.species) return false;
       return true;
+    });
+  }
+
+  function yieldCurveOptions() {
+    var yc = state.yieldCurves;
+    var statusMap = yc.v2StatusByUid[yc.province];
+    return yieldCurveScope().filter(function (curve) {
+      if (yc.v2Filter === 'all' || !statusMap) return true;
+      var record = statusMap.get(String(curve.curve_uid));
+      return !!record && record.disposition === yc.v2Filter;
     }).sort(function (a, b) {
       return String(a.model_id).localeCompare(String(b.model_id)) ||
         String(a.tile_id).localeCompare(String(b.tile_id)) ||
@@ -10171,6 +10232,7 @@
     var yc = state.yieldCurves;
     var select = $('yield-curve');
     if (!select) return;
+    var scope = yieldCurveScope();
     var curves = yieldCurveOptions();
     select.innerHTML = curves.map(function (curve) {
       var label = curve.tile_id + ' · ' + curve.species + ' · ' + curve.model_id;
@@ -10185,13 +10247,26 @@
     var hint = $('yield-key-hint');
     if (hint) hint.hidden = curves.length < 2;
     var note = $('yield-control-note');
+    var filterLabel = yc.v2Filter === 'all' ? 'all statuses'
+      : yc.v2Filter === 'no_model' ? 'no model'
+      : yc.v2Filter.replace(/_/g, ' ');
     if (note) {
       if (!curves.length) {
-        note.textContent = 'No curves match ' + yc.province + ' · ' + (yc.species === 'all' ? 'all species' : yc.species) + '.';
+        note.textContent = 'No ' + filterLabel + ' curves match ' + yc.province + ' · ' +
+          (yc.species === 'all' ? 'all species' : yc.species) +
+          '. Choose another V2 status filter.';
       } else {
-        note.textContent = fmt(curves.length, 0) + ' curves · ' + yc.province + ' · ' +
+        note.textContent = fmt(curves.length, 0) + ' ' + filterLabel + ' of ' +
+          fmt(scope.length, 0) + ' curves · ' + yc.province + ' · ' +
           (yc.species === 'all' ? 'all species & groups' : yc.species) + ' · ' +
           (yc.provinceData[yc.province] ? 'province points loaded' : 'loading province points');
+      }
+      if (!curves.length) {
+        updateYieldSelectedStatus(null);
+        var metaStatus = $('yield-meta-status');
+        var metaSub = $('yield-meta-status-sub');
+        if (metaStatus) metaStatus.textContent = 'V2 STATUS: NO SELECTION';
+        if (metaSub) metaSub.textContent = 'no curve matches the current V2 status filter';
       }
     }
   }
@@ -10370,6 +10445,16 @@
     });
     $('yield-curve').addEventListener('change', function (event) {
       yc.curveUid = Number(event.target.value);
+      renderYieldCurves();
+    });
+    $('yield-v2-filter').addEventListener('change', function (event) {
+      yc.v2Filter = event.target.value;
+      yc.curveUid = null;
+      populateYieldCurves();
+      renderYieldCurves();
+    });
+    $('yield-scale-v2').addEventListener('change', function (event) {
+      yc.includeV2Scale = event.target.checked;
       renderYieldCurves();
     });
     $('yield-show-raw').addEventListener('change', function (event) {
@@ -10556,6 +10641,10 @@
       if (status.disposition === 'no_model') {
         text('yield-meta-status', 'V2 STATUS: NO MODEL');
         text('yield-meta-status-sub', 'coverage gap · no v2 volume emitted');
+      } else if (status.disposition === 'review_required') {
+        text('yield-meta-status', 'V2 STATUS: REVIEW REQUIRED');
+        statusFlags.unshift('applicability gate failed · curve remains visible');
+        text('yield-meta-status-sub', statusFlags.join(' · '));
       } else if (status.disposition === 'excluded') {
         text('yield-meta-status', 'V2 STATUS: EXCLUDED — ' + status.reason);
         statusFlags.unshift('not in the operational set · curve remains visible');
@@ -10671,6 +10760,9 @@
       var items = [];
       if (yc.showV2 && v2Summary) {
         items.push('<span class="badge badge--yield-provisional">PROVISIONAL</span>');
+      }
+      if (status && status.disposition === 'review_required') {
+        items.push('<span class="badge badge--yield-review" title="' + esc(status.reason) + '">V2 REVIEW REQUIRED</span>');
       }
       if (status && status.disposition === 'excluded') {
         items.push('<span class="badge badge--yield-excluded" title="' + esc(status.reason) + '">V2 EXCLUDED</span>');
@@ -10987,32 +11079,74 @@
       return;
     }
     var xMax = yc.ageMax;
-    var volumeMax = 0;
-    points.raw.forEach(function (point) { if (Number(point[1]) > volumeMax) volumeMax = Number(point[1]); });
-    if (v2Line) {
-      v2Line.forEach(function (value) { if (Number(value) > volumeMax) volumeMax = Number(value); });
+    var rawMax = 0;
+    var v2Peak = 0;
+    var pspValues = [];
+    var scanfiValues = [];
+    function percentile(values, fraction) {
+      if (!values.length) return 0;
+      var ordered = values.slice().sort(function (a, b) { return a - b; });
+      var index = Math.min(ordered.length - 1, Math.floor((ordered.length - 1) * fraction));
+      return Number(ordered[index]) || 0;
     }
-    if (saneAnchor) {
-      saneAnchor.v_sane.forEach(function (value) { if (Number(value) > volumeMax) volumeMax = Number(value); });
-      (saneAnchor.observed || []).forEach(function (bin) {
-        if (Number(bin.age) > xMax) xMax = Number(bin.age);
-        if (Number(bin.p75) > volumeMax) volumeMax = Number(bin.p75);
+    points.raw.forEach(function (point) {
+      var value = Number(point[1]);
+      if (value > rawMax) rawMax = value;
+    });
+    if (v2Line) {
+      v2Line.forEach(function (value) {
+        if (Number(value) > v2Peak) v2Peak = Number(value);
       });
     }
     pspPoints.forEach(function (point) {
       if (point.age > xMax) xMax = point.age;
-      if (yieldPspVolume(point) > volumeMax) volumeMax = yieldPspVolume(point);
-    });
-    nfiPoints.forEach(function (point) {
-      if (point.age > xMax) xMax = point.age;
-      if (Number(point.vol_total) > volumeMax) volumeMax = Number(point.vol_total);
+      pspValues.push(yieldPspVolume(point));
     });
     scanfiPoints.forEach(function (point) {
       if (point.age > xMax) xMax = point.age;
-      if (Number(point.vol_total) > volumeMax) volumeMax = Number(point.vol_total);
+      scanfiValues.push(Number(point.vol_total));
     });
+    nfiPoints.forEach(function (point) {
+      if (point.age > xMax) xMax = point.age;
+    });
+    var observationMax = Math.max(
+      rawMax,
+      percentile(pspValues, 0.95),
+      percentile(scanfiValues, 0.95)
+    );
+    if (saneAnchor) {
+      saneAnchor.v_sane.forEach(function (value) { if (Number(value) > observationMax) observationMax = Number(value); });
+      (saneAnchor.observed || []).forEach(function (bin) {
+        if (Number(bin.age) > xMax) xMax = Number(bin.age);
+        if (Number(bin.p75) > observationMax) observationMax = Number(bin.p75);
+      });
+    }
+    var volumeMax = observationMax;
+    if (v2Line && yc.includeV2Scale && v2Peak > volumeMax) volumeMax = v2Peak;
     xMax = Math.ceil(xMax / 10) * 10;
     var yMax = Math.max(10, Math.ceil(volumeMax / 50) * 50);
+    var scaleWarning = $('yield-scale-warning');
+    var scaleToggle = $('yield-scale-v2');
+    if (scaleToggle) scaleToggle.checked = !!yc.includeV2Scale;
+    var clippedCount = pspValues.concat(scanfiValues).filter(function (value) {
+      return Number(value) > yMax;
+    }).length;
+    var offScale = !!(v2Line && !yc.includeV2Scale && v2Peak > yMax);
+    if (scaleWarning) {
+      scaleWarning.hidden = !offScale && !clippedCount;
+      if (offScale) {
+        var rawRatio = rawMax > 0 ? v2Peak / rawMax : 0;
+        scaleWarning.textContent = 'V2 off-scale (' + fmt(rawRatio, 1) +
+          '× raw) — axis fit to raw and 95th-percentile PSP/SCANFI observations. ' +
+          (clippedCount ? fmt(clippedCount, 0) + ' extreme observation point(s) are outside the axis; ' : '') +
+          'Turn on “Include V2 in scale” to fit the axis to V2.';
+      } else if (clippedCount) {
+        scaleWarning.textContent = 'Axis fit to 95th-percentile observations; ' +
+          fmt(clippedCount, 0) + ' extreme observation point(s) are outside the axis.';
+      } else {
+        scaleWarning.textContent = '';
+      }
+    }
     if (!yc.chart) yc.chart = window.echarts.init(chartEl, null, { renderer: 'canvas' });
     hideYieldLoading();
     var stateEl = $('yield-state');
@@ -11257,6 +11391,8 @@
     var cloud = yieldCloudFitRecord(meta);
     var status = yieldV2StatusRecord(meta);
     updateYieldMeta(meta, v2, sane, cloud, status);
+    updateYieldSelectedStatus(status);
+    updateYieldV2Warning(status, v2);
     updateYieldOverlayCaption(psp, scanfi, nfi);
     updateYieldPspNotes(psp);
     updateYieldScanfiNotes(scanfi);

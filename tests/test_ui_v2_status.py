@@ -44,14 +44,15 @@ def test_status_counts_match_the_audited_operational_set(status: dict) -> None:
     assert "v1_experimental_no_fit" not in status["labels"]
     assert status["counts"]["totals"] == {
         "curves": 1159,
-        "modelled": 487,
-        "operational": 273,
+        "modelled": 454,
+        "operational": 98,
+        "review_required": 142,
         "excluded": 214,
-        "no_model": 672,
+        "no_model": 705,
     }
     assert status["counts"]["by_province"] == {
-        "BC": {"curves": 485, "modelled": 297, "operational": 160, "excluded": 137, "no_model": 188},
-        "QC": {"curves": 674, "modelled": 190, "operational": 113, "excluded": 77, "no_model": 484},
+        "BC": {"curves": 485, "modelled": 264, "operational": 26, "review_required": 101, "excluded": 137, "no_model": 221},
+        "QC": {"curves": 674, "modelled": 190, "operational": 72, "review_required": 41, "excluded": 77, "no_model": 484},
     }
     assert status["counts"]["exclusion_reasons"] == {
         "invalid_zero_extrapolated_rounding": 6,
@@ -59,6 +60,14 @@ def test_status_counts_match_the_audited_operational_set(status: dict) -> None:
         "juvenile_ratio_extreme_harmful": 16,
     }
     assert sum(status["counts"]["exclusion_reasons"].values()) == 214
+    assert status["counts"]["review_reasons"] == {
+        "bec_mismatch": 2,
+        "group_fallback_gate": 91,
+        "level_gate": 5,
+        "model_misfit": 1,
+        "no_matching_psp": 25,
+        "review_flag": 18,
+    }
     assert status["counts"]["qc_delay_flags"] == {
         "qc_young_delay_exaggerated": 115,
         "qc_young_delay_supported": 75,
@@ -80,16 +89,25 @@ def test_every_curve_has_a_disposition_and_excluded_curves_stay_visible(
             assert record["province"] == code
             assert record["reason"]
             assert record["coverage"] in {"modelled", "no_model"}
-            assert record["disposition"] in {"operational", "excluded", "no_model"}
-            if curve["quality"] == "no_ratio_model":
+            assert record["disposition"] in {"operational", "review_required", "excluded", "no_model"}
+            if record["disposition"] == "review_required":
+                assert record["reason_code"] in {
+                    "bec_mismatch",
+                    "group_fallback_gate",
+                    "level_gate",
+                    "model_misfit",
+                    "no_matching_psp",
+                    "review_flag",
+                }
+            if curve["quality"] == "no_ratio_model" or record["coverage"] == "no_model":
                 assert record["coverage"] == "no_model"
                 assert record["disposition"] == "no_model"
-                assert record["reason_code"] == "no_ratio_model"
+                assert record["reason_code"] in {"no_ratio_model", "no_applicability_anchor"}
                 assert record["qc_delay"] is None
                 assert record["qc_hump"] is False
                 continue
             assert record["coverage"] == "modelled"
-            assert record["disposition"] in {"operational", "excluded"}
+            assert record["disposition"] in {"operational", "review_required", "excluded"}
             assert record["qc_delay_flag"] in {
                 None,
                 "qc_young_delay_supported",
@@ -124,7 +142,10 @@ def test_excluded_status_is_rendered_rather_than_hidden(status: dict) -> None:
     css = STYLES_CSS.read_text(encoding="utf-8")
     assert "V2 STATUS: EXCLUDED — " in app
     assert "V2 STATUS: OPERATIONAL" in app
+    assert "V2 STATUS: REVIEW REQUIRED" in app
     assert "V2 STATUS: NO MODEL" in app
+    assert "REVIEW REQUIRED" in app
+    assert "V2 REVIEW REQUIRED" in app
     assert "curve remains visible" in app
     assert "badge--yield-excluded" in app
     assert "V2 EXCLUDED" in app
@@ -144,40 +165,24 @@ def test_excluded_status_is_rendered_rather_than_hidden(status: dict) -> None:
     assert "Basis &amp; status" in details
 
 
-def test_ws4_diagnostic_strip_is_payload_driven(status: dict) -> None:
+def test_ws4_diagnostic_must_be_rerun(status: dict) -> None:
     ws4 = status["ws4_119m"]
-    assert ws4["status"] == "diagnostic"
-    assert ws4["not_national_yield"] is True
+    assert ws4["status"] == "rerun_required"
+    assert ws4["rerun_required"] is True
     assert ws4["national_holdout"] == "failed"
-    assert ws4["ws4_mapped_area_share_v2"] == pytest.approx(0.2953217525, abs=1e-9)
-    assert ws4["global_area_share_v2"] == pytest.approx(0.4166698098, abs=1e-9)
-    assert ws4["sustainable_delta_pct"] == pytest.approx(0.1187593392, abs=1e-9)
-    assert ws4["operable_delta_pct"] == pytest.approx(-1.0323260774, abs=1e-9)
-    assert ws4["shortfall_delta_pct"] == pytest.approx(21.0122790467, abs=1e-9)
-    assert ws4["max_operable_delta_pct"] == pytest.approx(22.3801663981, abs=1e-9)
-    assert ws4["osecan"] == {
-        "sustainable_primary_matches": 7,
-        "sustainable_positions": 7,
-        "operable_primary_matches": 7,
-        "operable_positions": 7,
-        "operable_secondary_matches": 6,
-        "official_unchanged": True,
-    }
-    assert ws4["operational_curves"] == 273
+    assert ws4["operational_curves"] == 98
+    assert ws4["review_required_curves"] == 142
     assert ws4["excluded_curves"] == 214
+    assert ws4["prior_curve_result"]["status"] == "stale_not_reused"
+    assert "rerun" in ws4["reason"]
     assert "v1_status" not in ws4
     assert ws4["references"]["report"] == "docs/ws4-v2-operational-119m.md"
     assert ws4["references"]["audit_report"] == "tmp/v2_audit/REPORT.md"
     assert ws4["references"]["source_mix"] == "tmp/ws4_v2_operational/curve_source_mix.csv"
     app = APP_JS.read_text(encoding="utf-8")
-    assert "119 Mm3 diagnostic: " in app
-    assert "national holdout " in app
-    assert "not a national yield." in app
-    assert "fmtSignedPct" in app
-    assert "ws4_mapped_area_share_v2" in app
-    assert "sustainable_delta_pct" in app
-    assert "operable_delta_pct" in app
-    assert "shortfall_delta_pct" in app
+    assert "WS4 119 Mm3 diagnostic must be re-run" in app
+    assert "prior 273-curve result is stale" in app
+    assert "WS4 re-run required" in app
     assert "YIELD_V2_STATUS_PATH" in app
     assert "yield_curves/v2_status.json" in app
     assert "validateYieldV2StatusPayload" in app
@@ -188,22 +193,45 @@ def test_ws4_diagnostic_strip_is_payload_driven(status: dict) -> None:
 
 def test_status_copy_does_not_hardcode_the_audit_counts() -> None:
     app = APP_JS.read_text(encoding="utf-8")
-    for literal in ("273", "214", "672", "29.5", "+0.119", "-1.032", "+21.01"):
+    for literal in ("98 operational", "142 review", "214 excluded", "705 no-model", "29.5", "+0.119", "-1.032", "+21.01"):
         assert literal not in app
     assert "'V2 ' + fmt(totals.operational, 0) + ' op / '" in app
-    assert "% WS4 area · holdout " in app
+    assert "review / '" in app
+    assert "WS4 re-run required" in app
     assert "v1 experimental" not in app.lower()
     assert "yield-show-transformed" not in app
     assert "points.transformed" not in app
     html = INDEX_HTML.read_text(encoding="utf-8")
+    css = STYLES_CSS.read_text(encoding="utf-8")
     panel = html[html.index('id="yield-v2-release"') : html.index('id="yield-sane-note"')]
-    for literal in ("273", "214", "672"):
+    for literal in ("98 operational", "142 review", "214 excluded", "705 no-model"):
         assert literal not in panel
+    assert 'id="yield-v2-filter"' in html
+    assert 'value="review_required"' in html
+    assert 'id="yield-selected-status"' in html
+    assert 'id="yield-scale-v2"' in html
+    assert 'id="yield-scale-warning"' in html
+    assert "function yieldCurveScope()" in app
+    assert "record.disposition === yc.v2Filter" in app
+    assert "REVIEW REQUIRED" in app
+    assert "is-review_required" in css
+    assert "includeV2Scale" in app
+    assert "V2 off-scale (" in app
+    assert "Include V2 in scale" in html
     assert "PROVISIONAL" in panel
     assert "Basis &amp; status" in panel
     assert "v1 experimental" not in panel.lower()
     assert "yield-show-transformed" not in html
     assert "yield-v1-note" not in html
+
+
+def test_uid1023_is_model_misfit_review_required(status: dict) -> None:
+    record = status["provinces"]["BC"]["curves"]["1023"]
+    assert record["disposition"] == "review_required"
+    assert record["reason_code"] == "model_misfit"
+    assert "0 PICE.MAR points" in record["reason"]
+    assert record["applicability"]["exact_species_points"] == 0
+    assert record["applicability"]["v2_to_raw"] == pytest.approx(3.8454664342, abs=1e-9)
 
 
 def test_v1_is_absent_from_ws4_validation_text() -> None:

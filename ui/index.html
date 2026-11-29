@@ -7,12 +7,12 @@
   <meta name="description" content="Static, provisional FRESH-side explorer for CLEWS/C2070 forest-biomass scenarios. Iteration 0 with an optional live screening runner.">
   <link rel="stylesheet" href="vendor/fonts.css">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
-  <link rel="stylesheet" href="styles.css?v=61803b54835b">
+  <link rel="stylesheet" href="styles.css?v=9acb79c036d2">
   <script defer src="vendor/echarts.min.js"></script>
   <script defer src="vendor/maplibre-gl.js"></script>
   <script defer src="publication-mode.js?v=7c6ba3951b75"></script>
   <script defer src="api.js"></script>
-  <script defer src="app.js?v=b0490962b02b"></script>
+  <script defer src="app.js?v=bd1965af9e96"></script>
 </head>
 <body>
   <a class="skip-link" href="#scenario-navigator">Skip to scenario navigator</a>
@@ -462,8 +462,18 @@
           <label class="select-field">Species
             <select id="yield-species"></select>
           </label>
+          <label class="select-field">V2 status
+            <select id="yield-v2-filter">
+              <option value="operational" selected>Operational</option>
+              <option value="review_required">Review required</option>
+              <option value="excluded">Excluded</option>
+              <option value="no_model">No model</option>
+              <option value="all">All</option>
+            </select>
+          </label>
           <label class="select-field select-field--wide">Curve
             <select id="yield-curve"></select>
+            <span class="yield-selected-status" id="yield-selected-status" aria-live="polite">—</span>
             <span class="yield-key-hint" id="yield-key-hint" aria-hidden="true">↑/↓ switch curve</span>
           </label>
           <fieldset class="segmented yield-source-toggle">
@@ -475,6 +485,10 @@
             <legend>V2 mode</legend>
             <label><input type="radio" name="yield-v2-mode" value="potential" checked><span>Potential</span></label>
             <label><input type="radio" name="yield-v2-mode" value="landscape"><span>Landscape</span></label>
+          </fieldset>
+          <fieldset class="segmented yield-scale-toggle" id="yield-scale-toggle-fieldset">
+            <legend>Plot scale</legend>
+            <label><input type="checkbox" id="yield-scale-v2"><span>Include V2 in scale</span></label>
           </fieldset>
           <fieldset class="segmented yield-sane-toggle" id="yield-sane-toggle-fieldset">
             <legend>Empirical anchor</legend>
@@ -521,6 +535,9 @@
             </div>
           </details>
         </div>
+
+        <p class="yield-v2-warning" id="yield-v2-warning" role="status" hidden></p>
+        <p class="yield-scale-warning" id="yield-scale-warning" role="status" hidden></p>
 
         <div class="chart-frame chart-frame--yield">
           <div class="chart" id="yield-chart" role="img" aria-label="Line chart of raw RSYC volume, provisional v2, V_sane empirical anchor, observations, SCANFI 2025 inverted pixels, NFI kNN 250 m pixel points, and CMAI markers on a secondary axis"></div>

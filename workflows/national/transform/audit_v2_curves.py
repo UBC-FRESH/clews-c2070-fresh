@@ -119,8 +119,11 @@ DISPOSITIONS = (
     "no_model",
     "include",
     "include_flagged",
+    "review_required",
     "exclude_operational",
 )
+REVIEW_FLAGS = ("mature_ratio_extreme_data_supported", "cmai_value_high_review")
+REVIEW_V2_TO_RAW_MAX = 2.0
 OPERATIONAL_POLICIES = ("all_curves", "per_curve", "exclude_all_curves")
 RATIO_HARMFUL_FLOOR = 0.01
 RATIO_HARMFUL_RAW_VOLUME = 20.0
@@ -741,6 +744,16 @@ def classify_v2_curve(
         disposition = "include_flagged"
     else:
         disposition = "include"
+
+    if disposition in {"include", "include_flagged"} and any(
+        flag in model_reasons for flag in REVIEW_FLAGS
+    ):
+        v2_max = float(np.nanmax(arr)) if np.isfinite(arr).any() else 0.0
+        raw_max = float(np.nanmax(raw)) if np.isfinite(raw).any() else 0.0
+        if raw_max <= 0.0 or v2_max > REVIEW_V2_TO_RAW_MAX * raw_max:
+            operational_eligible = False
+            disposition = "review_required"
+            disposition_reason = "review_required:v2_max_exceeds_2x_raw"
 
     return {
         "zero_class": zero_class,
