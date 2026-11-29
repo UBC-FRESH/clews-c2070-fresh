@@ -547,7 +547,6 @@ def main(argv: list[str] | None = None) -> int:
     recoverability["recoverable_existing_source"] = recoverability["candidate_existing_source"].ne("none")
     recoverability["recoverable_combined"] = recoverability["candidate_combined"].ne("none")
     recoverability = recoverability.sort_values(["province", "curve_uid"]).reset_index(drop=True)
-    recoverability.to_csv(out_dir / "recoverability.csv", index=False)
 
     open_data_summary = _summarise(recoverability, "candidate_open_data")
     existing_summary = _summarise(recoverability, "candidate_existing_source")
@@ -565,11 +564,36 @@ def main(argv: list[str] | None = None) -> int:
             "qc_pep_full": {"QC": qc_points},
             "combined": {"BC": bc_points, "QC": qc_points},
         }
+        scenario_frames: dict[str, pd.DataFrame] = {}
         for name, extra_points in scenario_inputs.items():
             result = lc.run_calibration(extra_points=extra_points)
             target = out_dir / f"local_calibration_{name}"
             lc.write_outputs(result, target)
             status = result["status"]
+            frame = result["frame"]
+            scenario_frames[name] = frame[
+                [
+                    "province",
+                    "curve_uid",
+                    "disposition",
+                    "reason_code",
+                    "calibration",
+                    "local_n",
+                    "local_bins",
+                    "donor_n",
+                    "donor_bins",
+                ]
+            ].rename(
+                columns={
+                    "disposition": f"disposition_{name}",
+                    "reason_code": f"reason_{name}",
+                    "calibration": f"calibration_{name}",
+                    "local_n": f"local_n_{name}",
+                    "local_bins": f"local_bins_{name}",
+                    "donor_n": f"donor_n_{name}",
+                    "donor_bins": f"donor_bins_{name}",
+                }
+            )
             totals = status["after"]["totals"]
             before = status["before"]["totals"]
             scenarios[
@@ -618,7 +642,14 @@ def main(argv: list[str] | None = None) -> int:
                 ),
             }
             print(name, totals)
+        for name, frame in scenario_frames.items():
+            recoverability = recoverability.merge(
+                frame,
+                on=["province", "curve_uid"],
+                how="left",
+            )
 
+    recoverability.to_csv(out_dir / "recoverability.csv", index=False)
     magplot = _magplot_inventory(args.magplot_zip, args.qc_pep_full_csv, DEFAULT_FAIB_HEADER)
     pep_sample_rows = len(base_points["QC"])
     inventory = _render_inventory(
