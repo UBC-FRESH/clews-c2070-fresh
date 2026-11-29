@@ -21,6 +21,9 @@ Design rules
 * Age bins are 20-year bins of the interval midpoint age, matching the PSP
   ``mid_age_bin`` convention (0-19, 20-39, ...).  This avoids using the 2025
   age for a 2005-2015 increment.
+* BEC is attached by an explicit point-in-polygon join against the BC BEC
+  polygon layer.  A point outside every polygon is labelled ``unknown_bec``;
+  the ecozone field is never relabelled as BEC and no BEC is guessed.
 * SCANFI is not a plot-level trend product.  Aggregates are the unit of
   inference; the point table exists for audit and re-aggregation.
 """
@@ -32,10 +35,13 @@ import math
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pandas as pd
+
+if TYPE_CHECKING:
+    import geopandas as gpd
 
 from workflows.national.biomass.scanfi_inversion import (
     SPECIES_MAP,
@@ -46,20 +52,27 @@ from workflows.national.biomass.scanfi_inversion import (
 
 __all__ = [
     "AGE_BIN_WIDTH",
+    "BEC_GROUP_KEYS",
+    "BEC_UNKNOWN",
     "CURVE_GROUP_BY_SPECIES_TOP",
     "FULL_SAMPLE_POINTS",
     "FULL_SAMPLE_YEAR_ROWS",
     "INTERVALS",
+    "SCANFI_POINT_CRS",
     "SERIES",
+    "BecJoinResult",
     "ComparisonResult",
     "CurveLibrary",
     "TimeSeriesError",
+    "aggregate_by_bec",
     "aggregate_increments",
     "attach_curve_derivatives",
     "compare_to_psp_and_curves",
+    "compare_to_psp_and_curves_by_bec",
     "compute_volume_increments",
     "curve_derivative",
     "invert_series",
+    "join_bec",
     "join_species_composition",
     "load_curve_library",
     "load_psp_pai",
@@ -105,6 +118,19 @@ DEFAULT_GROUP_KEYS: tuple[str, ...] = (
     "species_top",
     "species_group",
     "age_bin_20",
+)
+
+#: BEC zone aggregation keys.  A point that falls outside every BC BEC
+#: polygon is labelled ``BEC_UNKNOWN`` rather than assigned to a neighbour.
+BEC_GROUP_KEYS: tuple[str, ...] = ("bec_zone", "species_group", "age_bin_20")
+BEC_UNKNOWN = "unknown_bec"
+
+#: SCANFI v2 raster CRS: NAD83 Lambert Conformal Conic with latitude of origin
+#: 0, central meridian -95, standard parallels 49 and 77.  It has no EPSG code
+#: (it is not EPSG:3978).  The 2025 sample ``x``/``y`` are metres in this CRS.
+SCANFI_POINT_CRS = (
+    "+proj=lcc +lat_0=0 +lon_0=-95 +lat_1=49 +lat_2=77 "
+    "+x_0=0 +y_0=0 +datum=NAD83 +units=m +no_defs"
 )
 
 #: SCANFI top-species classes mapped to the published BC curve groups.  The
@@ -154,6 +180,14 @@ class ComparisonResult:
     cells: pd.DataFrame
     metrics: pd.DataFrame
     verdict: Mapping[str, Any]
+
+
+@dataclass(frozen=True)
+class BecJoinResult:
+    """Point-level BEC assignment plus an auditable coverage record."""
+
+    points: pd.DataFrame
+    coverage: Mapping[str, Any]
 
 
 def require_full_sample(point_count: int, year_row_count: int) -> None:
@@ -209,6 +243,154 @@ def load_time_series_points(path: Path) -> pd.DataFrame:
         )
 
     return frame.sort_values(["point_id", "year"]).reset_index(drop=True)
+
+
+def join_bec(
+    points: pd.DataFrame,
+    polygons: gpd.GeoDataFrame,
+    *,
+    x_column: str = "x",
+    y_column: str = "y",
+    point_crs: str = SCANFI_POINT_CRS,
+    zone_column: str = "ZONE",
+    subzone_column: str = "SUBZONE",
+    variant_column: str = "VARIANT",
+    label_column: str = "BGC_LABEL",
+    unknown_label: str = BEC_UNKNOWN,
+) -> BecJoinResult:
+    """Spatially join SCANFI points to BC BEC polygons.
+
+    The point coordinates are interpreted in ``point_crs`` (the SCANFI custom
+    NAD83 LCC by default) and reprojected to the polygon CRS.  A point is
+    assigned only when it falls inside a polygon (``within``); a point
+    outside every polygon is labelled ``unknown_label``.  If a point falls
+    inside overlapping polygons of the same BEC zone, the zone is unambiguous
+    and the smallest polygon supplies the subzone/variant; if the overlaps
+    disagree on the zone, the point is labelled ``unknown_label``.  The join
+    never fills a missing BEC from a neighbouring point or ecozone.
+
+    The polygon table may be the 1:250,000 BEC layer or the full BEC layer;
+    at least ``ZONE`` is required.  Subzone, variant and map label are copied
+    when present.  All input points are retained.
+    """
+    import geopandas as gpd
+
+    _require_columns(points, (x_column, y_column), "SCANFI BEC points")
+    if not isinstance(polygons, gpd.GeoDataFrame):
+        raise TimeSeriesError("BEC polygons must be a GeoDataFrame")
+    _require_columns(polygons, (zone_column,), "BEC polygons")
+    if polygons.crs is None:
+        raise TimeSeriesError("BEC polygons have no CRS")
+    if polygons.geometry.isna().any():
+        raise TimeSeriesError("BEC polygons contain null geometries")
+
+    coordinates = points[[x_column, y_column]].apply(
+        pd.to_numeric, errors="raise"
+    )
+    if not np.isfinite(coordinates.to_numpy(float)).all():
+        raise TimeSeriesError("SCANFI BEC point coordinates must be finite")
+
+    bec = polygons.copy()
+    valid_geometry = ~(bec.geometry.is_empty | ~bec.geometry.is_valid)
+    invalid_count = int((~valid_geometry).sum())
+    bec = bec.loc[valid_geometry].copy()
+    bec["bec_zone"] = bec[zone_column].astype(str).str.strip().str.upper()
+    bec = bec[bec["bec_zone"].ne("") & bec["bec_zone"].ne("NONE")].copy()
+    before_dedupe = len(bec)
+    bec = bec.drop_duplicates(subset=["bec_zone", "geometry"]).copy()
+    duplicate_polygons = before_dedupe - len(bec)
+    if bec.empty:
+        raise TimeSeriesError("BEC polygons have no usable zone labels")
+
+    optional = {
+        "bec_subzone": subzone_column,
+        "bec_variant": variant_column,
+        "bec_label": label_column,
+    }
+    columns = ["bec_zone", "geometry"]
+    for target, source in optional.items():
+        if source in bec.columns:
+            bec[target] = bec[source].fillna("").astype(str).str.strip()
+            columns.append(target)
+    area_column = "FEATURE_AREA_SQM" if "FEATURE_AREA_SQM" in bec.columns else None
+    if area_column is not None:
+        columns.append(area_column)
+
+    point_frame = points.copy()
+    point_frame["__point_order"] = np.arange(len(point_frame))
+    point_gdf = gpd.GeoDataFrame(
+        point_frame,
+        geometry=gpd.points_from_xy(
+            coordinates[x_column].to_numpy(float),
+            coordinates[y_column].to_numpy(float),
+        ),
+        crs=point_crs,
+    )
+    if point_gdf.crs != bec.crs:
+        point_gdf = point_gdf.to_crs(bec.crs)
+
+    joined = gpd.sjoin(
+        point_gdf,
+        bec[columns],
+        how="left",
+        predicate="within",
+    )
+    candidate_counts = (
+        joined.dropna(subset=["bec_zone"]).groupby("__point_order").size()
+    )
+    overlap_points = int((candidate_counts > 1).sum())
+    ambiguous_points = 0
+    if overlap_points:
+        zones_per_point = joined.groupby("__point_order")["bec_zone"].nunique()
+        ambiguous = zones_per_point[zones_per_point > 1].index
+        ambiguous_points = len(ambiguous)
+        if len(ambiguous):
+            joined = joined[~joined["__point_order"].isin(ambiguous)]
+        sort_columns = ["__point_order"]
+        if area_column is not None:
+            sort_columns.append(area_column)
+        joined = joined.sort_values(sort_columns, na_position="last").drop_duplicates(
+            "__point_order", keep="first"
+        )
+
+    matched = joined.set_index("__point_order")
+    order = np.arange(len(points))
+    result = points.copy()
+    result["bec_zone"] = matched["bec_zone"].reindex(order).fillna(unknown_label)
+    result["bec_match"] = result["bec_zone"].ne(unknown_label)
+    for target in optional:
+        if target in matched.columns:
+            result[target] = matched[target].reindex(order).fillna("")
+        else:
+            result[target] = ""
+    result["bec_zone"] = result["bec_zone"].astype(str)
+    result["bec_match"] = result["bec_match"].astype(bool)
+    result["bec_candidate_count"] = (
+        candidate_counts.reindex(order).fillna(0).astype(int)
+    )
+
+    zone_counts = (
+        result.loc[result["bec_match"], "bec_zone"].value_counts().sort_index()
+    )
+    n_matched = int(result["bec_match"].sum())
+    coverage: dict[str, Any] = {
+        "n_points": len(result),
+        "n_matched": n_matched,
+        "n_unknown": int(len(result) - n_matched),
+        "matched_share": float(n_matched / len(result)) if len(result) else math.nan,
+        "polygon_features": len(polygons),
+        "polygon_features_used": len(bec),
+        "duplicate_polygons": duplicate_polygons,
+        "invalid_polygons": invalid_count,
+        "overlap_points": overlap_points,
+        "ambiguous_bec_points": ambiguous_points,
+        "point_crs": str(point_gdf.crs),
+        "polygon_crs": str(bec.crs),
+        "predicate": "within",
+        "unknown_label": unknown_label,
+        "zone_counts": {str(zone): int(n) for zone, n in zone_counts.items()},
+    }
+    return BecJoinResult(points=result, coverage=coverage)
 
 
 def _parse_composition(raw: str) -> dict[str, float]:
@@ -600,52 +782,104 @@ def aggregate_increments(
                 mask = (~part[f"disturbance_{tag}"]) & (part[value_column] > 0)
             values = part.loc[mask, value_column].dropna()
             positive = values[values > 0]
+            n_values = int(values.size)
+            mean_value = float(values.mean()) if n_values else math.nan
+            se_value = (
+                float(values.std(ddof=1) / math.sqrt(n_values))
+                if n_values > 1
+                else math.nan
+            )
+            ci_half = 1.959963984540054 * se_value
             record.update(
                 {
                     "series": series_name,
-                    "n": int(values.size),
+                    "n": n_values,
                     "median_annual": float(values.median())
-                    if values.size
+                    if n_values
                     else math.nan,
-                    "mean_annual": float(values.mean()) if values.size else math.nan,
+                    "mean_annual": mean_value,
                     "q25_annual": float(values.quantile(0.25))
-                    if values.size
+                    if n_values
                     else math.nan,
                     "q75_annual": float(values.quantile(0.75))
-                    if values.size
+                    if n_values
                     else math.nan,
                     "median_positive": float(positive.median())
                     if positive.size
                     else math.nan,
                     "share_negative": float((values < 0).mean())
-                    if values.size
+                    if n_values
                     else math.nan,
                     "n_positive": int(positive.size),
+                    "se_mean": se_value,
+                    "mean_ci95_low": mean_value - ci_half
+                    if np.isfinite(ci_half)
+                    else math.nan,
+                    "mean_ci95_high": mean_value + ci_half
+                    if np.isfinite(ci_half)
+                    else math.nan,
                 }
             )
             record["iqr_annual"] = record["q75_annual"] - record["q25_annual"]
             rows.append(dict(record))
 
     result = pd.DataFrame(rows)
-    result["age_bin_sort"] = result["age_bin_20"].astype("Float64").fillna(10**6)
-    if "age_mid_20" not in result.columns:
-        result["age_mid_20"] = (
-            result["age_bin_20"].astype("Float64") + AGE_BIN_WIDTH / 2.0
-        )
-    if "age_bin_label" not in result.columns:
-        result["age_bin_label"] = result["age_bin_20"].map(
-            lambda value: (
-                f"{int(value)}-{int(value) + AGE_BIN_WIDTH - 1}"
-                if pd.notna(value)
-                else ""
-            )
-        )
     sort_keys = [key for key in resolved_keys if key != "age_bin_20"]
-    result = result.sort_values(
-        sort_keys + ["age_bin_sort", "series"], kind="stable"
-    ).drop(columns="age_bin_sort")
-    result["age_bin_20"] = result["age_bin_20"].astype("Int64")
+    if "age_bin_20" in result.columns:
+        result["age_bin_sort"] = result["age_bin_20"].astype("Float64").fillna(10**6)
+        if "age_mid_20" not in result.columns:
+            result["age_mid_20"] = (
+                result["age_bin_20"].astype("Float64") + AGE_BIN_WIDTH / 2.0
+            )
+        if "age_bin_label" not in result.columns:
+            result["age_bin_label"] = result["age_bin_20"].map(
+                lambda value: (
+                    f"{int(value)}-{int(value) + AGE_BIN_WIDTH - 1}"
+                    if pd.notna(value)
+                    else ""
+                )
+            )
+        result = result.sort_values(
+            sort_keys + ["age_bin_sort", "series"], kind="stable"
+        ).drop(columns="age_bin_sort")
+        result["age_bin_20"] = result["age_bin_20"].astype("Int64")
+    else:
+        result = result.sort_values(sort_keys + ["series"], kind="stable")
     return result.reset_index(drop=True)
+
+
+def aggregate_by_bec(
+    increments: pd.DataFrame,
+    *,
+    interval: str,
+    basis: str = "total",
+    bec_column: str = "bec_zone",
+    group_keys: Sequence[str] = BEC_GROUP_KEYS,
+    series: Sequence[str] = SERIES,
+) -> pd.DataFrame:
+    """Aggregate increments by BEC zone and the requested cell keys.
+
+    ``bec_column`` is always included in the grouping, even when the caller
+    passes a shorter ``group_keys`` tuple.  Every increment row must already
+    carry an explicit BEC label (including ``unknown_bec``); a null BEC label
+    fails the run instead of being silently pooled.  Total and merchantable
+    bases must be requested separately, as in :func:`aggregate_increments`.
+    """
+    _require_columns(increments, (bec_column,), "SCANFI increments")
+    if increments[bec_column].isna().any():
+        raise TimeSeriesError(f"SCANFI increments have null {bec_column!r} labels")
+    if increments[bec_column].astype(str).str.strip().eq("").any():
+        raise TimeSeriesError(f"SCANFI increments have blank {bec_column!r} labels")
+    keys = tuple(group_keys)
+    if bec_column not in keys:
+        keys = (bec_column, *keys)
+    return aggregate_increments(
+        increments,
+        interval=interval,
+        basis=basis,
+        group_keys=keys,
+        series=series,
+    )
 
 
 def load_psp_pai(path: Path) -> pd.DataFrame:
@@ -1047,7 +1281,7 @@ def _metrics_by_group(
     subset = cells[(cells["comparison"] == comparison) & (cells["series"] == series)]
     subset = subset[subset["scanfi_value"].notna() & subset["reference_value"].notna()]
     for group, part in subset.groupby(group_column, dropna=False, sort=True):
-        if len(part) < 2:
+        if part.empty:
             continue
         scanfi = part["scanfi_value"].to_numpy(float)
         reference = part["reference_value"].to_numpy(float)
@@ -1267,20 +1501,189 @@ def compare_to_psp_and_curves(
     return ComparisonResult(cells=combined, metrics=metrics, verdict=verdict)
 
 
-def _curve_verdict(cells: pd.DataFrame, metrics: pd.DataFrame) -> dict[str, Any]:
+def compare_to_psp_and_curves_by_bec(
+    increments: pd.DataFrame,
+    psp_pai: pd.DataFrame,
+    *,
+    interval: str = "2015-2025",
+    basis: str = "total",
+    bec_column: str = "bec_zone",
+    series: Sequence[str] = SERIES,
+) -> ComparisonResult:
+    """Compare SCANFI increments with PSP PAI and curves inside each BEC zone.
+
+    Unlike :func:`compare_to_psp_and_curves`, which pools PSP BEC cells to
+    species group x age, this function keeps the point-level BEC assignment.
+    A SCANFI cell is matched only to the PSP cell with the same BEC zone,
+    species group and 20-year midpoint age bin.  Curve references are the
+    median raw/transformed derivative of the same BEC x species group x age
+    cell, so the comparison is at the requested BEC resolution.
+
+    Only total volume is compared; merchantable increments remain in the
+    separate BEC aggregation table.  Cells labelled ``unknown_bec`` do not
+    match PSP and are excluded from the comparison metrics, not imputed.
+    """
+    if basis != "total":
+        raise TimeSeriesError("PSP/curve BEC comparison is defined for total volume only")
+    tag = _interval_tag(interval)
+    _require_columns(
+        increments,
+        (
+            bec_column,
+            "species_top",
+            "curve_uid",
+            "curve_group",
+            f"curve_raw_deriv_{tag}",
+            f"curve_transformed_deriv_{tag}",
+        ),
+        "BEC-matched increments",
+    )
+    frame = increments.copy()
+    if bec_column != "bec_zone":
+        frame["bec_zone"] = frame[bec_column]
+    unknown_mask = frame["bec_zone"].eq(BEC_UNKNOWN)
+    excluded_unknown_rows = int(unknown_mask.sum())
+    frame = frame.loc[~unknown_mask].copy()
+    if frame.empty:
+        raise TimeSeriesError("no BEC-assigned increments for the BEC comparison")
+    frame["curve_group"] = frame["curve_group"].fillna(
+        frame["species_top"].map(species_top_to_curve_group)
+    )
+
+    scanfi = aggregate_by_bec(
+        frame,
+        interval=interval,
+        basis=basis,
+        bec_column="bec_zone",
+        group_keys=("bec_zone", "curve_group", "age_bin_20"),
+        series=series,
+    )
+    scanfi["species_group"] = scanfi["curve_group"]
+
+    cells: list[pd.DataFrame] = []
+    psp = _psp_bec_cells(psp_pai, basis)
+    psp_merged = scanfi.merge(
+        psp,
+        on=["bec_zone", "species_group", "age_bin_20"],
+        how="inner",
+        suffixes=("", "_psp"),
+    )
+    psp_merged["comparison"] = "psp_bec_group_age"
+    psp_merged["reference_value"] = psp_merged["median_pai"]
+    psp_merged["scanfi_value"] = psp_merged["median_annual"]
+    psp_merged["diff"] = psp_merged["scanfi_value"] - psp_merged["reference_value"]
+    psp_merged["n_reference"] = psp_merged["n_psp"]
+    cells.append(psp_merged)
+
+    curve_reference = _curve_reference(
+        frame,
+        interval=interval,
+        group_keys=("bec_zone", "curve_group", "age_bin_20"),
+    )
+    curve_merged = scanfi.merge(
+        curve_reference,
+        on=["bec_zone", "curve_group", "age_bin_20"],
+        how="inner",
+        suffixes=("", "_curve"),
+    )
+    for curve_basis in ("raw", "transformed"):
+        part = curve_merged.copy()
+        part["comparison"] = f"curve_{curve_basis}_bec_group_age"
+        part["species_group"] = part["curve_group"]
+        part["reference_value"] = part[f"curve_{curve_basis}_median"]
+        part["scanfi_value"] = part["median_annual"]
+        part["diff"] = part["scanfi_value"] - part["reference_value"]
+        part["n_reference"] = part["n_curve_points"]
+        cells.append(part)
+
+    combined = pd.concat(cells, ignore_index=True, sort=False)
+    keep = [
+        "comparison",
+        "volume_basis",
+        "series",
+        "interval",
+        "bec_zone",
+        "species_group",
+        "age_bin_20",
+        "age_mid_20",
+        "age_bin_label",
+        "n",
+        "n_group",
+        "n_reference",
+        "scanfi_value",
+        "reference_value",
+        "diff",
+        "median_annual",
+        "q25_annual",
+        "q75_annual",
+        "psp_median",
+        "psp_q25",
+        "psp_q75",
+        "curve_raw_median",
+        "curve_transformed_median",
+    ]
+    combined = combined[[column for column in keep if column in combined.columns]]
+
+    metric_rows: list[dict[str, Any]] = []
+    for comparison in sorted(combined["comparison"].unique()):
+        for series_name in series:
+            metric_rows.append(
+                _metric_block(
+                    combined,
+                    comparison=comparison,
+                    series=series_name,
+                    group_key="overall",
+                )
+            )
+            metric_rows.extend(
+                _metrics_by_group(
+                    combined,
+                    comparison=comparison,
+                    series=series_name,
+                    group_column="bec_zone",
+                    group_key="bec_zone",
+                )
+            )
+    metrics = pd.DataFrame(metric_rows)
+    metrics = metrics.sort_values(
+        ["interval", "comparison", "series", "group_key", "group"], kind="stable"
+    ).reset_index(drop=True)
+
+    verdict = _curve_verdict(
+        combined,
+        metrics,
+        comparison_suffix="_bec_group_age",
+        group_keys=("bec_zone", "species_group", "age_bin_20"),
+    )
+    verdict["aggregation"] = "bec_zone"
+    verdict["excluded_unknown_rows"] = excluded_unknown_rows
+    return ComparisonResult(cells=combined, metrics=metrics, verdict=verdict)
+
+
+def _curve_verdict(
+    cells: pd.DataFrame,
+    metrics: pd.DataFrame,
+    *,
+    comparison_suffix: str = "_tile_group_age",
+    group_keys: Sequence[str] = ("tile_id", "species_group", "age_bin_20"),
+) -> dict[str, Any]:
     """Summarise whether raw or transformed derivatives track SCANFI better."""
     series_name = "undisturbed_positive"
     comparison_prefix = "curve_"
-    tile_metrics = metrics[
+    overall_metrics = metrics[
         (metrics["series"] == series_name)
         & (metrics["group_key"] == "overall")
-        & (metrics["comparison"].str.endswith("tile_group_age"))
+        & (metrics["comparison"].str.endswith(comparison_suffix))
     ].set_index("comparison")
-    result: dict[str, Any] = {"series": series_name, "basis": "total"}
+    result: dict[str, Any] = {
+        "series": series_name,
+        "basis": "total",
+        "comparison_suffix": comparison_suffix,
+    }
     for curve_basis in ("raw", "transformed"):
-        key = f"{comparison_prefix}{curve_basis}_tile_group_age"
-        if key in tile_metrics.index:
-            row = tile_metrics.loc[key]
+        key = f"{comparison_prefix}{curve_basis}{comparison_suffix}"
+        if key in overall_metrics.index:
+            row = overall_metrics.loc[key]
             result[curve_basis] = {
                 "n_cells": int(row["n_cells"]),
                 "spearman": float(row["spearman"]),
@@ -1290,13 +1693,13 @@ def _curve_verdict(cells: pd.DataFrame, metrics: pd.DataFrame) -> dict[str, Any]
                 "median_diff": float(row["median_diff"]),
             }
 
-    raw_key = f"{comparison_prefix}raw_tile_group_age"
-    transformed_key = f"{comparison_prefix}transformed_tile_group_age"
+    raw_key = f"{comparison_prefix}raw{comparison_suffix}"
+    transformed_key = f"{comparison_prefix}transformed{comparison_suffix}"
     if (
         raw_key in cells["comparison"].unique()
         and transformed_key in cells["comparison"].unique()
     ):
-        keys = ["tile_id", "species_group", "age_bin_20", "series"]
+        keys = [*group_keys, "series"]
         raw = cells[cells["comparison"] == raw_key][keys + ["diff"]].rename(
             columns={"diff": "diff_raw"}
         )

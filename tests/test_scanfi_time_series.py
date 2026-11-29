@@ -5,21 +5,28 @@ from __future__ import annotations
 import json
 import math
 
+import geopandas as gpd
 import numpy as np
 import pandas as pd
 import pytest
+from shapely.geometry import box
 
 from workflows.national.biomass.nfi_v2b import v2b
 from workflows.national.biomass.scanfi_inversion import EcozoneLookup
 from workflows.national.biomass.scanfi_time_series import (
+    BEC_UNKNOWN,
     FULL_SAMPLE_POINTS,
     FULL_SAMPLE_YEAR_ROWS,
     CurveLibrary,
     TimeSeriesError,
+    aggregate_by_bec,
     aggregate_increments,
+    attach_curve_derivatives,
+    compare_to_psp_and_curves_by_bec,
     compute_volume_increments,
     curve_derivative,
     invert_series,
+    join_bec,
     join_species_composition,
     load_time_series_points,
     require_full_sample,
@@ -322,3 +329,222 @@ def test_curve_match_and_derivative() -> None:
     assert curve_derivative(library, 7, 50.0, basis="raw") == pytest.approx(10.0)
     assert curve_derivative(library, 7, 50.0, basis="transformed") == pytest.approx(5.0)
     assert math.isnan(curve_derivative(library, 7, 250.0))
+
+
+def _bec_polygons() -> gpd.GeoDataFrame:
+    return gpd.GeoDataFrame(
+        {
+            "ZONE": ["ich", "SBS"],
+            "SUBZONE": ["dw", "mc"],
+            "VARIANT": ["a", None],
+            "BGC_LABEL": ["ICHdw", "SBSmc"],
+        },
+        geometry=[box(0, 0, 2, 2), box(4, 0, 6, 2)],
+        crs="EPSG:3005",
+    )
+
+
+def _bec_points() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "point_id": [1, 2, 3],
+            "x": [1.0, 5.0, 20.0],
+            "y": [1.0, 1.0, 20.0],
+        }
+    )
+
+
+def test_bec_join_assigns_zones_and_keeps_unknown() -> None:
+    joined = join_bec(_bec_points(), _bec_polygons(), point_crs="EPSG:3005")
+    points = joined.points
+    assert len(points) == 3
+    assert points["bec_zone"].tolist() == ["ICH", "SBS", BEC_UNKNOWN]
+    assert points["bec_match"].tolist() == [True, True, False]
+    assert points.loc[points["point_id"] == 1, "bec_subzone"].iloc[0] == "dw"
+    assert points.loc[points["point_id"] == 2, "bec_variant"].iloc[0] == ""
+    assert points.loc[points["point_id"] == 3, "bec_label"].iloc[0] == ""
+
+    coverage = joined.coverage
+    assert coverage["n_points"] == 3
+    assert coverage["n_matched"] == 2
+    assert coverage["n_unknown"] == 1
+    assert coverage["matched_share"] == pytest.approx(2 / 3)
+    assert coverage["zone_counts"] == {"ICH": 1, "SBS": 1}
+    assert coverage["predicate"] == "within"
+    assert coverage["polygon_features"] == 2
+
+
+def test_bec_join_reprojects_points_to_polygon_crs() -> None:
+    polygons = _bec_polygons().to_crs("EPSG:4326")
+    points = _bec_points().copy()
+    points[["x", "y"]] = gpd.GeoDataFrame(
+        geometry=gpd.points_from_xy(points["x"], points["y"]), crs="EPSG:3005"
+    ).to_crs("EPSG:4326").get_coordinates()[["x", "y"]]
+    joined = join_bec(points, polygons, point_crs="EPSG:4326")
+    assert joined.points["bec_zone"].tolist() == ["ICH", "SBS", BEC_UNKNOWN]
+    assert joined.coverage["point_crs"] == "EPSG:4326"
+
+
+def test_aggregate_by_bec_keeps_bases_and_cells_separate() -> None:
+    increments = compute_volume_increments(_joined())
+    increments["bec_zone"] = increments["point_id"].map({1: "ICH", 2: "SBS"})
+    total = aggregate_by_bec(
+        increments,
+        interval="2005-2015",
+        basis="total",
+        group_keys=("species_group", "age_bin_20"),
+        series=("all",),
+    )
+    assert "bec_zone" in total.columns
+    assert set(total["bec_zone"]) == {"ICH", "SBS"}
+    assert int(total["n"].sum()) == 2
+    assert "se_mean" in total.columns
+
+    merch = aggregate_by_bec(
+        increments,
+        interval="2005-2015",
+        basis="merchantable",
+        group_keys=("species_group", "age_bin_20"),
+        series=("all",),
+    )
+    merged = total.merge(
+        merch,
+        on=["bec_zone", "species_group", "age_bin_20"],
+        suffixes=("_total", "_merch"),
+    )
+    assert not np.allclose(merged["median_annual_total"], merged["median_annual_merch"])
+
+    extra = increments.copy()
+    extra["point_id"] = extra["point_id"] + 100
+    increments = pd.concat([increments, extra], ignore_index=True)
+    increments["bec_zone"] = "ICH"
+    pooled = aggregate_by_bec(
+        increments,
+        interval="2005-2015",
+        basis="total",
+        group_keys=("species_group", "age_bin_20"),
+        series=("all",),
+    )
+    assert (pooled["n"] == 2).all()
+    assert pooled["se_mean"].notna().all()
+    assert (pooled["mean_ci95_low"] <= pooled["mean_annual"]).all()
+    assert (pooled["mean_annual"] <= pooled["mean_ci95_high"]).all()
+
+    point_level = aggregate_by_bec(
+        increments,
+        interval="2005-2015",
+        basis="total",
+        group_keys=("species_group",),
+        series=("all",),
+    )
+    assert "age_bin_20" not in point_level.columns
+    assert (point_level["n"] == 2).all()
+
+
+def test_aggregate_by_bec_rejects_missing_labels() -> None:
+    increments = compute_volume_increments(_joined())
+    increments["bec_zone"] = None
+    with pytest.raises(TimeSeriesError, match="null 'bec_zone'"):
+        aggregate_by_bec(increments, interval="2005-2015", series=("all",))
+
+    increments["bec_zone"] = " "
+    with pytest.raises(TimeSeriesError, match="blank 'bec_zone'"):
+        aggregate_by_bec(increments, interval="2005-2015", series=("all",))
+
+
+def test_bec_comparison_matches_only_the_same_zone() -> None:
+    increments = compute_volume_increments(_joined())
+    increments["bec_zone"] = increments["point_id"].map({1: "ICH", 2: "SBS"})
+    increments = attach_curve_derivatives(increments, _curve_library())
+    psp = pd.DataFrame(
+        {
+            "bec_zone": ["ICH", "SBS", "SBS"],
+            "species_group": ["fir", "fir", "fir"],
+            "mid_age_bin": [100, 80, 100],
+            "volume_basis": ["total", "total", "total"],
+            "n": [4, 5, 6],
+            "median_pai": [10.0, 11.0, 12.0],
+            "q25_pai": [8.0, 9.0, 10.0],
+            "q75_pai": [12.0, 13.0, 14.0],
+        }
+    )
+    result = compare_to_psp_and_curves_by_bec(
+        increments,
+        psp,
+        interval="2005-2015",
+        series=("undisturbed_positive",),
+    )
+    psp_cells = result.cells[result.cells["comparison"] == "psp_bec_group_age"]
+    assert len(psp_cells) == 2
+    assert set(psp_cells["bec_zone"]) == {"ICH", "SBS"}
+    # The SBS SCANFI point is age bin 80, so the SBS age-bin-100 PSP cell must
+    # not be paired with it.  A pooled species x age comparison would do that.
+    assert not (
+        (psp_cells["bec_zone"] == "SBS") & (psp_cells["age_bin_20"] == 100)
+    ).any()
+    assert set(psp_cells["n_reference"]) == {4, 5}
+
+    curve_cells = result.cells[
+        result.cells["comparison"].isin(
+            ("curve_raw_bec_group_age", "curve_transformed_bec_group_age")
+        )
+    ]
+    assert set(curve_cells["comparison"]) == {
+        "curve_raw_bec_group_age",
+        "curve_transformed_bec_group_age",
+    }
+    assert len(curve_cells) == 4
+    assert result.verdict["aggregation"] == "bec_zone"
+    assert result.verdict["raw"]["n_cells"] == 2
+
+
+def test_bec_join_resolves_same_zone_overlap_and_flags_cross_zone_overlap() -> None:
+    polygons = gpd.GeoDataFrame(
+        {
+            "ZONE": ["ICH", "ICH", "SBS"],
+            "SUBZONE": ["big", "small", "coast"],
+            "BGC_LABEL": ["ICHbig", "ICHsmall", "SBScoast"],
+            "FEATURE_AREA_SQM": [4.0, 1.0, 2.0],
+        },
+        geometry=[box(0, 0, 2, 2), box(0, 0, 1, 1), box(1.5, 0, 2.5, 2)],
+        crs="EPSG:3005",
+    )
+    points = pd.DataFrame({"point_id": [1, 2], "x": [0.5, 1.75], "y": [0.5, 1.0]})
+    joined = join_bec(points, polygons, point_crs="EPSG:3005")
+    rows = joined.points.set_index("point_id")
+    assert rows.loc[1, "bec_zone"] == "ICH"
+    assert rows.loc[1, "bec_subzone"] == "small"
+    assert rows.loc[1, "bec_candidate_count"] == 2
+    assert rows.loc[1, "bec_match"]
+    assert rows.loc[2, "bec_zone"] == BEC_UNKNOWN
+    assert not rows.loc[2, "bec_match"]
+    assert rows.loc[2, "bec_candidate_count"] == 2
+    assert joined.coverage["overlap_points"] == 2
+    assert joined.coverage["ambiguous_bec_points"] == 1
+    assert joined.coverage["n_matched"] == 1
+
+
+def test_bec_comparison_excludes_unknown_zone() -> None:
+    increments = compute_volume_increments(_joined())
+    increments["bec_zone"] = increments["point_id"].map({1: "ICH", 2: BEC_UNKNOWN})
+    increments = attach_curve_derivatives(increments, _curve_library())
+    psp = pd.DataFrame(
+        {
+            "bec_zone": ["ICH"],
+            "species_group": ["fir"],
+            "mid_age_bin": [100],
+            "volume_basis": ["total"],
+            "n": [4],
+            "median_pai": [10.0],
+            "q25_pai": [8.0],
+            "q75_pai": [12.0],
+        }
+    )
+    result = compare_to_psp_and_curves_by_bec(
+        increments,
+        psp,
+        interval="2005-2015",
+        series=("undisturbed_positive",),
+    )
+    assert set(result.cells["bec_zone"]) == {"ICH"}
+    assert result.verdict["excluded_unknown_rows"] == 1
