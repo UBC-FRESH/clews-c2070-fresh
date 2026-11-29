@@ -33,6 +33,7 @@ AUDIT_REPORT = Path("tmp/v2_audit/REPORT.md")
 WS4_AUDITED = Path("tmp/ws4_v2_operational/cases_audited/summary.json")
 WS4_RAW = Path("tmp/ws4_v2_operational/cases_raw/summary.json")
 WS4_STATUS = Path("tmp/ws4_v2_operational/ws4_119m_status.json")
+LOCAL_STATUS = Path("tmp/v2_local_calibration/v2_status_local.json")
 WS4_REPORT = Path("docs/ws4-v2-operational-119m.md")
 WS4_SOURCE_MIX = Path("tmp/ws4_v2_operational/curve_source_mix.csv")
 
@@ -433,6 +434,36 @@ def _apply_applicability(
             })
 
 
+def _apply_local_status(
+    records: dict[str, dict[str, dict[str, Any]]],
+    local: dict[str, Any],
+) -> None:
+    for province in PROVINCES:
+        source = (local.get("curves") or {}).get(province) or {}
+        _require(source, f"local status is missing {province} curves")
+        for uid_text, local_record in source.items():
+            record = records[province].get(str(uid_text))
+            _require(record is not None, f"local status curve {province} {uid_text} is not in the v2 payload")
+            record.update({
+                "coverage": local_record["coverage"],
+                "disposition": local_record["disposition"],
+                "reason_code": local_record["reason_code"],
+                "reason": local_record["reason"],
+                "calibration": local_record.get("calibration"),
+                "anchor_id": local_record.get("anchor_id"),
+                "local_bins": local_record.get("local_bins"),
+                "local_n": local_record.get("local_n"),
+                "donor_bins": local_record.get("donor_bins"),
+                "donor_n": local_record.get("donor_n"),
+                "v100_ratio": local_record.get("v100_ratio"),
+                "bias_median_abs_log": local_record.get("bias_median_abs_log"),
+                "fit_quality": local_record.get("fit_quality"),
+                "level_plausible": local_record.get("level_plausible"),
+                "within_20_share": local_record.get("within_20_share"),
+                "within_iqr_share": local_record.get("within_iqr_share"),
+            })
+
+
 def _counts(records: dict[str, dict[str, dict[str, Any]]]) -> dict[str, Any]:
     totals = {
         "curves": 0,
@@ -528,8 +559,8 @@ def _ws4_status(
     _require(strict.get("rerun_required") is False, "strict WS4 status still requires a rerun")
     _require(strict.get("v1_used") is False, "strict WS4 status must not use v1")
     _require(
-        strict.get("strict_operational_curves") == counts["totals"]["operational"],
-        "strict WS4 operational count mismatch",
+        strict.get("local_operational_curves") == counts["totals"]["operational"],
+        "local WS4 operational count mismatch",
     )
     raw_schedule = raw["sustainable"]["schedule"]
     raw_operable = raw["operable"]["schedule"]
@@ -553,7 +584,7 @@ def _ws4_status(
         "no_model_curves": counts["totals"]["no_model"],
         "source_mix": {
             "ws4_v2_area_share": float(mix["ws4_v2_area_share"]),
-            "ws4_bcqc_core_v2_area_share": float(mix["ws4_bcqc_core_v2_area_share"]),
+            "ws4_bcqc_core_v2_area_share": float(mix["ws4_bcqc_core_area_share"]),
             "ws4_raw_area_share": 1.0 - float(mix["ws4_v2_area_share"]),
             "global_v2_area_share": float(mix["global_v2_area_share"]),
         },
@@ -561,6 +592,7 @@ def _ws4_status(
         "operable_delta_pct": _pct_change(float(strict_operable), float(raw_operable["annual_mean_m3"])),
         "shortfall_delta_pct": _pct_change(float(strict_shortfall), float(raw_operable["period_shortfall_m3"])),
         "max_operable_delta_pct": _pct_change(float(strict_max), float(raw_max)),
+        "fit_evidence": strict.get("fit_evidence"),
         "osecan": {
             "sustainable_primary_matches": int(osecan["sustainable_primary_matches"]),
             "sustainable_positions": 7,
@@ -578,7 +610,7 @@ def _ws4_status(
         },
         "commits": {
             "audit": AUDIT_COMMIT,
-            "ws4": "5034863",
+            "ws4": "1e34d43",
             "v2_core": V2_CORE_COMMIT,
         },
     }
@@ -597,6 +629,7 @@ def build_status(
     raw_path = _resolve(root, ws4_raw or WS4_RAW)
     report_path = _resolve(root, ws4_report or WS4_REPORT)
     status_path = _resolve(root, ws4_status or WS4_STATUS)
+    local_path = _resolve(root, LOCAL_STATUS)
     _require(report_path.is_file(), f"missing WS4 report: {report_path}")
 
     audit = _read_audit(audit_path)
@@ -637,7 +670,9 @@ def build_status(
             "no_model": int(payload["counts"]["no_model"]),
         }
 
-    _apply_applicability(records, context)
+    local_status = _load_json(local_path)
+    _require(local_status.get("schema_version") == "yield-curves/v2-local-status/1", "local v2 status schema mismatch")
+    _apply_local_status(records, local_status)
     counts = _counts(records)
     for province in PROVINCES:
         expected = provinces[province]
@@ -649,7 +684,6 @@ def build_status(
             f"{province} operational/review/excluded counts do not sum to modelled",
         )
     _require(counts["totals"]["operational"] > 0, "no operational v2 curves")
-    _require(counts["totals"]["excluded"] > 0, "no excluded v2 curves")
 
     strict_status = _load_json(status_path)
     raw = _load_json(raw_path)
@@ -664,6 +698,16 @@ def build_status(
         "province_order": list(PROVINCES),
         "counts": counts,
         "ws4_119m": ws4,
+        "local_calibration": {
+            "artifact": local_status.get("artifact"),
+            "schema_version": local_status.get("schema_version"),
+            "fit_metrics": local_status.get("fit_metrics"),
+            "counts": local_status.get("counts"),
+            "remaining": local_status.get("remaining"),
+            "uid_1023": local_status.get("uid_1023"),
+            "commit": "4f8b9f1",
+            "labels": local_status.get("labels"),
+        },
         "labels": LABELS,
         "sources": {
             "v2_payloads": {
@@ -672,6 +716,7 @@ def build_status(
             "audit_table": AUDIT_CSV.as_posix(),
             "ws4_audited": WS4_AUDITED.as_posix(),
             "ws4_raw": WS4_RAW.as_posix(),
+            "local_status": LOCAL_STATUS.as_posix(),
         },
         "provinces": {
             province: {

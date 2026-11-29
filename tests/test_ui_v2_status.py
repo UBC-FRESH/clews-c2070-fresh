@@ -44,33 +44,27 @@ def test_status_counts_match_the_audited_operational_set(status: dict) -> None:
     assert "v1_experimental_no_fit" not in status["labels"]
     assert status["counts"]["totals"] == {
         "curves": 1159,
-        "modelled": 454,
-        "operational": 98,
-        "review_required": 142,
-        "excluded": 214,
-        "no_model": 705,
+        "modelled": 588,
+        "operational": 191,
+        "review_required": 397,
+        "excluded": 0,
+        "no_model": 571,
     }
     assert status["counts"]["by_province"] == {
-        "BC": {"curves": 485, "modelled": 264, "operational": 26, "review_required": 101, "excluded": 137, "no_model": 221},
-        "QC": {"curves": 674, "modelled": 190, "operational": 72, "review_required": 41, "excluded": 77, "no_model": 484},
+        "BC": {"curves": 485, "modelled": 208, "operational": 72, "review_required": 136, "excluded": 0, "no_model": 277},
+        "QC": {"curves": 674, "modelled": 380, "operational": 119, "review_required": 261, "excluded": 0, "no_model": 294},
     }
-    assert status["counts"]["exclusion_reasons"] == {
-        "invalid_zero_extrapolated_rounding": 6,
-        "invalid_zero_in_fitted_range": 192,
-        "juvenile_ratio_extreme_harmful": 16,
-    }
-    assert sum(status["counts"]["exclusion_reasons"].values()) == 214
+    assert status["counts"]["exclusion_reasons"] == {}
     assert status["counts"]["review_reasons"] == {
-        "bec_mismatch": 2,
-        "group_fallback_gate": 91,
-        "level_gate": 5,
-        "model_misfit": 1,
-        "no_matching_psp": 25,
-        "review_flag": 18,
+        "donor_fit_quality": 5,
+        "donor_species_bec": 337,
+        "fit_quality": 28,
+        "level_plausibility": 5,
+        "strict_comparison_gate": 22,
     }
     assert status["counts"]["qc_delay_flags"] == {
-        "qc_young_delay_exaggerated": 115,
-        "qc_young_delay_supported": 75,
+        "qc_young_delay_exaggerated": 111,
+        "qc_young_delay_supported": 73,
     }
     assert status["counts"]["qc_midage_hump_curves"] == 45
 
@@ -92,19 +86,22 @@ def test_every_curve_has_a_disposition_and_excluded_curves_stay_visible(
             assert record["disposition"] in {"operational", "review_required", "excluded", "no_model"}
             if record["disposition"] == "review_required":
                 assert record["reason_code"] in {
-                    "bec_mismatch",
-                    "group_fallback_gate",
-                    "level_gate",
-                    "model_misfit",
-                    "no_matching_psp",
-                    "review_flag",
+                    "donor_fit_quality",
+                    "donor_species_bec",
+                    "fit_quality",
+                    "level_plausibility",
+                    "strict_comparison_gate",
                 }
-            if curve["quality"] == "no_ratio_model" or record["coverage"] == "no_model":
+            if record["coverage"] == "no_model":
                 assert record["coverage"] == "no_model"
                 assert record["disposition"] == "no_model"
-                assert record["reason_code"] in {"no_ratio_model", "no_applicability_anchor"}
-                assert record["qc_delay"] is None
-                assert record["qc_hump"] is False
+                assert record["reason_code"] in {
+                    "no_ratio_model",
+                    "no_applicability_anchor",
+                    "missing_bec",
+                    "no_species_points",
+                    "insufficient_local_points",
+                }
                 continue
             assert record["coverage"] == "modelled"
             assert record["disposition"] in {"operational", "review_required", "excluded"}
@@ -120,37 +117,27 @@ def test_every_curve_has_a_disposition_and_excluded_curves_stay_visible(
                     "invalid_zero_in_fitted_range",
                     "juvenile_ratio_extreme_harmful",
                 }
-                assert record["reason"] != "operational with review flags"
     assert total == status["counts"]["totals"]["curves"]
 
 
-def test_excluded_status_is_rendered_rather_than_hidden(status: dict) -> None:
-    excluded = [
-        record
-        for code in ("BC", "QC")
-        for record in status["provinces"][code]["curves"].values()
-        if record["disposition"] == "excluded"
-    ]
-    assert len(excluded) == 214
-    assert {record["reason_code"] for record in excluded} == {
-        "invalid_zero_extrapolated_rounding",
-        "invalid_zero_in_fitted_range",
-        "juvenile_ratio_extreme_harmful",
-    }
+def test_review_and_no_model_status_are_rendered(status: dict) -> None:
+    review = [r for code in ("BC", "QC") for r in status["provinces"][code]["curves"].values() if r["disposition"] == "review_required"]
+    no_model = [r for code in ("BC", "QC") for r in status["provinces"][code]["curves"].values() if r["disposition"] == "no_model"]
+    assert len(review) == 397
+    assert len(no_model) == 571
+    assert not any(r["disposition"] == "excluded" for r in status["provinces"]["BC"]["curves"].values())
     app = APP_JS.read_text(encoding="utf-8")
     html = INDEX_HTML.read_text(encoding="utf-8")
     css = STYLES_CSS.read_text(encoding="utf-8")
-    assert "V2 STATUS: EXCLUDED — " in app
     assert "V2 STATUS: OPERATIONAL" in app
     assert "V2 STATUS: REVIEW REQUIRED" in app
     assert "V2 STATUS: NO MODEL" in app
     assert "REVIEW REQUIRED" in app
     assert "V2 REVIEW REQUIRED" in app
     assert "curve remains visible" in app
-    assert "badge--yield-excluded" in app
-    assert "V2 EXCLUDED" in app
+    assert "badge--yield-review" in app
     assert "badge--yield-no-model" in app
-    assert "badge--yield-excluded" in css
+    assert "badge--yield-review" in css
     assert "badge--yield-no-model" in css
     assert 'id="yield-meta-status"' in html
     assert 'id="yield-meta-status-sub"' in html
@@ -160,23 +147,24 @@ def test_excluded_status_is_rendered_rather_than_hidden(status: dict) -> None:
     assert 'id="yield-v2-release-ws4"' in html
     assert '<details class="yield-basis-details" id="yield-basis-details">' in html
     assert 'id="yield-overlay-caption"' in html
+    assert 'id="yield-basis-local"' in html
     details = html[html.index('id="yield-basis-details"') : html.index('id="yield-v2-release-ws4"')]
     assert "open" not in details
     assert "Basis &amp; status" in details
 
 
-def test_ws4_strict_diagnostic_is_available(status: dict) -> None:
+def test_ws4_local_diagnostic_is_available(status: dict) -> None:
     ws4 = status["ws4_119m"]
     assert ws4["status"] == "diagnostic_available"
     assert ws4["rerun_required"] is False
     assert ws4["national_holdout"] == "failed"
     assert ws4["v1_used"] is False
-    assert ws4["source_mix"]["ws4_v2_area_share"] == pytest.approx(0.230704, abs=1e-9)
-    assert ws4["source_mix"]["ws4_bcqc_core_v2_area_share"] == pytest.approx(0.023675, abs=1e-9)
-    assert ws4["sustainable_delta_pct"] == pytest.approx(0.0503577495, abs=1e-9)
-    assert ws4["operable_delta_pct"] == pytest.approx(-0.6615937424, abs=1e-9)
-    assert ws4["shortfall_delta_pct"] == pytest.approx(14.9500779051, abs=1e-9)
-    assert ws4["max_operable_delta_pct"] == pytest.approx(22.2918082651, abs=1e-9)
+    assert ws4["source_mix"]["ws4_v2_area_share"] == pytest.approx(0.342622, abs=1e-9)
+    assert ws4["source_mix"]["ws4_bcqc_core_v2_area_share"] == pytest.approx(0.135593, abs=1e-9)
+    assert ws4["sustainable_delta_pct"] == pytest.approx(0.0953464328, abs=1e-9)
+    assert ws4["operable_delta_pct"] == pytest.approx(-1.4708427099, abs=1e-9)
+    assert ws4["shortfall_delta_pct"] == pytest.approx(28.3737748881, abs=1e-9)
+    assert ws4["max_operable_delta_pct"] == pytest.approx(18.3301638157, abs=1e-9)
     assert ws4["osecan"] == {
         "sustainable_primary_matches": 7,
         "sustainable_positions": 7,
@@ -185,37 +173,37 @@ def test_ws4_strict_diagnostic_is_available(status: dict) -> None:
         "operable_secondary_matches": 6,
         "official_unchanged": True,
     }
-    assert ws4["operational_curves"] == 98
-    assert ws4["review_required_curves"] == 142
-    assert ws4["excluded_curves"] == 214
-    assert ws4["no_model_curves"] == 705
-    assert ws4["commits"]["ws4"] == "5034863"
-    assert ws4["references"]["report"] == "docs/ws4-v2-operational-119m.md"
-    assert ws4["references"]["audit_report"] == "tmp/v2_audit/REPORT.md"
-    assert ws4["references"]["source_mix"] == "tmp/ws4_v2_operational/curve_source_mix.csv"
+    assert ws4["operational_curves"] == 191
+    assert ws4["review_required_curves"] == 397
+    assert ws4["excluded_curves"] == 0
+    assert ws4["no_model_curves"] == 571
+    assert ws4["commits"]["ws4"] == "1e34d43"
+    assert ws4["fit_evidence"]["median_abs_log_bias_before"] == 0.289
+    assert ws4["fit_evidence"]["median_abs_log_bias_after"] == 0.0
+    assert ws4["fit_evidence"]["within_20_share_before"] == 0.325
+    assert ws4["fit_evidence"]["within_20_share_after"] == 0.96
     app = APP_JS.read_text(encoding="utf-8")
-    assert "Strict WS4 119 Mm3 diagnostic: " in app
-    assert "sustainable " in app
-    assert "operable " in app
-    assert "shortfall " in app
-    assert "not a national yield." in app
+    assert "Local-calibrated WS4 119 Mm3 diagnostic: " in app
+    assert "In-sample local fit:" in app
+    assert "Remaining gaps:" in app
+    assert "donor/local-level out-of-sample evidence is weaker" in app
     assert "YIELD_V2_STATUS_PATH" in app
 
 
 def test_status_copy_does_not_hardcode_the_audit_counts() -> None:
     app = APP_JS.read_text(encoding="utf-8")
-    for literal in ("98 operational", "142 review", "214 excluded", "705 no-model", "29.5", "+0.119", "-1.032", "+21.01"):
+    for literal in ("191 operational", "397 review", "0 excluded", "571 no-model", "29.5", "+0.119", "-1.032", "+21.01"):
         assert literal not in app
     assert "'V2 ' + fmt(totals.operational, 0) + ' op / '" in app
     assert "review / '" in app
-    assert "WS4 area · sustainable " in app
+    assert "WS4-mapped area (" in app
     assert "v1 experimental" not in app.lower()
     assert "yield-show-transformed" not in app
     assert "points.transformed" not in app
     html = INDEX_HTML.read_text(encoding="utf-8")
     css = STYLES_CSS.read_text(encoding="utf-8")
     panel = html[html.index('id="yield-v2-release"') : html.index('id="yield-sane-note"')]
-    for literal in ("98 operational", "142 review", "214 excluded", "705 no-model"):
+    for literal in ("191 operational", "397 review", "0 excluded", "571 no-model"):
         assert literal not in panel
     assert 'id="yield-v2-filter"' in html
     assert 'value="review_required"' in html
@@ -236,13 +224,33 @@ def test_status_copy_does_not_hardcode_the_audit_counts() -> None:
     assert "yield-v1-note" not in html
 
 
-def test_uid1023_is_model_misfit_review_required(status: dict) -> None:
+def test_local_calibration_fit_and_gaps(status: dict) -> None:
+    local = status["local_calibration"]
+    assert local["commit"] == "4f8b9f1"
+    assert local["fit_metrics"]["overall"]["before_bias_median_abs_log"] == pytest.approx(0.2887372431, abs=1e-9)
+    assert local["fit_metrics"]["overall"]["after_bias_median_abs_log"] == pytest.approx(0.0, abs=1e-9)
+    assert local["fit_metrics"]["overall"]["before_within_20_share"] == pytest.approx(0.3253886769, abs=1e-9)
+    assert local["fit_metrics"]["overall"]["after_within_20_share"] == pytest.approx(0.9600007705, abs=1e-9)
+    assert local["counts"]["reasons"]["no_model"] == {
+        "insufficient_local_points": 31,
+        "missing_bec": 328,
+        "no_species_points": 212,
+    }
+    assert local["counts"]["reasons"]["review"] == {
+        "donor_fit_quality": 5,
+        "donor_species_bec": 337,
+        "fit_quality": 28,
+        "level_plausibility": 5,
+        "strict_comparison_gate": 22,
+    }
+
+
+def test_uid1023_is_no_model_no_species_points(status: dict) -> None:
     record = status["provinces"]["BC"]["curves"]["1023"]
-    assert record["disposition"] == "review_required"
-    assert record["reason_code"] == "model_misfit"
-    assert "0 PICE.MAR points" in record["reason"]
-    assert record["applicability"]["exact_species_points"] == 0
-    assert record["applicability"]["v2_to_raw"] == pytest.approx(3.8454664342, abs=1e-9)
+    assert record["disposition"] == "no_model"
+    assert record["reason_code"] == "no_species_points"
+    assert "no same-tile" in record["reason"]
+    assert status["local_calibration"]["uid_1023"]["disposition"] == "no_model"
 
 
 def test_v1_is_absent_from_ws4_validation_text() -> None:

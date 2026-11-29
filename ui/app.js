@@ -8676,7 +8676,7 @@
     });
     requireTrue(totals.curves === totals.modelled + totals.no_model, 'v2 status curve counts do not conserve');
     requireTrue(totals.modelled === totals.operational + totals.review_required + totals.excluded, 'v2 status modelled counts do not conserve');
-    requireTrue(totals.operational > 0 && totals.review_required > 0 && totals.excluded > 0, 'v2 status must carry operational, review, and excluded curves');
+    requireTrue(totals.operational > 0 && totals.review_required > 0, 'v2 status must carry operational and review curves');
     var byProvince = data.counts.by_province;
     requireTrue(byProvince && byProvince.BC && byProvince.QC, 'v2 status province counts are missing');
     ['BC', 'QC'].forEach(function (code) {
@@ -8695,6 +8695,9 @@
     });
     requireTrue(ws4.osecan && ws4.osecan.sustainable_positions === 7 && ws4.osecan.operable_positions === 7, 'WS4 OSeCAN positions are invalid');
     requireTrue(ws4.references && ws4.references.report && ws4.references.audit_report && ws4.references.source_mix, 'v2 status reference paths are missing');
+    requireTrue(data.local_calibration && data.local_calibration.fit_metrics && data.local_calibration.fit_metrics.overall, 'local calibration evidence is missing');
+    requireTrue(data.local_calibration.uid_1023 && data.local_calibration.uid_1023.disposition === 'no_model', 'UID 1023 local status is missing');
+    requireTrue(data.local_calibration.uid_1023.reason_code === 'no_species_points', 'UID 1023 must be no_species_points');
     requireTrue(data.provinces && data.provinces.BC && data.provinces.QC, 'v2 status province records are missing');
     var recordCount = 0;
     ['BC', 'QC'].forEach(function (code) {
@@ -9443,7 +9446,8 @@
       counts.textContent = 'V2 ' + fmt(totals.operational, 0) + ' op / ' +
         fmt(totals.review_required, 0) + ' review / ' +
         fmt(totals.excluded, 0) + ' excl / ' + fmt(totals.no_model, 0) + ' no-model · ' +
-        fmt(Number(ws4.source_mix.ws4_v2_area_share) * 100, 1) + '% WS4 area · sustainable ' +
+        fmt(Number(ws4.source_mix.ws4_v2_area_share) * 100, 1) + '% WS4-mapped area (' +
+        fmt(Number(ws4.source_mix.ws4_bcqc_core_v2_area_share) * 100, 1) + '% BC/QC core) · sustainable ' +
         fmtSignedPct(ws4.sustainable_delta_pct, 3) + ' / operable ' +
         fmtSignedPct(ws4.operable_delta_pct, 3) + ' / shortfall ' +
         fmtSignedPct(ws4.shortfall_delta_pct, 2) + ' · holdout ' +
@@ -9451,7 +9455,7 @@
     }
     var strip = $('yield-v2-release-ws4');
     if (strip) {
-      strip.textContent = 'Strict WS4 119 Mm3 diagnostic: ' +
+      strip.textContent = 'Local-calibrated WS4 119 Mm3 diagnostic: ' +
         fmt(Number(ws4.source_mix.ws4_v2_area_share) * 100, 1) + '% WS4-mapped area v2 (' +
         fmt(Number(ws4.source_mix.ws4_bcqc_core_v2_area_share) * 100, 1) + '% BC/QC core); ' +
         'sustainable ' + fmtSignedPct(ws4.sustainable_delta_pct, 3) +
@@ -9473,6 +9477,27 @@
         fmt(province.excluded, 0) + ' excluded · ' + fmt(province.no_model, 0) + ' no-model. ' +
         'Validation compares v2 with raw RSYC and observed data only. Review and excluded curves remain selectable and are badged.';
     }
+    var local = data.local_calibration || {};
+    var localNote = $('yield-basis-local');
+    if (localNote) {
+      var fit = (local.fit_metrics && local.fit_metrics.overall) || {};
+      var localReasons = (local.counts && local.counts.reasons) || {};
+      var noModelReasons = localReasons.no_model || {};
+      var reviewReasons = localReasons.review || {};
+      var reviewTotal = Object.keys(reviewReasons).reduce(function (sum, key) {
+        return sum + Number(reviewReasons[key] || 0);
+      }, 0);
+      localNote.textContent = 'In-sample local fit: median |log bias| ' +
+        fmt(fit.before_bias_median_abs_log, 3) + ' → ' + fmt(fit.after_bias_median_abs_log, 3) +
+        '; within ±20% ' + fmtPct(fit.before_within_20_share, 1) + ' → ' +
+        fmtPct(fit.after_within_20_share, 1) +
+        '. Remaining gaps: ' + fmt(totals.no_model, 0) + ' no-model (' +
+        fmt(noModelReasons.missing_bec || 0, 0) + ' missing BEC/dom_bio, ' +
+        fmt(noModelReasons.no_species_points || 0, 0) + ' no same-tile species, ' +
+        fmt(noModelReasons.insufficient_local_points || 0, 0) + ' insufficient local points); ' +
+        fmt(reviewTotal, 0) + ' review donors without local validation. ' +
+        'The fit is in-sample; donor/local-level out-of-sample evidence is weaker.';
+    }
     var sources = $('yield-v2-release-sources');
     if (sources) {
       sources.textContent = [
@@ -9480,6 +9505,7 @@
         'Audit report: ' + ws4.references.audit_report,
         'Audit table: ' + ws4.references.audit_table,
         'Source mix: ' + ws4.references.source_mix,
+        'Local status: ' + (data.sources && data.sources.local_status ? data.sources.local_status : 'tmp/v2_local_calibration/v2_status_local.json'),
         'Model flags: ' + ws4.references.model_flags
       ].join(' · ');
     }

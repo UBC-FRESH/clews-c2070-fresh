@@ -20,28 +20,42 @@
     "BC|1023": {
       "tile_id": "F3",
       "species": "PICE.MAR",
-      "reason": "F3 PSP cloud has 0 PICE.MAR points; displayed points are 82% FD and the V_sane/v2 overlay uses the CWH spruce group",
-      "disposition": "review_required",
-      "reason_code": "model_misfit"
+      "reason": "no same-tile, same-species, same-BEC PSP/PEP points",
+      "disposition": "no_model",
+      "reason_code": "no_species_points"
     }
   },
   "counts": {
     "curves": 1159,
-    "operational": 98,
-    "review_required": 142,
-    "excluded": 214,
-    "no_model": 705
+    "operational": 191,
+    "review_required": 397,
+    "excluded": 0,
+    "no_model": 571
   },
   "prior_operational_curves": 273,
   "ws4_119m": {
     "status": "diagnostic_available",
     "rerun_required": false,
-    "strict_operational_curves": 98,
-    "ws4_v2_area_share": 0.230704,
-    "sustainable_delta_pct": 0.0503577495,
-    "operable_delta_pct": -0.6615937424,
-    "shortfall_delta_pct": 14.9500779051,
+    "local_operational_curves": 191,
+    "ws4_v2_area_share": 0.342622,
+    "ws4_bcqc_core_area_share": 0.135593,
+    "sustainable_delta_pct": 0.0953464328,
+    "operable_delta_pct": -1.4708427099,
+    "shortfall_delta_pct": 28.3737748881,
+    "max_operable_delta_pct": 18.3301638157,
     "national_holdout": "failed",
     "v1_used": false
+  },
+  "local_calibration": {
+    "commit": "4f8b9f1",
+    "ws4_commit": "1e34d43",
+    "fit_in_sample_median_abs_log_bias": [
+      0.289,
+      0.0
+    ],
+    "fit_in_sample_within_20_share": [
+      0.325,
+      0.96
+    ]
   }
 }
