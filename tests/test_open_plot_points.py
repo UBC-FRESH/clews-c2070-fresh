@@ -124,8 +124,7 @@ def test_qc_pep_adapter_pads_plot_id_and_joins_the_tile(tmp_path: Path) -> None:
             "n_trees_live": [20.0, 22.0],
         }
     ).to_csv(pep, index=False)
-    tiles = _tiles(tmp_path / "qc_tiles.gpkg", crs="EPSG:4326")
-    # The synthetic tile is in BC Albers; rebuild it around lon/lat for this test.
+    tiles = tmp_path / "qc_tiles.gpkg"
     gpd.GeoDataFrame(
         {"TileID": ["E5"]}, geometry=[box(-74.0, 51.0, -72.0, 53.0)], crs="EPSG:4326"
     ).to_file(tiles, layer="RSYC_tiles", driver="GPKG")
