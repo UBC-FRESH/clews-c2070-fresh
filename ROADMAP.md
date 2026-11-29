@@ -142,9 +142,10 @@ v4.17 state, BC first, without publishing the staged QC demotions early and
 without changing WS4, OSeCAN, chain v5.1, the data submodule, or any model.
 
 Identifier note: P4 is this 2026-11 yield-curve phase. The closed 2026-07
-section `Phase 4: Real Diagnostic SCANFI+Gauthier Input Materialization` below
-is retained for history and is not this phase. The BC+QC Foundation planning
-surface in `planning/bc_qc_pipeline_strategy.md` is also historical.
+section `Phase 4 (2026-07, closed): Real Diagnostic SCANFI+Gauthier Input
+Materialization` below is retained for history and is not this phase. The BC+QC
+Foundation planning surface in `planning/bc_qc_pipeline_strategy.md` is also
+historical.
 
 - [x] P4.0 Scaffold and reconcile the phase: preserve the prepared v4.17 state (#33)
   and create the P4 branch and issues, write the plan and ADR 0010, and add this

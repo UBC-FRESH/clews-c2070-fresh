@@ -243,6 +243,10 @@ Additional P4 gates:
   Relative to `main`, the base commit is 495 commits ahead because the branch
   also carries earlier portal and WS4 history; the P4 PR will show 497 commits
   and must be reviewed as one history. No cherry-pick or rewrite is attempted.
+- The closed 2026-07 `Phase 4 (2026-07, closed): Real Diagnostic
+  SCANFI+Gauthier Input Materialization` section is retained in `ROADMAP.md` but
+  its dated heading is outside the workflow phase grammar, so it cannot collide
+  with the P4 tracker row.
 - The old branch is not pushed in P4.0 and is not deleted. The P4 branch is
   pushed without force.
 - The portal is not published. Publication is an external-visible action that
