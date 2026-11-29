@@ -552,7 +552,6 @@ def summarise(frame: pd.DataFrame) -> dict[str, Any]:
     by_dom = (
         frame.groupby(["qc_dom_bio_name", "grade"]).size().reset_index(name="curves").sort_values(["qc_dom_bio_name", "curves"], ascending=[True, False])
     )
-    old_v2_levels = pd.to_numeric(frame["old_v2_level_median_abs_log"], errors="coerce").dropna()
     fit_counts = frame["fit_method"].value_counts().to_dict()
     failure_counts: dict[str, int] = {}
     for failures in frame["hard_failures"].fillna(""):
@@ -570,6 +569,7 @@ def summarise(frame: pd.DataFrame) -> dict[str, Any]:
         "age_basis": "QC PEP core-height age; not BC total age",
         "payload_method": PAYLOAD_METHOD,
         "observed_display": "binned_median_pchip",
+        "old_v2_aggregate": "withdrawn: v2_qc is overwritten by the casebook export; per-record old_v2 fields are not aggregated",
         "dom_bio": by_dom.to_dict("records"),
         "fit_counts": {key: int(value) for key, value in sorted(fit_counts.items())},
         "hard_failures": dict(sorted(failure_counts.items(), key=lambda item: (-item[1], item[0]))),
@@ -577,8 +577,6 @@ def summarise(frame: pd.DataFrame) -> dict[str, Any]:
             "local_n_median": _median(frame.loc[frame["local_n"] >= MIN_N, "local_n"]),
             "heldout_median_abs_log": _median(frame["heldout_older_half_median_abs_log"]),
             "level_median_abs_log": _median(frame["level_median_abs_log"]),
-            "old_v2_level_median_abs_log": _median(old_v2_levels),
-            "old_v2_level_curves": int(len(old_v2_levels)),
         },
     }
 
@@ -639,7 +637,6 @@ def plot_contact_sheet(frame: pd.DataFrame, curves: pd.DataFrame) -> Path:
     psp["age"] = pd.to_numeric(psp["age"], errors="coerce")
     psp["volume_total_m3ha"] = pd.to_numeric(psp["volume_total_m3ha"], errors="coerce")
     raw = load_json(UI / "province" / "QC.json")["curves"]
-    v2 = load_json(UI / "v2_qc.json")["curves"]
     local_map = {
         int(uid): group.sort_values("age")["volume"].to_numpy(float)
         for uid, group in curves.groupby("curve_uid")
@@ -693,9 +690,6 @@ def plot_contact_sheet(frame: pd.DataFrame, curves: pd.DataFrame) -> Path:
         if raw_curve.get("raw"):
             raw_values = np.asarray([p[1] for p in raw_curve["raw"]], dtype=float)
             axis.plot(AGES, raw_values, color="#888888", lw=0.9, label="raw")
-        old = v2.get(str(uid), {})
-        if old.get("v2_potential") and row["grade"] != "DONOR":
-            axis.plot(AGES, np.asarray(old["v2_potential"], dtype=float), color="#c51b7d", lw=1.0, label="old v2")
         if uid in local_map:
             axis.plot(AGES, local_map[uid], color="#2166ac", lw=1.6, label="QC 5-param total")
         elif uid in fit_map:
@@ -730,7 +724,7 @@ def plot_contact_sheet(frame: pd.DataFrame, curves: pd.DataFrame) -> Path:
             axis.legend(fontsize=6, loc="lower right", frameon=False)
     for axis in axes.flat[len(picks):]:
         axis.set_visible(False)
-    fig.suptitle("QC casebook contact sheet — QC PEP total cloud/IQR, raw, old v2, 5-param payload, PCHIP observed", fontsize=12)
+    fig.suptitle("QC casebook contact sheet — QC PEP total cloud/IQR, raw, 5-param payload, PCHIP observed", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.96))
     path = OUT / "qc_contact_sheet.png"
     fig.savefig(path, dpi=150)

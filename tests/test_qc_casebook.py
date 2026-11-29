@@ -92,7 +92,7 @@ def test_integration_qc_casebook_grades_and_snapshot() -> None:
     assert summary["grades"]["REVIEW"] == 362
     assert summary["operational"] == 156
     assert summary["payload_method"] == "qc_local_5param"
-    assert summary["evidence"]["old_v2_level_curves"] >= 0
+    assert "old_v2_level_median_abs_log" not in summary["evidence"]
     assert "Pessière à mousses" in set(frame["qc_dom_bio_name"])
     assert not curves.empty
     assert set(curves["age_basis"]) == {"core_height"}

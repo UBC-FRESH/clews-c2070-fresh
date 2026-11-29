@@ -75,11 +75,12 @@ level, held-out, n, and fallback thresholds are unchanged from v4.12.
 - Held-out older-half median |log|: **0.290** over **339** accepted fits
   (GROUP 0.290; PROVISIONAL 0.195; REVIEW 0.405)
 - Local level median |log|: **0.080** over **320** curves with level support
-- Old v2 level median |log|: **0.000** over **81** curves with old v2 present.
-  v4.12 nulled non-operational old payloads, and the 81 remaining old payloads
-  are the same group medians, so this aggregate is tautological and is not
-  used as evidence. The earlier 0.244 figure is withdrawn because its
-  denominator was a pre-export carrier set that no longer exists.
+- Old v2 level median |log|: aggregate **withdrawn**. The exporter overwrites
+  `v2_qc.json`, so after an export there is no independent old-v2 carrier to
+  compare; re-reading it would compare the casebook payload with itself. The
+  earlier 0.244 and 0.0 figures both depended on a pre-export carrier set, so
+  the summary no longer publishes an aggregate. Per-record old-v2 columns are
+  retained only as a diagnostic of whatever carrier was present at build time.
 
 ## Families / dom_bio
 
@@ -155,10 +156,11 @@ Other named remaining failures:
 - 6 REVIEW curves (56, 59, 60, 58, 1000, 72);
 - 2 BFEC_PRIOR curves (1300, 1644).
 
-Each panel shows the QC PEP total cloud and IQR, raw RSYC, old v2 where
-present, the 5-parameter payload (blue solid; blue dashed for an accepted fit
-that still fails a gate), the PCHIP binned median (dotted observed overlay),
-and level/held-out/R² metrics. Inspection: the operational
+Each panel shows the QC PEP total cloud and IQR, raw RSYC, the 5-parameter
+payload (blue solid; blue dashed for an accepted fit that still fails a gate),
+the PCHIP binned median (dotted observed overlay), and level/held-out/R²
+metrics. Old v2 is not overlaid because the export overwrites its carrier.
+Inspection: the operational
 5-parameter curves are smooth single-peak curves with no jumps, flat
 post-peak plateaus, terminal collapse, or level-high mismatch; BFEC panels have
 no total-volume payload and show the merchantable prior only as a dashed
