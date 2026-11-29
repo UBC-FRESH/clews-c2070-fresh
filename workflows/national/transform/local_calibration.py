@@ -51,6 +51,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 CONFIG_PATH = Path(__file__).with_name("config") / "local_calibration.json"
 DEFAULT_BUNDLE_DIR = REPO_ROOT / "ui" / "public" / "data" / "yield_curves"
 DEFAULT_DOMAINS_PATH = Path(__file__).with_name("domains.json")
+DEFAULT_TILE_LABEL_MAP = Path(__file__).with_name("config") / "tile_bec_dom_bio.json"
 DEFAULT_BEFORE_STATUS = DEFAULT_BUNDLE_DIR / "v2_status.json"
 DEFAULT_WS4_MIX = REPO_ROOT / "tmp" / "ws4_v2_operational" / "curve_source_mix.csv"
 DEFAULT_OUT_DIR = REPO_ROOT / "tmp" / "v2_local_calibration"
@@ -86,6 +87,7 @@ class SpeciesRule:
 class CalibrationConfig:
     thresholds: Mapping[str, float]
     species: Mapping[str, Mapping[str, Any]]
+    tile_label_map: Path | None = None
 
     @classmethod
     def load(cls, path: Path = CONFIG_PATH) -> CalibrationConfig:
@@ -95,6 +97,11 @@ class CalibrationConfig:
         species = payload.get("species")
         if not isinstance(thresholds, dict) or not isinstance(species, dict):
             raise LocalCalibrationError(f"calibration config is missing thresholds or species: {path}")
+        tile_label_map = payload.get("tile_label_map")
+        if tile_label_map is not None:
+            tile_label_map = Path(str(tile_label_map))
+            if not tile_label_map.is_absolute():
+                tile_label_map = path.parent / tile_label_map
         parsed = {str(key): float(value) for key, value in thresholds.items()}
         required = {
             "age_bin_width",
@@ -122,7 +129,7 @@ class CalibrationConfig:
         missing = required - set(parsed)
         if missing:
             raise LocalCalibrationError(f"calibration config missing thresholds: {sorted(missing)}")
-        return cls(thresholds=parsed, species=species)
+        return cls(thresholds=parsed, species=species, tile_label_map=tile_label_map)
 
     def value(self, key: str) -> float:
         return float(self.thresholds[key])
@@ -300,8 +307,30 @@ def _species_rule(
     return SpeciesRule(key=key, kind="group", point_groups=frozenset(str(value) for value in item))
 
 
-def load_tile_bec_maps(path: Path = DEFAULT_DOMAINS_PATH) -> dict[str, dict[str, str]]:
+def load_tile_bec_maps(path: Path = DEFAULT_TILE_LABEL_MAP) -> dict[str, dict[str, str]]:
+    """Read the committed tile-label map.
+
+    The dedicated ``tile_bec_dom_bio`` artifact is preferred.  The legacy
+    ``domains.json`` sections remain readable so callers can compare or replay
+    an older run without a second parser.
+    """
     payload = _read_json(path)
+    schema = str(payload.get("schema_version", ""))
+    if schema.startswith("tile-bec-dom-bio/"):
+        bc: dict[str, str] = {}
+        qc: dict[str, str] = {}
+        for raw_tile, record in (payload.get("tiles") or {}).items():
+            tile = str(raw_tile).upper()
+            province = str(record.get("province", "")).upper()
+            if province == "BC":
+                label = str(record.get("bec_zone", "unknown")).upper()
+                if label and label != "UNKNOWN":
+                    bc[tile] = label
+            elif province == "QC":
+                label = str(record.get("dom_bio", "unknown"))
+                if label and label.lower() != "unknown":
+                    qc[tile] = label
+        return {"BC": bc, "QC": qc}
     return {
         "BC": {str(key).upper(): str(value).upper() for key, value in payload.get("bc_tile_bec", {}).items()},
         "QC": {str(key).upper(): str(value) for key, value in payload.get("qc_tile_dom_bio", {}).items()},
@@ -1097,13 +1126,14 @@ def run_calibration(
     *,
     bundle_dir: Path = DEFAULT_BUNDLE_DIR,
     config_path: Path = CONFIG_PATH,
-    domains_path: Path = DEFAULT_DOMAINS_PATH,
+    domains_path: Path | None = None,
     before_status_path: Path = DEFAULT_BEFORE_STATUS,
     ws4_mix_path: Path = DEFAULT_WS4_MIX,
 ) -> dict[str, Any]:
     """Calibrate every BC/QC curve and build the diagnostic status payload."""
     config = CalibrationConfig.load(config_path)
-    maps = load_tile_bec_maps(domains_path)
+    label_map_path = domains_path or config.tile_label_map or DEFAULT_TILE_LABEL_MAP
+    maps = load_tile_bec_maps(label_map_path)
     before = _before_counts(before_status_path)
     anchor_cache: dict[str, AnchorFit] = {}
     rows: list[dict[str, Any]] = []
@@ -1214,6 +1244,7 @@ def run_calibration(
     coverage = _coverage_ws4(frame, ws4_mix_path)
     transitions = _transitions(frame)
     metrics = _fit_summary(comparison, frame)
+    donor_evidence = _donor_summary(anchor_frame, frame)
     status = {
         "schema_version": STATUS_SCHEMA,
         "artifact": STATUS_ARTIFACT,
@@ -1233,6 +1264,7 @@ def run_calibration(
         "transitions": transitions,
         "remaining": _remaining_table(frame),
         "fit_metrics": metrics,
+        "donor_evidence": donor_evidence,
         "coverage_ws4": coverage,
         "uid_1023": _uid_record(frame, records, 1023),
         "curves": records,
@@ -1490,7 +1522,69 @@ def _fit_summary(comparison: pd.DataFrame, frame: pd.DataFrame) -> dict[str, Any
         "by_age_band": by("age_band"),
         "by_domain": by("domain"),
         "by_species_group": by("species_group"),
-        "note": "Local-fit bias is in-sample against the same bins used to fit; donor/local-level bias is out-of-sample for the donor or shape and is the stronger evidence. The table is restricted to the after-operational set with at least two local bins.",
+        "note": "Local-fit bias is in-sample against the same bins used to fit and covers only the operational after set. Donor evidence is reported separately in donor_evidence; a donor fit is against the donor's own PSP/PEP bins, not the tile, and is never local validation.",
+    }
+
+
+def _donor_summary(anchors: pd.DataFrame, frame: pd.DataFrame) -> dict[str, Any]:
+    """Summarise donor-only evidence separately from the local fit table."""
+    donor_curves = frame[frame["calibration"] == "donor_species_bec"].copy()
+    if donor_curves.empty:
+        return {"available": False, "reason": "no donor_species_bec curves"}
+    if anchors.empty:
+        return {"available": False, "reason": "no donor anchors"}
+    columns = [
+        "anchor_id",
+        "n_obs",
+        "n_bins",
+        "bias_median_abs_log",
+        "bias_mean_abs_log",
+        "within_20_share",
+        "within_iqr_share",
+        "quality_flag",
+        "flags",
+    ]
+    anchor_metrics = anchors[columns].rename(
+        columns={
+            "n_obs": "anchor_n_obs",
+            "n_bins": "anchor_n_bins",
+            "bias_median_abs_log": "anchor_bias_median_abs_log",
+            "bias_mean_abs_log": "anchor_bias_mean_abs_log",
+            "within_20_share": "anchor_within_20_share",
+            "within_iqr_share": "anchor_within_iqr_share",
+            "quality_flag": "anchor_quality_flag",
+            "flags": "anchor_flags",
+        }
+    )
+    merged = donor_curves.merge(anchor_metrics, on="anchor_id", how="left")
+
+    def aggregate(part: pd.DataFrame) -> dict[str, Any]:
+        return {
+            "curves": len(part),
+            "donor_points": int(part["donor_n"].median()),
+            "donor_bins": int(part["donor_bins"].median()),
+            "anchors": int(part["anchor_id"].nunique()),
+            "bias_median_abs_log": float(part["anchor_bias_median_abs_log"].median()),
+            "bias_mean_abs_log": float(part["anchor_bias_mean_abs_log"].mean()),
+            "within_20_share": float(part["anchor_within_20_share"].mean()),
+            "within_iqr_share": float(part["anchor_within_iqr_share"].mean()),
+            "share_quality_ok": float((part["anchor_quality_flag"] == "ok").mean()),
+        }
+
+    def by(column: str) -> list[dict[str, Any]]:
+        rows = []
+        for key, part in merged.groupby(column, dropna=False):
+            rows.append({"key": str(key), **aggregate(part)})
+        return sorted(rows, key=lambda item: item["key"])
+
+    return {
+        "available": True,
+        "overall": aggregate(merged),
+        "by_province": by("province"),
+        "by_bec": by("bec"),
+        "by_species_key": by("species_key"),
+        "by_disposition": by("disposition"),
+        "note": "Donor bias is measured against the donor's own PSP/PEP bins. It is out-of-sample for the tile and is not local validation; every donor remains review_required.",
     }
 
 
@@ -1523,6 +1617,7 @@ def _anchor_table(anchors: Mapping[str, AnchorFit]) -> pd.DataFrame:
                 "method": anchor.method,
                 "r2_log": anchor.r2_log,
                 "bias_median_abs_log": anchor.bias_median_abs_log,
+                "bias_mean_abs_log": anchor.bias_mean_abs_log,
                 "within_20_share": anchor.within_20_share,
                 "within_iqr_share": anchor.within_iqr_share,
                 "v100": anchor.v100,
@@ -1753,6 +1848,79 @@ def _render_report(status: Mapping[str, Any]) -> str:
     else:
         lines.append(f"_Fit metrics unavailable: {metrics.get('reason', 'unknown')}._")
 
+    donor = status.get("donor_evidence", {})
+    lines.extend(["", "## Donor / out-of-sample evidence", ""])
+    if donor.get("available"):
+        overall = donor["overall"]
+        lines.extend(
+            [
+                _md_table(
+                    [
+                        {
+                            "curves": overall["curves"],
+                            "anchors": overall["anchors"],
+                            "median_donor_points": overall["donor_points"],
+                            "median_donor_bins": overall["donor_bins"],
+                            "bias_median_abs_log": overall["bias_median_abs_log"],
+                            "bias_mean_abs_log": overall["bias_mean_abs_log"],
+                            "within_20_share": overall["within_20_share"],
+                            "share_quality_ok": overall["share_quality_ok"],
+                        }
+                    ],
+                    [
+                        "curves",
+                        "anchors",
+                        "median_donor_points",
+                        "median_donor_bins",
+                        "bias_median_abs_log",
+                        "bias_mean_abs_log",
+                        "within_20_share",
+                        "share_quality_ok",
+                    ],
+                ),
+                "",
+                "### By province",
+                "",
+                _md_table(
+                    [
+                        {
+                            "province": row["key"],
+                            "curves": row["curves"],
+                            "anchors": row["anchors"],
+                            "bias_median": row["bias_median_abs_log"],
+                            "bias_mean": row["bias_mean_abs_log"],
+                            "within_20": row["within_20_share"],
+                            "quality_ok": row["share_quality_ok"],
+                        }
+                        for row in donor["by_province"]
+                    ],
+                    ["province", "curves", "anchors", "bias_median", "bias_mean", "within_20", "quality_ok"],
+                ),
+                "",
+                "### By BEC / dom_bio (top 20 by curves)",
+                "",
+                _md_table(
+                    [
+                        {
+                            "bec": row["key"],
+                            "curves": row["curves"],
+                            "anchors": row["anchors"],
+                            "bias_median": row["bias_median_abs_log"],
+                            "bias_mean": row["bias_mean_abs_log"],
+                            "within_20": row["within_20_share"],
+                            "quality_ok": row["share_quality_ok"],
+                        }
+                        for row in sorted(donor["by_bec"], key=lambda item: -item["curves"])[:20]
+                    ],
+                    ["bec", "curves", "anchors", "bias_median", "bias_mean", "within_20", "quality_ok"],
+                ),
+                "",
+                donor["note"],
+            ]
+        )
+    else:
+        lines.append(f"_Donor evidence unavailable: {donor.get('reason', 'unknown')}._")
+
     coverage = status["coverage_ws4"]
     lines.extend(["", "## Coverage against the existing WS4 model map", ""])
     if coverage.get("available"):
@@ -1897,7 +2065,12 @@ def main(argv: Iterable[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bundle-dir", type=Path, default=DEFAULT_BUNDLE_DIR)
     parser.add_argument("--config", type=Path, default=CONFIG_PATH)
-    parser.add_argument("--domains", type=Path, default=DEFAULT_DOMAINS_PATH)
+    parser.add_argument(
+        "--domains",
+        type=Path,
+        default=None,
+        help="legacy domains.json or dedicated tile_bec_dom_bio.json; defaults to the calibration config tile_label_map",
+    )
     parser.add_argument("--before-status", type=Path, default=DEFAULT_BEFORE_STATUS)
     parser.add_argument("--ws4-mix", type=Path, default=DEFAULT_WS4_MIX)
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)

@@ -14,6 +14,15 @@ from workflows.national.transform import local_calibration as lc
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = REPO_ROOT / "ui/public/data/yield_curves"
 CONFIG = lc.CalibrationConfig.load()
+FORMER_MISSING_LABEL_TILES = frozenset(
+    {
+        "E4", "I1", "K7", "L1", "L4", "L7", "M2", "M4", "N2", "N6", "O2", "O4",
+        "P2", "P3", "Q2", "B29", "F32", "G23", "H23", "H24", "H25", "H26", "I23",
+        "I24", "I25", "I26", "I27", "J23", "J24", "J25", "J26", "J27", "J28",
+        "J29", "J33", "K23", "K24", "K25", "K26", "K27", "K28", "K29", "L24",
+        "L25", "L26", "L27", "L28", "L29", "M25", "M27", "M28", "M29",
+    }
+)
 
 
 def _five(t: np.ndarray, b1: float = 400.0, b2: float = 0.03, b3: float = 1.2, b4: float = 0.0) -> np.ndarray:
@@ -307,6 +316,20 @@ def test_committed_bundle_recomputes_without_cross_species_and_conserves(tmp_pat
     assert uid["calibration"] == "no_model"
     assert uid["local_n"] == 0
     assert uid["donor_n"] == 0
+
+    # The extended tile map fills the 328 formerly missing-label curves without
+    # promoting any of them: they become donor review or remain no_model.
+    former = frame[frame["tile_id"].isin(FORMER_MISSING_LABEL_TILES)]
+    assert len(former) == 328
+    assert not (former["disposition"] == "operational").any()
+    assert (former["calibration"] == "donor_species_bec").sum() == 66
+    assert (former["reason_code"] == "missing_bec").sum() == 5  # M29 is explicit unknown
+    assert (former["reason_code"] == "no_species_points").sum() == 257
+    assert status["after"]["reasons"]["no_model"]["missing_bec"] == 5
+    assert status["donor_evidence"]["available"] is True
+    assert status["donor_evidence"]["overall"]["curves"] == len(
+        frame[frame["calibration"] == "donor_species_bec"]
+    )
 
     coverage = status["coverage_ws4"]
     assert coverage["available"] is True
