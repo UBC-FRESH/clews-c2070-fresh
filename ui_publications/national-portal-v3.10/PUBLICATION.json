@@ -5,9 +5,9 @@
     "tag": "ui-national-portal-v3.10",
     "tag_type": "annotated",
     "date": "2026-11-29",
-    "generated_utc": "2026-11-29T06:41:17Z",
+    "generated_utc": "2026-11-29T06:43:17Z",
     "source_branch": "feature/osecan-zonal-bc-supply",
-    "source_commit": "ea89b33407d69c437a384ef1c333a55ee81346e1"
+    "source_commit": "35defcc"
   },
   "publication": {
     "path": "ui_publications/national-portal-v3.10",
@@ -584,9 +584,9 @@
   "manifest": {
     "path": "manifest.json",
     "bytes": 21034,
-    "sha256": "4eea286500c0372ab82c14614088ffc674fd726b697564242c1cbfa12a95dcef",
+    "sha256": "c743332cb1b4716f2be5419ab701f4f2e411b43f7aac6b3f3397aee422d6cce8",
     "files": 115,
-    "total_bytes": 57881098,
+    "total_bytes": 57881267,
     "excluded": [
       "PUBLICATION.json",
       "manifest.json"
@@ -608,12 +608,12 @@
     "index_html": {
       "path": "index.html",
       "bytes": 68216,
-      "sha256": "4ba070b4b43ce8bda18edacd9a456c34ad6d94dacb28cadb9658222d1f66ada8"
+      "sha256": "d58518955a60824c1abc63faa0f0c439fa567999c3e73c136e8d437e33ed6e92"
     },
     "app_js": {
       "path": "app.js",
-      "bytes": 528868,
-      "sha256": "8462272d8e10db0b47e5833a7701a654333ff602e5a6d01c39afca9c014bfe57"
+      "bytes": 529070,
+      "sha256": "39468b49241df8546e3ca46131e87a7b89de68d387444e0e4d925321d1881725"
     },
     "api_js": {
       "path": "api.js",
@@ -627,8 +627,8 @@
     },
     "publication_mode_js": {
       "path": "publication-mode.js",
-      "bytes": 1134,
-      "sha256": "f70c99dbaaf41a7c3fa6a342ae5637f06223ee8870d0757d5d332105617d45f2"
+      "bytes": 1101,
+      "sha256": "e624aad18acee6bf9f9ad590cc5922758dc42a1fb0a7db0d46324343d6b9027a"
     },
     "data_manifest": {
       "path": "public/data/manifest.json",

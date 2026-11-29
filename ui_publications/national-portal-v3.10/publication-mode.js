@@ -10,7 +10,7 @@
     static_only: true,
     release: 'v3.10',
     tag: 'ui-national-portal-v3.10',
-    commit: 'ea89b33407d69c437a384ef1c333a55ee81346e1'
+    commit: '35defcc'
   };
 
   var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
