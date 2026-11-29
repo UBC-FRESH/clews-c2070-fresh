@@ -7,12 +7,12 @@
   <meta name="description" content="Static, provisional FRESH-side explorer for CLEWS/C2070 forest-biomass scenarios. Iteration 0 with an optional live screening runner.">
   <link rel="stylesheet" href="vendor/fonts.css">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
-  <link rel="stylesheet" href="styles.css?v=412111d3c2c2">
+  <link rel="stylesheet" href="styles.css?v=705e75fc0634">
   <script defer src="vendor/echarts.min.js"></script>
   <script defer src="vendor/maplibre-gl.js"></script>
   <script defer src="publication-mode.js?v=7c6ba3951b75"></script>
   <script defer src="api.js"></script>
-  <script defer src="app.js?v=d325dab7abed"></script>
+  <script defer src="app.js?v=745a9f455af1"></script>
 </head>
 <body>
   <a class="skip-link" href="#scenario-navigator">Skip to scenario navigator</a>
@@ -37,6 +37,7 @@
         <p class="subtitle">Iteration-0 scenario explorer for harvest, bioenergy, and the national supply curve.</p>
       </div>
       <div class="header-aside">
+        <p class="release-chip" id="header-release" data-release="">Release: loading…</p>
         <p class="provisional-banner"><span class="pulse-dot" aria-hidden="true"></span>FRESH-side provisional — not C2070 official</p>
         <p class="mode-badge is-checking" id="mode-badge"><span class="mode-dot" aria-hidden="true"></span><span id="mode-badge-text">Checking live API…</span></p>
         <p class="role-badge is-checking" id="role-badge" hidden><span class="role-dot" aria-hidden="true"></span><span id="role-badge-text">Role · checking</span></p>
@@ -463,11 +464,18 @@
           </label>
           <label class="select-field select-field--wide">Curve
             <select id="yield-curve"></select>
+            <span class="yield-key-hint" id="yield-key-hint" aria-hidden="true">↑/↓ switch curve</span>
           </label>
           <fieldset class="segmented yield-source-toggle">
             <legend>Source</legend>
             <label><input type="checkbox" id="yield-show-raw" checked><span>Raw RSYC</span></label>
             <label><input type="checkbox" id="yield-show-transformed" checked><span>Transformed natural</span></label>
+            <label><input type="checkbox" id="yield-show-v2"><span>V2 provisional</span></label>
+          </fieldset>
+          <fieldset class="segmented yield-v2-mode" id="yield-v2-mode-fieldset" disabled>
+            <legend>V2 mode</legend>
+            <label><input type="radio" name="yield-v2-mode" value="potential" checked><span>Potential</span></label>
+            <label><input type="radio" name="yield-v2-mode" value="landscape"><span>Landscape</span></label>
           </fieldset>
           <fieldset class="segmented yield-psp-toggle">
             <legend>Observations &amp; pixels</legend>
@@ -495,6 +503,9 @@
           <p class="yield-scanfi-status" id="yield-scanfi-status" aria-live="polite"></p>
         </div>
 
+        <p class="yield-v2-note" id="yield-v2-note" hidden></p>
+        <p class="yield-v2-status" id="yield-v2-status" aria-live="polite" hidden></p>
+
         <div class="chart-frame chart-frame--yield">
           <div class="chart" id="yield-chart" role="img" aria-label="Line chart of raw and transformed RSYC volume by age, with PSP observations, SCANFI 2025 inverted pixels, NFI kNN 250 m pixel points, and CMAI markers on a secondary axis"></div>
           <div class="chart-loading" id="yield-loading">Loading yield curves…</div>
@@ -507,6 +518,11 @@
             <strong id="yield-meta-identity">—</strong>
             <small id="yield-meta-model">—</small>
             <div class="yield-meta-badges" id="yield-meta-badges" hidden></div>
+          </div>
+          <div class="yield-meta-item yield-meta-item--v2">
+            <span>V2 provisional</span>
+            <strong id="yield-meta-v2">—</strong>
+            <small id="yield-meta-v2-sub">—</small>
           </div>
           <div class="yield-meta-item">
             <span>Raw CMAI</span>
@@ -545,7 +561,7 @@
           </div>
         </div>
 
-        <p class="method-note yield-foot" id="yield-foot">Left axis: volume m³/ha. Right axis: MAI m³/ha/yr. Raw is dashed grey; transformed is solid rust; grey dots are PSP visits in the selected tile; amber open squares are NFI kNN 2011 250 m pixels plotted on total volume, with merchantable volume in the tooltip. Diamonds and circles mark raw and transformed CMAI. The raw RSYC catalogue is operational to age 150; 151–200 is the same equation shown for comparison.</p>
+        <p class="method-note yield-foot" id="yield-foot">Left axis: volume m³/ha. Right axis: MAI m³/ha/yr. Raw is dashed grey; transformed is solid rust; provisional v2 is blue dotted. Grey dots are PSP visits in the selected tile; amber open squares are NFI kNN 2011 250 m pixels plotted on total volume, with merchantable volume in the tooltip. Diamonds and circles mark raw and transformed CMAI. The raw RSYC catalogue is operational to age 150; 151–200 is the same equation shown for comparison. V2 is BC/QC-only and provisional; it is not a national yield.</p>
       </section>
 
       <section class="panel" id="panel-zones" role="tabpanel" aria-labelledby="tab-zones" tabindex="0" hidden>

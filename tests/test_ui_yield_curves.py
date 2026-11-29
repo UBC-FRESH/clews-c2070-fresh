@@ -268,12 +268,16 @@ def test_manifest_hashes_cover_payload_and_sources(
     assert manifest["validation"]["ok"] is True
     assert manifest["labels"] == index["labels"]
     assert manifest["psp"] == index["psp"]
-    assert len(manifest["generated"]) == 17
+    assert len(manifest["generated"]) == 17 + (2 if "v2" in index else 0)
     paths = {item["path"] for item in manifest["generated"]}
     assert "yield_curves/index.json" in paths
     assert "yield_curves/psp_bc.json" in paths
     assert "yield_curves/nfi_knn_bc.json" in paths
     assert "yield_curves/scanfi_2025_bc.json" in paths
+    if "v2" in index:
+        assert "yield_curves/v2_bc.json" in paths
+        assert "yield_curves/v2_qc.json" in paths
+        assert manifest["v2"] == index["v2"]
     assert manifest["nfi_knn"] == index["nfi_knn"]
     assert manifest["scanfi_2025"] == index["scanfi_2025"]
     assert {f"yield_curves/province/{province['code']}.json" for province in index["provinces"]} <= paths

@@ -38,6 +38,14 @@ NFI_FILE = "nfi_knn_bc.json"
 NFI_ARTIFACT = "ui_yield_curves_nfi_knn_bc_v1"
 SCANFI_FILE = "scanfi_2025_bc.json"
 SCANFI_ARTIFACT = "ui_yield_curves_scanfi_2025_bc_v1"
+V2_SCHEMA_VERSION = "yield-curves/v2/1"
+V2_ARTIFACT = "ui_yield_curves_v2_bc_qc"
+V2_FILES = {"BC": "v2_bc.json", "QC": "v2_qc.json"}
+V2_CORE_COMMIT_PREFIX = "f7a1540"
+V2_EXPECTED = {
+    "BC": {"count": 485, "modelled": 297},
+    "QC": {"count": 674, "modelled": 190},
+}
 
 RAW_LIBRARY = Path(
     "data/derived/national/assortments/rsyc_tile_production/rsyc_tile_production_library.csv"
@@ -679,11 +687,97 @@ def _scanfi_summary(payload: dict[str, Any], digest: str) -> dict[str, Any]:
     }
 
 
+def _load_optional_v2(out_dir: Path) -> dict[str, dict[str, Any]] | None:
+    present = {
+        code: path
+        for code, path in ((code, out_dir / name) for code, name in V2_FILES.items())
+        if path.is_file()
+    }
+    if not present:
+        return None
+    _require(
+        set(present) == set(V2_FILES),
+        f"v2 payloads must be complete: found {sorted(present)}",
+    )
+    payloads: dict[str, dict[str, Any]] = {}
+    for code in sorted(V2_FILES):
+        payload = _load_json(present[code])
+        _validate_v2_payload(payload, code)
+        payloads[code] = payload
+    return payloads
+
+
+def _validate_v2_payload(payload: dict[str, Any], code: str) -> None:
+    _require(payload.get("schema_version") == V2_SCHEMA_VERSION, f"v2 {code} schema mismatch")
+    _require(payload.get("artifact") == V2_ARTIFACT, f"v2 {code} artifact mismatch")
+    _require(payload.get("province") == code, f"v2 {code} province mismatch")
+    _require(payload.get("provisional") is True, f"v2 {code} must be provisional")
+    metadata = payload.get("metadata") or {}
+    _require(
+        str(metadata.get("core_commit", "")).startswith(V2_CORE_COMMIT_PREFIX),
+        f"v2 {code} core commit is not the reviewed BC/QC core",
+    )
+    _require(payload.get("ages") == [1, 200], f"v2 {code} age span mismatch")
+    expected = V2_EXPECTED[code]
+    counts = payload.get("counts") or {}
+    _require(payload.get("count") == expected["count"], f"v2 {code} curve count mismatch")
+    _require(counts.get("modelled") == expected["modelled"], f"v2 {code} modelled count mismatch")
+    _require(counts.get("no_model") == expected["count"] - expected["modelled"], f"v2 {code} no-model count mismatch")
+    curves = payload.get("curves")
+    _require(isinstance(curves, dict) and len(curves) == expected["count"], f"v2 {code} curves do not conserve")
+    for needle in ("pass_domains", "fail_domains", "no_model_domains"):
+        _require(isinstance(payload.get("domains", {}).get(needle), list), f"v2 {code} {needle} missing")
+    _require(bool(metadata.get("note")), f"v2 {code} provisional note is missing")
+
+
+def _v2_summary(payloads: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    provinces = {}
+    total = {"curves": 0, "modelled": 0, "no_model": 0}
+    for code in sorted(payloads):
+        payload = payloads[code]
+        counts = payload["counts"]
+        provinces[code] = {
+            "province": code,
+            "path": f"yield_curves/{V2_FILES[code]}",
+            "count": payload["count"],
+            "modelled_count": counts["modelled"],
+            "no_model_count": counts["no_model"],
+            "expected_count": V2_EXPECTED[code]["count"],
+            "expected_modelled": V2_EXPECTED[code]["modelled"],
+            "sha256": _sha256_bytes(_dump_json(payload).encode("utf-8")),
+        }
+        total["curves"] += payload["count"]
+        total["modelled"] += counts["modelled"]
+        total["no_model"] += counts["no_model"]
+    first = payloads[min(payloads)]
+    metadata = first["metadata"]
+    return {
+        "schema_version": V2_SCHEMA_VERSION,
+        "artifact": V2_ARTIFACT,
+        "provisional": True,
+        "core_commit": metadata["core_commit"],
+        "note": metadata["note"],
+        "managed_quarantine": metadata["managed_quarantine"],
+        "labels": metadata["labels"],
+        "provinces": provinces,
+        "counts": {
+            **total,
+            "by_province": {code: payloads[code]["counts"] for code in sorted(payloads)},
+        },
+        "domains": {
+            "pass": metadata["pass_domains"],
+            "fail": metadata["fail_domains"],
+            "no_model": metadata["no_model_domains"],
+        },
+    }
+
+
 def _build_payload(
     root: Path,
     psp_source: Path | None = None,
     nfi_payload: dict[str, Any] | None = None,
     scanfi_payload: dict[str, Any] | None = None,
+    v2_payloads: dict[str, dict[str, Any]] | None = None,
 ) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, Any]]:
     root = root.resolve()
     manifest = _load_json(root / TRANSFORM_MANIFEST)
@@ -778,6 +872,9 @@ def _build_payload(
     if scanfi_payload is not None:
         scanfi_sha256 = _sha256_bytes(_dump_json(scanfi_payload).encode("utf-8"))
         scanfi_summary = _scanfi_summary(scanfi_payload, scanfi_sha256)
+    if v2_payloads is None:
+        v2_payloads = _load_optional_v2(root / OUTPUT_DIR)
+    v2_summary = _v2_summary(v2_payloads) if v2_payloads is not None else None
 
     source_paths = (RAW_LIBRARY, CURVE_METADATA, TRANSFORMED_CURVES, TRANSFORM_MANIFEST)
     source_hashes = {
@@ -833,6 +930,8 @@ def _build_payload(
         index["nfi_knn"] = nfi_summary
     if scanfi_summary is not None:
         index["scanfi_2025"] = scanfi_summary
+    if v2_summary is not None:
+        index["v2"] = v2_summary
     province_payloads = {
         code: {
             "schema_version": SCHEMA_VERSION,
@@ -856,6 +955,7 @@ def _validation_checks(
     psp: dict[str, Any],
     nfi: dict[str, Any] | None = None,
     scanfi: dict[str, Any] | None = None,
+    v2: dict[str, dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     curves = index["curves"]
     uids = [curve["curve_uid"] for curve in curves]
@@ -972,6 +1072,27 @@ def _validation_checks(
                 "detail": {"points": scanfi["count"], "tiles": scanfi["tile_count"]},
             }
         )
+    if v2 is not None:
+        checks.append(
+            {
+                "name": "v2_provisional_bc_qc",
+                "ok": set(v2) == set(V2_FILES)
+                and all(
+                    payload["counts"]["modelled"] == V2_EXPECTED[code]["modelled"]
+                    and payload["count"] == V2_EXPECTED[code]["count"]
+                    and payload["provisional"] is True
+                    for code, payload in v2.items()
+                ),
+                "detail": {
+                    code: {
+                        "curves": payload["count"],
+                        "modelled": payload["counts"]["modelled"],
+                        "no_model": payload["counts"]["no_model"],
+                    }
+                    for code, payload in sorted(v2.items())
+                },
+            }
+        )
         checks.append(
             {
                 "name": "scanfi_2025_validation",
@@ -996,10 +1117,11 @@ def build_bundle(
     out_dir = out_dir.resolve()
     nfi_payload = _load_optional_nfi(out_dir)
     scanfi_payload = _load_optional_scanfi(out_dir)
+    v2_payloads = _load_optional_v2(out_dir)
     index, province_payloads, psp_payload = _build_payload(
-        root, psp_source, nfi_payload, scanfi_payload
+        root, psp_source, nfi_payload, scanfi_payload, v2_payloads
     )
-    checks = _validation_checks(index, psp_payload, nfi_payload, scanfi_payload)
+    checks = _validation_checks(index, psp_payload, nfi_payload, scanfi_payload, v2_payloads)
     index["validation"] = {"ok": all(check["ok"] for check in checks), "checks": checks}
     _require(index["validation"]["ok"], "yield-curve export validation failed")
 
@@ -1077,6 +1199,22 @@ def build_bundle(
                 "points": scanfi_payload["count"],
             }
         )
+    if v2_payloads is not None:
+        for code in sorted(v2_payloads):
+            v2_path = out_dir / V2_FILES[code]
+            v2_bytes = v2_path.read_bytes()
+            _require(
+                _sha256_bytes(v2_bytes) == index["v2"]["provinces"][code]["sha256"],
+                f"v2 {code} payload hash does not match the index",
+            )
+            generated.append(
+                {
+                    "path": f"yield_curves/{V2_FILES[code]}",
+                    "bytes": len(v2_bytes),
+                    "sha256": index["v2"]["provinces"][code]["sha256"],
+                    "curves": v2_payloads[code]["count"],
+                }
+            )
 
     manifest = {
         "schema_version": SCHEMA_VERSION,
@@ -1096,6 +1234,8 @@ def build_bundle(
         manifest["nfi_knn"] = index["nfi_knn"]
     if scanfi_payload is not None:
         manifest["scanfi_2025"] = index["scanfi_2025"]
+    if v2_payloads is not None:
+        manifest["v2"] = index["v2"]
     (out_dir / MANIFEST_FILE).write_text(_dump_json(manifest), encoding="utf-8")
     return index, manifest
 
@@ -1113,8 +1253,9 @@ def check_bundle(
     committed_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     nfi_payload = _load_optional_nfi(out_dir)
     scanfi_payload = _load_optional_scanfi(out_dir)
+    v2_payloads = _load_optional_v2(out_dir)
     fresh, province_payloads, fresh_psp = _build_payload(
-        root, psp_source, nfi_payload, scanfi_payload
+        root, psp_source, nfi_payload, scanfi_payload, v2_payloads
     )
     committed_core = {key: value for key, value in committed.items() if key != "validation"}
     fresh_core = {key: value for key, value in fresh.items() if key != "validation"}
@@ -1154,12 +1295,32 @@ def check_bundle(
             "SCANFI manifest summary does not match the index",
         )
 
+    if v2_payloads is not None:
+        _require(committed.get("v2") is not None, "exported index is missing the v2 summary")
+        _require(
+            committed_manifest.get("v2") == committed["v2"],
+            "v2 manifest summary does not match the index",
+        )
+        for code, payload in v2_payloads.items():
+            v2_path = out_dir / V2_FILES[code]
+            v2_bytes = v2_path.read_bytes()
+            _require(
+                _sha256_bytes(v2_bytes)
+                == committed["v2"]["provinces"][code]["sha256"],
+                f"v2 {code} payload hash does not match the index",
+            )
+            _require(
+                _sha256_bytes(_dump_json(payload).encode("utf-8")) == _sha256_bytes(v2_bytes),
+                f"v2 {code} payload is not in canonical export form",
+            )
+
     generated = {item["path"]: item for item in committed_manifest.get("generated", [])}
     expected_generated = (
         EXPECTED_PROVINCES
         + 2
         + (1 if nfi_payload is not None else 0)
         + (1 if scanfi_payload is not None else 0)
+        + (len(v2_payloads) if v2_payloads is not None else 0)
     )
     _require(len(generated) == expected_generated, "manifest generated file count changed")
     for path, item in generated.items():
@@ -1183,6 +1344,8 @@ def check_bundle(
         "nfi_knn_tiles": committed.get("nfi_knn", {}).get("tile_count"),
         "scanfi_2025_points": committed.get("scanfi_2025", {}).get("count"),
         "scanfi_2025_tiles": committed.get("scanfi_2025", {}).get("tile_count"),
+        "v2_curves": committed.get("v2", {}).get("counts", {}).get("curves"),
+        "v2_modelled": committed.get("v2", {}).get("counts", {}).get("modelled"),
         "index_sha256": generated[f"yield_curves/{INDEX_FILE}"]["sha256"],
     }
 
@@ -1223,6 +1386,8 @@ def main(argv: Iterable[str] | None = None) -> int:
                 "psp_tiles": index["psp"]["tile_count"],
                 "nfi_knn_points": index.get("nfi_knn", {}).get("count"),
                 "nfi_knn_tiles": index.get("nfi_knn", {}).get("tile_count"),
+                "v2_curves": index.get("v2", {}).get("counts", {}).get("curves"),
+                "v2_modelled": index.get("v2", {}).get("counts", {}).get("modelled"),
                 "generated_files": len(manifest["generated"]),
                 "bytes": sum(item["bytes"] for item in manifest["generated"]),
                 "out": str(args.out),

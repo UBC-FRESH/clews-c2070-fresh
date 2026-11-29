@@ -175,6 +175,22 @@ svg { display: block; }
   padding-bottom: 5px;
 }
 
+.release-chip {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 5px 10px;
+  border: 1px solid rgba(242, 180, 92, 0.72);
+  background: rgba(242, 180, 92, 0.12);
+  color: var(--amber-bright);
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .provisional-banner {
   display: inline-flex;
   align-items: center;
@@ -4030,9 +4046,41 @@ tr.zone-row--national .zone-heat-cell { border-top: 3px solid var(--amber); }
 .yield-controls { align-items: flex-end; }
 .select-field--wide select { min-width: 300px; max-width: 520px; }
 .yield-source-toggle,
+.yield-v2-mode { flex: 0 0 auto; }
 .yield-psp-toggle { flex: 0 1 auto; }
+.yield-key-hint {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.56rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  white-space: nowrap;
+}
+.yield-v2-note,
+.yield-v2-status {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  background: rgba(47, 111, 176, 0.08);
+  border-left: 3px solid #2f6fb0;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 0.61rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.yield-v2-status {
+  color: #1d4f86;
+  font-weight: 600;
+}
+.yield-v2-note[hidden],
+.yield-v2-status[hidden] { display: none; }
 @media screen and (min-width: 721px) {
+  .yield-source-toggle label,
   .yield-psp-toggle label { flex: 0 0 auto; }
+  .yield-source-toggle span,
   .yield-psp-toggle span { white-space: nowrap; }
 }
 .yield-control-note {
@@ -4101,6 +4149,14 @@ tr.zone-row--national .zone-heat-cell { border-top: 3px solid var(--amber); }
   box-shadow: 0 0 0 2px rgba(127, 45, 24, 0.14);
   font-weight: 600;
 }
+.yield-meta .badge--yield-provisional {
+  border-color: #123a63;
+  background: #1d4f86;
+  color: #fbf6e9;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.yield-meta-item--v2 { background: #eef3f8; }
 .yield-psp-notes,
 .yield-knn-notes,
 .yield-scanfi-notes {
@@ -4185,11 +4241,16 @@ tr.zone-row--national .zone-heat-cell { border-top: 3px solid var(--amber); }
 @media screen and (max-width: 720px) {
   .yield-controls .select-field,
   .yield-controls .yield-source-toggle,
+  .yield-controls .yield-v2-mode,
   .yield-controls .yield-psp-toggle { flex: 1 1 100%; }
   .yield-controls .select-field select { width: 100%; min-width: 0; max-width: none; }
+  .yield-key-hint { display: none; }
   .yield-controls .yield-source-toggle { display: flex; width: 100%; }
-  .yield-controls .yield-source-toggle label { flex: 1 1 50%; }
+  .yield-controls .yield-source-toggle label { flex: 1 1 33.333%; }
   .yield-controls .yield-source-toggle span { text-align: center; }
+  .yield-controls .yield-v2-mode { display: flex; width: 100%; }
+  .yield-controls .yield-v2-mode label { flex: 1 1 50%; }
+  .yield-controls .yield-v2-mode span { text-align: center; }
   .yield-controls .yield-psp-toggle { display: flex; width: 100%; flex-wrap: wrap; }
   .yield-controls .yield-psp-toggle label { flex: 1 1 50%; min-width: 0; }
   .yield-controls .yield-psp-toggle span { text-align: center; }
