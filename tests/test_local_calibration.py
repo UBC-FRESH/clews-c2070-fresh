@@ -1,0 +1,319 @@
+"""Tests for per-curve local and species/BEC v2 calibration."""
+
+from __future__ import annotations
+
+import math
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from workflows.national.transform import local_calibration as lc
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+BUNDLE = REPO_ROOT / "ui/public/data/yield_curves"
+CONFIG = lc.CalibrationConfig.load()
+
+
+def _five(t: np.ndarray, b1: float = 400.0, b2: float = 0.03, b3: float = 1.2, b4: float = 0.0) -> np.ndarray:
+    return lc._five_param(np.asarray(t, dtype=float), b1, b2, b3, b4)
+
+
+def _points(
+    *,
+    tile_id: str,
+    species: str,
+    group: str,
+    bec: str,
+    ages: list[float],
+    volumes: list[float],
+) -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "tile_id": tile_id,
+            "species": species,
+            "group": group,
+            "bec_key": bec,
+            "age": ages,
+            "value": volumes,
+        }
+    )
+
+
+def _curve(
+    *,
+    uid: int = 1,
+    province: str = "BC",
+    tile_id: str,
+    species: str,
+    species_group: str,
+    group: str,
+    bec: str,
+    raw: np.ndarray | None = None,
+    potential: np.ndarray | None = None,
+    landscape: np.ndarray | None = None,
+) -> lc.CurveInput:
+    raw_values = np.asarray(raw if raw is not None else _five(lc.AGES), dtype=float)
+    potential_values = potential if potential is not None else None
+    landscape_values = landscape if landscape is not None else None
+    return lc.CurveInput(
+        uid=uid,
+        province=province,
+        tile_id=tile_id,
+        species=species,
+        species_group=species_group,
+        group=group,
+        domain="test",
+        quality="thin",
+        bec=bec,
+        species_rule=lc._species_rule(province, species, species_group, CONFIG),
+        raw=tuple(float(value) for value in raw_values),
+        potential=tuple(float(value) for value in potential_values) if potential_values is not None else None,
+        landscape=tuple(float(value) for value in landscape_values) if landscape_values is not None else None,
+    )
+
+
+def _even_ages(start: int, stop: int, step: int = 10, per_bin: int = 4) -> list[float]:
+    ages: list[float] = []
+    for age in range(start, stop + 1, step):
+        ages.extend([float(age)] * per_bin)
+    return ages
+
+
+def test_local_species_fit_is_selected_and_used_as_curve() -> None:
+    ages = _even_ages(20, 160)
+    points = _points(
+        tile_id="T1",
+        species="SB",
+        group="conifer_mixed",
+        bec="CWH",
+        ages=ages,
+        volumes=[float(value) for value in _five(np.asarray(ages))],
+    )
+    curve = _curve(tile_id="T1", species="PICE.MAR", species_group="spruce", group="spruce_fir", bec="CWH")
+
+    calibration = lc.select_calibration(curve, points, CONFIG)
+    assert calibration.kind == "local_species_fit"
+    assert calibration.anchor is not None
+    assert calibration.anchor.species_key == "SB"
+    assert calibration.volume_potential is not None
+    assert calibration.volume_potential[99] == pytest.approx(float(_five(np.array([100.0]))[0]), rel=0.15)
+
+    gate = lc.evaluate_gate(calibration, CONFIG)
+    assert gate.coverage == "modelled"
+    assert gate.species_match is True
+    assert gate.bec_match is True
+    assert gate.disposition == "operational"
+
+
+def test_qc_group_level_species_match_uses_the_documented_group() -> None:
+    ages = _even_ages(30, 150)
+    points = _points(
+        tile_id="Q1",
+        species="spruce_fir",
+        group="spruce_fir",
+        bec="Pessière à mousses",
+        ages=ages,
+        volumes=[float(value) for value in _five(np.asarray(ages))],
+    )
+    curve = _curve(
+        province="QC",
+        tile_id="Q1",
+        species="PICE.MAR",
+        species_group="spruce",
+        group="spruce_fir",
+        bec="Pessière à mousses",
+    )
+    calibration = lc.select_calibration(curve, points, CONFIG)
+    assert calibration.kind == "local_species_fit"
+    assert calibration.anchor is not None
+    assert calibration.anchor.species_key == "spruce_fir"
+    assert calibration.anchor.species_kind == "group"
+
+
+def test_uid_1023_stays_no_model_when_tile_has_no_black_spruce() -> None:
+    # F3 has fir (FD/PSEU.MEN) and pine points, but zero PICE.MAR (SB).
+    ages = _even_ages(60, 160)
+    points = _points(
+        tile_id="F3",
+        species="FD",
+        group="conifer_mixed",
+        bec="CWH",
+        ages=ages,
+        volumes=[float(value) for value in _five(np.asarray(ages))],
+    )
+    potential = _five(lc.AGES) * 3.845332
+    curve = _curve(
+        uid=1023,
+        tile_id="F3",
+        species="PICE.MAR",
+        species_group="spruce",
+        group="spruce_fir",
+        bec="CWH",
+        potential=potential,
+        landscape=potential,
+    )
+
+    calibration = lc.select_calibration(curve, points, CONFIG)
+    gate = lc.evaluate_gate(calibration, CONFIG)
+    assert calibration.kind == "no_model"
+    assert calibration.reason == "no_species_points"
+    assert gate.coverage == "no_model"
+    assert gate.disposition == "no_model"
+    assert gate.species_match is False
+    assert calibration.local_n == 0
+
+
+def test_local_level_scales_domain_shape_to_local_v100() -> None:
+    ages = [70.0, 72.0, 74.0, 80.0, 82.0, 84.0, 90.0, 92.0, 94.0, 100.0, 102.0, 104.0]
+    points = _points(
+        tile_id="T2",
+        species="PL",
+        group="pine",
+        bec="IDF",
+        ages=ages,
+        volumes=[200.0] * len(ages),
+    )
+    raw = np.full(len(lc.AGES), 100.0)
+    shape = np.full(len(lc.AGES), 120.0)
+    curve = _curve(
+        tile_id="T2",
+        species="PINU.CON",
+        species_group="pine",
+        group="pine",
+        bec="IDF",
+        raw=raw,
+        potential=shape,
+        landscape=shape,
+    )
+
+    calibration = lc.select_calibration(curve, points, CONFIG)
+    assert calibration.kind == "local_level"
+    assert calibration.volume_potential is not None
+    assert calibration.volume_potential[99] == pytest.approx(200.0, rel=1e-9)
+    # The domain shape is kept: every age is scaled by the same factor.
+    ratio = calibration.volume_potential / shape
+    assert np.allclose(ratio, ratio[0])
+    gate = lc.evaluate_gate(calibration, CONFIG)
+    assert gate.disposition == "operational"
+
+
+def test_donor_requires_matching_species_and_bec() -> None:
+    ages = _even_ages(20, 140)
+    points = _points(
+        tile_id="T3",
+        species="SB",
+        group="conifer_mixed",
+        bec="SBS",
+        ages=ages,
+        volumes=[float(value) for value in _five(np.asarray(ages))],
+    )
+    same_bec = _curve(tile_id="T9", species="PICE.MAR", species_group="spruce", group="spruce_fir", bec="SBS")
+    other_bec = _curve(tile_id="T9", species="PICE.MAR", species_group="spruce", group="spruce_fir", bec="CWH")
+    wrong_species = _curve(tile_id="T9", species="ABIE.BAL", species_group="fir", group="spruce_fir", bec="SBS")
+
+    donor = lc.select_calibration(same_bec, points, CONFIG)
+    assert donor.kind == "donor_species_bec"
+    assert donor.anchor is not None
+    assert donor.anchor.species_key == "SB"
+    assert lc.evaluate_gate(donor, CONFIG).disposition == "review_required"
+
+    assert lc.select_calibration(other_bec, points, CONFIG).kind == "no_model"
+    assert lc.select_calibration(wrong_species, points, CONFIG).kind == "no_model"
+
+
+def test_group_anchor_is_not_applied_across_a_species_gap() -> None:
+    ages = _even_ages(30, 150)
+    points = _points(
+        tile_id="F3",
+        species="FD",
+        group="conifer_mixed",
+        bec="CWH",
+        ages=ages,
+        volumes=[float(value) for value in _five(np.asarray(ages))],
+    )
+    # A spruce/fir curve must not use the deer/Douglas-fir group just because
+    # the old domain/group anchor pooled them.
+    curve = _curve(tile_id="F3", species="PICE.MAR", species_group="spruce", group="spruce_fir", bec="CWH")
+    calibration = lc.select_calibration(curve, points, CONFIG)
+    assert calibration.kind == "no_model"
+    assert calibration.reason == "no_species_points"
+
+
+def test_coverage_counts_conserve_and_no_model_is_not_operational() -> None:
+    frame = pd.DataFrame(
+        [
+            {"province": "BC", "curve_uid": 1, "coverage": "modelled", "disposition": "operational", "reason_code": "local_species_fit"},
+            {"province": "BC", "curve_uid": 2, "coverage": "modelled", "disposition": "review_required", "reason_code": "donor_species_bec"},
+            {"province": "BC", "curve_uid": 3, "coverage": "modelled", "disposition": "excluded", "reason_code": "invalid_zero_in_fitted_range"},
+            {"province": "BC", "curve_uid": 4, "coverage": "no_model", "disposition": "no_model", "reason_code": "no_species_points"},
+            {"province": "QC", "curve_uid": 5, "coverage": "modelled", "disposition": "operational", "reason_code": "local_level"},
+        ]
+    )
+    counts = lc.summarise_records(frame)
+    totals = counts["totals"]
+    assert totals == {
+        "curves": 5,
+        "modelled": 4,
+        "operational": 2,
+        "review_required": 1,
+        "excluded": 1,
+        "no_model": 1,
+    }
+    assert counts["by_province"]["BC"]["curves"] == 4
+    assert counts["by_province"]["QC"]["curves"] == 1
+    assert counts["reasons"]["no_model"] == {"no_species_points": 1}
+
+
+@pytest.mark.skipif(not (BUNDLE / "v2_bc.json").exists(), reason="committed v2 bundle not present")
+def test_committed_bundle_recomputes_without_cross_species_and_conserves(tmp_path: Path) -> None:
+    mix = pd.DataFrame(
+        {
+            "model_id": [
+                "rsyc_volume_national_tile_coniferous_f3",
+                "rsyc_volume_national_tile_broadleaf_f3",
+                "rsyc_volume_national_tile_coniferous_b24",
+                "rsyc_volume_national_tile_broadleaf_b24",
+            ],
+            "area_ha": [10_000.0, 5_000.0, 20_000.0, 7_500.0],
+        }
+    )
+    mix_path = tmp_path / "mix.csv"
+    mix.to_csv(mix_path, index=False)
+    result = lc.run_calibration(
+        bundle_dir=BUNDLE,
+        config_path=lc.CONFIG_PATH,
+        ws4_mix_path=mix_path,
+    )
+    status = result["status"]
+    totals = status["after"]["totals"]
+    assert totals["curves"] == 1159
+    assert totals["curves"] == totals["modelled"] + totals["no_model"]
+    assert totals["modelled"] == totals["operational"] + totals["review_required"] + totals["excluded"]
+    assert totals["operational"] > 0
+    assert totals["no_model"] > 0
+
+    frame = result["frame"]
+    operational = frame[frame["disposition"] == "operational"]
+    assert not operational.empty
+    assert operational["species_match"].all()
+    assert operational["bec_match"].all()
+    # A donor never becomes operational without local validation.
+    assert not (operational["calibration"] == "donor_species_bec").any()
+
+    uid = frame[frame["curve_uid"] == 1023].iloc[0]
+    assert uid["disposition"] == "no_model"
+    assert uid["calibration"] == "no_model"
+    assert uid["local_n"] == 0
+    assert uid["donor_n"] == 0
+
+    coverage = status["coverage_ws4"]
+    assert coverage["available"] is True
+    assert coverage["operational_share_of_mapped"] >= 0.0
+    assert coverage["operational_share_of_mapped"] <= 1.0
+    assert math.isclose(
+        sum(coverage["area_ha"].values()),
+        coverage["mapped_area_ha"],
+        rel_tol=1e-9,
+    )
