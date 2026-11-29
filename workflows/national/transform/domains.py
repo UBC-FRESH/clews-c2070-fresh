@@ -69,6 +69,9 @@ DOMAINS: tuple[Domain, ...] = tuple(
 )
 DOMAIN_IDS: tuple[str, ...] = tuple(domain.domain_id for domain in DOMAINS)
 BOREAL_DOMAINS: frozenset[str] = frozenset(_CONFIG["boreal_domains"])
+BOREAL_CONIFER_DOMAINS: frozenset[str] = frozenset(
+    _CONFIG["boreal_conifer_domains"]
+)
 BOREAL_MIXEDWOOD_GROUP = "deciduous"
 
 def _normalise_key(value: str) -> str:
@@ -124,11 +127,28 @@ def harmonise_group(species_group: str | None) -> str:
     return mapped
 
 
+def _apply_species_split(domain: str, species_group: str | None) -> str:
+    """Split the coastal climate domain into spruce- and fir-leading domains.
+
+    The split is deliberately species-driven, not BEC-driven: CWH spruce and
+    CWH fir have different V100 levels and must not share a ratio profile.
+    Non-spruce/fir coastal groups stay in the generic ``coastal`` domain.
+    """
+    if domain != "coastal":
+        return domain
+    native = str(species_group or "").strip().lower()
+    if native in {"spruce", "pice.gla", "pice.mar"} or native.startswith("pice."):
+        return "coastal_spruce"
+    if native in {"fir", "abie.bal", "abies"} or native.startswith("abie."):
+        return "coastal_fir"
+    return domain
+
+
 def _domain_for_bec(bec_zone: str, group: str) -> str | None:
     domain = _BEC_RULES.get(str(bec_zone).strip().upper())
     if domain is None:
         return None
-    if domain in BOREAL_DOMAINS and group == BOREAL_MIXEDWOOD_GROUP:
+    if domain in BOREAL_CONIFER_DOMAINS and group == BOREAL_MIXEDWOOD_GROUP:
         return "boreal_mixedwood"
     return domain
 
@@ -137,7 +157,7 @@ def _domain_for_dom_bio(dom_bio: str, group: str) -> str | None:
     domain = _QC_DOM_BIO_RULES.get(_normalise_key(dom_bio))
     if domain is None:
         return None
-    if domain in BOREAL_DOMAINS and group == BOREAL_MIXEDWOOD_GROUP:
+    if domain in BOREAL_CONIFER_DOMAINS and group == BOREAL_MIXEDWOOD_GROUP:
         return "boreal_mixedwood"
     return domain
 
@@ -148,7 +168,7 @@ def _domain_for_ecozone(ecozone: str, ecoprovince: str | None, group: str) -> st
         domain = _ECOPROVINCE_RULES.get(_normalise_key(ecoprovince))
     if domain is None:
         return None
-    if domain in BOREAL_DOMAINS and group == BOREAL_MIXEDWOOD_GROUP:
+    if domain in BOREAL_CONIFER_DOMAINS and group == BOREAL_MIXEDWOOD_GROUP:
         return "boreal_mixedwood"
     return domain
 
@@ -175,15 +195,21 @@ def assign_domain(
     if bec_zone is not None and str(bec_zone).strip():
         domain = _domain_for_bec(str(bec_zone), group)
         if domain is not None:
-            candidates.append(("bec_zone", domain))
+            candidates.append(
+                ("bec_zone", _apply_species_split(domain, species_group))
+            )
     if dom_bio is not None and str(dom_bio).strip():
         domain = _domain_for_dom_bio(str(dom_bio), group)
         if domain is not None:
-            candidates.append(("dom_bio", domain))
+            candidates.append(
+                ("dom_bio", _apply_species_split(domain, species_group))
+            )
     if not candidates and ecozone is not None and str(ecozone).strip():
         domain = _domain_for_ecozone(str(ecozone), ecoprovince, group)
         if domain is not None:
-            candidates.append(("ecozone", domain))
+            candidates.append(
+                ("ecozone", _apply_species_split(domain, species_group))
+            )
     if not candidates:
         return DOMAIN_UNKNOWN
     distinct = {domain for _, domain in candidates}

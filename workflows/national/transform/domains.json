@@ -1,10 +1,10 @@
 {
-  "version": 1,
-  "description": "First-pass RSYC v2 ecological domains for British Columbia and Quebec. Rules are deterministic and any unmatched curve is explicitly 'unknown'.",
+  "version": 2,
+  "description": "RSYC v2 ecological domains for British Columbia and Quebec, with split coastal spruce/fir, QC boreal moss/lichen, and QC mixedwood white/yellow birch subdomains.",
   "domains": [
     {
       "id": "coastal",
-      "description": "Coastal CWH/CDF/MH hypermaritime to maritime forests of British Columbia.",
+      "description": "Coastal CWH/CDF/MH other species groups (conifer mixed, deciduous, pine, larch).",
       "bec_zones": [
         "CWH",
         "CDF",
@@ -19,6 +19,34 @@
         "Southern Coastal Mountains",
         "Northern Coastal Mountains"
       ]
+    },
+    {
+      "id": "coastal_spruce",
+      "description": "Coastal CWH/CDF/MH spruce-leading forests (BC PICE.GLA/PICE.MAR).",
+      "bec_zones": [
+        "CWH",
+        "CDF",
+        "MH"
+      ],
+      "qc_dom_bio": [],
+      "ecozones": [
+        "Pacific Maritime"
+      ],
+      "ecoprovinces": []
+    },
+    {
+      "id": "coastal_fir",
+      "description": "Coastal CWH/CDF/MH fir-leading forests (BC ABIE.BAL).",
+      "bec_zones": [
+        "CWH",
+        "CDF",
+        "MH"
+      ],
+      "qc_dom_bio": [],
+      "ecozones": [
+        "Pacific Maritime"
+      ],
+      "ecoprovinces": []
     },
     {
       "id": "dry_interior",
@@ -46,16 +74,13 @@
     },
     {
       "id": "boreal_spruce_fir",
-      "description": "Boreal spruce-fir forests (BWBS/SBS/SBPS in BC; Pessiere a mousses/lichens in QC).",
+      "description": "BC boreal spruce-fir (BWBS/SBS/SBPS conifer) and unlabelled boreal conifer.",
       "bec_zones": [
         "BWBS",
         "SBS",
         "SBPS"
       ],
-      "qc_dom_bio": [
-        "Pessière à mousses",
-        "Pessière à lichens"
-      ],
+      "qc_dom_bio": [],
       "ecozones": [
         "Boreal Plains",
         "Boreal Cordillera",
@@ -71,11 +96,48 @@
       ]
     },
     {
-      "id": "boreal_mixedwood",
-      "description": "Boreal mixedwood (deciduous-leading boreal curves; QC Sapiniere a bouleau blanc/jaune).",
+      "id": "boreal_moss",
+      "description": "QC Pessiere a mousses boreal moss spruce-fir subdomain.",
       "bec_zones": [],
       "qc_dom_bio": [
-        "Sapinière à bouleau blanc",
+        "Pessière à mousses"
+      ],
+      "ecozones": [],
+      "ecoprovinces": []
+    },
+    {
+      "id": "boreal_lichen",
+      "description": "QC Pessiere a lichens boreal lichen spruce-fir subdomain.",
+      "bec_zones": [],
+      "qc_dom_bio": [
+        "Pessière à lichens"
+      ],
+      "ecozones": [],
+      "ecoprovinces": []
+    },
+    {
+      "id": "boreal_mixedwood",
+      "description": "Generic boreal mixedwood (BC BWBS/SBS deciduous; unlabelled boreal deciduous).",
+      "bec_zones": [],
+      "qc_dom_bio": [],
+      "ecozones": [],
+      "ecoprovinces": []
+    },
+    {
+      "id": "boreal_mixedwood_white",
+      "description": "QC Sapiniere a bouleau blanc boreal mixedwood subdomain.",
+      "bec_zones": [],
+      "qc_dom_bio": [
+        "Sapinière à bouleau blanc"
+      ],
+      "ecozones": [],
+      "ecoprovinces": []
+    },
+    {
+      "id": "boreal_mixedwood_yellow",
+      "description": "QC Sapiniere a bouleau jaune boreal mixedwood subdomain.",
+      "bec_zones": [],
+      "qc_dom_bio": [
         "Sapinière à bouleau jaune"
       ],
       "ecozones": [],
@@ -121,7 +183,11 @@
   ],
   "boreal_domains": [
     "boreal_spruce_fir",
-    "boreal_mixedwood"
+    "boreal_moss",
+    "boreal_lichen",
+    "boreal_mixedwood",
+    "boreal_mixedwood_white",
+    "boreal_mixedwood_yellow"
   ],
   "bec_zone_rules": {
     "CWH": "coastal",
@@ -138,10 +204,10 @@
     "SBPS": "boreal_spruce_fir"
   },
   "qc_dom_bio_rules": {
-    "Pessière à mousses": "boreal_spruce_fir",
-    "Pessière à lichens": "boreal_spruce_fir",
-    "Sapinière à bouleau blanc": "boreal_mixedwood",
-    "Sapinière à bouleau jaune": "boreal_mixedwood",
+    "Pessière à mousses": "boreal_moss",
+    "Pessière à lichens": "boreal_lichen",
+    "Sapinière à bouleau blanc": "boreal_mixedwood_white",
+    "Sapinière à bouleau jaune": "boreal_mixedwood_yellow",
     "Érablière à bouleau jaune": "temperate_hardwood",
     "Érablière à tilleul": "temperate_hardwood",
     "Érablière à caryer cordiforme": "temperate_hardwood",
@@ -314,5 +380,8 @@
   "provenance": {
     "bc_tile_bec": "dominant BEC zone by BC PSP plot count per tile (tmp/cloud_compare/tile_bec_region.csv)",
     "qc_tile_dom_bio": "dominant QC PEP dom_bio by plot count per tile (tmp/qc_pep/qc_plot_tile_match.csv joined to qc_plot_observations.csv)"
-  }
+  },
+  "boreal_conifer_domains": [
+    "boreal_spruce_fir"
+  ]
 }

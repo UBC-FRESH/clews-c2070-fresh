@@ -45,7 +45,7 @@ def _synthetic_observations() -> pd.DataFrame:
                     "source": "synthetic",
                     "stratum": stratum,
                     "bec_zone": "CWH",
-                    "domain": "coastal",
+                    "domain": "coastal_spruce",
                     "group": "spruce_fir",
                     "group_native": "spruce",
                     "age": age,
@@ -69,7 +69,7 @@ def _synthetic_shares() -> pd.DataFrame:
     return pd.DataFrame(
         {
             "province": ["BC"] * 8,
-            "domain": ["coastal"] * 8,
+            "domain": ["coastal_spruce"] * 8,
             "group": ["spruce_fir"] * 8,
             "age_mid": [20, 40, 60, 80, 100, 120, 140, 160],
             "negative_share": [0.0, 0.02, 0.05, 0.10, 0.20, 0.30, 0.40, 0.50],
@@ -88,18 +88,24 @@ def test_domain_ids_and_config_targets_are_complete() -> None:
     assert DOMAIN_UNKNOWN in DOMAIN_IDS
     assert len(DOMAIN_IDS) == len(set(DOMAIN_IDS))
     assert "coastal" in DOMAIN_IDS
+    assert "coastal_spruce" in DOMAIN_IDS
+    assert "coastal_fir" in DOMAIN_IDS
+    assert "boreal_moss" in DOMAIN_IDS
+    assert "boreal_lichen" in DOMAIN_IDS
+    assert "boreal_mixedwood_white" in DOMAIN_IDS
+    assert "boreal_mixedwood_yellow" in DOMAIN_IDS
     assert "boreal_spruce_fir" in DOMAIN_IDS
 
 
 def test_domain_matching_is_deterministic() -> None:
     first = assign_domain(province="BC", bec_zone="CWH", species_group="spruce")
-    assert first == "coastal"
+    assert first == "coastal_spruce"
     for _ in range(50):
         assert assign_domain(province="BC", bec_zone="CWH", species_group="spruce") == first
 
 
 def test_bec_and_species_group_rules() -> None:
-    assert assign_domain(province="BC", bec_zone="CWH", species_group="fir") == "coastal"
+    assert assign_domain(province="BC", bec_zone="CWH", species_group="fir") == "coastal_fir"
     assert assign_domain(province="BC", bec_zone="IDF", species_group="pine") == "dry_interior"
     assert assign_domain(province="BC", bec_zone="MS", species_group="spruce") == "dry_interior"
     assert assign_domain(province="BC", bec_zone="ICH", species_group="larch") == "moist_interior"
@@ -117,7 +123,11 @@ def test_bec_and_species_group_rules() -> None:
 def test_qc_dom_bio_rules_and_unknown() -> None:
     assert (
         assign_domain(province="QC", dom_bio="Pessière à mousses", species_group="spruce_fir")
-        == "boreal_spruce_fir"
+        == "boreal_moss"
+    )
+    assert (
+        assign_domain(province="QC", dom_bio="Pessière à lichens", species_group="spruce_fir")
+        == "boreal_lichen"
     )
     assert (
         assign_domain(
@@ -125,7 +135,15 @@ def test_qc_dom_bio_rules_and_unknown() -> None:
             dom_bio="Sapinière à bouleau blanc",
             species_group="spruce_fir",
         )
-        == "boreal_mixedwood"
+        == "boreal_mixedwood_white"
+    )
+    assert (
+        assign_domain(
+            province="QC",
+            dom_bio="Sapinière à bouleau jaune",
+            species_group="spruce_fir",
+        )
+        == "boreal_mixedwood_yellow"
     )
     assert (
         assign_domain(
@@ -138,6 +156,102 @@ def test_qc_dom_bio_rules_and_unknown() -> None:
         == DOMAIN_UNKNOWN
     )
     assert assign_domain(province="QC", species_group="spruce_fir") == DOMAIN_UNKNOWN
+
+
+def test_coastal_split_rules() -> None:
+    assert assign_domain(province="BC", bec_zone="CWH", species_group="spruce") == "coastal_spruce"
+    assert assign_domain(province="BC", bec_zone="CWH", species_group="fir") == "coastal_fir"
+    assert assign_domain(province="BC", bec_zone="CWH", species_group="conifer_mixed") == "coastal"
+    assert assign_domain(province="BC", bec_zone="CWH", species_group="deciduous") == "coastal"
+    assert assign_domain(province="BC", bec_zone="CWH", species_group="pine") == "coastal"
+    # The split follows the leading species, not the province label.
+    assert assign_domain(province="BC", bec_zone="CWH", species_group="PICE.GLA") == "coastal_spruce"
+    assert assign_domain(province="BC", bec_zone="CWH", species_group="ABIE.BAL") == "coastal_fir"
+
+
+def test_qc_boreal_and_mixedwood_split_rules() -> None:
+    assert (
+        assign_domain(province="QC", dom_bio="Pessière à mousses", species_group="spruce_fir")
+        == "boreal_moss"
+    )
+    assert (
+        assign_domain(province="QC", dom_bio="Pessière à lichens", species_group="spruce_fir")
+        == "boreal_lichen"
+    )
+    assert (
+        assign_domain(
+            province="QC", dom_bio="Sapinière à bouleau blanc", species_group="spruce_fir"
+        )
+        == "boreal_mixedwood_white"
+    )
+    assert (
+        assign_domain(
+            province="QC", dom_bio="Sapinière à bouleau jaune", species_group="spruce_fir"
+        )
+        == "boreal_mixedwood_yellow"
+    )
+    # Deciduous curves stay in the subdomain, not in a generic mixedwood pool.
+    assert (
+        assign_domain(
+            province="QC", dom_bio="Pessière à mousses", species_group="intolerant_hardwood"
+        )
+        == "boreal_moss"
+    )
+    assert (
+        assign_domain(
+            province="QC", dom_bio="Sapinière à bouleau blanc", species_group="intolerant_hardwood"
+        )
+        == "boreal_mixedwood_white"
+    )
+
+
+def test_split_models_are_separate_not_pooled() -> None:
+    models = v2.load_models()
+    assert ("BC", "coastal_spruce", "spruce_fir") in models
+    assert ("BC", "coastal_fir", "spruce_fir") in models
+    assert ("BC", "coastal", "spruce_fir") not in models
+    assert ("QC", "boreal_moss", "spruce_fir") in models
+    assert ("QC", "boreal_lichen", "spruce_fir") in models
+    assert ("QC", "boreal_spruce_fir", "spruce_fir") not in models
+    assert ("QC", "boreal_mixedwood_white", "spruce_fir") in models
+    assert ("QC", "boreal_mixedwood_yellow", "spruce_fir") in models
+    assert ("QC", "boreal_mixedwood", "spruce_fir") not in models
+
+
+def test_split_single_stratum_holdout_is_explicit() -> None:
+    observations = _synthetic_observations()
+    # The split synthetic domain has two strata; use only one to emulate a
+    # homogeneous split subdomain.
+    single = observations[observations["stratum"] == "S1"].copy()
+    folds = v2.holdout_folds(single, n_folds=2, seed=7)
+    assert folds["stratum"].nunique() == 1
+    held = v2.fit_holdout(single, _synthetic_shares(), folds, fold=0, n_boot=0)
+    assert held == {}
+
+
+def test_split_subdomain_without_stable_fit_is_no_model() -> None:
+    models = v2.load_models()
+    library = pd.DataFrame(
+        {
+            "tile_id": ["C25"],
+            "province": ["QC"],
+            "species": ["BROADLEAF"],
+            "species_kind": ["group"],
+            "model_id": ["m"],
+            "b1": [200.0],
+            "b2": [0.03],
+            "b3": [1.2],
+            "b4": [0.0005],
+            "basis": ["total"],
+            "usable": [True],
+        }
+    )
+    metadata, curves = v2.build_curves(
+        library, models, province="QC", mode="potential", weights_path=WEIGHTS
+    )
+    assert metadata.iloc[0]["domain"] == "boreal_mixedwood_yellow"
+    assert metadata.iloc[0]["quality_flag"] == "no_ratio_model"
+    assert curves.empty
 
 
 def test_conflicting_evidence_fails_fast() -> None:
@@ -165,7 +279,7 @@ def test_curve_domains_handles_missing_columns() -> None:
         }
     )
     domains = curve_domains(frame)
-    assert domains.tolist() == ["coastal", "temperate_hardwood", "boreal_spruce_fir"]
+    assert domains.tolist() == ["coastal_spruce", "temperate_hardwood", "boreal_spruce_fir"]
     validate_domain_map(frame.assign(domain=domains))
     counts = domain_counts(frame.assign(domain=domains))
     assert int(counts.loc[counts.domain == "unknown", "curves"].iloc[0]) == 0
@@ -206,7 +320,7 @@ def test_ratio_fit_shape_anchor_and_coverage() -> None:
     models = v2.fit_models(
         _synthetic_observations(), _synthetic_shares(), n_boot=0
     )
-    key = ("BC", "coastal", "spruce_fir")
+    key = ("BC", "coastal_spruce", "spruce_fir")
     assert key in models
     potential = models[key]["potential"]
     assert potential.mode == "potential"
@@ -241,7 +355,7 @@ def test_potential_and_landscape_modes_differ_in_shape() -> None:
     models = v2.fit_models(
         _synthetic_observations(), _synthetic_shares(), n_boot=0
     )
-    key = ("BC", "coastal", "spruce_fir")
+    key = ("BC", "coastal_spruce", "spruce_fir")
     potential = models[key]["potential"]
     landscape = models[key]["landscape"]
     assert landscape.gamma > 0
@@ -257,7 +371,7 @@ def test_apply_shape_and_age_coverage() -> None:
     models = v2.fit_models(
         _synthetic_observations(), _synthetic_shares(), n_boot=0
     )
-    profile = models[("BC", "coastal", "spruce_fir")]["potential"]
+    profile = models[("BC", "coastal_spruce", "spruce_fir")]["potential"]
     raw = v2.raw_volume(200.0, 0.03, 1.2, 0.0005, np.arange(1, 201))
     volume = raw * profile.eval_ratio(np.arange(1, 201))
     assert np.all(np.isfinite(volume))
@@ -269,7 +383,7 @@ def test_profile_round_trip() -> None:
     models = v2.fit_models(
         _synthetic_observations(), _synthetic_shares(), n_boot=0
     )
-    profile = models[("BC", "coastal", "spruce_fir")]["landscape"]
+    profile = models[("BC", "coastal_spruce", "spruce_fir")]["landscape"]
     restored = v2.RatioProfile.from_dict(profile.to_dict())
     assert restored == profile
     assert np.allclose(restored.eval_ratio([50, 100, 150]), profile.eval_ratio([50, 100, 150]))

@@ -1,9 +1,11 @@
 # RSYC natural transform v2 (BC/QC core)
 
-`workflows/national/transform/` implements the first milestone of
+`workflows/national/transform/` implements the BC/QC core of
 `rsyc_transform_v2`: domain-specific total-volume ratio models for British
-Columbia and Québec. It is **not** a national transform, a WS4 dataset, a
-portal payload, or a yield/AAC claim. Managed-basis curves are quarantined.
+Columbia and Québec, with split coastal spruce/fir, QC boreal moss/lichen and
+QC mixedwood white/yellow-birch subdomains. It is **not** a national
+transform, a WS4 dataset, a portal payload, or a yield/AAC claim.
+Managed-basis curves are quarantined.
 
 ## What v2 does
 
@@ -48,20 +50,31 @@ observed V100 ratio, so they differ in shape, not in level at age 100.
 
 ## Domains
 
-`domains.json` defines seven domains and deterministic rules. Resolution
+`domains.json` defines thirteen domains and deterministic rules. Resolution
 order is BEC zone / QC `dom_bio` first, then ecozone/ecoprovince, then
 explicit `unknown`. Conflicting evidence raises `DomainError`; there is no
 silent default.
 
 | Domain | Rule |
 |---|---|
-| `coastal` | BC CWH/CDF/MH; Pacific Maritime |
+| `coastal` | BC CWH/CDF/MH other groups (conifer mixed, deciduous, pine, larch) |
+| `coastal_spruce` | Coastal BEC / Pacific Maritime + native group `spruce` or `PICE.*` |
+| `coastal_fir` | Coastal BEC / Pacific Maritime + native group `fir` or `ABIE.*` |
 | `dry_interior` | BC IDF/PP/MS/BG |
 | `moist_interior` | BC ICH/ESSF |
-| `boreal_spruce_fir` | BC BWBS/SBS/SBPS conifer; QC Pessière à mousses/lichens; boreal ecozones |
-| `boreal_mixedwood` | Deciduous-leading boreal curves; QC Sapinière à bouleau blanc/jaune |
+| `boreal_spruce_fir` | BC BWBS/SBS/SBPS conifer; unlabelled boreal conifer |
+| `boreal_moss` | QC Pessière à mousses |
+| `boreal_lichen` | QC Pessière à lichens |
+| `boreal_mixedwood` | BC BWBS/SBS deciduous; unlabelled boreal deciduous |
+| `boreal_mixedwood_white` | QC Sapinière à bouleau blanc |
+| `boreal_mixedwood_yellow` | QC Sapinière à bouleau jaune |
 | `temperate_hardwood` | QC Érablière à bouleau jaune/tilleul/caryer; Atlantic Maritime deciduous |
 | `unknown` | No defensible match (including Toundra forestière, Taiga/Hudson) |
+
+The coastal split uses the **native** species group, not the harmonised
+`spruce_fir` model group. The QC subdomain split uses the `dom_bio` name.
+Deciduous curves stay inside their subdomain; they are not re-pooled into
+generic `boreal_mixedwood`.
 
 BC tiles without a PSP BEC label use a committed dominant-BEC map
 (50 tiles, from `tmp/cloud_compare/tile_bec_region.csv`). QC tiles without a
@@ -133,27 +146,40 @@ age. Quality flags:
 
 Validation outputs are under `tmp/rsyc_transform_v2/` in the working tree
 (gitignored, analysis only): `REPORT.md`, `validation_by_key.csv`,
-`validation_by_domain.csv`, `holdout_by_key.csv`, `scanfi_shape_check.csv`,
-`v2_ratio_profiles.png`, `v2_curve_comparison.png`.
+`validation_by_domain.csv`, `holdout_by_key.csv`, `tile_holdout.csv`,
+`scanfi_shape_check.csv`, `domain_coverage.csv`, `v2_ratio_profiles.png`,
+`v2_curve_comparison.png`.
 
-Verdict summary from the final run:
+Verdict summary from the final run (8 pass, 3 fail, 2 no-model):
 
-* **Pass:** `dry_interior`, `moist_interior`, `temperate_hardwood`.
-* **Fail:** `coastal` (BC coastal spruce-fir stratum holdout), `boreal_spruce_fir`
-  (QC moss/lichen spruce-fir level guardrail and holdout), `boreal_mixedwood`
-  (QC Sapinière spruce-fir holdout).
-* **No model:** `unknown` (explicit; northern QC and two BC tiles).
+* **Pass:** `coastal`, `coastal_spruce`, `dry_interior`, `moist_interior`,
+  `boreal_spruce_fir`, `boreal_moss`, `boreal_mixedwood_yellow`,
+  `temperate_hardwood`.
+* **Fail:** `coastal_fir` (tile holdout 0.292), `boreal_lichen` (tile
+  holdout 0.496), `boreal_mixedwood_white` (tile holdout 0.299 spruce-fir,
+  0.566 deciduous).
+* **No model:** `boreal_mixedwood` (31 curves) and `unknown` (216 curves).
 
-These failures are reported, not forced. The main causes are real
-within-domain heterogeneity:
+The three original pooled failures are resolved into separate subdomains:
 
-* Coastal CWH spruce and fir have different levels (V100 ratio ~3.85 vs
-  ~2.91); pooling them into one `spruce_fir` model makes a tile-level holdout
-  miss by ~0.37 log.
-* QC moss and lichen spruce-fir have V100 ratios ~0.88 and ~0.46; one
-  `boreal_spruce_fir` model cannot represent both.
-* QC Sapinière à bouleau blanc and jaune differ enough that a stratum holdout
-  misses by ~0.27 log.
+* Coastal CWH spruce (R100 ~3.85) and fir (~2.91) are now separate models.
+  `coastal_spruce` passes tile holdout at 0.165; `coastal_fir` improves from
+  the pooled 0.371 to 0.292 but remains above the 0.25 gate.
+* QC moss (R100 ~0.88) and lichen (~0.46) are now separate models.
+  `boreal_moss` passes tile holdout at 0.234; `boreal_lichen` fails at 0.496
+  with only 8 tiles.
+* QC Sapinière blanc (R100 ~0.79) and jaune (~0.71) are now separate models.
+  `boreal_mixedwood_yellow` passes tile holdout at 0.224;
+  `boreal_mixedwood_white` fails at 0.299 (spruce-fir) and 0.566 (deciduous).
+
+Application coverage after the split is **BC 297/485, QC 190/674**. BC is
+unchanged. QC drops from 228 to 190 because the previous mapping had assigned
+35 deciduous curves from Pessière/Sapinière jaune to the generic
+`boreal_mixedwood` domain and covered them with the Sapinière blanc model;
+the corrected subdomain mapping makes those curves explicit
+`no_ratio_model`. Three unlabelled Boreal Shield East spruce-fir curves also
+lose the old pooled QC `boreal_spruce_fir` model. This corrects
+over-coverage; it is not a modelling regression.
 
 The SCANFI undisturbed-positive increment check is a shape check only. It
 supports the coastal conifer-mixed, dry-interior conifer-mixed/pine and
@@ -173,3 +199,10 @@ it is reported separately and does not override the ratio-table validation.
   diagnostics.
 * `thin` models rest on one source stratum. Their bootstrap bands include
   observation noise but not unobserved stratum variation.
+* Split subdomains are single-stratum by construction. A leave-one-stratum
+  holdout is not computable; the tile-level leave-one-tile-out check is the
+  substitute. Tile-level errors include plot sampling and species-matching
+  noise, so they are stricter than the fit-level holdout.
+* The 0.25 tile gate is retained. Borderline subdomains (`coastal_fir` 0.292,
+  `boreal_mixedwood_white` spruce-fir 0.299) are reported as failures rather
+  than rounded to a pass.
