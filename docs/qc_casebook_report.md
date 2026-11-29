@@ -205,7 +205,8 @@ reference.
 - UI group/BC+QC copy fix: `49c2b51`
 - Old-v2 flag cleanup: `f91eda8`
 - Payload timestamp refresh: `9522fd3`
-- v4.13 publication commit: `c3924ba`
+- Withdrawn old-v2 aggregate: `13c6222`
+- v4.13 publication commit: `b1dbaa9`
 - Annotated tag: `ui-national-portal-v4.13`
 - Static service: `clews-ledger-static.service` points at
   `ui_publications/national-portal-v4.13`
