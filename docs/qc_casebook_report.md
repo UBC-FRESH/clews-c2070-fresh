@@ -107,6 +107,21 @@ there is no local total-volume evidence there, and BFEC is not a total curve.
 - QC grades are shown in the QC status/badge; the page reports QC group,
   review, and BFEC-prior counts. BC remains v4.11.
 
+## Commit, tag, and live verification
+
+- QC casebook/export source commit: `3baea11`
+- v4.12 publication commit: `d2ab1bd`
+- Annotated tag: `ui-national-portal-v4.12`
+- Static service: `clews-ledger-static.service` points at
+  `ui_publications/national-portal-v4.12`
+- `http://127.0.0.1:8131/` returns **200**
+- `PUBLICATION.json`, `v2_status.json`, and `v2_qc.json` return **200**
+- Headless Chromium: header badge reads **v4.12 · ui-national-portal-v4.12**;
+  no JavaScript console errors. The only network log entry is `/favicon.ico`
+  404 (the publication does not ship a favicon); no app exception or failed
+  status/payload fetch.
+- No unexpected `D` entries in `git status`.
+
 ## Verification
 
 - `python scripts/analysis/qc_casebook.py --write`
