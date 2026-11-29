@@ -1,6 +1,6 @@
 {
   "schema_version": "clews.ui_payload.v1",
-  "generated_utc": "2026-11-29T20:03:54Z",
+  "generated_utc": "2026-11-29T20:06:24Z",
   "files": [
     {
       "path": "api.js",
@@ -9,13 +9,13 @@
     },
     {
       "path": "app.js",
-      "bytes": 588555,
-      "sha256": "58dfa07a0bc88f74c13594e934eb85c3845f10d76098abc3e574ad6cd1391ad8"
+      "bytes": 588731,
+      "sha256": "47d3b0c3b2aae8a13ad8b7a93e6f7ee4a0a28707e01b0d02410a657f5b2b6b55"
     },
     {
       "path": "index.html",
       "bytes": 71109,
-      "sha256": "d7ed6502759f8e879b0bfd388c9980991cc507cac80c28ce613ebbbf4c661307"
+      "sha256": "29a3bcfed373ae509a9dbc3ae63f7820a8f7197193e67a58c9d3525a03750bef"
     },
     {
       "path": "public/data/economics/detail.csv",
@@ -520,7 +520,7 @@
     {
       "path": "publication-mode.js",
       "bytes": 1177,
-      "sha256": "b6a88296946978252c451ef1aaab2bf3217f6a04702d8722deb6a27fc6a41efb"
+      "sha256": "8cdb5b5eefa859456dbda4884357d061c60d5d56373b0fae0dcfbd1406743bff"
     },
     {
       "path": "styles.css",
@@ -603,5 +603,5 @@
       "sha256": "be9633c4d870e26fb37f1cfe5c5a77181667114003ea16207ac7850d8da8add1"
     }
   ],
-  "total_bytes": 60193344
+  "total_bytes": 60193520
 }

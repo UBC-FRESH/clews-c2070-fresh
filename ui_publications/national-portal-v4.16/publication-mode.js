@@ -10,7 +10,7 @@
     static_only: true,
     release: 'National portal v4.16 VDYP-prior BC rescues',
     tag: 'ui-national-portal-v4.16',
-    commit: '21dd885'
+    commit: '81ce7f0'
   };
 
   var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
