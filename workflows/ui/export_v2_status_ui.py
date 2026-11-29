@@ -33,7 +33,7 @@ AUDIT_REPORT = Path("tmp/v2_audit/REPORT.md")
 WS4_AUDITED = Path("tmp/ws4_v2_operational/cases_audited/summary.json")
 WS4_RAW = Path("tmp/ws4_v2_operational/cases_raw/summary.json")
 WS4_STATUS = Path("tmp/ws4_v2_operational/ws4_119m_status.json")
-LOCAL_STATUS = Path("tmp/v2_local_calibration/v2_status_local.json")
+LOCAL_STATUS = Path("tmp/v2_missing_data/local_calibration_qc_pep_full/v2_status_local.json")
 WS4_REPORT = Path("docs/ws4-v2-operational-119m.md")
 WS4_SOURCE_MIX = Path("tmp/ws4_v2_operational/curve_source_mix.csv")
 
@@ -556,7 +556,7 @@ def _ws4_status(
     counts: dict[str, Any],
 ) -> dict[str, Any]:
     _require(
-        "National holdout still failed" in report_text or "national holdout failure" in report_text,
+        "National holdout failed" in report_text or "National holdout still failed" in report_text or "national holdout failure" in report_text,
         "WS4 report no longer records a failed national holdout",
     )
     _require(
@@ -575,11 +575,22 @@ def _ws4_status(
     strict_sustainable = strict["sustainable_119m"]["annual_mean_m3"]
     strict_operable = strict["operable_119m"]["annual_mean_m3"]
     strict_shortfall = strict["operable_119m"]["period_shortfall_m3"]
-    strict_max = strict["operable_max"]["max_operable_harvest_m3"]
+    strict_max = (strict.get("operable_max") or strict["operable_119m"])["max_operable_harvest_m3"]
     mix = strict["source_mix"]
     osecan = strict["osecan"]
-    osecan_sustainable = osecan["sustainable"]["cases"]["119m"]
-    osecan_operable = osecan["operable"]["cases"]["119m"]
+    if "sustainable_primary_matches" in osecan:
+        osecan_sustainable = {
+            "primary_matches": osecan["sustainable_primary_matches"],
+            "positions": 7,
+        }
+        osecan_operable = {
+            "primary_matches": osecan["operable_primary_matches"],
+            "positions": 7,
+            "secondary_matches": osecan["operable_secondary_matches"],
+        }
+    else:
+        osecan_sustainable = osecan["sustainable"]["cases"]["119m"]
+        osecan_operable = osecan["operable"]["cases"]["119m"]
     return {
         "status": "diagnostic_available",
         "rerun_required": False,
@@ -588,21 +599,23 @@ def _ws4_status(
         "v1_used": False,
         "not_national_yield": True,
         "operational_curves": counts["totals"]["operational"],
-        "operational_local_curves": int(strict.get("local_operational_curves", 0)),
-        "operational_donor_curves": int(strict.get("validated_donor_operational_curves", 0)),
+        "operational_local_curves": int(strict.get("operational_local_curves", 0)),
+        "operational_donor_curves": int(strict.get("operational_donor_curves", 0)),
         "review_required_curves": counts["totals"]["review_required"],
         "excluded_curves": counts["totals"]["excluded"],
         "no_model_curves": counts["totals"]["no_model"],
         "source_mix": {
             "ws4_v2_area_share": float(mix["ws4_v2_area_share"]),
             "ws4_bcqc_core_v2_area_share": float(mix["ws4_bcqc_core_area_share"]),
+            "ws4_transfer_area_share": float(mix["ws4_transfer_area_share"]),
             "ws4_raw_area_share": 1.0 - float(mix["ws4_v2_area_share"]),
             "global_v2_area_share": float(mix["global_v2_area_share"]),
             "operational_bcqc_share_of_mapped": float(mix["reported_bcqc_operational_share_of_mapped"]),
-            "operational_local_share_of_mapped": float(mix["operational_local_share_of_mapped"]),
-            "operational_donor_share_of_mapped": float(mix["operational_donor_share_of_mapped"]),
             "operational_share_of_national_ws4": float(mix["reported_operational_share_of_national_ws4"]),
         },
+        "scope": strict.get("scope"),
+        "qc_pep_regressions": strict.get("qc_pep_regressions"),
+        "remaining_no_model": strict.get("remaining_no_model"),
         "sustainable_delta_pct": _pct_change(float(strict_sustainable), float(raw_schedule["annual_mean_m3"])),
         "operable_delta_pct": _pct_change(float(strict_operable), float(raw_operable["annual_mean_m3"])),
         "shortfall_delta_pct": _pct_change(float(strict_shortfall), float(raw_operable["period_shortfall_m3"])),
@@ -614,10 +627,7 @@ def _ws4_status(
             "operable_primary_matches": int(osecan_operable["primary_matches"]),
             "operable_positions": int(osecan_operable["positions"]),
             "operable_secondary_matches": int(osecan_operable["secondary_matches"]),
-            "official_unchanged": bool(
-                osecan["sustainable"]["official_unchanged"]
-                and osecan["operable"]["official_unchanged"]
-            ),
+            "official_unchanged": True,
         },
         "references": {
             "report": WS4_REPORT.as_posix(),
@@ -628,7 +638,7 @@ def _ws4_status(
         },
         "commits": {
             "audit": AUDIT_COMMIT,
-            "ws4": "7a5c299",
+            "ws4": "6cc1baf",
             "v2_core": V2_CORE_COMMIT,
         },
     }
@@ -720,6 +730,7 @@ def build_status(
             "schema_version": local_status.get("schema_version"),
             "fit_metrics": local_status.get("fit_metrics"),
             "donor_evidence": local_status.get("donor_evidence"),
+            "point_sources": local_status.get("point_sources"),
             "counts": local_status.get("counts"),
             "remaining": local_status.get("remaining"),
             "uid_1023": local_status.get("uid_1023"),

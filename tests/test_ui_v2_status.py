@@ -44,23 +44,23 @@ def test_status_counts_match_the_audited_operational_set(status: dict) -> None:
     assert "v1_experimental_no_fit" not in status["labels"]
     assert status["counts"]["totals"] == {
         "curves": 1159,
-        "modelled": 653,
-        "operational": 446,
-        "review_required": 207,
+        "modelled": 705,
+        "operational": 465,
+        "review_required": 240,
         "excluded": 0,
-        "no_model": 506,
+        "no_model": 454,
     }
     assert status["counts"]["by_province"] == {
         "BC": {"curves": 485, "modelled": 227, "operational": 163, "review_required": 64, "excluded": 0, "no_model": 258},
-        "QC": {"curves": 674, "modelled": 426, "operational": 283, "review_required": 143, "excluded": 0, "no_model": 248},
+        "QC": {"curves": 674, "modelled": 478, "operational": 302, "review_required": 176, "excluded": 0, "no_model": 196},
     }
     assert status["counts"]["exclusion_reasons"] == {}
     assert status["counts"]["review_reasons"] == {
-        "donor_fit_quality": 5,
-        "donor_tier_gate": 147,
-        "fit_quality": 28,
-        "level_plausibility": 5,
-        "strict_comparison_gate": 22,
+        "donor_fit_quality": 28,
+        "donor_tier_gate": 153,
+        "fit_quality": 34,
+        "level_plausibility": 2,
+        "strict_comparison_gate": 23,
     }
     assert status["counts"]["qc_delay_flags"] == {
         "qc_young_delay_exaggerated": 115,
@@ -123,8 +123,8 @@ def test_every_curve_has_a_disposition_and_excluded_curves_stay_visible(
 def test_review_and_no_model_status_are_rendered(status: dict) -> None:
     review = [r for code in ("BC", "QC") for r in status["provinces"][code]["curves"].values() if r["disposition"] == "review_required"]
     no_model = [r for code in ("BC", "QC") for r in status["provinces"][code]["curves"].values() if r["disposition"] == "no_model"]
-    assert len(review) == 207
-    assert len(no_model) == 506
+    assert len(review) == 240
+    assert len(no_model) == 454
     assert not any(r["disposition"] == "excluded" for r in status["provinces"]["BC"]["curves"].values())
     app = APP_JS.read_text(encoding="utf-8")
     html = INDEX_HTML.read_text(encoding="utf-8")
@@ -155,19 +155,20 @@ def test_review_and_no_model_status_are_rendered(status: dict) -> None:
     assert "Basis &amp; status" in details
 
 
-def test_ws4_validated_donor_diagnostic_is_available(status: dict) -> None:
+def test_ws4_scope_c_diagnostic_is_available(status: dict) -> None:
     ws4 = status["ws4_119m"]
     assert ws4["status"] == "diagnostic_available"
+    assert ws4["scope"] == "C_qc_pep_full"
     assert ws4["rerun_required"] is False
     assert ws4["national_holdout"] == "failed"
     assert ws4["v1_used"] is False
-    assert ws4["source_mix"]["operational_bcqc_share_of_mapped"] == pytest.approx(0.486567, abs=1e-9)
-    assert ws4["source_mix"]["operational_local_share_of_mapped"] == pytest.approx(0.268992, abs=1e-9)
-    assert ws4["source_mix"]["operational_donor_share_of_mapped"] == pytest.approx(0.217576, abs=1e-9)
-    assert ws4["sustainable_delta_pct"] == pytest.approx(0.0681178950, abs=1e-9)
-    assert ws4["operable_delta_pct"] == pytest.approx(-1.5197659422, abs=1e-9)
-    assert ws4["shortfall_delta_pct"] == pytest.approx(29.6145341797, abs=1e-9)
-    assert ws4["max_operable_delta_pct"] == pytest.approx(18.0324110351, abs=1e-9)
+    assert ws4["source_mix"]["operational_bcqc_share_of_mapped"] == pytest.approx(0.4950013265, abs=1e-9)
+    assert ws4["source_mix"]["ws4_bcqc_core_v2_area_share"] == pytest.approx(0.172466, abs=1e-9)
+    assert ws4["source_mix"]["ws4_transfer_area_share"] == pytest.approx(0.207029, abs=1e-9)
+    assert ws4["sustainable_delta_pct"] == pytest.approx(0.0553158088, abs=1e-9)
+    assert ws4["operable_delta_pct"] == pytest.approx(-1.7349838658, abs=1e-9)
+    assert ws4["shortfall_delta_pct"] == pytest.approx(34.0716459233, abs=1e-9)
+    assert ws4["max_operable_delta_pct"] == pytest.approx(16.9976231914, abs=1e-9)
     assert ws4["osecan"] == {
         "sustainable_primary_matches": 7,
         "sustainable_positions": 7,
@@ -176,41 +177,42 @@ def test_ws4_validated_donor_diagnostic_is_available(status: dict) -> None:
         "operable_secondary_matches": 6,
         "official_unchanged": True,
     }
-    assert ws4["operational_curves"] == 446
-    assert ws4["operational_local_curves"] == 194
-    assert ws4["operational_donor_curves"] == 252
-    assert ws4["review_required_curves"] == 207
+    assert ws4["operational_curves"] == 465
+    assert ws4["operational_local_curves"] == 255
+    assert ws4["operational_donor_curves"] == 210
+    assert ws4["review_required_curves"] == 240
     assert ws4["excluded_curves"] == 0
-    assert ws4["no_model_curves"] == 506
-    assert ws4["commits"]["ws4"] == "7a5c299"
-    assert ws4["fit_evidence"]["local_in_sample"]["after_bias_median_abs_log"] == pytest.approx(0.0, abs=1e-9)
-    donor = next(row for row in ws4["fit_evidence"]["donor_stratum"]["by_disposition"] if row["key"] == "operational_donor")
-    assert donor["anchors"] == 27
-    assert donor["bias_median_abs_log"] == pytest.approx(0.0, abs=1e-9)
-    assert donor["bias_mean_abs_log"] == pytest.approx(0.0506608509761, abs=1e-9)
-    assert donor["within_20_share"] == pytest.approx(0.9283280488, abs=1e-9)
+    assert ws4["no_model_curves"] == 454
+    assert ws4["commits"]["ws4"] == "6cc1baf"
+    local = status["local_calibration"]
+    assert local["fit_metrics"]["overall"]["after_bias_median_abs_log"] == pytest.approx(0.0033866927, abs=1e-9)
+    assert local["fit_metrics"]["overall"]["after_within_20_share"] == pytest.approx(0.9479375137, abs=1e-9)
+    donor = local["donor_evidence"]["overall"]
+    assert donor["anchors"] == 44
+    assert donor["bias_median_abs_log"] == pytest.approx(0.0569066632, abs=1e-9)
+    assert donor["bias_mean_abs_log"] == pytest.approx(0.0777832944, abs=1e-9)
+    assert donor["within_20_share"] == pytest.approx(0.8512328679, abs=1e-9)
     app = APP_JS.read_text(encoding="utf-8")
-    assert "Validated-donor WS4 119 Mm3 diagnostic: " in app
-    assert "Local in-sample fit:" in app
+    assert "Scope C (full QC PEP) WS4 119 Mm3 diagnostic: " in app
     assert "Donor out-of-sample fit:" in app
-    assert "Remaining gaps:" in app
+    assert "yield-basis-scope" in app
     assert "YIELD_V2_STATUS_PATH" in app
 
 
 def test_status_copy_does_not_hardcode_the_audit_counts() -> None:
     app = APP_JS.read_text(encoding="utf-8")
-    for literal in ("446 operational", "207 review", "0 excluded", "506 no-model", "29.5", "+0.119", "-1.032", "+21.01"):
+    for literal in ("465 operational", "240 review", "0 excluded", "454 no-model", "29.5", "+0.119", "-1.032", "+21.01"):
         assert literal not in app
     assert "'V2 ' + fmt(totals.operational, 0) + ' op / '" in app
     assert "review / '" in app
-    assert "% WS4 area (" in app
+    assert "% WS4-mapped area (" in app
     assert "v1 experimental" not in app.lower()
     assert "yield-show-transformed" not in app
     assert "points.transformed" not in app
     html = INDEX_HTML.read_text(encoding="utf-8")
     css = STYLES_CSS.read_text(encoding="utf-8")
     panel = html[html.index('id="yield-v2-release"') : html.index('id="yield-sane-note"')]
-    for literal in ("446 operational", "207 review", "0 excluded", "506 no-model"):
+    for literal in ("465 operational", "240 review", "0 excluded", "454 no-model"):
         assert literal not in panel
     assert 'id="yield-v2-filter"' in html
     assert 'value="review_required"' in html
@@ -234,21 +236,21 @@ def test_status_copy_does_not_hardcode_the_audit_counts() -> None:
 def test_local_calibration_fit_and_gaps(status: dict) -> None:
     local = status["local_calibration"]
     assert local["commit"] == "4f8b9f1"
-    assert local["fit_metrics"]["overall"]["before_bias_median_abs_log"] == pytest.approx(0.2874000520, abs=1e-9)
-    assert local["fit_metrics"]["overall"]["after_bias_median_abs_log"] == pytest.approx(0.0, abs=1e-9)
-    assert local["fit_metrics"]["overall"]["before_within_20_share"] == pytest.approx(0.3239295412, abs=1e-9)
-    assert local["fit_metrics"]["overall"]["after_within_20_share"] == pytest.approx(0.9606877802, abs=1e-9)
+    assert local["fit_metrics"]["overall"]["before_bias_median_abs_log"] == pytest.approx(0.2593109514, abs=1e-9)
+    assert local["fit_metrics"]["overall"]["after_bias_median_abs_log"] == pytest.approx(0.0033866927, abs=1e-9)
+    assert local["fit_metrics"]["overall"]["before_within_20_share"] == pytest.approx(0.3504194973, abs=1e-9)
+    assert local["fit_metrics"]["overall"]["after_within_20_share"] == pytest.approx(0.9479375137, abs=1e-9)
     assert local["counts"]["reasons"]["no_model"] == {
-        "insufficient_local_points": 31,
+        "insufficient_local_points": 21,
         "missing_bec": 5,
-        "no_species_points": 470,
+        "no_species_points": 428,
     }
     assert local["counts"]["reasons"]["review"] == {
-        "donor_fit_quality": 5,
-        "donor_tier_gate": 147,
-        "fit_quality": 28,
-        "level_plausibility": 5,
-        "strict_comparison_gate": 22,
+        "donor_fit_quality": 28,
+        "donor_tier_gate": 153,
+        "fit_quality": 34,
+        "level_plausibility": 2,
+        "strict_comparison_gate": 23,
     }
 
 
@@ -264,7 +266,7 @@ def test_v1_is_absent_from_ws4_validation_text() -> None:
     docs = (ROOT / "docs/ws4-v2-operational-119m.md").read_text(encoding="utf-8")
     assert "v1 is `experimental_no_fit`" not in docs
     assert "not used as a fallback, benchmark, or" not in docs
-    assert "no v1." in docs.lower()
+    assert "No v1 baseline or fallback is used" in docs
 
 
 def test_status_export_is_not_stale(status: dict) -> None:

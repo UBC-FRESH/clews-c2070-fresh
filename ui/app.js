@@ -9450,9 +9450,9 @@
       counts.textContent = 'V2 ' + fmt(totals.operational, 0) + ' op / ' +
         fmt(totals.review_required, 0) + ' review / ' +
         fmt(totals.excluded, 0) + ' excl / ' + fmt(totals.no_model, 0) + ' no-model · ' +
-        fmt(Number(ws4.source_mix.operational_bcqc_share_of_mapped) * 100, 1) + '% WS4 area (' +
-        fmt(Number(ws4.source_mix.operational_local_share_of_mapped) * 100, 1) + '% local + ' +
-        fmt(Number(ws4.source_mix.operational_donor_share_of_mapped) * 100, 1) + '% donor) · sustainable ' +
+        fmt(Number(ws4.source_mix.operational_bcqc_share_of_mapped) * 100, 1) + '% WS4-mapped area (' +
+        fmt(Math.ceil(Number(ws4.source_mix.ws4_bcqc_core_v2_area_share) * 1000) / 10, 1) + '% core + ' +
+        fmt(Number(ws4.source_mix.ws4_transfer_area_share) * 100, 1) + '% transfer) · sustainable ' +
         fmtSignedPct(ws4.sustainable_delta_pct, 3) + ' / operable ' +
         fmtSignedPct(ws4.operable_delta_pct, 3) + ' / shortfall ' +
         fmtSignedPct(ws4.shortfall_delta_pct, 2) + ' · holdout ' +
@@ -9460,10 +9460,10 @@
     }
     var strip = $('yield-v2-release-ws4');
     if (strip) {
-      strip.textContent = 'Validated-donor WS4 119 Mm3 diagnostic: ' +
+      strip.textContent = 'Scope C (full QC PEP) WS4 119 Mm3 diagnostic: ' +
         fmt(Number(ws4.source_mix.operational_bcqc_share_of_mapped) * 100, 1) + '% WS4-mapped operational coverage (' +
-        fmt(Number(ws4.source_mix.operational_local_share_of_mapped) * 100, 1) + '% local + ' +
-        fmt(Number(ws4.source_mix.operational_donor_share_of_mapped) * 100, 1) + '% validated donor); ' +
+        fmt(Math.ceil(Number(ws4.source_mix.ws4_bcqc_core_v2_area_share) * 1000) / 10, 1) + '% BC/QC core + ' +
+        fmt(Number(ws4.source_mix.ws4_transfer_area_share) * 100, 1) + '% transfer); ' +
         'sustainable ' + fmtSignedPct(ws4.sustainable_delta_pct, 3) +
         '; operable ' + fmtSignedPct(ws4.operable_delta_pct, 3) +
         '; shortfall ' + fmtSignedPct(ws4.shortfall_delta_pct, 2) +
@@ -9485,6 +9485,15 @@
     }
     var local = data.local_calibration || {};
     var localNote = $('yield-basis-local');
+    var scopeNote = $('yield-basis-scope');
+    if (scopeNote) {
+      var qcPoints = (local.point_sources && local.point_sources.QC) || {};
+      scopeNote.textContent = 'Scope C: full QC PEP adapter (' +
+        fmt(qcPoints.qc_pep_full || 0, 0) + ' full + ' +
+        fmt(qcPoints.qc_pep_sample || 0, 0) + ' sample QC points); ' +
+        fmt(ws4.qc_pep_regressions || 0, 0) + ' QC PEP regression flags. ' +
+        'BC FAIB non-PSP and combined curves remain excluded (475).';
+    }
     if (localNote) {
       var fit = (local.fit_metrics && local.fit_metrics.overall) || {};
       var localReasons = (local.counts && local.counts.reasons) || {};
@@ -9493,9 +9502,7 @@
       var reviewTotal = Object.keys(reviewReasons).reduce(function (sum, key) {
         return sum + Number(reviewReasons[key] || 0);
       }, 0);
-      var donor = ((local.donor_evidence && local.donor_evidence.by_disposition) || []).filter(function (row) {
-        return row.key === 'operational_donor';
-      })[0] || {};
+      var donor = (local.donor_evidence && local.donor_evidence.overall) || {};
       localNote.textContent = 'Local in-sample fit: median |log bias| ' +
         fmt(fit.before_bias_median_abs_log, 3) + ' → ' + fmt(fit.after_bias_median_abs_log, 3) +
         '; within ±20% ' + fmtPct(fit.before_within_20_share, 1) + ' → ' +

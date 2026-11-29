@@ -27,44 +27,46 @@
   },
   "counts": {
     "curves": 1159,
-    "operational": 446,
-    "operational_local": 194,
-    "operational_donor": 252,
-    "review_required": 207,
+    "operational": 465,
+    "operational_local": 255,
+    "operational_donor": 210,
+    "review_required": 240,
     "excluded": 0,
-    "no_model": 506
+    "no_model": 454
   },
   "prior_operational_curves": 273,
   "ws4_119m": {
     "status": "diagnostic_available",
+    "scope": "C_qc_pep_full",
     "rerun_required": false,
-    "operational_curves": 446,
-    "operational_local_curves": 194,
-    "operational_donor_curves": 252,
-    "operational_bcqc_share_of_mapped": 0.486567,
-    "operational_local_share_of_mapped": 0.268992,
-    "operational_donor_share_of_mapped": 0.217576,
-    "sustainable_delta_pct": 0.068117895,
-    "operable_delta_pct": -1.5197659422,
-    "shortfall_delta_pct": 29.6145341797,
-    "max_operable_delta_pct": 18.0324110351,
+    "operational_curves": 465,
+    "operational_local_curves": 255,
+    "operational_donor_curves": 210,
+    "operational_bcqc_share_of_mapped": 0.4950013265,
+    "ws4_bcqc_core_area_share": 0.172466,
+    "ws4_transfer_area_share": 0.207029,
+    "sustainable_delta_pct": 0.0553158088,
+    "operable_delta_pct": -1.7349838658,
+    "shortfall_delta_pct": 34.0716459233,
+    "max_operable_delta_pct": 16.9976231914,
     "national_holdout": "failed",
     "v1_used": false
   },
   "local_calibration": {
-    "commit": "1885c0d",
-    "ws4_commit": "7a5c299",
+    "commit": "82c72ea",
+    "ws4_commit": "6cc1baf",
+    "scope": "C_qc_pep_full",
     "fit_local_in_sample_median_abs_log_bias": [
-      0.287,
-      0.0
+      0.2593,
+      0.0034
     ],
     "fit_local_in_sample_within_20_share": [
-      0.324,
-      0.961
+      0.3504,
+      0.9479
     ],
-    "fit_donor_out_of_sample_median_abs_log_bias": 0.0,
-    "fit_donor_out_of_sample_mean_abs_log_bias": 0.0507,
-    "fit_donor_out_of_sample_within_20_share": 0.928,
-    "donor_anchors": 27
+    "fit_donor_out_of_sample_median_abs_log_bias": 0.0569,
+    "fit_donor_out_of_sample_mean_abs_log_bias": 0.0778,
+    "fit_donor_out_of_sample_within_20_share": 0.8512,
+    "donor_anchors": 44
   }
 }
