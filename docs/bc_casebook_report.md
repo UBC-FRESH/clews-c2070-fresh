@@ -467,4 +467,6 @@ Labels and counts:
 
 Visual QA: `tmp/bc_casebook/v416_operational_contact_sheet.png` shows the 19 live/default curves with tile PSP cloud, IQR, raw, v2, V_sane, V100, CMAI/level and held-out diagnostics. No new curve has a double peak, adjacent jump, flat plateau, or empty panel. 1945 is level-supported at age 100 (VDYP V100 180 -> v2 807; local PSP V100 772) and 1601 (VDYP V100 488 -> v2 1049; local PSP V100 984); 783 is tight (level median |log| 0.199) but passes both the median and IQR criteria. Old-age extrapolation beyond sparse local support remains the stated caveat.
 
+Step check for the visible contact-sheet kinks: 778 has a maximum adjacent 1-year jump of **10.41 m3/ha** (age 39 -> 40) and a maximum 10-year bin-median step of **88.31 m3/ha**; 1113 has **9.31 m3/ha** (age 44 -> 45) and **92.22 m3/ha**. The gate threshold is 100 m3/ha (or 35% of V100). Both v2 arrays are smooth through the ages where the plotted local PSP medians step, so no demotion is warranted.
+
 <!-- END VDYP_PRIOR -->

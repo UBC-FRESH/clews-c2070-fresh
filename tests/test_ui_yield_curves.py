@@ -571,6 +571,24 @@ def test_export_is_not_stale_against_sources(
     )
     committed_core = {key: value for key, value in index.items() if key not in {"validation", "generated_utc"}}
     fresh_core = {key: value for key, value in fresh_index.items() if key not in {"validation", "generated_utc"}}
+    # The QC casebook block is owned by export_qc_casebook_ui, not by the
+    # generic yield-curve exporter.  Validate it against the current status
+    # payload instead of comparing it with a fresh generic index that never
+    # contained it.
+    status = json.loads((BUNDLE / "v2_status.json").read_text(encoding="utf-8"))
+    committed_qc_casebook = committed_core["v2"].pop("qc_casebook", None)
+    fresh_qc_casebook = fresh_core["v2"].pop("qc_casebook", None)
+    assert fresh_qc_casebook is None
+    assert committed_qc_casebook == status["qc_casebook"]
+    assert committed_qc_casebook["grades"] == {
+        "BFEC_PRIOR": 156,
+        "DONOR": 0,
+        "GROUP": 129,
+        "NO_MODEL": 0,
+        "PROVISIONAL": 27,
+        "REVIEW": 362,
+        "VERIFIED": 0,
+    }
     assert committed_core == fresh_core
     assert provinces == fresh_provinces
     assert psp == fresh_psp
