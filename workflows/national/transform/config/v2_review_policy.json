@@ -27,35 +27,44 @@
   },
   "counts": {
     "curves": 1159,
-    "operational": 191,
-    "review_required": 397,
+    "operational": 446,
+    "operational_local": 194,
+    "operational_donor": 252,
+    "review_required": 207,
     "excluded": 0,
-    "no_model": 571
+    "no_model": 506
   },
   "prior_operational_curves": 273,
   "ws4_119m": {
     "status": "diagnostic_available",
     "rerun_required": false,
-    "local_operational_curves": 191,
-    "ws4_v2_area_share": 0.342622,
-    "ws4_bcqc_core_area_share": 0.135593,
-    "sustainable_delta_pct": 0.0953464328,
-    "operable_delta_pct": -1.4708427099,
-    "shortfall_delta_pct": 28.3737748881,
-    "max_operable_delta_pct": 18.3301638157,
+    "operational_curves": 446,
+    "operational_local_curves": 194,
+    "operational_donor_curves": 252,
+    "operational_bcqc_share_of_mapped": 0.486567,
+    "operational_local_share_of_mapped": 0.268992,
+    "operational_donor_share_of_mapped": 0.217576,
+    "sustainable_delta_pct": 0.068117895,
+    "operable_delta_pct": -1.5197659422,
+    "shortfall_delta_pct": 29.6145341797,
+    "max_operable_delta_pct": 18.0324110351,
     "national_holdout": "failed",
     "v1_used": false
   },
   "local_calibration": {
-    "commit": "4f8b9f1",
-    "ws4_commit": "1e34d43",
-    "fit_in_sample_median_abs_log_bias": [
-      0.289,
+    "commit": "1885c0d",
+    "ws4_commit": "7a5c299",
+    "fit_local_in_sample_median_abs_log_bias": [
+      0.287,
       0.0
     ],
-    "fit_in_sample_within_20_share": [
-      0.325,
-      0.96
-    ]
+    "fit_local_in_sample_within_20_share": [
+      0.324,
+      0.961
+    ],
+    "fit_donor_out_of_sample_median_abs_log_bias": 0.0,
+    "fit_donor_out_of_sample_mean_abs_log_bias": 0.0507,
+    "fit_donor_out_of_sample_within_20_share": 0.928,
+    "donor_anchors": 27
   }
 }

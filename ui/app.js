@@ -9388,11 +9388,15 @@
         : 'V2 audit status is available for BC and QC only.';
       return;
     }
-    el.textContent = status.disposition === 'operational'
-      ? 'OPERATIONAL'
-      : status.disposition === 'review_required' ? 'REVIEW REQUIRED'
-      : status.disposition === 'excluded' ? 'EXCLUDED' : 'NO MODEL';
-    el.classList.add('is-' + status.disposition);
+    if (status.disposition === 'operational') {
+      el.textContent = status.operational_tier === 'donor' ? 'OPERATIONAL — DONOR'
+        : status.operational_tier === 'local' ? 'OPERATIONAL — LOCAL' : 'OPERATIONAL';
+      el.classList.add('is-operational-' + (status.operational_tier || 'unclassified'));
+    } else {
+      el.textContent = status.disposition === 'review_required' ? 'REVIEW REQUIRED'
+        : status.disposition === 'excluded' ? 'EXCLUDED' : 'NO MODEL';
+      el.classList.add('is-' + status.disposition);
+    }
     el.title = status.reason;
   }
 
@@ -9446,8 +9450,9 @@
       counts.textContent = 'V2 ' + fmt(totals.operational, 0) + ' op / ' +
         fmt(totals.review_required, 0) + ' review / ' +
         fmt(totals.excluded, 0) + ' excl / ' + fmt(totals.no_model, 0) + ' no-model · ' +
-        fmt(Number(ws4.source_mix.ws4_v2_area_share) * 100, 1) + '% WS4-mapped area (' +
-        fmt(Number(ws4.source_mix.ws4_bcqc_core_v2_area_share) * 100, 1) + '% BC/QC core) · sustainable ' +
+        fmt(Number(ws4.source_mix.operational_bcqc_share_of_mapped) * 100, 1) + '% WS4 area (' +
+        fmt(Number(ws4.source_mix.operational_local_share_of_mapped) * 100, 1) + '% local + ' +
+        fmt(Number(ws4.source_mix.operational_donor_share_of_mapped) * 100, 1) + '% donor) · sustainable ' +
         fmtSignedPct(ws4.sustainable_delta_pct, 3) + ' / operable ' +
         fmtSignedPct(ws4.operable_delta_pct, 3) + ' / shortfall ' +
         fmtSignedPct(ws4.shortfall_delta_pct, 2) + ' · holdout ' +
@@ -9455,9 +9460,10 @@
     }
     var strip = $('yield-v2-release-ws4');
     if (strip) {
-      strip.textContent = 'Local-calibrated WS4 119 Mm3 diagnostic: ' +
-        fmt(Number(ws4.source_mix.ws4_v2_area_share) * 100, 1) + '% WS4-mapped area v2 (' +
-        fmt(Number(ws4.source_mix.ws4_bcqc_core_v2_area_share) * 100, 1) + '% BC/QC core); ' +
+      strip.textContent = 'Validated-donor WS4 119 Mm3 diagnostic: ' +
+        fmt(Number(ws4.source_mix.operational_bcqc_share_of_mapped) * 100, 1) + '% WS4-mapped operational coverage (' +
+        fmt(Number(ws4.source_mix.operational_local_share_of_mapped) * 100, 1) + '% local + ' +
+        fmt(Number(ws4.source_mix.operational_donor_share_of_mapped) * 100, 1) + '% validated donor); ' +
         'sustainable ' + fmtSignedPct(ws4.sustainable_delta_pct, 3) +
         '; operable ' + fmtSignedPct(ws4.operable_delta_pct, 3) +
         '; shortfall ' + fmtSignedPct(ws4.shortfall_delta_pct, 2) +
@@ -9487,16 +9493,27 @@
       var reviewTotal = Object.keys(reviewReasons).reduce(function (sum, key) {
         return sum + Number(reviewReasons[key] || 0);
       }, 0);
-      localNote.textContent = 'In-sample local fit: median |log bias| ' +
+      var donor = ((local.donor_evidence && local.donor_evidence.by_disposition) || []).filter(function (row) {
+        return row.key === 'operational_donor';
+      })[0] || {};
+      localNote.textContent = 'Local in-sample fit: median |log bias| ' +
         fmt(fit.before_bias_median_abs_log, 3) + ' → ' + fmt(fit.after_bias_median_abs_log, 3) +
         '; within ±20% ' + fmtPct(fit.before_within_20_share, 1) + ' → ' +
         fmtPct(fit.after_within_20_share, 1) +
-        '. Remaining gaps: ' + fmt(totals.no_model, 0) + ' no-model (' +
-        fmt(noModelReasons.missing_bec || 0, 0) + ' missing BEC/dom_bio, ' +
-        fmt(noModelReasons.no_species_points || 0, 0) + ' no same-tile species, ' +
-        fmt(noModelReasons.insufficient_local_points || 0, 0) + ' insufficient local points); ' +
-        fmt(reviewTotal, 0) + ' review donors without local validation. ' +
-        'The fit is in-sample; donor/local-level out-of-sample evidence is weaker.';
+        '. Donor out-of-sample fit: median ' + fmt(donor.bias_median_abs_log, 3) +
+        ', mean ' + fmt(donor.bias_mean_abs_log, 4) + ', ' +
+        fmtPct(donor.within_20_share, 1) + ' within ±20%, ' +
+        fmt(donor.anchors || 0, 0) + ' anchors. Remaining gaps: ' +
+        fmt(totals.no_model, 0) + ' no-model (' +
+        fmt(noModelReasons.no_species_points || 0, 0) + ' no species points, ' +
+        fmt(noModelReasons.insufficient_local_points || 0, 0) + ' insufficient local points, ' +
+        fmt(noModelReasons.missing_bec || 0, 0) + ' missing BEC/dom_bio); ' +
+        fmt(reviewTotal, 0) + ' review (' +
+        fmt(reviewReasons.donor_tier_gate || 0, 0) + ' donor-tier gate, ' +
+        fmt(reviewReasons.donor_fit_quality || 0, 0) + ' donor fit quality, ' +
+        fmt(reviewReasons.fit_quality || 0, 0) + ' fit quality, ' +
+        fmt((reviewReasons.level_plausibility || 0) + (reviewReasons.strict_comparison_gate || 0), 0) +
+        ' level/strict gate). Donor fit is out-of-sample at the stratum, not tile-level local validation.';
     }
     var sources = $('yield-v2-release-sources');
     if (sources) {
@@ -10698,8 +10715,14 @@
         statusFlags.unshift('not in the operational set · curve remains visible');
         text('yield-meta-status-sub', statusFlags.join(' · '));
       } else {
-        text('yield-meta-status', 'V2 STATUS: OPERATIONAL');
-        statusFlags.unshift('in the audited operational subset');
+        var tierLabel = status.operational_tier === 'donor' ? 'OPERATIONAL — DONOR'
+          : status.operational_tier === 'local' ? 'OPERATIONAL — LOCAL' : 'OPERATIONAL';
+        text('yield-meta-status', 'V2 STATUS: ' + tierLabel);
+        statusFlags.unshift(status.operational_tier === 'donor'
+          ? 'validated donor tier · out-of-sample at the stratum'
+          : status.operational_tier === 'local'
+            ? 'local calibration · in-sample fit'
+            : 'in the operational set');
         text('yield-meta-status-sub', statusFlags.join(' · '));
       }
       var statusStrong = $('yield-meta-status');

@@ -444,9 +444,16 @@ def _apply_local_status(
         for uid_text, local_record in source.items():
             record = records[province].get(str(uid_text))
             _require(record is not None, f"local status curve {province} {uid_text} is not in the v2 payload")
+            local_disposition = local_record["disposition"]
+            operational_tier = (
+                "donor" if local_disposition == "operational_donor"
+                else "local" if local_disposition == "operational"
+                else None
+            )
             record.update({
                 "coverage": local_record["coverage"],
-                "disposition": local_record["disposition"],
+                "disposition": "operational" if local_disposition in {"operational", "operational_donor"} else local_disposition,
+                "operational_tier": operational_tier,
                 "reason_code": local_record["reason_code"],
                 "reason": local_record["reason"],
                 "calibration": local_record.get("calibration"),
@@ -549,7 +556,7 @@ def _ws4_status(
     counts: dict[str, Any],
 ) -> dict[str, Any]:
     _require(
-        "National holdout failed" in report_text,
+        "National holdout still failed" in report_text or "national holdout failure" in report_text,
         "WS4 report no longer records a failed national holdout",
     )
     _require(
@@ -559,8 +566,8 @@ def _ws4_status(
     _require(strict.get("rerun_required") is False, "strict WS4 status still requires a rerun")
     _require(strict.get("v1_used") is False, "strict WS4 status must not use v1")
     _require(
-        strict.get("local_operational_curves") == counts["totals"]["operational"],
-        "local WS4 operational count mismatch",
+        strict.get("operational_curves") == counts["totals"]["operational"],
+        "WS4 operational count mismatch",
     )
     raw_schedule = raw["sustainable"]["schedule"]
     raw_operable = raw["operable"]["schedule"]
@@ -568,9 +575,11 @@ def _ws4_status(
     strict_sustainable = strict["sustainable_119m"]["annual_mean_m3"]
     strict_operable = strict["operable_119m"]["annual_mean_m3"]
     strict_shortfall = strict["operable_119m"]["period_shortfall_m3"]
-    strict_max = strict["operable_119m"]["max_operable_harvest_m3"]
+    strict_max = strict["operable_max"]["max_operable_harvest_m3"]
     mix = strict["source_mix"]
     osecan = strict["osecan"]
+    osecan_sustainable = osecan["sustainable"]["cases"]["119m"]
+    osecan_operable = osecan["operable"]["cases"]["119m"]
     return {
         "status": "diagnostic_available",
         "rerun_required": False,
@@ -579,6 +588,8 @@ def _ws4_status(
         "v1_used": False,
         "not_national_yield": True,
         "operational_curves": counts["totals"]["operational"],
+        "operational_local_curves": int(strict.get("local_operational_curves", 0)),
+        "operational_donor_curves": int(strict.get("validated_donor_operational_curves", 0)),
         "review_required_curves": counts["totals"]["review_required"],
         "excluded_curves": counts["totals"]["excluded"],
         "no_model_curves": counts["totals"]["no_model"],
@@ -587,6 +598,10 @@ def _ws4_status(
             "ws4_bcqc_core_v2_area_share": float(mix["ws4_bcqc_core_area_share"]),
             "ws4_raw_area_share": 1.0 - float(mix["ws4_v2_area_share"]),
             "global_v2_area_share": float(mix["global_v2_area_share"]),
+            "operational_bcqc_share_of_mapped": float(mix["reported_bcqc_operational_share_of_mapped"]),
+            "operational_local_share_of_mapped": float(mix["operational_local_share_of_mapped"]),
+            "operational_donor_share_of_mapped": float(mix["operational_donor_share_of_mapped"]),
+            "operational_share_of_national_ws4": float(mix["reported_operational_share_of_national_ws4"]),
         },
         "sustainable_delta_pct": _pct_change(float(strict_sustainable), float(raw_schedule["annual_mean_m3"])),
         "operable_delta_pct": _pct_change(float(strict_operable), float(raw_operable["annual_mean_m3"])),
@@ -594,12 +609,15 @@ def _ws4_status(
         "max_operable_delta_pct": _pct_change(float(strict_max), float(raw_max)),
         "fit_evidence": strict.get("fit_evidence"),
         "osecan": {
-            "sustainable_primary_matches": int(osecan["sustainable_primary_matches"]),
-            "sustainable_positions": 7,
-            "operable_primary_matches": int(osecan["operable_primary_matches"]),
-            "operable_positions": 7,
-            "operable_secondary_matches": int(osecan["operable_secondary_matches"]),
-            "official_unchanged": True,
+            "sustainable_primary_matches": int(osecan_sustainable["primary_matches"]),
+            "sustainable_positions": int(osecan_sustainable["positions"]),
+            "operable_primary_matches": int(osecan_operable["primary_matches"]),
+            "operable_positions": int(osecan_operable["positions"]),
+            "operable_secondary_matches": int(osecan_operable["secondary_matches"]),
+            "official_unchanged": bool(
+                osecan["sustainable"]["official_unchanged"]
+                and osecan["operable"]["official_unchanged"]
+            ),
         },
         "references": {
             "report": WS4_REPORT.as_posix(),
@@ -610,7 +628,7 @@ def _ws4_status(
         },
         "commits": {
             "audit": AUDIT_COMMIT,
-            "ws4": "1e34d43",
+            "ws4": "7a5c299",
             "v2_core": V2_CORE_COMMIT,
         },
     }
@@ -701,6 +719,7 @@ def build_status(
             "artifact": local_status.get("artifact"),
             "schema_version": local_status.get("schema_version"),
             "fit_metrics": local_status.get("fit_metrics"),
+            "donor_evidence": local_status.get("donor_evidence"),
             "counts": local_status.get("counts"),
             "remaining": local_status.get("remaining"),
             "uid_1023": local_status.get("uid_1023"),
