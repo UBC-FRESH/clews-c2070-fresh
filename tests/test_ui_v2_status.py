@@ -216,6 +216,33 @@ def test_casebook_counts_and_payload_consistency(status: dict) -> None:
     assert all(r["disposition"] == "casebook_pending" for r in qc.values())
 
 
+def test_operational_bc_curves_have_v2_arrays() -> None:
+    status = json.loads(STATUS_PATH.read_text(encoding="utf-8"))
+    v2 = json.loads((BUNDLE / "v2_bc.json").read_text(encoding="utf-8"))
+    operational = [
+        uid for uid, record in status["provinces"]["BC"]["curves"].items()
+        if record["disposition"] == "operational"
+    ]
+    assert len(operational) == 11
+    for uid in operational:
+        curve = v2["curves"][uid]
+        assert curve.get("v2_potential") is not None, uid
+        assert len(curve["v2_potential"]) == 200, uid
+        assert curve.get("v2_landscape") is not None, uid
+        assert curve["modes"] == ["potential", "landscape"], uid
+    for uid, corrected_v100 in (("1144", 361.1707934721441), ("2411", 486.33307839388146)):
+        curve = v2["curves"][uid]
+        assert curve["v2_potential"][99] == pytest.approx(corrected_v100, abs=0.1)
+        assert curve["anchor_source"] == "casebook_local_level"
+    manifest = json.loads((BUNDLE / "manifest.json").read_text(encoding="utf-8"))
+    index = json.loads((BUNDLE / "index.json").read_text(encoding="utf-8"))
+    import hashlib
+    digest = hashlib.sha256((BUNDLE / "v2_bc.json").read_bytes()).hexdigest()
+    assert index["v2"]["provinces"]["BC"]["sha256"] == digest
+    generated = {row["path"]: row for row in manifest["generated"]}
+    assert generated["yield_curves/v2_bc.json"]["sha256"] == digest
+
+
 def test_uid1023_is_no_model_casebook_broken(status: dict) -> None:
     record = status["provinces"]["BC"]["curves"]["1023"]
     assert record["disposition"] == "no_model"

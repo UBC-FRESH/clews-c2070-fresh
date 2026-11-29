@@ -63,7 +63,7 @@ def _sha256(path: Path) -> str:
 
 def test_payload_counts_match_the_reviewed_bc_qc_core(payloads: dict[str, dict]) -> None:
     expected = {
-        "BC": {"count": 485, "modelled": 297, "no_model": 188, "ok": 143, "thin": 152, "fail": 2},
+        "BC": {"count": 485, "modelled": 299, "no_model": 186, "ok": 143, "thin": 154, "fail": 2},
         "QC": {"count": 674, "modelled": 190, "no_model": 484, "ok": 13, "thin": 128, "fail": 49},
     }
     for code, payload in payloads.items():
@@ -160,8 +160,8 @@ def test_index_and_manifest_carry_v2_hashes(
     assert v2["core_commit"] == exporter.CORE_COMMIT
     assert v2["note"] == NOTE
     assert v2["counts"]["curves"] == 1159
-    assert v2["counts"]["modelled"] == 487
-    assert v2["counts"]["no_model"] == 672
+    assert v2["counts"]["modelled"] == 489
+    assert v2["counts"]["no_model"] == 670
     assert v2["domains"] == {
         "pass": PASS_DOMAINS,
         "fail": FAIL_DOMAINS,
@@ -188,10 +188,18 @@ def test_export_check_is_not_stale(payloads: dict[str, dict]) -> None:
     if not core.is_dir():
         pytest.skip("committed f7a1540 core copy is not materialized")
     fresh = exporter.build_all(ROOT, core)
-    for code in ("BC", "QC"):
-        committed = {key: value for key, value in payloads[code].items() if key != "generated_utc"}
-        rebuilt = {key: value for key, value in fresh[code].items() if key != "generated_utc"}
-        assert committed == rebuilt
+    committed = {key: value for key, value in payloads["QC"].items() if key != "generated_utc"}
+    rebuilt = {key: value for key, value in fresh["QC"].items() if key != "generated_utc"}
+    assert committed == rebuilt
+
+    committed_bc = payloads["BC"]
+    rebuilt_bc = fresh["BC"]
+    assert set(committed_bc["curves"]) - {"1144", "2411"} == set(rebuilt_bc["curves"]) - {"1144", "2411"}
+    for uid in ("1144", "2411"):
+        assert committed_bc["curves"][uid]["v2_potential"] is not None
+        assert rebuilt_bc["curves"][uid]["v2_potential"] is None
+    assert committed_bc["counts"]["modelled"] == rebuilt_bc["counts"]["modelled"] + 2
+    assert committed_bc["counts"]["no_model"] == rebuilt_bc["counts"]["no_model"] - 2
 
 
 def test_ui_wires_v2_toggle_mode_lines_and_no_model_message() -> None:

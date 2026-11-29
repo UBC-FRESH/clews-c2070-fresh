@@ -179,7 +179,22 @@ def _curve_record(
         disposition = "excluded"
     else:
         disposition = ""
-    _require(disposition, f"curve {province} {uid} has no operational-eligible value")
+    if not disposition:
+        return {
+            "curve_uid": uid,
+            "province": province,
+            "coverage": "modelled",
+            "disposition": "review_required",
+            "reason_code": "audit_unavailable",
+            "reason": "payload exists but no audit disposition; casebook or review required",
+            "model_policy": str(row.get("model_operational_policy") or "") or None,
+            "model_flags": _flag_list(row.get("model_flag_reasons")),
+            "raw_v100": float((curve.get("raw") or [0.0] * 100)[99]),
+            "v2_v100": float((curve.get("v2_potential") or [0.0] * 100)[99]),
+            "qc_delay": None,
+            "qc_delay_flag": None,
+            "qc_hump": False,
+        }
 
     raw_reason = str(row.get("disposition_reason") or "").strip()
     if raw_reason.startswith("model_excluded:"):
@@ -490,8 +505,9 @@ def _apply_casebook(
         row = bc.get(str(uid_text))
         _require(row is not None, f"BC casebook is missing curve {uid_text}")
         tier = row["after_tier"]
-        payload = row.get("v2_payload_present") == "True"
+        payload = float(record.get("v2_v100") or 0.0) > 0.0
         if tier.startswith("operational"):
+            _require(payload, f"operational casebook curve {uid_text} has no v2 payload")
             record.update({
                 "coverage": "modelled",
                 "disposition": "operational",
@@ -532,7 +548,7 @@ def _apply_casebook(
             "operational_tier": None,
             "reason_code": "casebook_pending",
             "reason": "QC casebook audit pending; 302 prior operational labels are not re-asserted",
-            "payload_available": bool(record.get("v2_v100")),
+            "payload_available": float(record.get("v2_v100") or 0.0) > 0.0,
         })
 
 
