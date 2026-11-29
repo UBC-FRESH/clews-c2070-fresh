@@ -409,6 +409,19 @@ def load_points(province: str, bundle_dir: Path = DEFAULT_BUNDLE_DIR) -> pd.Data
     return points.reset_index(drop=True)
 
 
+def _point_source_counts(points: pd.DataFrame, province: str) -> dict[str, int]:
+    """Return point counts by source for the status payload."""
+    fallback = "psp_bc" if province == "BC" else "qc_pep_sample"
+    if "source" not in points.columns:
+        return {fallback: len(points)}
+    counts = {
+        str(source): int(count)
+        for source, count in points["source"].value_counts().items()
+    }
+    counts["total"] = len(points)
+    return dict(sorted(counts.items()))
+
+
 def _curve_bec(
     province: str,
     tile_id: str,
@@ -1262,8 +1275,15 @@ def run_calibration(
     domains_path: Path | None = None,
     before_status_path: Path = DEFAULT_BEFORE_STATUS,
     ws4_mix_path: Path = DEFAULT_WS4_MIX,
+    extra_points: Mapping[str, pd.DataFrame] | None = None,
 ) -> dict[str, Any]:
-    """Calibrate every BC/QC curve and build the diagnostic status payload."""
+    """Calibrate every BC/QC curve and build the diagnostic status payload.
+
+    ``extra_points`` optionally maps a province to additional observed points
+    with the same contract as ``load_points``.  Extra sources are deduplicated
+    against the committed bundle on ``plot_id`` x ``visit``; the committed
+    row wins.  Default runs are unchanged.
+    """
     config = CalibrationConfig.load(config_path)
     label_map_path = domains_path or config.tile_label_map or DEFAULT_TILE_LABEL_MAP
     maps = load_tile_bec_maps(label_map_path)
@@ -1274,9 +1294,23 @@ def run_calibration(
     comparison_rows: list[dict[str, Any]] = []
     anchors: dict[str, AnchorFit] = {}
     records: dict[str, dict[str, dict[str, Any]]] = {province: {} for province in PROVINCES}
+    point_sources: dict[str, dict[str, int]] = {}
 
     for province in PROVINCES:
         points = load_points(province, bundle_dir)
+        point_sources[province] = _point_source_counts(points, province)
+        extra = (extra_points or {}).get(province)
+        if extra is not None and not extra.empty:
+            from workflows.national.transform.open_plot_points import (
+                merge_point_sources,
+            )
+
+            base_source = "psp_bc" if province == "BC" else "qc_pep_sample"
+            points, point_sources[province] = merge_point_sources(
+                points,
+                extra,
+                base_source=base_source,
+            )
         curves = load_curves(
             province,
             bundle_dir,
@@ -1406,6 +1440,7 @@ def run_calibration(
         "transitions": transitions,
         "remaining": _remaining_table(frame),
         "donor_tier": dict(config.donor_tier or {}),
+        "point_sources": point_sources,
         "fit_metrics": metrics,
         "donor_evidence": donor_evidence,
         "coverage_ws4": coverage,
@@ -1909,6 +1944,32 @@ def _render_report(status: Mapping[str, Any]) -> str:
             ],
         ),
         "",
+    ]
+    sources = status.get("point_sources") or {}
+    if any(len(source_counts) > 2 for source_counts in sources.values()):
+        lines.extend(
+            [
+                "### Calibration point sources",
+                "",
+                _md_table(
+                    [
+                        {"province": province, "source": source, "points": count}
+                        for province, counts in sources.items()
+                        for source, count in counts.items()
+                    ],
+                    ["province", "source", "points"],
+                ),
+                "",
+                (
+                    "Additional sources are deduplicated against the committed bundle on "
+                    "`plot_id` x `visit`; the committed row wins, so no observation is "
+                    "counted twice."
+                ),
+                "",
+            ]
+        )
+    lines.extend(
+        [
         "### Why curves left the old review/excluded set",
         "",
         _md_table(status["transitions"]["table"], ["before", "after", "curves"]),
@@ -1944,7 +2005,8 @@ def _render_report(status: Mapping[str, Any]) -> str:
         "",
         "## Fit evidence",
         "",
-    ]
+        ]
+    )
     metrics = status["fit_metrics"]
     if metrics.get("available"):
         overall = metrics["overall"]
@@ -2268,13 +2330,42 @@ def main(argv: Iterable[str] | None = None) -> int:
     parser.add_argument("--before-status", type=Path, default=DEFAULT_BEFORE_STATUS)
     parser.add_argument("--ws4-mix", type=Path, default=DEFAULT_WS4_MIX)
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+    parser.add_argument(
+        "--bc-non-psp-dir",
+        type=Path,
+        default=None,
+        help="BC FAIB non-PSP publish_province directory; adds open BC total-volume points",
+    )
+    parser.add_argument(
+        "--qc-pep-full-csv",
+        type=Path,
+        default=None,
+        help="complete QC PEP observation CSV; replaces the 12-per-stratum UI sample",
+    )
     args = parser.parse_args(list(argv) if argv is not None else None)
+    extra_points: dict[str, pd.DataFrame] = {}
+    if args.bc_non_psp_dir is not None:
+        from workflows.national.transform.open_plot_points import load_bc_non_psp_points
+
+        raw_dir = args.bc_non_psp_dir
+        if (raw_dir / "publish_province").is_dir():
+            raw_dir = raw_dir / "publish_province"
+        extra_points["BC"], summary = load_bc_non_psp_points(raw_dir=raw_dir)
+        print(f"BC non-PSP points: {summary.as_dict()}")
+    if args.qc_pep_full_csv is not None:
+        from workflows.national.transform.open_plot_points import (
+            load_qc_pep_full_points,
+        )
+
+        extra_points["QC"], summary = load_qc_pep_full_points(pep_csv=args.qc_pep_full_csv)
+        print(f"QC PEP full points: {summary.as_dict()}")
     result = run_calibration(
         bundle_dir=args.bundle_dir,
         config_path=args.config,
         domains_path=args.domains,
         before_status_path=args.before_status,
         ws4_mix_path=args.ws4_mix,
+        extra_points=extra_points or None,
     )
     write_outputs(result, args.out_dir)
     totals = result["status"]["after"]["totals"]

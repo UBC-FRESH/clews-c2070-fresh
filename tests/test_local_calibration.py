@@ -436,6 +436,8 @@ def test_committed_bundle_recomputes_without_cross_species_and_conserves(tmp_pat
     assert totals["review_required"] == 207
     assert totals["no_model"] == 506
     assert totals["operational"] == totals["operational_local"] + totals["operational_donor"]
+    assert status["point_sources"]["BC"]["psp_bc"] == 20419
+    assert status["point_sources"]["QC"]["qc_pep_sample"] == 8602
 
     frame = result["frame"]
     operational = frame[frame["disposition"] == "operational"]
