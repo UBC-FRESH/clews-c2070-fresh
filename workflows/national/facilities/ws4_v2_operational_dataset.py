@@ -48,6 +48,7 @@ V2_MANIFEST = V2_ROOT / "v2_operational_manifest.csv"
 V2_AUDIT = Path(
     "/srv/shared-data/gep/jupyterhub16-projects/tmp/v2_audit/v2_curve_audit.csv"
 )
+V2_STATUS = REPO_ROOT / "ui/public/data/yield_curves/v2_status.json"
 V2_MODEL_FLAGS = REPO_ROOT / "workflows/national/transform/config/v2_model_flags.json"
 RSYC_LIBRARY = (
     DATA_ROOT
@@ -56,6 +57,7 @@ RSYC_LIBRARY = (
 
 SOURCE_COMMIT = "263e661"
 AUDIT_COMMIT = "d564bc6"
+STATUS_COMMIT = "f452c26"
 ARTIFACT = "ws4_v2_operational_dataset_v1"
 ARTIFACT_VERSION = "1.1.0"
 
@@ -70,11 +72,13 @@ POLICY_V2_ELSE_RAW = "v2_else_raw"
 POLICY_V2_ELSE_WITHHELD = "v2_else_withheld"
 POLICY_RAW = "raw"
 POLICY_AUDITED = "v2_audited_else_raw"
+POLICY_STRICT = "v2_strict_else_raw"
 POLICIES = (
     POLICY_V2_ELSE_RAW,
     POLICY_V2_ELSE_WITHHELD,
     POLICY_RAW,
     POLICY_AUDITED,
+    POLICY_STRICT,
 )
 
 V2_SOURCE_VALUES = ("v2_core", "v2_transfer")
@@ -374,24 +378,82 @@ def load_audit_dispositions(path: Path = V2_AUDIT) -> pd.DataFrame:
     ].reset_index(drop=True)
 
 
+def load_strict_status(path: Path = V2_STATUS) -> pd.DataFrame:
+    """Load the v4.2 BC/QC applicability status records."""
+    if not path.is_file():
+        raise Ws4V2OperationalDatasetError(f"v2 status file is missing: {path}")
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    rows: list[dict[str, Any]] = []
+    for province, block in payload["provinces"].items():
+        for curve_uid, record in block["curves"].items():
+            rows.append(
+                {
+                    "curve_uid": int(curve_uid),
+                    "province": str(province),
+                    "disposition": str(record["disposition"]),
+                    "reason_code": record.get("reason_code"),
+                    "coverage": record.get("coverage"),
+                }
+            )
+    status = pd.DataFrame(rows)
+    if len(status) != 1159 or status["curve_uid"].nunique() != 1159:
+        raise Ws4V2OperationalDatasetError(
+            "v2 status does not cover 1,159 unique BC/QC curves"
+        )
+    counts = status["disposition"].value_counts(dropna=False).to_dict()
+    expected = {
+        "operational": 98,
+        "review_required": 142,
+        "excluded": 214,
+        "no_model": 705,
+    }
+    for disposition, count in expected.items():
+        if int(counts.get(disposition, 0)) != count:
+            raise Ws4V2OperationalDatasetError(
+                f"v2 status has {counts.get(disposition, 0)} {disposition} curves, "
+                f"expected {count}"
+            )
+    operational = status[status["disposition"] == "operational"]
+    by_province = operational.groupby("province").size().to_dict()
+    if by_province != {"BC": 26, "QC": 72}:
+        raise Ws4V2OperationalDatasetError(
+            f"strict operational province counts are {by_province}, "
+            "expected BC=26, QC=72"
+        )
+    uid_1023 = status[status["curve_uid"] == 1023]
+    if (
+        len(uid_1023) != 1
+        or uid_1023.iloc[0]["disposition"] != "review_required"
+        or uid_1023.iloc[0]["reason_code"] != "model_misfit"
+    ):
+        raise Ws4V2OperationalDatasetError(
+            "expected curve_uid 1023 to be review_required/model_misfit"
+        )
+    return status.reset_index(drop=True)
+
+
 def _eligible_for_v2(
-    manifest: pd.DataFrame, audit: pd.DataFrame | None = None
+    manifest: pd.DataFrame,
+    audit: pd.DataFrame | None = None,
+    strict_status: pd.DataFrame | None = None,
 ) -> pd.Series:
     """Return the fitted, non-regression, supported v2 cell mask.
 
-    When an audit is supplied, BC/QC cells must also be in the 273-curve
-    operational subset.  Transfer-province cells keep their own existing
-    no-regression/no-unsupported rules.
+    When an audit is supplied, BC/QC cells must also be in the audited
+    operational subset.  When a strict status table is supplied, BC/QC cells
+    must be exactly ``operational``.  Transfer-province cells keep their own
+    existing no-regression/no-unsupported rules.
     """
     eligible = (
         manifest["source"].isin(V2_SOURCE_VALUES)
         & manifest["regression_flag"].isna()
         & manifest["quality_flag"].astype(str).ne("scafi_unsupported")
     )
-    if audit is None:
+    gate = strict_status if strict_status is not None else audit
+    if gate is None:
         return eligible
     merged = manifest[["curve_uid", "province"]].merge(
-        audit[["curve_uid", "disposition"]],
+        gate[["curve_uid", "disposition"]],
         on="curve_uid",
         how="left",
         validate="one_to_one",
@@ -400,9 +462,10 @@ def _eligible_for_v2(
     bcqc_v2 = bcqc & manifest["source"].isin(V2_SOURCE_VALUES).to_numpy(dtype=bool)
     if bcqc_v2.any() and merged.loc[bcqc_v2, "disposition"].isna().any():
         raise Ws4V2OperationalDatasetError(
-            "a BC/QC v2 operational cell is missing an audit disposition"
+            "a BC/QC v2 operational cell is missing a status disposition"
         )
-    audit_ok = merged["disposition"].eq("include_flagged").to_numpy(dtype=bool)
+    required = "operational" if strict_status is not None else "include_flagged"
+    audit_ok = merged["disposition"].eq(required).to_numpy(dtype=bool)
     return pd.Series(
         np.where(bcqc, eligible.to_numpy(dtype=bool) & audit_ok, eligible),
         index=manifest.index,
@@ -414,6 +477,7 @@ def selected_cell_curves(
     raw_curves: pd.DataFrame,
     policy: str,
     audit: pd.DataFrame | None = None,
+    strict_status: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Return one chosen volume row per operational cell and age.
 
@@ -427,6 +491,10 @@ def selected_cell_curves(
         raise Ws4V2OperationalDatasetError(
             "the audited policy requires audit dispositions"
         )
+    if policy == POLICY_STRICT and strict_status is None:
+        raise Ws4V2OperationalDatasetError(
+            "the strict policy requires v4.2 status dispositions"
+        )
     base = inputs.manifest[
         [
             "curve_uid",
@@ -436,7 +504,7 @@ def selected_cell_curves(
             "quality_flag",
         ]
     ].copy()
-    eligible = _eligible_for_v2(inputs.manifest, audit)
+    eligible = _eligible_for_v2(inputs.manifest, audit, strict_status)
     if policy == POLICY_RAW:
         eligible = pd.Series(False, index=inputs.manifest.index)
     base["v2_eligible"] = eligible.to_numpy()
@@ -821,6 +889,7 @@ def _update_manifest(
     manifest["metadata"]["operational_curves"] = summary["operational_curves"]
     manifest["metadata"]["source_policy"] = summary["policy"]
     manifest["metadata"]["audit"] = summary.get("audit")
+    manifest["metadata"]["strict_status"] = summary.get("strict_status")
     manifest["metadata"]["raw_rsyc"] = summary["raw_rsyc"]
     manifest["metadata"]["v100_delta"] = summary["v100_delta"]
     manifest["metadata"]["source_mix"] = summary["mix"]
@@ -953,6 +1022,13 @@ def _policy_description(policy: str) -> str:
             "transfer-province curves that pass their own rules; raw RSYC "
             "for every excluded/no-level/regression/unsupported curve"
         )
+    if policy == POLICY_STRICT:
+        return (
+            "v2_operational only for the 98 strict v4.2 BC/QC curves and for "
+            "transfer-province curves that pass their own rules; raw RSYC "
+            "for review_required, excluded, no_model, no-level, regression, "
+            "and unsupported curves"
+        )
     raise Ws4V2OperationalDatasetError(f"unknown source policy: {policy}")
 
 
@@ -962,6 +1038,7 @@ def build(
     policy: str = POLICY_V2_ELSE_RAW,
     target_dataset: Path = DATASET_DIR,
     audit_path: Path = V2_AUDIT,
+    status_path: Path = V2_STATUS,
 ) -> dict[str, Any]:
     """Build the diagnostic dataset and return its build summary."""
     if policy not in POLICIES:
@@ -977,8 +1054,9 @@ def build(
         )
     inputs = load_inputs()
     audit = load_audit_dispositions(audit_path) if policy == POLICY_AUDITED else None
+    strict_status = load_strict_status(status_path) if policy == POLICY_STRICT else None
     raw_curves = load_raw_curves(inputs.manifest)
-    selected = selected_cell_curves(inputs, raw_curves, policy, audit)
+    selected = selected_cell_curves(inputs, raw_curves, policy, audit, strict_status)
     model_curves = aggregate_model_curves(inputs, selected)
     raw_selected = selected_cell_curves(inputs, raw_curves, POLICY_RAW)
     raw_model_curves = aggregate_model_curves(inputs, raw_selected)
@@ -1026,6 +1104,46 @@ def build(
             "excluded_reasons": {
                 str(reason): len(group)
                 for reason, group in excluded.groupby("disposition_reason")
+            },
+        }
+    strict_summary: dict[str, Any] | None = None
+    if strict_status is not None:
+        status_join = inputs.manifest[["curve_uid", "province", "area_ha"]].merge(
+            strict_status[["curve_uid", "disposition", "reason_code"]],
+            on="curve_uid",
+            how="inner",
+            validate="one_to_one",
+        )
+        strict_summary = {
+            "path": str(status_path),
+            "sha256": _sha256(status_path),
+            "commit": STATUS_COMMIT,
+            "basis": "v4.2_strict",
+            "counts": {
+                str(disposition): len(group)
+                for disposition, group in status_join.groupby("disposition")
+            },
+            "by_province": {
+                str(province): {
+                    str(disposition): len(group)
+                    for disposition, group in province_group.groupby("disposition")
+                }
+                for province, province_group in status_join.groupby("province")
+            },
+            "area_ha": {
+                str(disposition): float(group["area_ha"].sum())
+                for disposition, group in status_join.groupby("disposition")
+            },
+            "reason_codes": {
+                str(reason): len(group)
+                for reason, group in status_join[
+                    status_join["disposition"] == "review_required"
+                ].groupby("reason_code")
+            },
+            "uid_1023": {
+                "disposition": "review_required",
+                "reason_code": "model_misfit",
+                "note": "F3 PSP cloud has 0 PICE.MAR points",
             },
         }
     source_mix = _source_shares(links)
@@ -1091,6 +1209,7 @@ def build(
             "v1_production_baseline": False,
         },
         "audit": audit_summary,
+        "strict_status": strict_summary,
         "raw_rsyc": {
             "path": str(RSYC_LIBRARY),
             "sha256": _sha256(RSYC_LIBRARY),
@@ -1208,12 +1327,19 @@ def main() -> None:
         default=V2_AUDIT,
         help="v2 curve audit CSV",
     )
+    parser.add_argument(
+        "--status-path",
+        type=Path,
+        default=V2_STATUS,
+        help="v4.2 strict applicability status JSON",
+    )
     args = parser.parse_args()
     summary = build(
         force=args.force,
         policy=args.policy,
         target_dataset=args.target_dataset,
         audit_path=args.audit_path,
+        status_path=args.status_path,
     )
     print(
         json.dumps(
