@@ -2,6 +2,19 @@
 
 ## 2026-11-29
 
+- **P4.0 scaffolded the BC/QC yield-curve phase and preserved the prepared
+  v4.17 state.** Committed the unpublished v4.17 working tree on
+  `feature/osecan-zonal-bc-supply` as `1cdf9a7` (29 files: 24 tracked
+  modifications plus the unimodal fit/bridge/config, its test, and the
+  BC/QC reason audit; no unrelated PDF/provenance/planning file and no `data`
+  pointer). Created `feature/p4-bc-qc-yield-curve` from that commit and parent
+  issue `#32` with children `#33`-`#37`. Added
+  `planning/bc-qc-yield-curve-sufficiency.md`, ADR
+  `notes/adr/0010-bc-qc-yield-curve-phase-and-gate.md`, the P4 roadmap section
+  and Issue Tracker Map row, and the P4 issue drafts. P4.1 will publish BC
+  26/254/205 only; QC remains live v4.16 156/362/156. No portal publication,
+  tag, release, merge, reset, clean, force push, or old-branch push.
+
 - **Prepared v4.17 flexible-fit and diagnostic-anchor gate.** Added the
   pre-registered unimodal PCHIP fallback (`scripts/analysis/unimodal_fit.py`,
   `scripts/analysis/bc_unimodal.py`, `config/bc_local_unimodal.json`) and the

@@ -6,6 +6,38 @@ CLEWS-C2070 FRESH project. Each entry follows the format defined in
 
 ---
 
+## 2026-11-29 — P4.0 preservation and scaffold
+
+### Entry: EL-20261129-001
+**Claim**: The prepared v4.17 state was preserved in one commit, the P4 branch
+was created from that commit, and the P4 parent/child issues were created and
+read back.
+**Status Symbol**: ✅
+**Evidence Type**: Git commit, branch state, and GitHub read-back
+**Command**: `git log --oneline -1`; `git branch --show-current`; `gh issue view 32` through `gh issue view 37`
+**Exit Code**: 0
+**Output Summary**:
+```
+1cdf9a7 P4.0 preserve prepared v4.17 state (QC staged, portal not published)
+feature/p4-bc-qc-yield-curve
+#32 P4: BC/QC Yield-Curve Sufficiency (OPEN)
+#33 P4.0: Scaffold and reconcile the BC/QC yield-curve phase (OPEN)
+#34 P4.1: Freeze BC at 26/254/205 (OPEN)
+#35 P4.2: Make the BC review and no-model boundary explicit (OPEN)
+#36 P4.3: Freeze QC at 148/370/156 (OPEN)
+#37 P4.4: Close out with the 1,159-row audit (OPEN)
+```
+**Verification Timestamp**: 2026-11-29
+**Verified By**: Coder agent session
+**Artifact Reference**: `planning/bc-qc-yield-curve-sufficiency.md`;
+`notes/adr/0010-bc-qc-yield-curve-phase-and-gate.md`;
+`planning/phase-4-issue-drafts/`; GitHub issues `#32`-`#37`
+**Limit**: The preservation commit is not pushed to the old branch; only the
+P4 scaffold branch is pushed. Portal publication, tags, releases, merge, reset,
+clean, and force push were not performed.
+
+---
+
 ## 2026-08-09 — v0.1.0a1 Conceptual Alpha Release Verification
 
 ### Entry: EL-20260809-001

@@ -1,5 +1,14 @@
 # Roadmap
 
+## Issue Tracker Map
+
+| Phase | Parent issue | Branch | Status |
+| --- | --- | --- | --- |
+| P4 BC/QC yield-curve sufficiency | #32 | `feature/p4-bc-qc-yield-curve` | active |
+
+This map covers phases on the UBC-FRESH phase/task workflow surface. Legacy
+phases below keep their historical inline parent and branch metadata.
+
 ## Active Task: Forest-Sector Evidence v2
 
 Governing note: [planning/forest-sector-evidence-v2.md](planning/forest-sector-evidence-v2.md).
@@ -121,6 +130,66 @@ labelled; frozen chain v5.1 and official OSeCAN are unchanged.
   `model_estimate_not_policy`; no combined national net value. Negative
   margins remain unclipped.
 - [ ] Model/UI wiring — only after validation; no OSeCAN change.
+
+## Phase 4: BC/QC Yield-Curve Sufficiency
+
+Parent issue: #32
+Branch: `feature/p4-bc-qc-yield-curve`
+Status: active
+
+Goal: freeze and explain the BC and QC yield-curve surfaces from the prepared
+v4.17 state, BC first, without publishing the staged QC demotions early and
+without changing WS4, OSeCAN, chain v5.1, the data submodule, or any model.
+
+Identifier note: P4 is this 2026-11 yield-curve phase. The closed 2026-07
+section `Phase 4: Real Diagnostic SCANFI+Gauthier Input Materialization` below
+is retained for history and is not this phase. The BC+QC Foundation planning
+surface in `planning/bc_qc_pipeline_strategy.md` is also historical.
+
+- [ ] P4.0 Scaffold and reconcile the phase: preserve the prepared v4.17 state (#33)
+  and create the P4 branch and issues, write the plan and ADR 0010, and add this
+  roadmap surface. No publication, tag, release, merge, reset, clean, or force
+  push.
+- [ ] P4.1 Freeze BC at 26 operational / 254 review / 205 no-model. Publish BC (#34)
+  only; QC remains the live v4.16 156/362/156. Fix the in-scope cache-key test,
+  render the BC contact sheet, and complete the payload/status audit.
+- [ ] P4.2 Make the BC review and no-model boundary explicit in the product (#35)
+  with 254 review and 205 no-model reasons, optional labelled VDYP-prior
+  display, metadata cleanup, and no new model.
+- [ ] P4.3 Freeze QC at 148 operational / 370 review / 156 BFEC no-model only (#36)
+  after the BC freeze. Record the 8 flat demotions and the
+  179/21/88/19/55 dispositions; keep BFEC a labelled merchantable prior with no
+  v2 payload; enforce group-level-only display; no new model.
+- [ ] P4.4 Close out with the 1,159-row audit, in-scope tests green, the two (#37)
+  out-of-scope OSeCAN/national-doc failures documented, no WS4/OSeCAN/chain/data
+  change, and a close-out report for maintainer approval.
+
+Acceptance criteria:
+
+- BC ships 26/254/205 with no QC publication; QC ships 148/370/156 only in
+  P4.3.
+- The 1,159-row audit has 0 blank reasons; every operational record has a
+  200-point potential/landscape payload; every non-operational record has no
+  operational payload.
+- The BC and QC operational contact sheets show no double peaks, jumps, flat
+  plateaus, level-high curves, or empty payloads.
+- In-scope tests are green; the two out-of-scope OSeCAN/national-doc failures
+  are documented with exact commands and errors.
+- The official OSeCAN tree hash and frozen chain v5.1 hashes are unchanged; no
+  WS4, national, external-data, threshold, or new-model change is made.
+- The close-out report records the ADR 0010 no-green-dashboard exception and is
+  approved before any merge, close, tag, release, or branch deletion.
+
+Verification:
+
+- `.venv/bin/python -m pytest tests/test_ui_yield_curves.py
+  tests/test_ui_yield_curves_qc.py tests/test_ui_yield_curves_v2.py
+  tests/test_ui_curve_quality_gate.py tests/test_ui_v2_status.py
+  tests/test_ui_v2_casebook_snapshot.py tests/test_qc_casebook.py
+  tests/test_local_calibration.py tests/test_unimodal_fit.py -q`
+- Run the 1,159-row reason/payload audit and the BC/QC contact-sheet review.
+- Check official OSeCAN and frozen chain v5.1 hashes before and after.
+- `git diff --check`; `git status --porcelain` with no unexpected `D`.
 
 ## Phase 1: Foundation and Model Development
 
@@ -419,7 +488,7 @@ Metadata surfaces:
    materialize and validate only the authorized tiny fixture before any broad
    raw raster payloads or private validation inputs are considered.
 
-## Phase 4: Real Diagnostic SCANFI+Gauthier Input Materialization
+## Phase 4 (2026-07, closed): Real Diagnostic SCANFI+Gauthier Input Materialization
 
 GitHub parent issue: `#12`.
 
