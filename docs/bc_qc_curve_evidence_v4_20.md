@@ -36,7 +36,8 @@ Source: `tmp/bc_all/vdyp_tsa37/v2_bc_485_tsa37.json`. The rematch audited
 The **225 local/donor** curves and the **4 verified** curves are the local
 evidence. The VERIFIED benchmarks are 771, 1117, 1125, and 2424. Exact and
 group curves are local fits to observed PSP; donor curves use a donor
-population. These are the curves that can be described as local rotations.
+population. The exact and group curves are local rotations; donor curves are
+local/donor evidence.
 
 The **251 TSA/AU VDYP** curves and the **5 tail** curves are **not local
 rotations**. The 251 curves are direct TSA VDYP composite or AU/stratum curves
