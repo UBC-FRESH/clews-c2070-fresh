@@ -19,15 +19,12 @@ STATUS_PATH = BUNDLE / "v2_status.json"
 APP_JS = ROOT / "ui/app.js"
 INDEX_HTML = ROOT / "ui/index.html"
 STYLES_CSS = ROOT / "ui/styles.css"
-VERIFIED_UIDS = {"771", "1117", "1125", "2424"}
+VERIFIED_UIDS = {"771", "1117", "2424"}
 EXPECTED_GRADES = {
-    "VERIFIED": 4,
-    "LOCAL_EXACT": 42,
-    "LOCAL_GROUP": 113,
-    "DONOR": 70,
-    "VDYP_TSA": 227,
-    "VDYP_TSA_AU": 24,
-    "TAIL_LIMIT": 5,
+    "SANE_PSP": 301,
+    "LOCAL": 94,
+    "VDYP_TSA": 90,
+    "TAIL": 0,
 }
 
 
@@ -213,44 +210,43 @@ def test_ws4_is_marked_not_rerun_for_casebook(status: dict) -> None:
     casebook = status["casebook"]
     assert casebook["after_tiers"] == {
         "operational": 485,
-        "verified": 4,
-        "local_exact": 42,
-        "local_group": 113,
-        "donor": 70,
-        "vdyp_tsa": 227,
-        "vdyp_tsa_au": 24,
-        "tail": 5,
+        "sane_psp": 301,
+        "local": 94,
+        "vdyp_tsa": 90,
+        "tail": 0,
         "review": 0,
         "broken_no_model": 0,
     }
     assert casebook["evidence_breakdown"] == {
         "curves": 485,
-        "verified": 4,
-        "local_donor": 225,
-        "local_exact": 42,
-        "local_group": 113,
-        "donor": 70,
-        "prior_tsa": 251,
-        "vdyp_tsa": 227,
-        "vdyp_tsa_au": 24,
-        "tail": 5,
+        "sane_psp": 301,
+        "local": 94,
+        "prior_tsa": 90,
+        "vdyp_tsa": 90,
+        "tail": 0,
+        "verified": 0,
+        "local_donor": 94,
+        "local_exact": 0,
+        "local_group": 0,
+        "donor": 0,
+        "vdyp_tsa_au": 0,
     }
     assert casebook["qc_status"] == "qc_casebook_graded"
     assert casebook["status"] == "bc485_evidence_supported"
-    assert casebook["report"] == "tmp/bc_all/vdyp_tsa37/REPORT.md"
-    assert casebook["csv"] == "tmp/bc_all/vdyp_tsa37/v2_bc_485_tsa37.csv"
+    assert casebook["report"] == "tmp/bc_all/sane_fix/REPORT.md"
+    assert casebook["csv"] == "tmp/bc_all/sane_fix/v2_bc_485_sane.csv"
     assert casebook["snapshot"] == "ui/public/data/yield_curves/v2_bc_485.json"
-    assert casebook["source"] == "tmp/bc_all/vdyp_tsa37/v2_bc_485_tsa37.json"
+    assert casebook["source"] == "tmp/bc_all/sane_fix/v2_bc_485_sane.json"
     assert casebook["source_sheets"] == 25
-    assert casebook["tiers"] == EXPECTED_GRADES
+    assert casebook["tiers"] == {k: v for k, v in EXPECTED_GRADES.items() if v}
     gate = casebook["gate"]
     assert gate["candidates"] == 485
     assert gate["casebook_candidates"] == 485
     assert gate["passed"] == 485
     assert gate["demoted"] == 0
-    assert gate["verified_present"] == 4
+    assert gate["verified_present"] == 3
     assert gate["failures"] == {}
-    assert casebook["uid_778"]["evidence_grade"] == "LOCAL_GROUP"
+    assert casebook["uid_778"]["evidence_grade"] == "LOCAL"
     app = APP_JS.read_text(encoding="utf-8")
     assert "WS4 119 Mm3: not rerun for this BC 485 evidence-supported scope." in app
     assert "YIELD_V2_STATUS_PATH" in app
@@ -266,13 +262,10 @@ def test_status_and_v2_payloads_are_strict_json() -> None:
 
 def test_header_breakdown_sums_and_basis_note_uses_bc_counts(status: dict) -> None:
     tiers = status["counts"]["operational_tiers"]
-    assert tiers["verified"] == 4
-    assert tiers["local_exact"] == 42
-    assert tiers["local_group"] == 113
-    assert tiers["donor"] == 70
-    assert tiers["vdyp_tsa"] == 227
-    assert tiers["vdyp_tsa_au"] == 24
-    assert tiers["tail_limit"] == 5
+    assert tiers["sane_psp"] == 301
+    assert tiers["local"] == 94
+    assert tiers["vdyp_tsa"] == 90
+    assert "tail" not in tiers
     assert tiers["casebook_group"] == 129
     assert tiers["casebook_provisional"] == 27
     assert sum(tiers.values()) == status["counts"]["totals"]["operational"] == 641
@@ -283,7 +276,7 @@ def test_header_breakdown_sums_and_basis_note_uses_bc_counts(status: dict) -> No
     for record in operational:
         grades[record["evidence_grade"]] += 1
     assert grades == EXPECTED_GRADES
-    assert sum(1 for record in operational if record.get("vdyp_prior")) == 251
+    assert sum(1 for record in operational if record.get("vdyp_prior")) == 90
     assert sum(1 for record in operational if record.get("unimodal")) == 0
     assert all(record["evidence"].strip() for record in operational)
     assert all(record["limit_reason"].strip() for record in operational)
@@ -292,7 +285,7 @@ def test_header_breakdown_sums_and_basis_note_uses_bc_counts(status: dict) -> No
     assert "yieldBcTierCounts(data)" in app
     assert "'BC ' + fmt(bcTiers.operational, 0) + ' curves: '" in app
     assert "0 review/no-model" in app
-    assert "prior_tsa" in app
+    assert "prior_tsa" not in app
     assert "prior_polygon" not in app
     assert "BC rotation-weighted casebook: ' +" not in app
 
@@ -324,30 +317,31 @@ def test_sources_line_omits_undefined_and_flags_missing_refs(status: dict) -> No
     assert "typeof value !== 'string' || value.trim() === ''" in app
 
 
-def test_evidence_badges_cover_tsa_au_tail_and_local(status: dict) -> None:
+def test_evidence_badges_cover_sane_local_and_prior(status: dict) -> None:
     app = APP_JS.read_text(encoding="utf-8")
     html = INDEX_HTML.read_text(encoding="utf-8")
     css = STYLES_CSS.read_text(encoding="utf-8")
+    assert "SANE_PSP: 'SANE PSP'" in app
+    assert "LOCAL: 'LOCAL'" in app
     assert "VDYP_TSA: 'VDYP TSA'" in app
-    assert "VDYP_TSA_AU: 'VDYP TSA AU'" in app
-    assert "TAIL_LIMIT: 'TAIL LIMIT'" in app
+    assert "TAIL: 'TAIL'" in app
     assert "badge--yield-prior-limit" in app
     assert "badge--yield-prior-limit" in css
     assert "NOT A LOCAL ROTATION" in app
-    assert "badge--yield-vdyp_tsa_au" in css
-    assert "badge--yield-tail_limit" in css
+    assert "is-sane_psp" in css
+    assert "is-local" in css
     assert 'id="yield-meta-badges"' in html
     assert "VDYP POLYGON" not in app
     assert "ROTATION PRIOR" not in app
     assert "RAW PRIOR" not in app
 
     samples = {
-        "771": ("VERIFIED", "VERIFIED"),
+        "771": ("LOCAL", "LOCAL"),
+        "1125": ("SANE_PSP", "SANE PSP"),
         "763": ("VDYP_TSA", "VDYP TSA"),
-        "1113": ("VDYP_TSA_AU", "VDYP TSA AU"),
-        "781": ("TAIL_LIMIT", "TAIL LIMIT"),
-        "778": ("LOCAL_GROUP", "LOCAL GROUP"),
-        "783": ("LOCAL_EXACT", "LOCAL EXACT"),
+        "781": ("SANE_PSP", "SANE PSP"),
+        "778": ("LOCAL", "LOCAL"),
+        "783": ("LOCAL", "LOCAL"),
     }
     for uid, (grade, label) in samples.items():
         record = status["provinces"]["BC"]["curves"][uid]
@@ -356,7 +350,11 @@ def test_evidence_badges_cover_tsa_au_tail_and_local(status: dict) -> None:
         assert record["evidence_label"] == label
         assert record["evidence"].strip()
         assert record["limit_reason"].strip()
-    assert {uid for uid, record in status["provinces"]["BC"]["curves"].items() if record["evidence_grade"] == "VERIFIED"} == VERIFIED_UIDS
+    verified = {
+        uid for uid, record in status["provinces"]["BC"]["curves"].items()
+        if record.get("verified_benchmark")
+    }
+    assert verified == VERIFIED_UIDS
 
 
 def test_header_breakdown_is_485_contract(status: dict) -> None:
@@ -365,19 +363,20 @@ def test_header_breakdown_is_485_contract(status: dict) -> None:
     bc = status["counts"]["by_province"]["BC"]
     assert (bc["operational"], bc["review_required"], bc["no_model"]) == (485, 0, 0)
     assert status["casebook"]["live_tiers"] == {
-        "verified": 4,
-        "local_exact": 42,
-        "local_group": 113,
-        "donor": 70,
-        "vdyp_tsa": 227,
-        "vdyp_tsa_au": 24,
-        "tail": 5,
+        "sane_psp": 301,
+        "local": 94,
+        "vdyp_tsa": 90,
+        "tail": 0,
     }
     app = APP_JS.read_text(encoding="utf-8")
-    assert "fmt(bcTiers.verified, 0) + ' verified · '" in app
-    assert "fmt(bcTiers.local_donor, 0) + ' local/donor · '" in app
-    assert "fmt(bcTiers.prior_tsa, 0) + ' VDYP TSA · '" in app
-    assert "fmt(bcTiers.tail, 0) + ' tail · QC '" in app
+    assert "fmt(bcTiers.sane_psp, 0) + ' SANE PSP · '" in app
+    assert "fmt(bcTiers.local, 0) + ' LOCAL · '" in app
+    assert "fmt(bcTiers.vdyp_tsa, 0) + ' VDYP TSA · '" in app
+    assert "fmt(bcTiers.verified, 0) + ' verified · QC '" in app
+    assert "fmt(bcTiers.tail, 0) + ' tail · QC '" not in app
+    assert "record.verified_benchmark === true" in app
+    assert status["casebook"]["verified_uids"] == [771, 1117, 2424]
+    assert status["casebook"]["gate"]["verified_present"] == 3
     assert "0 review/no-model" in app
 
 
@@ -429,8 +428,8 @@ def test_status_copy_does_not_hardcode_pre_485_audit_counts() -> None:
 
 def test_casebook_counts_and_payload_consistency(status: dict) -> None:
     casebook = status["casebook"]
-    assert casebook["report"] == "tmp/bc_all/vdyp_tsa37/REPORT.md"
-    assert casebook["csv"] == "tmp/bc_all/vdyp_tsa37/v2_bc_485_tsa37.csv"
+    assert casebook["report"] == "tmp/bc_all/sane_fix/REPORT.md"
+    assert casebook["csv"] == "tmp/bc_all/sane_fix/v2_bc_485_sane.csv"
     assert casebook["source_sheets"] == 25
     bc = status["provinces"]["BC"]["curves"]
     assert sum(1 for record in bc.values() if record["disposition"] == "operational") == 485
@@ -458,12 +457,13 @@ def test_bc_485_operational_and_qc_frozen_status(status: dict) -> None:
         assert record["payload_available"] is True
         assert record["coverage"] == "modelled"
         assert record["evidence_grade"] in EXPECTED_GRADES
-    assert bc["773"]["evidence_grade"] == "VDYP_TSA_AU"
-    assert bc["800"]["evidence_grade"] == "DONOR"
-    assert bc["796"]["evidence_grade"] == "LOCAL_EXACT"
-    assert bc["2678"]["evidence_grade"] == "LOCAL_EXACT"
-    assert bc["777"]["evidence_grade"] == "LOCAL_GROUP"
-    assert bc["1023"]["evidence_grade"] == "VDYP_TSA"
+    assert bc["773"]["evidence_grade"] == "SANE_PSP"
+    assert bc["800"]["evidence_grade"] == "SANE_PSP"
+    assert bc["796"]["evidence_grade"] == "LOCAL"
+    assert bc["2678"]["evidence_grade"] == "SANE_PSP"
+    assert bc["777"]["evidence_grade"] == "SANE_PSP"
+    assert bc["1023"]["evidence_grade"] == "SANE_PSP"
+    assert bc["763"]["evidence_grade"] == "VDYP_TSA"
     qc = status["provinces"]["QC"]["curves"]
     review_uids = [uid for uid, record in qc.items() if record["disposition"] == "review_required"]
     no_model_uids = [uid for uid, record in qc.items() if record["disposition"] == "no_model"]
@@ -489,18 +489,20 @@ def test_operational_bc_curves_have_v2_arrays() -> None:
     assert len(v2["curves"]) == 485
     assert set(operational) == set(v2["curves"])
     for uid in VERIFIED_UIDS:
-        assert status["provinces"]["BC"]["curves"][uid]["grade"] == "VERIFIED"
-    for uid in ("763", "1022"):
+        assert status["provinces"]["BC"]["curves"][uid]["grade"] == "LOCAL"
+        assert status["provinces"]["BC"]["curves"][uid]["verified_benchmark"] is True
+    for uid in ("763",):
         record = status["provinces"]["BC"]["curves"][uid]
         assert record["evidence_grade"] == "VDYP_TSA"
         assert record["vdyp_prior"] is True
-    for uid in ("773", "1113"):
+        assert "no V_sane" in record["evidence"] or "no V_sane" in record["limit_reason"]
+    for uid in ("1022", "773", "1113"):
         record = status["provinces"]["BC"]["curves"][uid]
-        assert record["evidence_grade"] == "VDYP_TSA_AU"
-        assert record["vdyp_prior"] is True
+        assert record["evidence_grade"] == "SANE_PSP"
+        assert record["vdyp_prior"] is False
     for uid in ("781", "1145", "2020", "2401", "2451"):
         record = status["provinces"]["BC"]["curves"][uid]
-        assert record["evidence_grade"] == "TAIL_LIMIT"
+        assert record["evidence_grade"] == "SANE_PSP"
         assert record["vdyp_prior"] is False
         assert "not a local rotation" in record["limit_reason"]
     for uid in operational:
@@ -520,15 +522,12 @@ def test_operational_bc_curves_have_v2_arrays() -> None:
     assert generated["yield_curves/v2_bc.json"]["sha256"] == digest
 
 
-def test_777_and_1023_are_now_evidence_supported_operational(status: dict) -> None:
-    record_777 = status["provinces"]["BC"]["curves"]["777"]
-    assert record_777["disposition"] == "operational"
-    assert record_777["evidence_grade"] == "LOCAL_GROUP"
-    assert record_777["payload_available"] is True
-    record_1023 = status["provinces"]["BC"]["curves"]["1023"]
-    assert record_1023["disposition"] == "operational"
-    assert record_1023["evidence_grade"] == "VDYP_TSA"
-    assert record_1023["payload_available"] is True
+def test_777_and_1023_are_now_sane_supported_operational(status: dict) -> None:
+    for uid in ("777", "1023"):
+        record = status["provinces"]["BC"]["curves"][uid]
+        assert record["disposition"] == "operational"
+        assert record["evidence_grade"] == "SANE_PSP"
+        assert record["payload_available"] is True
 
 
 def test_v1_is_absent_from_ws4_validation_text() -> None:
@@ -547,10 +546,10 @@ def _builder_module():
     return module
 
 
-def test_bc485_bundle_is_not_stale_against_the_37_tsa_source(status: dict) -> None:
+def test_bc485_bundle_is_not_stale_against_the_sane_source(status: dict) -> None:
     builder = _builder_module()
     source_path, source = builder.select_source()
-    assert source_path.name == "v2_bc_485_tsa37.json"
+    assert source_path.name == "v2_bc_485_sane.json"
     province = builder.load_json(builder.PROVINCE)
     qc_status = builder.load_json(builder.QC_STATUS)
     curves = builder.parse_curve_arrays(source, province)
@@ -558,7 +557,7 @@ def test_bc485_bundle_is_not_stale_against_the_37_tsa_source(status: dict) -> No
     committed_v2 = json.loads((BUNDLE / "v2_bc.json").read_text(encoding="utf-8"))
     assert committed_v2["curves"] == rebuilt_v2["curves"]
     assert committed_v2["counts"] == rebuilt_v2["counts"]
-    assert committed_v2["metadata"]["bc485"]["source"] == "tmp/bc_all/vdyp_tsa37/v2_bc_485_tsa37.json"
+    assert committed_v2["metadata"]["bc485"]["source"] == "tmp/bc_all/sane_fix/v2_bc_485_sane.json"
     assert committed_v2["metadata"]["bc485"]["source_sheets"] == 25
     rebuilt_status = builder.build_status(status, rebuilt_v2, qc_status, source_path, source)
     assert status["counts"] == rebuilt_status["counts"]

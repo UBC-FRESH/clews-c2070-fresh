@@ -70,8 +70,8 @@ def test_payload_counts_match_the_reviewed_bc_qc_core(payloads: dict[str, dict])
             "without_operational_payload": 0,
             "with_ratio_model": 485,
             "without_ratio_model": 0,
-            "ok": 229,
-            "thin": 256,
+            "ok": 395,
+            "thin": 90,
             "fail": 0,
         },
         "QC": {
@@ -225,14 +225,14 @@ def test_index_and_manifest_carry_v2_hashes(
 
 
 def test_export_check_is_not_stale(payloads: dict[str, dict]) -> None:
-    """The committed BC payload must still be the 37-TSA source, not the old fallback."""
+    """The committed BC payload must be the sane-fixed source, not the v4.20 fallback."""
     builder_path = ROOT / "scripts/build_bc485_portal_bundle.py"
     spec = importlib.util.spec_from_file_location("build_bc485_portal_bundle_v2_test", builder_path)
     assert spec is not None and spec.loader is not None
     builder = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(builder)
     source_path, source = builder.select_source()
-    assert source_path.name == "v2_bc_485_tsa37.json"
+    assert source_path.name == "v2_bc_485_sane.json"
     assert source["summary"]["missing"] == 0
     assert source["summary"]["curves"] == 485
     assert len(source["summary"]["sheet_paths"]) == 25
@@ -241,7 +241,7 @@ def test_export_check_is_not_stale(payloads: dict[str, dict]) -> None:
     committed_bc = payloads["BC"]
     assert committed_bc["curves"] == rebuilt["curves"]
     assert committed_bc["counts"] == rebuilt["counts"]
-    assert committed_bc["metadata"]["bc485"]["source"] == "tmp/bc_all/vdyp_tsa37/v2_bc_485_tsa37.json"
+    assert committed_bc["metadata"]["bc485"]["source"] == "tmp/bc_all/sane_fix/v2_bc_485_sane.json"
     assert committed_bc["counts"]["with_operational_payload"] == 485
     assert committed_bc["counts"]["without_ratio_model"] == 0
     assert len(committed_bc["curves"]) == 485

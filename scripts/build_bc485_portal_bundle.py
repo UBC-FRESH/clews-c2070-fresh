@@ -2,9 +2,10 @@
 """Build the BC 485 evidence-supported v2 portal bundle.
 
 The BC default is every one of the 485 BC curves as an operational,
-payload-backed curve.  Evidence tier is carried explicitly on each status
-record and payload so the inspector never presents a prior-only or tail curve
-as a local rotation.  QC remains the frozen v4.16 156/362/156 surface.
+payload-backed curve.  The evidence label (SANE_PSP, LOCAL, VDYP_TSA, TAIL) is
+carried explicitly on each status record and payload so the inspector never
+presents a prior-only or tail curve as a local rotation.  QC remains the frozen
+v4.16 156/362/156 surface.
 
 Usage:
     .venv/bin/python scripts/build_bc485_portal_bundle.py
@@ -37,14 +38,20 @@ QC_STATUS = QC_BUNDLE / "v2_status.json"
 QC_V2 = QC_BUNDLE / "v2_qc.json"
 
 SOURCES = (
+    REPO_ROOT / "tmp/bc_all/sane_fix/v2_bc_485_sane.json",
     REPO_ROOT / "tmp/bc_all/vdyp_tsa37/v2_bc_485_tsa37.json",
     REPO_ROOT / "tmp/bc_all/vdyp_polygon/v2_bc_485_vdyp_polygon.json",
     REPO_ROOT / "tmp/bc_all/final/v2_bc_485.json",
 )
 
-# The first source is the final 37-TSA rematch.  The two older 485 files stay
-# as selectable fallbacks, each with its own frozen tier/verdict contract.
+# The first source is the sanity-fixed 485 set: every curve with a V_sane PSP
+# anchor tracks that anchor, and the local exact exceptions are documented.
+# The older 485 files stay as selectable fallbacks with their frozen contracts.
 SOURCE_CONTRACTS = {
+    "tmp/bc_all/sane_fix/v2_bc_485_sane.json": {
+        "tiers": {"SANE_PSP": 301, "LOCAL": 94, "VDYP_TSA": 90},
+        "verdicts": {"sane-supported": 301, "supported": 94, "prior-only": 90},
+    },
     "tmp/bc_all/vdyp_tsa37/v2_bc_485_tsa37.json": {
         "tiers": {
             "VERIFIED": 4,
@@ -87,56 +94,36 @@ SOURCE_CONTRACTS = {
 }
 
 TIERS = {
-    "VERIFIED_BENCHMARK": "VERIFIED",
-    "LOCAL_EXACT": "LOCAL_EXACT",
-    "LOCAL_GROUP": "LOCAL_GROUP",
-    "DONOR": "DONOR",
-    "VDYP_PRIOR": "VDYP_TSA",
+    "SANE_PSP": "SANE_PSP",
+    "LOCAL": "LOCAL",
     "VDYP_TSA": "VDYP_TSA",
-    "VDYP_TSA_AU": "VDYP_TSA_AU",
-    "VDYP_POLYGON": "VDYP_POLYGON",
-    "VDYP_POLYGON_GROUP": "VDYP_POLYGON",
-    "VDYP_POLYGON_GENUS": "VDYP_POLYGON",
-    "VDYP_POLYGON_BEC": "VDYP_POLYGON",
-    "ROTATION_PRIOR": "ROTATION_PRIOR",
-    "RAW_PRIOR": "RAW_PRIOR",
-    "TAIL_LIMIT": "TAIL_LIMIT",
+    "TAIL": "TAIL",
+    "VERIFIED_BENCHMARK": "LOCAL",
+    "LOCAL_EXACT": "LOCAL",
+    "LOCAL_GROUP": "LOCAL",
+    "DONOR": "LOCAL",
+    "VDYP_PRIOR": "VDYP_TSA",
+    "VDYP_TSA_AU": "VDYP_TSA",
+    "VDYP_POLYGON": "LOCAL",
+    "VDYP_POLYGON_GROUP": "LOCAL",
+    "VDYP_POLYGON_GENUS": "LOCAL",
+    "VDYP_POLYGON_BEC": "LOCAL",
+    "ROTATION_PRIOR": "LOCAL",
+    "RAW_PRIOR": "LOCAL",
+    "TAIL_LIMIT": "TAIL",
 }
-GRADE_ORDER = [
-    "VERIFIED",
-    "LOCAL_EXACT",
-    "LOCAL_GROUP",
-    "DONOR",
-    "VDYP_TSA",
-    "VDYP_TSA_AU",
-    "TAIL_LIMIT",
-    "VDYP_POLYGON",
-    "ROTATION_PRIOR",
-    "RAW_PRIOR",
-]
+GRADE_ORDER = ["SANE_PSP", "LOCAL", "VDYP_TSA", "TAIL"]
 LABELS = {
-    "VERIFIED": "VERIFIED",
-    "LOCAL_EXACT": "LOCAL EXACT",
-    "LOCAL_GROUP": "LOCAL GROUP",
-    "DONOR": "DONOR",
+    "SANE_PSP": "SANE PSP",
+    "LOCAL": "LOCAL",
     "VDYP_TSA": "VDYP TSA",
-    "VDYP_TSA_AU": "VDYP TSA AU",
-    "TAIL_LIMIT": "TAIL LIMIT",
-    "VDYP_POLYGON": "VDYP POLYGON",
-    "ROTATION_PRIOR": "ROTATION PRIOR",
-    "RAW_PRIOR": "RAW PRIOR",
+    "TAIL": "TAIL",
 }
-PRIOR_GRADES = {
-    "VDYP_TSA",
-    "VDYP_TSA_AU",
-    "VDYP_POLYGON",
-    "ROTATION_PRIOR",
-    "RAW_PRIOR",
-}
-VERIFIED_UIDS = [771, 1117, 1125, 2424]
+PRIOR_GRADES = {"VDYP_TSA", "TAIL"}
+VERIFIED_UIDS = [771, 1117, 2424]
 TAIL_UIDS = [781, 1145, 2020, 2401, 2451]
-EXPECTED_TIERS = SOURCE_CONTRACTS["tmp/bc_all/vdyp_tsa37/v2_bc_485_tsa37.json"]["tiers"]
-EXPECTED_VERDICTS = SOURCE_CONTRACTS["tmp/bc_all/vdyp_tsa37/v2_bc_485_tsa37.json"]["verdicts"]
+EXPECTED_TIERS = SOURCE_CONTRACTS["tmp/bc_all/sane_fix/v2_bc_485_sane.json"]["tiers"]
+EXPECTED_VERDICTS = SOURCE_CONTRACTS["tmp/bc_all/sane_fix/v2_bc_485_sane.json"]["verdicts"]
 
 
 class BuildError(SystemExit):
@@ -221,7 +208,11 @@ def select_source() -> tuple[Path, dict[str, Any]]:
         summary = payload.get("summary") or {}
         require(int(summary.get("curves", 0)) == 485, f"{path} summary curve count is not 485")
         require(int(summary.get("missing", 0)) == 0, f"{path} summary reports missing curves")
-        verified = {int(uid) for uid in curves if TIERS[str(meta[uid]["tier"])] == "VERIFIED"}
+        verified = {
+            int(uid)
+            for uid in curves
+            if bool(meta[uid].get("verified_benchmark")) or TIERS[str(meta[uid]["tier"])] == "VERIFIED"
+        }
         require(verified == set(VERIFIED_UIDS), f"{path} verified uids differ")
         if summary.get("verified_uids"):
             require({int(uid) for uid in summary["verified_uids"]} == set(VERIFIED_UIDS),
@@ -233,77 +224,48 @@ def select_source() -> tuple[Path, dict[str, Any]]:
 
 def evidence_text(uid: int, row: dict[str, Any], grade: str) -> str:
     evidence = str(row.get("evidence") or "").strip()
-    if grade in {"VDYP_TSA", "VDYP_TSA_AU"}:
+    if grade in {"SANE_PSP", "LOCAL"}:
+        if evidence and not evidence.lower().startswith("none"):
+            return evidence
+        return GRADE_ORDER_TEXT[grade]
+    if grade == "VDYP_TSA":
         tsa = str(row.get("tsa") or "").strip()
         tsa_name = str(row.get("tsa_name") or "").strip()
         stratum = str(row.get("vdyp_stratum") or "").strip()
         match_level = str(row.get("vdyp_match_level") or "").strip()
         where = "TSA " + tsa + (" " + tsa_name if tsa_name else "")
-        au = " AU/stratum" if grade == "VDYP_TSA_AU" else " TSA/stratum"
         detail = "; ".join(part for part in (
-            (where + au + (" " + stratum if stratum else "")).strip(),
+            (where + " TSA/AU/stratum" + (" " + stratum if stratum else "")).strip(),
             ("match " + match_level if match_level else ""),
-            "no local PSP observed curve",
+            "no V_sane PSP anchor",
             "not a local rotation",
         ) if part)
         return detail
-    if evidence and not evidence.lower().startswith("none") and not evidence.lower().startswith("no local"):
-        return evidence
-    if grade == "TAIL_LIMIT":
-        return "local tail/asymptote population; not a rotation claim"
-    if grade == "VDYP_POLYGON":
-        return "per-VRI-polygon VDYP model population; not a local rotation"
-    if grade == "ROTATION_PRIOR":
-        return "v7 rotation prior; no local rotation accepted"
-    if grade == "RAW_PRIOR":
-        return "raw RSYC 5-parameter prior; no local exact/group/donor and no TSA VDYP prior"
+    if grade == "TAIL":
+        return evidence or "tail/asymptote population; no V_sane PSP anchor; not a local rotation"
     return str(row.get("resolution") or GRADE_ORDER_TEXT[grade])
 
 
 GRADE_ORDER_TEXT = {
-    "VERIFIED": "verified benchmark curve",
-    "LOCAL_EXACT": "local exact-species PSP population",
-    "LOCAL_GROUP": "local group PSP population",
-    "DONOR": "donor PSP population outside the selected tile",
-    "VDYP_TSA": "TSA-level VDYP population",
-    "VDYP_TSA_AU": "TSA AU/stratum-level VDYP population",
-    "TAIL_LIMIT": "local tail/asymptote population",
-    "VDYP_POLYGON": "per-VRI-polygon VDYP model population",
-    "ROTATION_PRIOR": "v7 rotation prior",
-    "RAW_PRIOR": "raw RSYC prior",
+    "SANE_PSP": "V_sane PSP cross-section anchor; observed total volume; not a production curve",
+    "LOCAL": "local PSP population; passes or locally out-fits the V_sane anchor",
+    "VDYP_TSA": "TSA/AU VDYP prior; no V_sane PSP anchor; not a local rotation",
+    "TAIL": "tail/asymptote prior; no V_sane PSP anchor; not a local rotation",
 }
 
 
 def limit_text(row: dict[str, Any], grade: str) -> str:
     source_limit = str(row.get("limit_reason") or "").strip()
-    if grade == "TAIL_LIMIT":
-        if source_limit:
-            if "not a local rotation" in source_limit.lower():
-                return source_limit
-            return source_limit.rstrip(".") + "; not a local rotation"
-        return "tail/asymptote limit; not a local rotation or rotation claim"
-    if source_limit and "nan" not in source_limit:
+    if source_limit and "nan" not in source_limit.lower():
         return source_limit
-    if grade == "VERIFIED":
-        return "verified benchmark; no rotation-limit claim"
-    if grade == "LOCAL_EXACT":
-        return "local exact-species fit; in-sample calibration; not a rotation-age audit"
-    if grade == "LOCAL_GROUP":
-        return "local group fit; not species-specific"
-    if grade == "DONOR":
-        return "donor population outside the selected tile; out-of-sample at the stratum"
+    if grade == "SANE_PSP":
+        return "domain-level V_sane PSP cross-section; not a production curve and not a local rotation"
+    if grade == "LOCAL":
+        return "local PSP population; not a local rotation audit"
     if grade == "VDYP_TSA":
-        return "TSA-level VDYP population; not a local rotation"
-    if grade == "VDYP_TSA_AU":
-        return "TSA AU/stratum-level VDYP population; not a local rotation"
-    if grade == "TAIL_LIMIT":
-        return "tail/asymptote limit; not a local rotation or rotation claim"
-    if grade == "VDYP_POLYGON":
-        return "per-VRI-polygon VDYP model population; not a local rotation"
-    if grade == "ROTATION_PRIOR":
-        return "v7 rotation prior; not a local rotation"
-    if grade == "RAW_PRIOR":
-        return "raw RSYC prior; not a local rotation"
+        return "TSA/AU VDYP prior; no V_sane PSP anchor; not a local rotation"
+    if grade == "TAIL":
+        return "tail/asymptote prior; no V_sane PSP anchor; not a local rotation"
     raise BuildError(f"build_bc485_portal_bundle: no limit text for {grade}")
 
 
@@ -329,7 +291,7 @@ def parse_curve_arrays(source: dict[str, Any], province: dict[str, Any]) -> dict
         model_id = str(old.get("model_id") or row.get("model_id") or "bc485_evidence_curve")
         species = str(row["species"])
         group = str(row.get("species_group") or old.get("group") or "")
-        quality = "ok" if grade in {"VERIFIED", "LOCAL_EXACT", "LOCAL_GROUP", "DONOR"} else "thin"
+        quality = "ok" if grade in {"SANE_PSP", "LOCAL"} else "thin"
         parsed[uid] = {
             "age_range": [1, 200],
             "anchor_age": 100,
@@ -366,6 +328,7 @@ def parse_curve_arrays(source: dict[str, Any], province: dict[str, Any]) -> dict
             "v2_landscape": v2_values,
             "v2_potential": v2_values,
             "verdict": str(row["verdict"]),
+            "verified_benchmark": bool(row.get("verified_benchmark")),
         }
     return parsed
 
@@ -396,7 +359,7 @@ def build_v2_bc(curves: dict[int, dict[str, Any]], source_path: Path, source: di
             **current.get("labels", {}),
             "evidence_supported": True,
             "bc_485_default": True,
-            "evidence_grades": list(EXPECTED_TIERS),
+            "evidence_grades": ["SANE_PSP", "LOCAL", "VDYP_TSA", "TAIL"],
         },
         "metadata": {
             **current.get("metadata", {}),
@@ -464,8 +427,8 @@ def build_status(
             "v2_v100": round(float(curve["v2_potential"][99]), 3),
             "vdyp_prior": grade in PRIOR_GRADES,
             "vdyp_prior_label": curve["evidence_label"] if grade in PRIOR_GRADES else None,
-            "verified_benchmark": grade == "VERIFIED",
-            "verified_override": grade == "VERIFIED",
+            "verified_benchmark": bool(curve.get("verified_benchmark")),
+            "verified_override": bool(curve.get("verified_benchmark")),
         }
     qc_records = qc_status["provinces"]["QC"]
     qc_grades = qc_status["qc_grades"]
@@ -505,9 +468,12 @@ def build_status(
         "review_required": 362,
     }
     grade_counts = Counter(record["grade"] for record in records.values())
-    local_donor = grade_counts["LOCAL_EXACT"] + grade_counts["LOCAL_GROUP"] + grade_counts["DONOR"]
-    prior_tsa = grade_counts["VDYP_TSA"] + grade_counts["VDYP_TSA_AU"]
-    tail_count = grade_counts["TAIL_LIMIT"]
+    unknown_grades = set(grade_counts) - set(GRADE_ORDER)
+    require(not unknown_grades, f"source carries grades outside the v4.21 contract: {sorted(unknown_grades)}")
+    sane_count = grade_counts["SANE_PSP"]
+    local_count = grade_counts["LOCAL"]
+    prior_count = grade_counts["VDYP_TSA"]
+    tail_count = grade_counts["TAIL"]
     tier_counts = {grade: grade_counts[grade] for grade in GRADE_ORDER if grade_counts[grade]}
     source_summary = source.get("summary") or {}
     source_root = source_path.parent.relative_to(REPO_ROOT).as_posix()
@@ -515,27 +481,28 @@ def build_status(
         "after_reasons": {"bc485_evidence_supported": 485, "qc_casebook_review": 362},
         "after_tiers": {
             "operational": 485,
-            "verified": grade_counts["VERIFIED"],
-            "local_exact": grade_counts["LOCAL_EXACT"],
-            "local_group": grade_counts["LOCAL_GROUP"],
-            "donor": grade_counts["DONOR"],
-            "vdyp_tsa": grade_counts["VDYP_TSA"],
-            "vdyp_tsa_au": grade_counts["VDYP_TSA_AU"],
+            "sane_psp": sane_count,
+            "local": local_count,
+            "vdyp_tsa": prior_count,
             "tail": tail_count,
             "review": 0,
             "broken_no_model": 0,
         },
         "evidence_breakdown": {
             "curves": 485,
-            "verified": grade_counts["VERIFIED"],
-            "local_donor": local_donor,
-            "local_exact": grade_counts["LOCAL_EXACT"],
-            "local_group": grade_counts["LOCAL_GROUP"],
-            "donor": grade_counts["DONOR"],
-            "prior_tsa": prior_tsa,
-            "vdyp_tsa": grade_counts["VDYP_TSA"],
-            "vdyp_tsa_au": grade_counts["VDYP_TSA_AU"],
+            "sane_psp": sane_count,
+            "local": local_count,
+            "prior_tsa": prior_count,
+            "vdyp_tsa": prior_count,
             "tail": tail_count,
+            # Legacy keys are retained at zero so older readers cannot silently
+            # reuse the pre-sane tier vocabulary.
+            "verified": 0,
+            "local_donor": local_count,
+            "local_exact": 0,
+            "local_group": 0,
+            "donor": 0,
+            "vdyp_tsa_au": 0,
         },
         "gate": {
             "candidates": 485,
@@ -543,16 +510,13 @@ def build_status(
             "demoted": 0,
             "failures": {},
             "passed": 485,
-            "verified_present": 4,
+            "verified_present": len(VERIFIED_UIDS),
         },
         "live_operational": 485,
         "live_tiers": {
-            "verified": grade_counts["VERIFIED"],
-            "local_exact": grade_counts["LOCAL_EXACT"],
-            "local_group": grade_counts["LOCAL_GROUP"],
-            "donor": grade_counts["DONOR"],
-            "vdyp_tsa": grade_counts["VDYP_TSA"],
-            "vdyp_tsa_au": grade_counts["VDYP_TSA_AU"],
+            "sane_psp": sane_count,
+            "local": local_count,
+            "vdyp_tsa": prior_count,
             "tail": tail_count,
         },
         "qc": qc_casebook,
@@ -564,10 +528,11 @@ def build_status(
         "source_sheets": len(source_summary.get("sheet_paths") or []),
         "status": "bc485_evidence_supported",
         "tiers": tier_counts,
+        "sane": source_summary.get("sane", {}),
         "uid_778": {
             "curve_uid": 778,
-            "evidence_grade": "LOCAL_GROUP",
-            "note": "778 is kept exactly once as a LOCAL_GROUP curve; the old casebook prior is not duplicated",
+            "evidence_grade": "LOCAL",
+            "note": "778 is kept exactly once as a LOCAL curve; it passes the V_sane check and the old casebook prior is not duplicated",
         },
         "verified_uids": VERIFIED_UIDS,
     }

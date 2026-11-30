@@ -118,18 +118,18 @@ def test_vdyp_prior_gate_passes_six_and_rejects_nine() -> None:
         assert audit["curves"][str(uid)]["gate_pass"] is False
 
 
-def test_vdyp_tsa_labels_are_never_verified() -> None:
+def test_sane_fixed_labels_are_never_verified() -> None:
     snapshot = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     status = json.loads(STATUS.read_text(encoding="utf-8"))
-    for uid in ("1945",):
+    for uid in ("1945", "1777"):
         record = status["provinces"]["BC"]["curves"][uid]
-        assert record["evidence_grade"] == "VDYP_TSA"
-        assert record["vdyp_prior"] is True
+        assert record["evidence_grade"] == "SANE_PSP"
+        assert record["vdyp_prior"] is False
         assert record["disposition"] == "operational"
         assert snapshot["curves"][uid]["verified"] is False
-    for uid in ("1777", "778", "783", "1128", "1601"):
+    for uid in ("778", "783", "1128", "1601"):
         record = status["provinces"]["BC"]["curves"][uid]
-        assert record["evidence_grade"] in {"LOCAL_EXACT", "LOCAL_GROUP"}
+        assert record["evidence_grade"] == "LOCAL"
         assert record["vdyp_prior"] is False
         assert record["disposition"] == "operational"
         assert snapshot["curves"][uid]["verified"] is False

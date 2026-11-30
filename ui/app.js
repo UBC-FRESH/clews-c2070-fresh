@@ -8735,7 +8735,7 @@
     });
     requireTrue(recordCount === totals.curves, 'v2 status record count does not match its total');
     var bcRecords = data.provinces.BC.curves;
-    var gradeCounts = { VERIFIED: 0, LOCAL_EXACT: 0, LOCAL_GROUP: 0, DONOR: 0, VDYP_TSA: 0, VDYP_TSA_AU: 0, TAIL_LIMIT: 0 };
+    var gradeCounts = { SANE_PSP: 0, LOCAL: 0, VDYP_TSA: 0, TAIL: 0 };
     Object.keys(bcRecords).forEach(function (uid) {
       var record = bcRecords[uid];
       var grade = statusGrade(record);
@@ -8745,9 +8745,9 @@
       requireTrue(typeof record.limit_reason === 'string' && record.limit_reason.trim() !== '', 'BC curve ' + uid + ' has no limit reason');
       gradeCounts[grade] += 1;
     });
-    requireTrue(gradeCounts.VERIFIED === 4 && gradeCounts.LOCAL_EXACT === 42 && gradeCounts.LOCAL_GROUP === 113 &&
-      gradeCounts.DONOR === 70 && gradeCounts.VDYP_TSA === 227 && gradeCounts.VDYP_TSA_AU === 24 && gradeCounts.TAIL_LIMIT === 5,
-      'BC 485 evidence-grade counts do not match the 37-TSA contract');
+    requireTrue(gradeCounts.SANE_PSP === 301 && gradeCounts.LOCAL === 94 &&
+      gradeCounts.VDYP_TSA === 90 && gradeCounts.TAIL === 0,
+      'BC 485 sane-fixed evidence-grade counts do not match the v4.21 contract');
   }
 
   function statusGrade(record) {
@@ -9420,20 +9420,22 @@
   }
 
   var YIELD_TIER_LABELS = {
+    SANE_PSP: 'SANE PSP',
+    LOCAL: 'LOCAL',
+    VDYP_TSA: 'VDYP TSA',
+    TAIL: 'TAIL',
     VERIFIED: 'VERIFIED',
     LOCAL_EXACT: 'LOCAL EXACT',
     LOCAL_GROUP: 'LOCAL GROUP',
     DONOR: 'DONOR',
-    VDYP_TSA: 'VDYP TSA',
     VDYP_TSA_AU: 'VDYP TSA AU',
     TAIL_LIMIT: 'TAIL LIMIT',
-    TAIL: 'TAIL LIMIT',
     GROUP: 'OPERATIONAL — GROUP',
     PROVISIONAL: 'PROVISIONAL',
     BFEC_PRIOR: 'NO TOTAL MODEL — BFEC PRIOR',
     REVIEW: 'REVIEW REQUIRED'
   };
-  var YIELD_PRIOR_GRADES = { VDYP_TSA: true, VDYP_TSA_AU: true, TAIL_LIMIT: true, TAIL: true };
+  var YIELD_PRIOR_GRADES = { VDYP_TSA: true, TAIL: true, VDYP_TSA_AU: true, TAIL_LIMIT: true };
 
   function yieldTierGrade(value) {
     return String(value || '').toUpperCase().replace(/\s+/g, '_');
@@ -9555,29 +9557,26 @@
     var counts = $('yield-casebook-counts');
     if (counts) {
       counts.textContent = fmt(after.operational || 0, 0) + ' operational · ' +
-        fmt(breakdown.verified || 0, 0) + ' verified · ' +
-        fmt(breakdown.local_donor || 0, 0) + ' local/donor · ' +
-        fmt(breakdown.prior_tsa || 0, 0) + ' VDYP TSA · ' +
+        fmt(breakdown.sane_psp || 0, 0) + ' SANE PSP · ' +
+        fmt(breakdown.local || 0, 0) + ' LOCAL · ' +
+        fmt(breakdown.vdyp_tsa || 0, 0) + ' VDYP TSA · ' +
         fmt(breakdown.tail || 0, 0) + ' tail';
     }
     var body = $('yield-casebook-body');
     if (body) {
       var rows = [
-        ['VERIFIED', breakdown.verified || 0, '4 benchmark curves: 771, 1117, 1125, 2424'],
-        ['LOCAL EXACT', breakdown.local_exact || 0, 'exact-species local PSP/SCIP population; in-sample calibration'],
-        ['LOCAL GROUP', breakdown.local_group || 0, 'group local population; 778 is kept once here'],
-        ['DONOR', breakdown.donor || 0, 'donor population outside the selected tile; out-of-sample at the stratum'],
-        ['VDYP TSA', breakdown.vdyp_tsa || 0, 'TSA-level VDYP population; not a local rotation'],
-        ['VDYP TSA AU', breakdown.vdyp_tsa_au || 0, 'TSA AU/stratum-level VDYP population; not a local rotation'],
-        ['TAIL LIMIT', breakdown.tail || 0, 'tail/asymptote limit; not a local rotation or rotation claim']
+        ['SANE PSP', breakdown.sane_psp || 0, 'domain-level FAIB PSP cross-section; every curve with an anchor tracks it'],
+        ['LOCAL', breakdown.local || 0, 'local PSP curve that passes the sane check, or a local exact curve that out-fits the sane anchor on the same population'],
+        ['VDYP TSA', breakdown.vdyp_tsa || 0, 'no V_sane PSP anchor; labelled TSA/AU VDYP prior; not a local rotation'],
+        ['TAIL', breakdown.tail || 0, 'tail/asymptote curve without a sane anchor; none fabricated']
       ];
       body.innerHTML = '<p>BC 485 default: every curve is operational and carries a 200-point potential and landscape payload. ' +
-        'The evidence tier is part of the curve record, not a hidden caveat.</p>' +
+        'The evidence label is part of the curve record, not a hidden caveat.</p>' +
         '<ul class="yield-evidence-list">' + rows.map(function (row) {
           return '<li><strong>' + esc(row[0]) + '</strong> ' + fmt(row[1], 0) + ' — ' + esc(row[2]) + '</li>';
         }).join('') + '</ul>' +
-        '<p>VDYP TSA, VDYP TSA AU and TAIL LIMIT are published but are not local rotations. ' +
-        'No BC curve carries a VDYP polygon, rotation prior or raw prior label. ' +
+        '<p>VDYP TSA and TAIL curves are published but are not local rotations. ' +
+        'SANE PSP is an observed PSP cross-section, not a production curve. ' +
         'QC remains the frozen v4.16 156 operational / 362 review / 156 BFEC prior surface.</p>' +
         '<p>Evidence: ' + esc(casebook.report || '') + ' · ' + esc(casebook.csv || '') + '</p>';
     }
@@ -9591,16 +9590,11 @@
   function yieldBcTierCounts(data) {
     var counts = {
       operational: 0,
-      verified: 0,
-      local_exact: 0,
-      local_group: 0,
-      donor: 0,
+      sane_psp: 0,
+      local: 0,
       vdyp_tsa: 0,
-      vdyp_tsa_au: 0,
-      tail_limit: 0,
       tail: 0,
-      local_donor: 0,
-      prior_tsa: 0
+      verified: 0
     };
     var records = (data && data.provinces && data.provinces.BC && data.provinces.BC.curves) || {};
     Object.keys(records).forEach(function (uid) {
@@ -9611,10 +9605,8 @@
       if (Object.prototype.hasOwnProperty.call(counts, grade.toLowerCase())) {
         counts[grade.toLowerCase()] += 1;
       }
+      if (record.verified_benchmark === true) counts.verified += 1;
     });
-    counts.local_donor = counts.local_exact + counts.local_group + counts.donor;
-    counts.prior_tsa = counts.vdyp_tsa + counts.vdyp_tsa_au;
-    counts.tail = counts.tail_limit;
     return counts;
   }
 
@@ -9640,10 +9632,10 @@
         ? '0 review/no-model'
         : fmt(bcCounts.review_required, 0) + ' review/' + fmt(bcCounts.no_model, 0) + ' no-model';
       counts.textContent = 'BC ' + fmt(bcTiers.operational, 0) + ' curves: ' +
-        fmt(bcTiers.verified, 0) + ' verified · ' +
-        fmt(bcTiers.local_donor, 0) + ' local/donor · ' +
-        fmt(bcTiers.prior_tsa, 0) + ' VDYP TSA · ' +
-        fmt(bcTiers.tail, 0) + ' tail · QC ' +
+        fmt(bcTiers.sane_psp, 0) + ' SANE PSP · ' +
+        fmt(bcTiers.local, 0) + ' LOCAL · ' +
+        fmt(bcTiers.vdyp_tsa, 0) + ' VDYP TSA · ' +
+        fmt(bcTiers.verified, 0) + ' verified · QC ' +
         fmt(qcCounts.operational, 0) + '/' + fmt(qcCounts.review_required, 0) + '/' +
         fmt(qcCounts.no_model, 0) + ' (v4.16 frozen); ' + bcReviewText;
     }
@@ -9654,27 +9646,29 @@
     }
     var note = $('yield-v2-release-note');
     if (note) {
-      note.textContent = 'BC v4.20: 485/485 operational with 200-point potential and landscape payloads. ' +
-        'Evidence: ' + fmt(bcTiers.verified, 0) + ' verified · ' +
-        fmt(bcTiers.local_donor, 0) + ' local/donor (' + fmt(bcTiers.local_exact, 0) + ' exact + ' +
-        fmt(bcTiers.local_group, 0) + ' group + ' + fmt(bcTiers.donor, 0) + ' donor) · ' +
-        fmt(bcTiers.vdyp_tsa, 0) + ' VDYP TSA + ' + fmt(bcTiers.vdyp_tsa_au, 0) + ' VDYP TSA AU (' +
-        fmt(bcTiers.prior_tsa, 0) + ' TSA/AU VDYP prior curves) · ' + fmt(bcTiers.tail, 0) + ' tail. ' +
-        'The TSA/AU VDYP and tail curves are published and selectable; they are not local rotations. ' +
+      note.textContent = 'BC v4.21: 485/485 operational with 200-point potential and landscape payloads. ' +
+        'Evidence: ' + fmt(bcTiers.sane_psp, 0) + ' SANE PSP · ' +
+        fmt(bcTiers.local, 0) + ' LOCAL · ' +
+        fmt(bcTiers.vdyp_tsa, 0) + ' VDYP TSA · ' + fmt(bcTiers.tail, 0) + ' tail. ' +
+        'Every curve with a V_sane PSP anchor now tracks that anchor; the few local exact exceptions ' +
+        'out-fit the sane anchor on the same PSP population. The remaining TSA/AU VDYP prior curves have ' +
+        'no sane anchor and are not local rotations. ' +
         'QC remains v4.16 ' + fmt(qcCounts.operational, 0) + '/' +
         fmt(qcCounts.review_required, 0) + '/' + fmt(qcCounts.no_model, 0) + '.';
     }
     var localNote = $('yield-basis-local');
     if (localNote) {
-      localNote.textContent = 'Evidence tiers are explicit: VERIFIED, LOCAL EXACT, LOCAL GROUP and DONOR use local ' +
-        'PSP/SCIP populations; VDYP TSA and VDYP TSA AU are TSA/AU-level VDYP populations; TAIL LIMIT is an ' +
-        'asymptote limit. No BC curve carries a VDYP polygon, rotation prior or raw prior label. The TSA/AU and ' +
-        'tail tiers say “not a local rotation” in the curve card and are never hidden.';
+      localNote.textContent = 'Evidence labels are explicit: SANE PSP is the domain-level FAIB PSP cross-section; ' +
+        'LOCAL is a local PSP curve that passes the sane check or a local exact curve that out-fits the sane anchor ' +
+        'on the same population; VDYP TSA is a TSA/AU VDYP prior with no sane anchor; TAIL is an asymptote prior ' +
+        'with no sane anchor. No BC curve carries a VDYP polygon, rotation prior or raw prior label. ' +
+        'VDYP TSA and TAIL say “not a local rotation” in the curve card and are never hidden.';
     }
     var scopeNote = $('yield-basis-scope');
     if (scopeNote) {
-      scopeNote.textContent = 'The 4 verified benchmarks (771/1117/1125/2424) remain VERIFIED. ' +
-        'Curve 778 is kept exactly once as LOCAL GROUP. QC remains the frozen v4.16 ' +
+      scopeNote.textContent = 'Verified benchmarks 771/1117/2424 pass the sane check and remain LOCAL; 1125 did not ' +
+        'pass and was corrected to SANE PSP. Curve 778 passes the sane check and is kept exactly once as LOCAL. ' +
+        'QC remains the frozen v4.16 ' +
         fmt(qcCounts.operational, 0) + ' operational / ' + fmt(qcCounts.review_required, 0) + ' review / ' +
         fmt(qcCounts.no_model, 0) + ' BFEC merchantable prior; QC PEP is group-level and core-height aged. ' +
         'No WS4, OSeCAN, chain or data-submodule result is changed.';
@@ -10517,9 +10511,9 @@
         var evidenceText = '';
         if (yc.province === 'BC' && yc.v2StatusData) {
           var bcTiers = yieldBcTierCounts(yc.v2StatusData);
-          evidenceText = ' · ' + fmt(bcTiers.verified, 0) + ' verified · ' +
-            fmt(bcTiers.local_donor, 0) + ' local/donor · ' +
-            fmt(bcTiers.prior_tsa, 0) + ' VDYP TSA · ' +
+          evidenceText = ' · ' + fmt(bcTiers.sane_psp, 0) + ' SANE PSP · ' +
+            fmt(bcTiers.local, 0) + ' LOCAL · ' +
+            fmt(bcTiers.vdyp_tsa, 0) + ' VDYP TSA · ' +
             fmt(bcTiers.tail, 0) + ' tail';
         }
         note.textContent = fmt(curves.length, 0) + ' ' + filterLabel + ' curves · ' +
@@ -10962,8 +10956,8 @@
     } else if (coverage) {
       var bcTiers = yieldBcTierCounts(yc.v2StatusData);
       text('yield-meta-coverage', fmt(coverage.operational, 0) + ' operational · ' + fmt(coverage.review_required, 0) + ' review');
-      text('yield-meta-coverage-sub', fmt(bcTiers.verified, 0) + ' verified · ' +
-        fmt(bcTiers.local_donor, 0) + ' local/donor · ' + fmt(bcTiers.prior_tsa, 0) +
+      text('yield-meta-coverage-sub', fmt(bcTiers.sane_psp, 0) + ' SANE PSP · ' +
+        fmt(bcTiers.local, 0) + ' LOCAL · ' + fmt(bcTiers.vdyp_tsa, 0) +
         ' VDYP TSA · ' + fmt(bcTiers.tail, 0) + ' tail · ' + fmt(coverage.curves, 0) + ' total');
     } else {
       text('yield-meta-coverage', '—');

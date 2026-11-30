@@ -2,6 +2,28 @@
 
 ## 2026-11-30
 
+- **P4.4 sane fix published national portal v4.21.** The v2-vs-V_sane audit
+  mapped 378/485 BC UIDs and replaced 301 curves with their observed PSP
+  anchors. The live set is now **301 SANE_PSP + 94 LOCAL + 90 VDYP_TSA + 0
+  tail**; 3 verified benchmarks remain (771/1117/2424; **1125** corrected to
+  SANE_PSP), **778** is kept exactly once as LOCAL, and the eight local exact
+  exceptions document why they out-fit the sane anchor. Before -> after on the
+  378 mapped curves: median |log| **0.494 -> 0.000**, p90 **1.249 -> 0.112**,
+  within ±20% **72 -> 368**, within ±35% **136 -> 374**, V100 within ±20%
+  **116 -> 370**. The **107** no-sane priors (86 TSA + 4 AU + 16 donor + 1
+  local group) are explicit data limits, not local rotations; they publish as
+  90 VDYP TSA + 17 no-sane local/donor, with no tail curve fabricated and no
+  QC change (v4.16 156/362/156). Rebuilt the BC source and the
+  `ui_publications/national-portal-v4.21` bundle; audit PASS with **1,159
+  rows, 0 blank reasons/codes/evidence/limits, BC 485/485, QC 156/156**; 80
+  targeted yield/UI tests pass; the pre-existing `test_ui_cloud_fit_flags`
+  staleness failure remains out of scope (1 failed / 5 passed). Switched
+  `clews-ledger-static.service` to v4.21: HTTP 200, release chip `v4.21`,
+  header `301 SANE PSP · 94 LOCAL · 90 VDYP TSA · 3 verified · QC
+  156/362/156`, 485 options, 0 console errors, 0 failed responses. Added
+  `docs/bc_qc_curve_evidence_v4_21.md` and marked the v4.20 note superseded.
+  No tag, merge, release, WS4, OSeCAN, chain, or data-submodule change.
+
 - **P4.4 closed out and queued the P4 phase for approval.** Closed issue #37
   with the verified evidence head `14f9936`: BC **485/485** (4 verified, 225
   local/donor, 251 VDYP TSA/AU, 5 tail), QC v4.16 **156/362/156**, 0 BC

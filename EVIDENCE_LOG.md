@@ -6,6 +6,89 @@ CLEWS-C2070 FRESH project. Each entry follows the format defined in
 
 ---
 
+## 2026-11-30 — P4.4 sane fix and national portal v4.21
+
+### Entry: EL-20261130-004
+**Claim**: The v4.21 BC 485 set tracks the observed V_sane PSP cross-section:
+301 SANE_PSP + 94 LOCAL + 90 VDYP_TSA + 0 tail, with 3 verified benchmarks
+(771/1117/2424; 1125 corrected to SANE_PSP), 778 kept once as LOCAL, and 107
+no-sane priors retained as explicit data limits. The v4.21 bundle passes the
+1,159-row audit, the targeted yield/UI tests pass, and the live 8131 static
+publication serves v4.21 with 485 options and no console errors.
+**Status Symbol**: ✅
+**Evidence Type**: V_sane audit, bundle audit, pytest execution output, live
+static publication, hash and manifest verification
+**Command**:
+```bash
+.venv/bin/python scripts/build_bc485_portal_bundle.py
+.venv/bin/python scripts/build_static_publication.py \
+  --repo . --source ui --destination ui_publications/national-portal-v4.21 \
+  --release v4.21 --tag ui-national-portal-v4.21 \
+  --label "National portal v4.21 BC 485 sane-fixed" \
+  --source-commit e82361f --source-branch feature/p4-bc-qc-yield-curve
+.venv/bin/python tmp/bc_all/sane_fix/50_verify.py
+.venv/bin/python scripts/audit_yield_curve_bundle.py \
+  --bundle ui_publications/national-portal-v4.21
+.venv/bin/python -m pytest tests/test_ui_yield_curves.py \
+  tests/test_ui_yield_curves_qc.py tests/test_ui_yield_curves_v2.py \
+  tests/test_ui_curve_quality_gate.py tests/test_ui_v2_status.py \
+  tests/test_ui_v2_casebook_snapshot.py tests/test_bc_casebook.py -q
+.venv/bin/python -m pytest tests/test_ui_cloud_fit_flags.py -q
+node --check ui/app.js
+```
+**Exit Code**: 0 (build, verify, audit, targeted tests, node check); 1
+(documented out-of-scope cloud-fit staleness test)
+**Duration**: targeted tests 23.64 s; cloud-fit 1.21 s
+**Output Summary**:
+```
+V_sane audit: 71 anchors; 378/485 mapped; 301 replaced; 77 kept;
+  107 no-sane (86 VDYP_TSA + 4 VDYP_TSA_AU + 16 DONOR + 1 LOCAL_GROUP);
+  final labels SANE_PSP 301, LOCAL 94, VDYP_TSA 90, TAIL 0.
+Before -> after (378 mapped): median |log| 0.494 -> 0.000;
+  p90 1.249 -> 0.112; within +/-20% 72 -> 368 (97%);
+  within +/-35% 136 -> 374 (99%); V100 within +/-20% 116 -> 370.
+  All 301 SANE_PSP curves equal their anchors at 4 decimals; all 107
+  no-sane priors unchanged; 8 local exact exceptions documented;
+  5 tail UIDs replaced by sane; 25 sheets.
+Bundle audit: PASS; rows 1159; blank reasons/codes/evidence/limits 0;
+  BC 485/485; QC 156/156; operational payloads BC 485, QC 156;
+  non-operational payloads 0; raw arrays 1159/1159 at 200 points;
+  BC casebook gate 485 passed / 0 demoted; 25 source sheets.
+Targeted yield/UI tests: 80 passed in 23.64s.
+Cloud-fit: 1 failed, 5 passed -- stale cloud_fit_bc.json diagnostic,
+  out of scope for v4.21 and not edited.
+node --check ui/app.js: exit 0.
+Live 8131: HTTP 200; release chip v4.21 . ui-national-portal-v4.21;
+  header BC 485 curves: 301 SANE PSP . 94 LOCAL . 90 VDYP TSA . 3 verified .
+  QC 156/362/156 (v4.16 frozen); 0 review/no-model; 485 curve options;
+  0 console errors; 0 failed responses.
+```
+**Hashes**:
+```
+v2_bc_485_sane.json        b6d4311f60c3137a34d9728236a7983e63d341315e257c53c4b66b50a92c946a
+v2_bc_485_sane.csv         44fa521249b5599e2d01baf45048647353099512470bd2717419ebd85c9fa826
+v2_vs_sane.csv             82dfb9a153be9a24d2d04624c6b3327f82a7d60e01bf8f70620d60f1cffc0f9d
+published v2_bc.json       898bfe4607f5efb66ecaf4e9dca1697c964f575ad36c87ecc683ae37d38c95ba
+published v2_status.json   0b5e00c80dc1f97c4081d4305e6b8a4b0ba5ef681ae81990a19c2f12740806cb
+```
+**Verification Timestamp**: 2026-11-30T07:40:00Z
+**Verified By**: Coder agent session (Python 3.12.3; Chromium headless)
+**Artifact Reference**: `docs/bc_qc_curve_evidence_v4_21.md`;
+`ui_publications/national-portal-v4.21/`;
+`ui/qa/bc485-v421-default-inspector.png`;
+`ui/qa/bc485-live-qa-v421.json`;
+`deploy/clews-ledger-static.service`;
+`tmp/bc_all/sane_fix/REPORT.md`
+**Limit**: The full pytest suite is not claimed green. The pre-existing
+`test_ui_cloud_fit_flags` staleness failure is out of scope (stale
+`cloud_fit_bc.json`, 1 failed / 5 passed) and was not edited. QC remains v4.16
+156/362/156 and P4.3 was not published. The 90 VDYP TSA and 17 no-sane
+local/donor curves are explicit data limits, not local rotations; there is no
+tail curve. No tag, merge, release, WS4, OSeCAN, chain, or data-submodule change
+was made.
+
+---
+
 ## 2026-11-30 — P4.4 close-out and P4 phase approval queue
 
 ### Entry: EL-20261130-003

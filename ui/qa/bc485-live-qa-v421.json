@@ -1,0 +1,35 @@
+{
+  "url": "http://127.0.0.1:8131/",
+  "screenshot": "ui/qa/bc485-v421-default-inspector.png",
+  "state": {
+    "release": "v4.21 \u00b7 ui-national-portal-v4.21",
+    "releaseTitle": "v4.21 \u00b7 ui-national-portal-v4.21 \u00b7 commit e82361f",
+    "counts": "BC 485 curves: 301 SANE PSP \u00b7 94 LOCAL \u00b7 90 VDYP TSA \u00b7 3 verified \u00b7 QC 156/362/156 (v4.16 frozen); 0 review/no-model",
+    "note": "BC v4.21: 485/485 operational with 200-point potential and landscape payloads. Evidence: 301 SANE PSP \u00b7 94 LOCAL \u00b7 90 VDYP TSA \u00b7 0 tail. Every curve with a V_sane PSP anchor now tracks that anchor; the few local exact exceptions out-fit the sane anchor on the same PSP population. The remaining TSA/AU VDYP prior curves have no sane anchor and are not local rotations. QC remains v4.16 156/362/156.",
+    "casebook": "485 operational \u00b7 301 SANE PSP \u00b7 94 LOCAL \u00b7 90 VDYP TSA \u00b7 0 tail",
+    "casebookBody": "BC 485 default: every curve is operational and carries a 200-point potential and landscape payload. The evidence label is part of the curve record, not a hidden caveat.SANE PSP 301 \u2014 domain-level FAIB PSP cross-section; every curve with an anchor tracks itLOCAL 94 \u2014 local PSP curve that passes the sane check, or a local exact curve that out-fits the sane anchor on the same populationVDYP TSA 90 \u2014 no V_sane PSP anchor; labelled TSA/AU VDYP prior; not a local rotationTAIL 0 \u2014 tail/asymptote curve without a sane anchor; none fabricatedVDYP TSA and TAIL curves are published but are not local rotations. SANE PSP is an observed PSP cross-section, not a production curve. QC remains the frozen v4.16 156 operational / 362 review / 156 BFEC prior surface.Evidence: tmp/bc_all/sane_fix/REPORT.md \u00b7 tmp/bc_all/sane_fix/v2_bc_485_sane.csv",
+    "scope": "Verified benchmarks 771/1117/2424 pass the sane check and remain LOCAL; 1125 did not pass and was corrected to SANE PSP. Curve 778 passes the sane check and is kept exactly once as LOCAL. QC remains the frozen v4.16 156 operational / 362 review / 156 BFEC merchantable prior; QC PEP is group-level and core-height aged. No WS4, OSeCAN, chain or data-submodule result is changed.",
+    "local": "Evidence labels are explicit: SANE PSP is the domain-level FAIB PSP cross-section; LOCAL is a local PSP curve that passes the sane check or a local exact curve that out-fits the sane anchor on the same population; VDYP TSA is a TSA/AU VDYP prior with no sane anchor; TAIL is an asymptote prior with no sane anchor. No BC curve carries a VDYP polygon, rotation prior or raw prior label. VDYP TSA and TAIL say \u201cnot a local rotation\u201d in the curve card and are never hidden.",
+    "province": {
+      "value": "BC",
+      "text": "British Columbia (BC)"
+    },
+    "provinceOptionCount": 13,
+    "curve": {
+      "value": "777",
+      "text": "E6 \u00b7 BROADLEAF \u00b7 rsyc_volume_national_tile_broadleaf_e6"
+    },
+    "curveOptionCount": 485,
+    "selectedStatus": "SANE PSP",
+    "statusTitle": "BC 485 evidence-supported operational curve (SANE PSP): domain-level V_sane PSP cross-section (BC|zone_group|ICH|deciduous|total); observed whole-stem total, not a production curve and not a local rotation; replaced the prior LOCAL_GROUP curve \u00b7 Evidence: V_sane PSP cross-section BC|zone_group|ICH|deciduous|total (n=159, zone_group, quality=unstable); observed total volume on the leading-species total-age basis \u00b7 Limit: domain-level V_sane PSP cross-section (BC|zone_group|ICH|deciduous|total); observed whole-stem total, not a production curve and not a local rotation; replaced the prior LOCAL_GROUP curve",
+    "foot": "Left axis: volume m\u00b3/ha. Right axis: MAI m\u00b3/ha/yr. Raw is dashed grey; the v2 total-volume curve is blue dotted. Grey dots are PSP/PEP visits in the selected tile; green circles are SCANFI 2025 inverted pixels; amber open squares are NFI kNN 2011 250 m pixels. A diamond marks raw CMAI and the blue diamond marks the V100 anchor. BC shows all 485 curves by default with an explicit evidence label: SANE PSP, LOCAL, VDYP TSA or TAIL. SANE PSP curves track the domain-level FAIB PSP cross-section; LOCAL curves pass or out-fit their sane anchor on the same PSP population; VDYP TSA and TAIL curves have",
+    "curve1698Status": {
+      "text": "SANE PSP",
+      "cls": "yield-selected-status is-sane_psp",
+      "title": "BC 485 evidence-supported operational curve (SANE PSP): domain-level V_sane PSP cross-section (BC|zone_group|CWH|spruce|total); observed whole-stem total, not a production curve and not a local rotation; replaced the prior VDYP_TSA curve \u00b7 Evidence: V_sane PSP cross-section BC|zone_group|CWH|spruce|total (n=869, zone_group, quality=monotone); observed total volume on the leading-species total-age basis \u00b7 Limit: domain-level V_sane PSP cross-section (BC|zone_group|CWH|spruce|total); observed whole-stem total, not a production curve and not a local rotation; replaced the prior VDYP_TSA curve"
+    },
+    "saneStatus": ""
+  },
+  "console_errors": [],
+  "bad_responses": []
+}

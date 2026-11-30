@@ -185,12 +185,25 @@ historical.
   now current too: 12/12 pass with the P4.4 450/199/251/203/506 recalculation.
   #37 closed 2026-11-30. PR #38 is queued for maintainer approval; no merge,
   tag, release, or parent close. Report: `notes/reports/p4-closeout.md`.
+  **v4.21 sane fix (2026-11-30, supersedes the v4.20 labels):** the v2-vs-V_sane
+  audit mapped 378/485 UIDs and replaced 301 with their observed PSP anchors.
+  The live set is **301 SANE_PSP + 94 LOCAL + 90 VDYP_TSA + 0 tail**, with 3
+  verified benchmarks (771/1117/2424; 1125 corrected to SANE_PSP) and 778 kept
+  once as LOCAL. The 107 no-sane priors (86 TSA, 4 AU, 16 donor, 1 local group)
+  are explicit data limits, not local rotations; 90 VDYP TSA + 17 no-sane
+  local/donor remain published as labelled priors, and no tail curve was
+  fabricated. Published `ui_publications/national-portal-v4.21`; audit 1,159
+  rows with 0 blank reasons/evidence/limits; 80 targeted yield/UI tests pass;
+  8131 HTTP 200 with 485 options and 0 console errors. No tag, merge, release,
+  WS4, OSeCAN, chain, or data-submodule change. Report:
+  `docs/bc_qc_curve_evidence_v4_21.md`.
 
 Acceptance criteria:
 
-- BC ships 485/485 published (4 verified + 225 local/donor + 251 TSA/AU + 5
-  tail) with QC unchanged at v4.16 156/362/156; the P4.3 QC set 148/370/156 is
-  not published.
+- BC ships 485/485 published (301 SANE PSP + 94 LOCAL + 90 VDYP TSA + 0 tail)
+  with QC unchanged at v4.16 156/362/156; the P4.3 QC set 148/370/156 is not
+  published. The 90 VDYP TSA and 17 no-sane local/donor curves are labelled
+  data limits, not local rotations.
 - The 1,159-row audit has 0 blank reasons; every operational record has a
   200-point potential/landscape payload; every non-operational record has no
   operational payload.
@@ -208,11 +221,12 @@ Verification:
 - `.venv/bin/python -m pytest tests/test_ui_yield_curves.py
   tests/test_ui_yield_curves_qc.py tests/test_ui_yield_curves_v2.py
   tests/test_ui_curve_quality_gate.py tests/test_ui_v2_status.py
-  tests/test_ui_v2_casebook_snapshot.py -q` (65 targeted tests).
+  tests/test_ui_v2_casebook_snapshot.py tests/test_bc_casebook.py -q`
+  (80 targeted tests pass on v4.21).
   `.venv/bin/python -m pytest tests/test_local_calibration.py -q` (12 tests)
-  now pins the current frozen recalculation: 450 operational = 199 local + 251
-  donor, 203 review, 506 no-model after the P4.4 485-curve shape rematch.
-- Run the 1,159-row reason/payload audit and the 25-sheet BC review.
+  pins the P4.4 450/199/251/203/506 recalculation; it is not a v4.21 claim.
+- Run the 1,159-row reason/payload audit on
+  `ui_publications/national-portal-v4.21` and the 25-sheet BC review.
 - Check official OSeCAN and frozen chain v5.1 hashes before and after.
 - `git diff --check`; `git status --porcelain` with no unexpected `D`.
 

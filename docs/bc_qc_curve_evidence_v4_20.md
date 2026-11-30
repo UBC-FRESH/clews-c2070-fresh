@@ -1,6 +1,13 @@
 # BC curve evidence and published set (v4.20)
 
-This note describes the live BC v2 curve set published in
+> **Superseded 2026-11-30 by the v4.21 sane fix.** This note is retained as
+> historical evidence for the v4.20 37-TSA rematch. The live BC 485 set is now
+> the v4.21 sane-fixed set documented in
+> [bc_qc_curve_evidence_v4_21.md](bc_qc_curve_evidence_v4_21.md): 301 SANE_PSP
+> / 94 LOCAL / 90 VDYP_TSA / 0 tail, with 3 verified benchmarks (771/1117/2424)
+> and 1125 corrected to SANE_PSP. QC remains v4.16 156/362/156.
+
+This note describes the BC v2 curve set published in
 `ui_publications/national-portal-v4.20`. It separates local stand evidence from
 curves that are TSA/AU VDYP priors or asymptotic tail limits. Publication does
 not turn a prior curve into a local rotation.

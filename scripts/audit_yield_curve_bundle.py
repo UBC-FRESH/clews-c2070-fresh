@@ -7,8 +7,8 @@ do not reconcile.
 
 Usage:
     .venv/bin/python scripts/audit_yield_curve_bundle.py \
-        --bundle ui_publications/national-portal-v4.20 \
-        --out tmp/opencode/p4_bc485_tsa37_reason_audit.csv
+        --bundle ui_publications/national-portal-v4.21 \
+        --out tmp/opencode/p4_bc485_v421_reason_audit.csv
 """
 
 from __future__ import annotations
@@ -21,32 +21,31 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_BUNDLE = Path("ui_publications/national-portal-v4.20")
-DEFAULT_OUT = Path("tmp/opencode/p4_bc485_tsa37_reason_audit.csv")
+DEFAULT_BUNDLE = Path("ui_publications/national-portal-v4.21")
+DEFAULT_OUT = Path("tmp/opencode/p4_bc485_v421_reason_audit.csv")
 PROVINCES = ("BC", "QC")
 BC_CASEBOOK_EXPECTED = {
     "operational": 485,
-    "verified": 4,
-    "local_exact": 42,
-    "local_group": 113,
-    "donor": 70,
-    "vdyp_tsa": 227,
-    "vdyp_tsa_au": 24,
-    "tail": 5,
+    "sane_psp": 301,
+    "local": 94,
+    "vdyp_tsa": 90,
+    "tail": 0,
     "review": 0,
     "broken_no_model": 0,
 }
 BC_EVIDENCE_EXPECTED = {
     "curves": 485,
-    "verified": 4,
-    "local_donor": 225,
-    "local_exact": 42,
-    "local_group": 113,
-    "donor": 70,
-    "prior_tsa": 251,
-    "vdyp_tsa": 227,
-    "vdyp_tsa_au": 24,
-    "tail": 5,
+    "sane_psp": 301,
+    "local": 94,
+    "prior_tsa": 90,
+    "vdyp_tsa": 90,
+    "tail": 0,
+    "verified": 0,
+    "local_donor": 94,
+    "local_exact": 0,
+    "local_group": 0,
+    "donor": 0,
+    "vdyp_tsa_au": 0,
 }
 QC_EXPECTED = {
     "operational": 156,
@@ -111,13 +110,10 @@ def _bc_header_breakdown(records: dict[str, dict[str, Any]]) -> dict[str, int]:
         grade = str(record.get("evidence_grade") or record.get("grade") or "OPERATIONAL").upper()
         counts[grade] += 1
     expected = {
-        "VERIFIED": 4,
-        "LOCAL_EXACT": 42,
-        "LOCAL_GROUP": 113,
-        "DONOR": 70,
-        "VDYP_TSA": 227,
-        "VDYP_TSA_AU": 24,
-        "TAIL_LIMIT": 5,
+        "SANE_PSP": 301,
+        "LOCAL": 94,
+        "VDYP_TSA": 90,
+        "TAIL": 0,
     }
     observed = {name: int(counts.get(name, 0)) for name in expected}
     _require(observed == expected, f"BC header breakdown is {observed}, expected {expected}")
@@ -141,12 +137,11 @@ def main() -> int:
     _require(status["counts"]["by_province"]["QC"] == {**QC_EXPECTED, "curves": 674, "modelled": 518, "excluded": 0, "casebook_pending": 0}, "QC status is not 156/362/156")
     _require(status["qc_grades"] == {"BFEC_PRIOR": 156, "DONOR": 0, "GROUP": 129, "NO_MODEL": 0, "PROVISIONAL": 27, "REVIEW": 362, "VERIFIED": 0}, "QC grades are not v4.16")
     _require(status["casebook"]["after_tiers"] == BC_CASEBOOK_EXPECTED, "BC casebook panel counts do not match")
-    _require(status["casebook"]["evidence_breakdown"] == BC_EVIDENCE_EXPECTED, "BC evidence breakdown is not the 37-TSA contract")
-    _require(status["casebook"]["source"] == "tmp/bc_all/vdyp_tsa37/v2_bc_485_tsa37.json", "BC casebook source is not the 37-TSA rematch")
+    _require(status["casebook"]["evidence_breakdown"] == BC_EVIDENCE_EXPECTED, "BC evidence breakdown is not the v4.21 sane-fixed contract")
+    _require(status["casebook"]["source"] == "tmp/bc_all/sane_fix/v2_bc_485_sane.json", "BC casebook source is not the sane-fixed set")
     _require(status["casebook"]["source_sheets"] == 25, "BC casebook source sheet count is not 25")
-    _require(status["casebook"]["tiers"] == {"VERIFIED": 4, "LOCAL_EXACT": 42, "LOCAL_GROUP": 113,
-                                               "DONOR": 70, "VDYP_TSA": 227, "VDYP_TSA_AU": 24,
-                                               "TAIL_LIMIT": 5}, "BC casebook grade counts are not the 37-TSA contract")
+    _require(status["casebook"]["tiers"] == {"SANE_PSP": 301, "LOCAL": 94, "VDYP_TSA": 90},
+             "BC casebook grade counts are not the v4.21 sane-fixed contract")
     _require(status["casebook"]["gate"]["passed"] == 485, "BC casebook gate pass is not 485")
     _require(status["casebook"]["gate"]["demoted"] == 0, "BC casebook gate demotions are not 0")
     _require(status["casebook"]["live_operational"] == 485, "BC live operational is not 485")

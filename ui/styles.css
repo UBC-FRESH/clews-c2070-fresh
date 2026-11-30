@@ -4132,6 +4132,13 @@ tr.zone-row--national .zone-heat-cell { border-top: 3px solid var(--amber); }
   background: #efe3c4;
   color: #4b3208;
 }
+.yield-selected-status.is-sane_psp {
+  border-color: #1f4f7a;
+  background: #dceaf4;
+  color: #123a58;
+  font-weight: 700;
+}
+.yield-selected-status.is-local,
 .yield-selected-status.is-local_exact,
 .yield-selected-status.is-local_group {
   border-color: #2f6b45;

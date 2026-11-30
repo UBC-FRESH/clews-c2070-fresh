@@ -7,12 +7,12 @@
   <meta name="description" content="Static, provisional FRESH-side explorer for CLEWS/C2070 forest-biomass scenarios. Iteration 0 with an optional live screening runner.">
   <link rel="stylesheet" href="vendor/fonts.css">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
-  <link rel="stylesheet" href="styles.css?v=77b9c7cc507b">
+  <link rel="stylesheet" href="styles.css?v=52cde36ea7ea">
   <script defer src="vendor/echarts.min.js"></script>
   <script defer src="vendor/maplibre-gl.js"></script>
   <script defer src="publication-mode.js?v=7c6ba3951b75"></script>
   <script defer src="api.js"></script>
-  <script defer src="app.js?v=df151d84fa6d"></script>
+  <script defer src="app.js?v=511d135e8a8a"></script>
 </head>
 <body>
   <a class="skip-link" href="#scenario-navigator">Skip to scenario navigator</a>
@@ -624,7 +624,7 @@
           </div>
         </div>
 
-        <p class="method-note yield-foot" id="yield-foot">Left axis: volume m³/ha. Right axis: MAI m³/ha/yr. Raw is dashed grey; the v2 total-volume curve is blue dotted. Grey dots are PSP/PEP visits in the selected tile; green circles are SCANFI 2025 inverted pixels; amber open squares are NFI kNN 2011 250 m pixels. A diamond marks raw CMAI and the blue diamond marks the V100 anchor. BC shows all 485 curves by default with an explicit evidence tier: VERIFIED, LOCAL EXACT, LOCAL GROUP, DONOR, VDYP TSA, VDYP TSA AU or TAIL LIMIT. TSA/AU VDYP and tail curves are published and selectable; they are not local rotations. QC remains the frozen v4.16 156 operational / 362 review / 156 BFEC-prior surface. This is not a national yield.</p>
+        <p class="method-note yield-foot" id="yield-foot">Left axis: volume m³/ha. Right axis: MAI m³/ha/yr. Raw is dashed grey; the v2 total-volume curve is blue dotted. Grey dots are PSP/PEP visits in the selected tile; green circles are SCANFI 2025 inverted pixels; amber open squares are NFI kNN 2011 250 m pixels. A diamond marks raw CMAI and the blue diamond marks the V100 anchor. BC shows all 485 curves by default with an explicit evidence label: SANE PSP, LOCAL, VDYP TSA or TAIL. SANE PSP curves track the domain-level FAIB PSP cross-section; LOCAL curves pass or out-fit their sane anchor on the same PSP population; VDYP TSA and TAIL curves have no sane anchor and are published as labelled TSA/AU priors, not local rotations. QC remains the frozen v4.16 156 operational / 362 review / 156 BFEC-prior surface. This is not a national yield.</p>
       </section>
 
       <section class="panel" id="panel-zones" role="tabpanel" aria-labelledby="tab-zones" tabindex="0" hidden>
