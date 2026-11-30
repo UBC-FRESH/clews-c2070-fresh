@@ -438,7 +438,7 @@ def test_committed_bundle_recomputes_without_cross_species_and_conserves(tmp_pat
     # donor gate.  The previous 446/194/252 snapshot predates that change.
     #
     # P4.4 then gave the 485 BC rematch curves their 200-point v2 shapes.
-    # Eight curves that already had 10-19 local observations in at least two
+    # Eight curves that already had 10-30 local observations in at least two
     # 10-year bins, but fewer than five bins for a local fit, now reach the
     # local-level branch: 1143, 1149, 2673, and 2676 become newly operational;
     # 2397 and 2402 move from validated donor to local_level but stay
