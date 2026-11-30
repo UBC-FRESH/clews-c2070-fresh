@@ -7,8 +7,8 @@ do not reconcile.
 
 Usage:
     .venv/bin/python scripts/audit_yield_curve_bundle.py \
-        --bundle ui_publications/national-portal-v4.17 \
-        --out tmp/p4_1/p4_1_reason_audit.csv
+        --bundle ui_publications/national-portal-v4.20 \
+        --out tmp/opencode/p4_bc485_tsa37_reason_audit.csv
 """
 
 from __future__ import annotations
@@ -22,16 +22,31 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_BUNDLE = Path("ui_publications/national-portal-v4.20")
-DEFAULT_OUT = Path("tmp/p4_2/p4_2_reason_audit.csv")
+DEFAULT_OUT = Path("tmp/opencode/p4_bc485_tsa37_reason_audit.csv")
 PROVINCES = ("BC", "QC")
 BC_CASEBOOK_EXPECTED = {
-    "operational": 55,
-    "operational_local_median": 53,
-    "operational_local_median_exact": 31,
-    "operational_local_median_group": 22,
-    "operational_donor": 2,
-    "review": 225,
-    "broken_no_model": 205,
+    "operational": 485,
+    "verified": 4,
+    "local_exact": 42,
+    "local_group": 113,
+    "donor": 70,
+    "vdyp_tsa": 227,
+    "vdyp_tsa_au": 24,
+    "tail": 5,
+    "review": 0,
+    "broken_no_model": 0,
+}
+BC_EVIDENCE_EXPECTED = {
+    "curves": 485,
+    "verified": 4,
+    "local_donor": 225,
+    "local_exact": 42,
+    "local_group": 113,
+    "donor": 70,
+    "prior_tsa": 251,
+    "vdyp_tsa": 227,
+    "vdyp_tsa_au": 24,
+    "tail": 5,
 }
 QC_EXPECTED = {
     "operational": 156,
@@ -39,14 +54,14 @@ QC_EXPECTED = {
     "no_model": 156,
 }
 BC_EXPECTED = {
-    "operational": 11,
-    "review_required": 269,
-    "no_model": 205,
+    "operational": 485,
+    "review_required": 0,
+    "no_model": 0,
 }
 TOTALS_EXPECTED = {
-    "operational": 167,
-    "review_required": 631,
-    "no_model": 361,
+    "operational": 641,
+    "review_required": 362,
+    "no_model": 156,
 }
 
 
@@ -93,25 +108,16 @@ def _bc_header_breakdown(records: dict[str, dict[str, Any]]) -> dict[str, int]:
     for record in records.values():
         if record.get("disposition") != "operational":
             continue
-        if record.get("grade") == "verified":
-            counts["verified"] += 1
-        elif record.get("unimodal"):
-            counts["unimodal"] += 1
-        elif record.get("anchor_diagnostic_only"):
-            counts["anchor"] += 1
-        elif record.get("operational_tier") == "casebook_group":
-            counts["group"] += 1
-        elif record.get("operational_tier") == "casebook_donor":
-            counts["donor"] += 1
-        elif record.get("grade") == "provisional":
-            counts["provisional"] += 1
+        grade = str(record.get("evidence_grade") or record.get("grade") or "OPERATIONAL").upper()
+        counts[grade] += 1
     expected = {
-        "verified": 4,
-        "provisional": 2,
-        "group": 3,
-        "unimodal": 0,
-        "anchor": 2,
-        "donor": 0,
+        "VERIFIED": 4,
+        "LOCAL_EXACT": 42,
+        "LOCAL_GROUP": 113,
+        "DONOR": 70,
+        "VDYP_TSA": 227,
+        "VDYP_TSA_AU": 24,
+        "TAIL_LIMIT": 5,
     }
     observed = {name: int(counts.get(name, 0)) for name in expected}
     _require(observed == expected, f"BC header breakdown is {observed}, expected {expected}")
@@ -130,22 +136,35 @@ def main() -> int:
     status = _load(curves_dir / "v2_status.json")
     payloads = {province: _load(curves_dir / f"v2_{province.lower()}.json") for province in PROVINCES}
 
-    _require(status["counts"]["totals"] == {**TOTALS_EXPECTED, "curves": 1159, "modelled": 798, "excluded": 0, "casebook_pending": 0}, "status totals do not match 167/631/361")
-    _require(status["counts"]["by_province"]["BC"] == {**BC_EXPECTED, "curves": 485, "modelled": 280, "excluded": 0, "casebook_pending": 0}, "BC status is not 11/269/205")
+    _require(status["counts"]["totals"] == {**TOTALS_EXPECTED, "curves": 1159, "modelled": 1003, "excluded": 0, "casebook_pending": 0}, "status totals do not match 641/362/156")
+    _require(status["counts"]["by_province"]["BC"] == {**BC_EXPECTED, "curves": 485, "modelled": 485, "excluded": 0, "casebook_pending": 0}, "BC status is not 485/0/0")
     _require(status["counts"]["by_province"]["QC"] == {**QC_EXPECTED, "curves": 674, "modelled": 518, "excluded": 0, "casebook_pending": 0}, "QC status is not 156/362/156")
     _require(status["qc_grades"] == {"BFEC_PRIOR": 156, "DONOR": 0, "GROUP": 129, "NO_MODEL": 0, "PROVISIONAL": 27, "REVIEW": 362, "VERIFIED": 0}, "QC grades are not v4.16")
     _require(status["casebook"]["after_tiers"] == BC_CASEBOOK_EXPECTED, "BC casebook panel counts do not match")
-    _require(status["casebook"]["gate"]["passed"] == 11, "BC casebook gate pass is not 24")
-    _require(status["casebook"]["gate"]["demoted"] == 52, "BC casebook gate demotions are not 39")
-    _require(status["casebook"]["live_operational"] == 11, "BC live operational is not 24")
+    _require(status["casebook"]["evidence_breakdown"] == BC_EVIDENCE_EXPECTED, "BC evidence breakdown is not the 37-TSA contract")
+    _require(status["casebook"]["source"] == "tmp/bc_all/vdyp_tsa37/v2_bc_485_tsa37.json", "BC casebook source is not the 37-TSA rematch")
+    _require(status["casebook"]["source_sheets"] == 25, "BC casebook source sheet count is not 25")
+    _require(status["casebook"]["tiers"] == {"VERIFIED": 4, "LOCAL_EXACT": 42, "LOCAL_GROUP": 113,
+                                               "DONOR": 70, "VDYP_TSA": 227, "VDYP_TSA_AU": 24,
+                                               "TAIL_LIMIT": 5}, "BC casebook grade counts are not the 37-TSA contract")
+    _require(status["casebook"]["gate"]["passed"] == 485, "BC casebook gate pass is not 485")
+    _require(status["casebook"]["gate"]["demoted"] == 0, "BC casebook gate demotions are not 0")
+    _require(status["casebook"]["live_operational"] == 485, "BC live operational is not 485")
     _require(status["qc_casebook"]["operational"] == 156, "QC casebook operational is not 156")
     _require(status["qc_casebook"]["review"] == 362, "QC casebook review is not 362")
     _require(status["qc_casebook"]["no_model"] == 156, "QC casebook no-model is not 156")
+
+    source = _load(curves_dir / "v2_bc_485.json")
+    _require(source["summary"]["curves"] == 485, "BC 485 source snapshot curve count is not 485")
+    _require(source["summary"].get("missing") == 0, "BC 485 source snapshot reports missing curves")
+    _require(len(source["summary"].get("sheet_paths") or []) == 25, "BC 485 source snapshot does not reference 25 sheets")
 
     header_breakdown = _bc_header_breakdown(status["provinces"]["BC"]["curves"])
     rows: list[dict[str, Any]] = []
     blank_reasons = 0
     blank_codes = 0
+    blank_evidence = 0
+    blank_limits = 0
     operational_payloads = Counter()
     non_operational_payloads = 0
     raw_lengths: Counter[int] = Counter()
@@ -161,6 +180,10 @@ def main() -> int:
                 blank_reasons += 1
             if not reason_code.strip():
                 blank_codes += 1
+            if province == "BC" and not str(record.get("evidence") or "").strip():
+                blank_evidence += 1
+            if province == "BC" and not str(record.get("limit_reason") or "").strip():
+                blank_limits += 1
             check = _payload_check(record, curve)
             if check == "operational_200x2":
                 operational_payloads[province] += 1
@@ -196,7 +219,9 @@ def main() -> int:
     _require(len(rows) == 1159, f"audit has {len(rows)} rows, expected 1159")
     _require(blank_reasons == 0, f"audit found {blank_reasons} blank reasons")
     _require(blank_codes == 0, f"audit found {blank_codes} blank reason codes")
-    _require(operational_payloads == {"BC": 11, "QC": 156}, f"operational payload counts are {operational_payloads}")
+    _require(blank_evidence == 0, f"audit found {blank_evidence} blank BC evidence fields")
+    _require(blank_limits == 0, f"audit found {blank_limits} blank BC limit fields")
+    _require(operational_payloads == {"BC": 485, "QC": 156}, f"operational payload counts are {operational_payloads}")
     _require(non_operational_payloads == 0, "non-operational records carry payloads")
     _require(raw_lengths == {200: 1159}, f"raw reference arrays are not all 200 points: {raw_lengths}")
 
@@ -212,6 +237,8 @@ def main() -> int:
         "rows": len(rows),
         "blank_reasons": blank_reasons,
         "blank_reason_codes": blank_codes,
+        "blank_bc_evidence": blank_evidence,
+        "blank_bc_limits": blank_limits,
         "counts": {
             "totals": status["counts"]["totals"],
             "BC": status["counts"]["by_province"]["BC"],
@@ -225,6 +252,8 @@ def main() -> int:
             "gate_passed": status["casebook"]["gate"]["passed"],
             "gate_demoted": status["casebook"]["gate"]["demoted"],
         },
+        "bc_source": status["casebook"]["source"],
+        "bc_source_sheets": status["casebook"]["source_sheets"],
         "qc_grades": status["qc_grades"],
         "raw_array_lengths": dict(raw_lengths),
     }

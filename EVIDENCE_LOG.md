@@ -6,6 +6,53 @@ CLEWS-C2070 FRESH project. Each entry follows the format defined in
 
 ---
 
+## 2026-11-30 — P4.4 37-TSA BC rematch and v4.20 evidence close-out
+
+### Entry: EL-20261130-001
+**Claim**: The live v4.20 portal carries the 37-TSA BC rematch: BC 485/485
+curves (4 verified, 225 local/donor, 251 VDYP TSA/AU, 5 tail), QC v4.16
+156/362/156, and 0 BC review/no-model; the 1,159-row audit is clean; 65 targeted
+tests pass; the live 8131 portal serves 485 options with zero console errors.
+**Status Symbol**: ✅
+**Evidence Type**: Published payload, bundle audit, targeted tests, live static
+publication
+**Command**:
+```bash
+.venv/bin/python scripts/audit_yield_curve_bundle.py \
+  --bundle ui_publications/national-portal-v4.20
+.venv/bin/python -m pytest tests/test_ui_yield_curves.py \
+  tests/test_ui_yield_curves_qc.py tests/test_ui_yield_curves_v2.py \
+  tests/test_ui_curve_quality_gate.py tests/test_ui_v2_status.py \
+  tests/test_ui_v2_casebook_snapshot.py -q
+node --check ui/app.js
+.venv/bin/ruff check scripts/build_bc485_portal_bundle.py \
+  scripts/audit_yield_curve_bundle.py workflows/ui/export_yield_curves_ui.py
+```
+**Exit Code**: 0
+**Output Summary**:
+```
+audit: PASS; rows 1159; blank_reasons 0; blank_reason_codes 0;
+  blank_bc_evidence 0; blank_bc_limits 0
+BC 485/485 = 4 verified + 42 exact + 113 group + 70 donor
+  + 227 VDYP_TSA + 24 VDYP_TSA_AU + 5 tail; QC 156/362/156
+payloads: BC 485/485, QC 156/156, publication 122/122;
+  non-operational payloads 0; raw arrays 200/200
+tests: 65 passed; node --check: OK; ruff: All checks passed
+live 8131: HTTP 200; header BC 485 curves: 4 verified / 225 local/donor /
+  251 VDYP TSA / 5 tail / QC 156/362/156; 485 options; 0 console errors
+```
+**Verification Timestamp**: 2026-11-30
+**Verified By**: Coder agent session
+**Artifact Reference**: `docs/bc_qc_curve_evidence_v4_20.md`;
+`ui_publications/national-portal-v4.20/`; `ui/qa/bc485-v420-*.png`;
+`scripts/build_bc485_portal_bundle.py`; `scripts/audit_yield_curve_bundle.py`
+**Limit**: This is not a claim that the 251 TSA/AU VDYP curves or the 5 tail
+curves are local rotations; the 225 local/donor curves plus the 4 verified
+curves are the local evidence. QC remains the frozen v4.16 156/362/156. No tag,
+release, merge, WS4, OSeCAN, chain, or data-submodule change was made.
+
+---
+
 ## 2026-11-29 — P4.2 evidence-supported BC default and v4.20
 
 ### Entry: EL-20261129-002

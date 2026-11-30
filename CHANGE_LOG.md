@@ -1,5 +1,22 @@
 # Change Log
 
+## 2026-11-30
+
+- **P4.4 published the 37-TSA BC rematch and closed the v4.20 evidence job.**
+  BC is **485/485 curves**: 4 verified, 225 local/donor (42 exact + 113 group +
+  70 donor), 251 VDYP TSA/AU (227 TSA + 24 AU), and 5 tail; 0 review and 0
+  no-model. QC remains live v4.16 **156/362/156**. All 37/37 TSA instances were
+  audited with 0 missing; 162 prior composites were validated (85 matched, 77
+  updated); the 8 immediate gaps (774, 782, 773, 779, 1113, 1119, 1367, 1793)
+  were resolved; 25 sheets were inspected. 778 remains one `LOCAL_GROUP` curve
+  (V100 376.5, peak 470.6, CMAI 4.45 at age 47); the old 433/599/71 prior is
+  rejected. Replaced the stale 11-curve note with the 485-curve evidence doc,
+  committed the portal source/bundle, and added the v4.20 QA screenshots. Audit:
+  1,159 rows, 0 blank reasons/evidence/limits; 485/485 BC and 156/156 QC
+  payloads; 122/122 publication payloads; 65 targeted tests pass; `node
+  --check` and `ruff` pass; 8131 HTTP 200, 485 options, 0 console errors. No
+  tag, release, merge, WS4, OSeCAN, chain, or data-submodule change.
+
 ## 2026-11-29
 
 - **P4.2 corrected the BC default set on scientific evidence and published
@@ -23,6 +40,8 @@
   BEC/dom_bio records). Rebuilt `ui_publications/national-portal-v4.20` and
   verified 8131 HTTP 200, header 167/631/361, 120/120 manifest, and zero
   console errors. No tag, release, merge, WS4, OSeCAN, chain, or data change.
+  Superseded on 2026-11-30 by the P4.4 37-TSA rematch: v4.20 now publishes
+  485/0/0 BC and retains QC v4.16 156/362/156.
 
 - **P4.1 corrected the BC visual artifacts and published national portal
   v4.18.** Demoted **773** (flat ~500 m3/ha plateau from age 125 to 200) and

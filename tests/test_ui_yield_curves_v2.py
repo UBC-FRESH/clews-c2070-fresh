@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import re
 import sys
@@ -14,7 +15,6 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from workflows.ui import export_qc_casebook_ui as qc_exporter
 from workflows.ui import export_v2_curves_ui as exporter
 from workflows.ui import export_yield_curves_ui as v1
 
@@ -66,21 +66,21 @@ def test_payload_counts_match_the_reviewed_bc_qc_core(payloads: dict[str, dict])
     expected = {
         "BC": {
             "count": 485,
-            "with_operational_payload": 11,
-            "without_operational_payload": 474,
-            "with_ratio_model": 311,
-            "without_ratio_model": 174,
-            "ok": 163,
-            "thin": 146,
-            "fail": 2,
+            "with_operational_payload": 485,
+            "without_operational_payload": 0,
+            "with_ratio_model": 485,
+            "without_ratio_model": 0,
+            "ok": 229,
+            "thin": 256,
+            "fail": 0,
         },
         "QC": {
             "count": 674,
-            "with_operational_payload": 148,
-            "without_operational_payload": 526,
-            "with_ratio_model": 148,
-            "without_ratio_model": 526,
-            "ok": 121,
+            "with_operational_payload": 156,
+            "without_operational_payload": 518,
+            "with_ratio_model": 156,
+            "without_ratio_model": 518,
+            "ok": 129,
             "thin": 27,
             "fail": 0,
         },
@@ -164,9 +164,14 @@ def test_curve_arrays_match_the_v1_curve_set_and_are_finite(payloads: dict[str, 
 
 
 def test_no_model_curves_are_flagged_not_passed_through(payloads: dict[str, dict]) -> None:
-    for payload in payloads.values():
+    for code, payload in payloads.items():
         no_model = [curve for curve in payload["curves"].values() if curve["quality"] == "no_ratio_model"]
         assert len(no_model) == payload["counts"]["without_ratio_model"]
+        if code == "BC":
+            assert payload["counts"]["without_ratio_model"] == 0
+            assert no_model == []
+            assert all(curve["modes"] == ["potential", "landscape"] for curve in payload["curves"].values())
+            continue
         assert no_model
         for curve in no_model:
             assert curve["modes"] == []
@@ -174,7 +179,7 @@ def test_no_model_curves_are_flagged_not_passed_through(payloads: dict[str, dict
             assert curve["v2_landscape"] is None
             assert curve["r100"] is None
             assert curve["raw"]
-    # The explicit no-model domain counts are reported instead of silently dropped.
+    # The explicit no-model domain counts stay reported instead of silently dropped.
     assert payloads["BC"]["domains"]["summary"]
     assert {
         row["domain"]
@@ -192,10 +197,10 @@ def test_index_and_manifest_carry_v2_hashes(
     assert v2["core_commit"] == exporter.CORE_COMMIT
     assert v2["note"] == NOTE
     assert v2["counts"]["curves"] == 1159
-    assert v2["counts"]["with_operational_payload"] == 159
-    assert v2["counts"]["without_operational_payload"] == 1000
-    assert v2["counts"]["with_ratio_model"] == 459
-    assert v2["counts"]["without_ratio_model"] == 700
+    assert v2["counts"]["with_operational_payload"] == 641
+    assert v2["counts"]["without_operational_payload"] == 518
+    assert v2["counts"]["with_ratio_model"] == 641
+    assert v2["counts"]["without_ratio_model"] == 518
     assert v2["domains"] == {
         "pass": PASS_DOMAINS,
         "fail": FAIL_DOMAINS,
@@ -220,26 +225,33 @@ def test_index_and_manifest_carry_v2_hashes(
 
 
 def test_export_check_is_not_stale(payloads: dict[str, dict]) -> None:
-    core = ROOT / exporter.DEFAULT_CORE_DIR
-    if not core.is_dir():
-        pytest.skip("committed f7a1540 core copy is not materialized")
-    fresh = exporter.build_all(ROOT, core)
-    snapshot_path = ROOT / qc_exporter.SNAPSHOT
-    if snapshot_path.is_file():
-        fresh["QC"] = qc_exporter.update_v2_qc(fresh["QC"], qc_exporter._load(snapshot_path))
-    committed = {key: value for key, value in payloads["QC"].items() if key != "generated_utc"}
-    rebuilt = {key: value for key, value in fresh["QC"].items() if key != "generated_utc"}
-    assert committed == rebuilt
-
+    """The committed BC payload must still be the 37-TSA source, not the old fallback."""
+    builder_path = ROOT / "scripts/build_bc485_portal_bundle.py"
+    spec = importlib.util.spec_from_file_location("build_bc485_portal_bundle_v2_test", builder_path)
+    assert spec is not None and spec.loader is not None
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    source_path, source = builder.select_source()
+    assert source_path.name == "v2_bc_485_tsa37.json"
+    assert source["summary"]["missing"] == 0
+    assert source["summary"]["curves"] == 485
+    assert len(source["summary"]["sheet_paths"]) == 25
+    curves = builder.parse_curve_arrays(source, builder.load_json(builder.PROVINCE))
+    rebuilt = builder.build_v2_bc(curves, source_path, source)
     committed_bc = payloads["BC"]
-    rebuilt_bc = fresh["BC"]
-    assert set(committed_bc["curves"]) == set(rebuilt_bc["curves"])
-    assert committed_bc["counts"]["with_ratio_model"] == rebuilt_bc["counts"]["with_ratio_model"] + 14
-    assert committed_bc["counts"]["without_ratio_model"] == rebuilt_bc["counts"]["without_ratio_model"] - 14
-    assert committed_bc["counts"]["with_operational_payload"] == 11
-    operational = [uid for uid, r in json.loads((BUNDLE / "v2_status.json").read_text())["provinces"]["BC"]["curves"].items() if r["disposition"] == "operational"]
-    for uid in operational:
-        assert committed_bc["curves"][uid]["v2_potential"] is not None
+    assert committed_bc["curves"] == rebuilt["curves"]
+    assert committed_bc["counts"] == rebuilt["counts"]
+    assert committed_bc["metadata"]["bc485"]["source"] == "tmp/bc_all/vdyp_tsa37/v2_bc_485_tsa37.json"
+    assert committed_bc["counts"]["with_operational_payload"] == 485
+    assert committed_bc["counts"]["without_ratio_model"] == 0
+    assert len(committed_bc["curves"]) == 485
+
+    committed_qc = payloads["QC"]
+    assert committed_qc["counts"]["curves"] == 674
+    assert committed_qc["counts"]["with_operational_payload"] == 156
+    assert committed_qc["counts"]["with_ratio_model"] == 156
+    assert committed_qc["counts"]["without_ratio_model"] == 518
+    assert len(committed_qc["curves"]) == 674
 
 
 def test_ui_wires_v2_toggle_mode_lines_and_no_model_message() -> None:

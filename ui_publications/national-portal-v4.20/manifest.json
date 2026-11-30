@@ -1,6 +1,6 @@
 {
   "schema_version": "clews.ui_payload.v1",
-  "generated_utc": "2026-11-29T22:35:08Z",
+  "generated_utc": "2026-11-30T06:13:25Z",
   "files": [
     {
       "path": "api.js",
@@ -9,13 +9,13 @@
     },
     {
       "path": "app.js",
-      "bytes": 590945,
-      "sha256": "4cba7e9db0fcf37a3d3e30ffdd540668c393816dd8a20d058e739a1cd1160bf6"
+      "bytes": 591707,
+      "sha256": "df151d84fa6df448db96b5b8d32e2c077178ffd9cc5f057187bfbc151e40f11a"
     },
     {
       "path": "index.html",
-      "bytes": 71109,
-      "sha256": "58f29a5389dfff50ea90e6a2265ad16540cc254c884019f8cb89244e0baab716"
+      "bytes": 71819,
+      "sha256": "6220f14ed16bc47b90799060f0834e6a1699f5387999f54f38811b38f96d1820"
     },
     {
       "path": "public/data/economics/detail.csv",
@@ -384,13 +384,13 @@
     },
     {
       "path": "public/data/yield_curves/index.json",
-      "bytes": 2912341,
-      "sha256": "28d9d6056dad94ee111535e490b3dc3dc2cb14375c6a33032d0fcce5a3e8027b"
+      "bytes": 2914622,
+      "sha256": "84ab7ca95948e470db8ef7c74ebdce4a66f74ac36dc493bf605f15827b6cf840"
     },
     {
       "path": "public/data/yield_curves/manifest.json",
-      "bytes": 58161,
-      "sha256": "0e7496e6d2e097dcb183b721ba4d13dde35e00ae2dc25eb9eba361acccefa203"
+      "bytes": 62110,
+      "sha256": "8a6767e439a568d98dc1595fbdf24ada4d13600c5137951d78e9bec78ec402bd"
     },
     {
       "path": "public/data/yield_curves/nfi_knn_bc.json",
@@ -499,8 +499,18 @@
     },
     {
       "path": "public/data/yield_curves/v2_bc.json",
-      "bytes": 895073,
-      "sha256": "6b96daad83ec7c47469b3baf42961a67fcf463655c04432112ebaa81580ce10a"
+      "bytes": 2661279,
+      "sha256": "209e4c2509e107b8111cc764c90db7f7cdf36a8ae854b9a83bd12189ebceb2d2"
+    },
+    {
+      "path": "public/data/yield_curves/v2_bc_485.csv",
+      "bytes": 380571,
+      "sha256": "b467abbfc420d10fe5c59acd1e2eefa1c28de2bfd48fb6bd7f0769482995887e"
+    },
+    {
+      "path": "public/data/yield_curves/v2_bc_485.json",
+      "bytes": 2067747,
+      "sha256": "a72c92408b98cef4f88e035def8dec68c2b0dd36170506b5f7fde3a67e764f4f"
     },
     {
       "path": "public/data/yield_curves/v2_casebook_snapshot.json",
@@ -509,23 +519,23 @@
     },
     {
       "path": "public/data/yield_curves/v2_qc.json",
-      "bytes": 2539486,
-      "sha256": "fb52e967bfb91be1a8709764b0e916f10fdc9ac92bcd077087cac7ea9b8d25ec"
+      "bytes": 2539128,
+      "sha256": "8fff50be19a6945cb7726344b77cf437b2812b483c9cdb19a913027792715d70"
     },
     {
       "path": "public/data/yield_curves/v2_status.json",
-      "bytes": 873118,
-      "sha256": "54db456974c4e7bc3e277d4485b3b7ebbf2b41dc51a1a49a20e315c550833166"
+      "bytes": 1035056,
+      "sha256": "fa71451722697c5d637265f440fe73958fccd872a343305d3ed3d2cda7ec3ea4"
     },
     {
       "path": "publication-mode.js",
-      "bytes": 1177,
-      "sha256": "79ffad4d20a67d806b58b13f9cad365f703f399b1bf97e5469bebdf3afca6eca"
+      "bytes": 1101,
+      "sha256": "8367a0feb54c24e2cceb5d3855efd237ec5479768b9612fe23bcb7a391e674f6"
     },
     {
       "path": "styles.css",
-      "bytes": 157262,
-      "sha256": "b8fd88a65c9d2fa20c4f9b6ec90c5530594beba24b8164942815492e56f396a0"
+      "bytes": 159713,
+      "sha256": "77b9c7cc507b85fe3731a43a989fa505bc6dc02d2fff873ac60d78871ace6e59"
     },
     {
       "path": "vendor/README.md",
@@ -603,5 +613,5 @@
       "sha256": "be9633c4d870e26fb37f1cfe5c5a77181667114003ea16207ac7850d8da8add1"
     }
   ],
-  "total_bytes": 60179693
+  "total_bytes": 64565874
 }

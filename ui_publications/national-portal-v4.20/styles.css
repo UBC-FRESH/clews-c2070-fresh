@@ -4132,6 +4132,35 @@ tr.zone-row--national .zone-heat-cell { border-top: 3px solid var(--amber); }
   background: #efe3c4;
   color: #4b3208;
 }
+.yield-selected-status.is-local_exact,
+.yield-selected-status.is-local_group {
+  border-color: #2f6b45;
+  background: #dfeadf;
+  color: #1d4f2f;
+}
+.yield-selected-status.is-donor {
+  border-color: #6b4f8a;
+  background: #ece4f2;
+  color: #3d2855;
+}
+.yield-selected-status.is-vdyp_tsa,
+.yield-selected-status.is-vdyp_tsa_au,
+.yield-selected-status.is-vdyp_polygon,
+.yield-selected-status.is-rotation_prior,
+.yield-selected-status.is-raw_prior {
+  border-color: #7a4a12;
+  background: #f2d79b;
+  color: #4a2a05;
+}
+.yield-selected-status.is-tail,
+.yield-selected-status.is-tail_limit {
+  border-color: #7f2d18;
+  background: #f3d5c6;
+  color: #5f1f0d;
+}
+.yield-selected-status.is-prior-limit {
+  box-shadow: 0 0 0 1px rgba(127, 45, 24, 0.25);
+}
 .yield-selected-status.is-operational-casebook {
   border-color: #2f6b45;
   background: #dfeadf;
@@ -4442,6 +4471,81 @@ tr.zone-row--national .zone-heat-cell { border-top: 3px solid var(--amber); }
   background: #f0d59a;
   color: #4b3208;
   font-weight: 600;
+}
+.yield-meta .badge--yield-verified {
+  border-color: #1f6b45;
+  background: #d9ead9;
+  color: #123d25;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.yield-meta .badge--yield-local_exact {
+  border-color: #2f6b45;
+  background: #dfeadf;
+  color: #1d4f2f;
+  font-weight: 600;
+}
+.yield-meta .badge--yield-local_group {
+  border-color: #2f5f7f;
+  background: #e3edf3;
+  color: #173f58;
+  font-weight: 600;
+}
+.yield-meta .badge--yield-donor {
+  border-color: #6b4f8a;
+  background: #ece4f2;
+  color: #3d2855;
+  font-weight: 600;
+}
+.yield-meta .badge--yield-vdyp_tsa,
+.yield-meta .badge--yield-vdyp_tsa_au,
+.yield-meta .badge--yield-vdyp_polygon {
+  border-color: #7a4a12;
+  background: #f2d79b;
+  color: #4a2a05;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.yield-meta .badge--yield-rotation_prior,
+.yield-meta .badge--yield-raw_prior {
+  border-color: #8f5a18;
+  background: #f5e3b8;
+  color: #55350a;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.yield-meta .badge--yield-tail,
+.yield-meta .badge--yield-tail_limit {
+  border-color: #7f2d18;
+  background: #f3d5c6;
+  color: #5f1f0d;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.yield-meta .badge--yield-prior-limit {
+  border-color: #8f2f12;
+  background: #b34a22;
+  color: #fbf6e9;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.yield-meta-item--evidence { background: #eef4e9; }
+.yield-meta-item--limit { background: #f7eee2; }
+.yield-evidence-list {
+  margin: 6px 0 8px;
+  padding-left: 18px;
+  display: grid;
+  gap: 3px;
+}
+.yield-evidence-list strong {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+}
+.yield-v2-warning.is-evidence-limit {
+  background: #f5e3b8;
+  border-left-color: #9a7a2f;
+  color: #55350a;
 }
 .yield-psp-notes,
 .yield-knn-notes,

@@ -1,0 +1,83 @@
+{
+  "url": "http://127.0.0.1:8131/",
+  "release": "v4.20 \u00b7 ui-national-portal-v4.20",
+  "header": "BC 485 curves: 4 verified \u00b7 225 local/donor \u00b7 251 VDYP TSA \u00b7 5 tail \u00b7 QC 156/362/156 (v4.16 frozen); 0 review/no-model",
+  "casebook_counts": "485 operational \u00b7 4 verified \u00b7 225 local/donor \u00b7 251 VDYP TSA \u00b7 5 tail",
+  "control_note": "485 operational curves \u00b7 485 total \u00b7 BC \u00b7 all species & groups \u00b7 4 verified \u00b7 225 local/donor \u00b7 251 VDYP TSA \u00b7 5 tail \u00b7 province points loaded",
+  "default_filter": "operational",
+  "option_count": 485,
+  "verified_uids": [
+    "771",
+    "1117",
+    "1125",
+    "2424"
+  ],
+  "cases": {
+    "771": {
+      "identity": "BC \u00b7 LARI.LAR \u00b7 E5",
+      "selected_status": "VERIFIED",
+      "badges": "VERIFIED",
+      "evidence": "VERIFIED",
+      "evidence_sub": "exact LARI.LAR x ICH at tile E5; n=74, bins=9, BEC share=0.82; VERIFIED_BENCHMARK",
+      "limit": "verified benchmark; no rotation-limit claim",
+      "limit_sub": "tier caveat"
+    },
+    "778": {
+      "identity": "BC \u00b7 CONIFEROUS \u00b7 E6",
+      "selected_status": "LOCAL GROUP",
+      "badges": "LOCAL GROUP\nTILE FIT POOR",
+      "evidence": "LOCAL GROUP",
+      "evidence_sub": "group CONIFEROUS x ICH at tile E6; n=96, bins=13, BEC share=0.81; LOCAL_GROUP",
+      "limit": "local group fit; not species-specific",
+      "limit_sub": "tier caveat"
+    },
+    "783": {
+      "identity": "BC \u00b7 PSEU.MEN \u00b7 E6",
+      "selected_status": "LOCAL EXACT",
+      "badges": "LOCAL EXACT\nTILE FIT POOR",
+      "evidence": "LOCAL EXACT",
+      "evidence_sub": "exact PSEU.MEN x ICH at tile E6; n=53, bins=13, BEC share=0.71; LOCAL_EXACT",
+      "limit": "local exact-species fit; in-sample calibration; not a rotation-age audit",
+      "limit_sub": "tier caveat"
+    },
+    "763": {
+      "identity": "BC \u00b7 BROADLEAF \u00b7 E4",
+      "selected_status": "VDYP TSA \u00b7 NOT A LOCAL ROTATION",
+      "badges": "VDYP TSA\nNOT A LOCAL ROTATION",
+      "evidence": "VDYP TSA",
+      "evidence_sub": "TSA 22 Okanagan TSA/stratum ESSF_BL;MS_BL; match tsa_group_bec_relaxed; no local PSP observed curve; not a local rotation",
+      "limit": "no local PSP observed curve; TSA VDYP composite curve used; not a local rotation",
+      "limit_sub": "published; not a local rotation"
+    },
+    "781": {
+      "identity": "BC \u00b7 PINU.CON \u00b7 E6",
+      "selected_status": "TAIL LIMIT \u00b7 NOT A LOCAL ROTATION",
+      "badges": "TAIL LIMIT\nNOT A LOCAL ROTATION",
+      "evidence": "TAIL LIMIT",
+      "evidence_sub": "exact PINU.CON x ICH at tile E6; n=116, bins=9, BEC share=0.53; TAIL_LIMIT",
+      "limit": "local n=116; observed age max=109; curve is a tail/asymptote limit, not a rotation claim; not a local rotation",
+      "limit_sub": "published; not a local rotation"
+    },
+    "1113": {
+      "identity": "BC \u00b7 PSEU.MEN \u00b7 F4",
+      "selected_status": "VDYP TSA AU \u00b7 NOT A LOCAL ROTATION",
+      "badges": "VDYP TSA AU\nNOT A LOCAL ROTATION",
+      "evidence": "VDYP TSA AU",
+      "evidence_sub": "TSA 30 Fraser AU/stratum CWH_FDC; match tsa_bec_species; no local PSP observed curve; not a local rotation",
+      "limit": "no local PSP observed curve; TSA VDYP AU curve used; not a local rotation",
+      "limit_sub": "published; not a local rotation"
+    }
+  },
+  "console_errors": [],
+  "page_errors": [],
+  "failed_responses": [],
+  "screenshots": [
+    "ui/qa/bc485-v420-default-inspector.png",
+    "ui/qa/bc485-v420-card-771.png",
+    "ui/qa/bc485-v420-card-778.png",
+    "ui/qa/bc485-v420-card-783.png",
+    "ui/qa/bc485-v420-card-763-vdyp-tsa.png",
+    "ui/qa/bc485-v420-card-781-tail-limit.png",
+    "ui/qa/bc485-v420-card-1113-vdyp-tsa-au.png"
+  ]
+}

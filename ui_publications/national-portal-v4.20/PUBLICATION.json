@@ -1,13 +1,13 @@
 {
   "schema_version": "clews.ui_publication.v1",
   "release": {
-    "label": "National portal v4.20 evidence-supported BC",
+    "label": "National portal v4.20 BC 485 37-TSA rematch",
     "tag": "ui-national-portal-v4.20",
     "tag_type": "annotated",
-    "date": "2026-11-29",
-    "generated_utc": "2026-11-29T22:35:08Z",
+    "date": "2026-11-30",
+    "generated_utc": "2026-11-30T06:13:25Z",
     "source_branch": "feature/p4-bc-qc-yield-curve",
-    "source_commit": "e44f4c2"
+    "source_commit": "91fd0c9"
   },
   "publication": {
     "path": "ui_publications/national-portal-v4.20",
@@ -26,7 +26,7 @@
     "pareto_eligible": 1,
     "dispatch_outputs": 53,
     "data_manifest_files": 63,
-    "data_directory_files": 100,
+    "data_directory_files": 102,
     "economics_rows": 945,
     "national_jurisdictions": 13,
     "facilities": 689,
@@ -42,7 +42,7 @@
     "allocation_net_value_lp_rows": 6,
     "allocation_net_value_lp_province_shifts": 13,
     "province_break_even_rows": 13,
-    "payload_manifest_files": 120
+    "payload_manifest_files": 122
   },
   "economics": {
     "headline": {
@@ -583,10 +583,10 @@
   },
   "manifest": {
     "path": "manifest.json",
-    "bytes": 21922,
-    "sha256": "b8738e9900d5f251f9640e46809035353ae365885fb3d6293bf8faee6911325b",
-    "files": 120,
-    "total_bytes": 60179693,
+    "bytes": 22276,
+    "sha256": "896dbcf5e0353c45f3dbb1522c0f81cea4b0a1f636bc4bbda68383a5c95f1cb6",
+    "files": 122,
+    "total_bytes": 64565874,
     "excluded": [
       "PUBLICATION.json",
       "manifest.json"
@@ -607,13 +607,13 @@
   "artifacts": {
     "index_html": {
       "path": "index.html",
-      "bytes": 71109,
-      "sha256": "58f29a5389dfff50ea90e6a2265ad16540cc254c884019f8cb89244e0baab716"
+      "bytes": 71819,
+      "sha256": "6220f14ed16bc47b90799060f0834e6a1699f5387999f54f38811b38f96d1820"
     },
     "app_js": {
       "path": "app.js",
-      "bytes": 590945,
-      "sha256": "4cba7e9db0fcf37a3d3e30ffdd540668c393816dd8a20d058e739a1cd1160bf6"
+      "bytes": 591707,
+      "sha256": "df151d84fa6df448db96b5b8d32e2c077178ffd9cc5f057187bfbc151e40f11a"
     },
     "api_js": {
       "path": "api.js",
@@ -622,13 +622,13 @@
     },
     "styles_css": {
       "path": "styles.css",
-      "bytes": 157262,
-      "sha256": "b8fd88a65c9d2fa20c4f9b6ec90c5530594beba24b8164942815492e56f396a0"
+      "bytes": 159713,
+      "sha256": "77b9c7cc507b85fe3731a43a989fa505bc6dc02d2fff873ac60d78871ace6e59"
     },
     "publication_mode_js": {
       "path": "publication-mode.js",
-      "bytes": 1177,
-      "sha256": "79ffad4d20a67d806b58b13f9cad365f703f399b1bf97e5469bebdf3afca6eca"
+      "bytes": 1101,
+      "sha256": "8367a0feb54c24e2cceb5d3855efd237ec5479768b9612fe23bcb7a391e674f6"
     },
     "data_manifest": {
       "path": "public/data/manifest.json",
@@ -651,5 +651,39 @@
       "sha256": "09857cc37e27a3b07d1716f0fcc94fefdc0b8fae0dc9e908ea1678d2bcf3e894"
     }
   },
-  "validation": {}
+  "validation": {},
+  "bc485": {
+    "source": "tmp/bc_all/vdyp_tsa37/v2_bc_485_tsa37.json",
+    "snapshot": "public/data/yield_curves/v2_bc_485.json",
+    "csv": "public/data/yield_curves/v2_bc_485.csv",
+    "curves": 485,
+    "points_per_curve": 200,
+    "default_operational": 485,
+    "evidence_grades": {
+      "VERIFIED": 4,
+      "LOCAL_EXACT": 42,
+      "LOCAL_GROUP": 113,
+      "DONOR": 70,
+      "VDYP_TSA": 227,
+      "VDYP_TSA_AU": 24,
+      "TAIL_LIMIT": 5
+    },
+    "local_donor": 225,
+    "prior_tsa": 251,
+    "tail": 5,
+    "review": 0,
+    "no_model": 0,
+    "qc": {
+      "release": "v4.16 frozen",
+      "operational": 156,
+      "review": 362,
+      "no_model": 156
+    },
+    "source_sheets": 25,
+    "notes": [
+      "251 prior-only curves are TSA/AU VDYP curves, not no-VDYP and not local rotations.",
+      "No BC curve carries a VDYP polygon, rotation prior or raw prior label.",
+      "QC remains frozen v4.16 156/362/156."
+    ]
+  }
 }

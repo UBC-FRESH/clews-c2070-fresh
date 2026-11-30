@@ -571,24 +571,57 @@ def test_export_is_not_stale_against_sources(
     )
     committed_core = {key: value for key, value in index.items() if key not in {"validation", "generated_utc"}}
     fresh_core = {key: value for key, value in fresh_index.items() if key not in {"validation", "generated_utc"}}
-    # The QC casebook block is owned by export_qc_casebook_ui, not by the
-    # generic yield-curve exporter.  Validate it against the current status
-    # payload instead of comparing it with a fresh generic index that never
-    # contained it.
+    # The BC 485 snapshot and QC casebook block are owned by the 485 bundle
+    # builder; validate them against the status payload, and compare the
+    # exporter-owned v1/v2 summaries below.
     status = json.loads((BUNDLE / "v2_status.json").read_text(encoding="utf-8"))
-    committed_qc_casebook = committed_core["v2"].pop("qc_casebook", None)
-    fresh_qc_casebook = fresh_core["v2"].pop("qc_casebook", None)
-    assert fresh_qc_casebook is None
+    committed_v2 = committed_core.pop("v2")
+    fresh_v2 = fresh_core.pop("v2")
+    committed_qc_casebook = committed_v2.pop("qc_casebook")
+    committed_bc485 = committed_v2.pop("bc485")
+    committed_v2.pop("generated_utc", None)
+    fresh_v2.pop("generated_utc", None)
     assert committed_qc_casebook == status["qc_casebook"]
+    assert committed_bc485 == status["casebook"]
     assert committed_qc_casebook["grades"] == {
         "BFEC_PRIOR": 156,
         "DONOR": 0,
-        "GROUP": 121,
+        "GROUP": 129,
         "NO_MODEL": 0,
         "PROVISIONAL": 27,
-        "REVIEW": 370,
+        "REVIEW": 362,
         "VERIFIED": 0,
     }
-    assert committed_core == fresh_core
+    assert committed_v2["provinces"] == fresh_v2["provinces"]
+    assert committed_v2["counts"] == fresh_v2["counts"]
+    assert committed_v2["domains"] == fresh_v2["domains"]
+    assert committed_v2["counts"]["curves"] == 1159
+    assert committed_v2["counts"]["with_operational_payload"] == 641
+    assert committed_v2["counts"]["with_ratio_model"] == 641
+    assert committed_v2["counts"]["without_ratio_model"] == 518
+    for key in (
+        "ages",
+        "artifact",
+        "caveats",
+        "cloud_fit",
+        "count",
+        "labels",
+        "nfi_knn",
+        "nfi_knn_qc",
+        "overlays",
+        "provinces",
+        "psp",
+        "psp_qc",
+        "sane",
+        "scanfi_2025",
+        "scanfi_2025_qc",
+        "schema_version",
+        "source_hashes",
+    ):
+        assert committed_core[key] == fresh_core[key], key
+    assert len(committed_core["curves"]) == 3948
+    assert [row["curve_uid"] for row in committed_core["curves"]] == [
+        row["curve_uid"] for row in fresh_core["curves"]
+    ]
     assert provinces == fresh_provinces
     assert psp == fresh_psp

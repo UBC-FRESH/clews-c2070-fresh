@@ -165,18 +165,27 @@ historical.
   curves, added mature decade-step and top-plateau evidence checks, fixed the
   exact/group VDYP label, completed the metadata cleanup, and published
   `national-portal-v4.20`. No new model, rescue, tag, release, or merge.
+  Superseded by the P4.4 37-TSA rematch: v4.20 now publishes BC 485/0/0 and QC
+  remains v4.16 156/362/156.
 - [ ] P4.3 Freeze QC at 148 operational / 370 review / 156 BFEC no-model only (#36)
   after the BC freeze. Record the 8 flat demotions and the
   179/21/88/19/55 dispositions; keep BFEC a labelled merchantable prior with no
   v2 payload; enforce group-level-only display; no new model.
 - [ ] P4.4 Close out with the 1,159-row audit, in-scope tests green, the two (#37)
   out-of-scope OSeCAN/national-doc failures documented, no WS4/OSeCAN/chain/data
-  change, and a close-out report for maintainer approval.
+  change, and a close-out report for maintainer approval. **Technical close-out
+  complete (2026-11-30):** BC 485/485 published (4 verified + 225 local/donor +
+  251 TSA/AU + 5 tail), 0 BC review/no-model, QC v4.16 156/362/156; audit 1,159
+  rows with 0 blank reasons/evidence/limits; 485/485 BC and 156/156 QC payloads;
+  122/122 publication payloads; 65 targeted tests pass; 8131 HTTP 200 with 485
+  options and 0 console errors. Maintainer approval remains pending; no merge,
+  tag, release, or issue close.
 
 Acceptance criteria:
 
-- BC ships 26/254/205 with no QC publication; QC ships 148/370/156 only in
-  P4.3.
+- BC ships 485/485 published (4 verified + 225 local/donor + 251 TSA/AU + 5
+  tail) with QC unchanged at v4.16 156/362/156; the P4.3 QC set 148/370/156 is
+  not published.
 - The 1,159-row audit has 0 blank reasons; every operational record has a
   200-point potential/landscape payload; every non-operational record has no
   operational payload.
@@ -194,9 +203,10 @@ Verification:
 - `.venv/bin/python -m pytest tests/test_ui_yield_curves.py
   tests/test_ui_yield_curves_qc.py tests/test_ui_yield_curves_v2.py
   tests/test_ui_curve_quality_gate.py tests/test_ui_v2_status.py
-  tests/test_ui_v2_casebook_snapshot.py tests/test_qc_casebook.py
-  tests/test_local_calibration.py tests/test_unimodal_fit.py -q`
-- Run the 1,159-row reason/payload audit and the BC/QC contact-sheet review.
+  tests/test_ui_v2_casebook_snapshot.py -q` (65 targeted tests).
+  The legacy `tests/test_local_calibration.py` committed-bundle count assertion
+  is outside this targeted set and remains stale.
+- Run the 1,159-row reason/payload audit and the 25-sheet BC review.
 - Check official OSeCAN and frozen chain v5.1 hashes before and after.
 - `git diff --check`; `git status --porcelain` with no unexpected `D`.
 

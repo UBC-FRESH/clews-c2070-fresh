@@ -7,12 +7,12 @@
   <meta name="description" content="Static, provisional FRESH-side explorer for CLEWS/C2070 forest-biomass scenarios. Iteration 0 with an optional live screening runner.">
   <link rel="stylesheet" href="vendor/fonts.css">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
-  <link rel="stylesheet" href="styles.css?v=b8fd88a65c9d">
+  <link rel="stylesheet" href="styles.css?v=77b9c7cc507b">
   <script defer src="vendor/echarts.min.js"></script>
   <script defer src="vendor/maplibre-gl.js"></script>
-  <script defer src="publication-mode.js?v=79ffad4d20a6"></script>
+  <script defer src="publication-mode.js?v=8367a0feb54c"></script>
   <script defer src="api.js"></script>
-  <script defer src="app.js?v=4cba7e9db0fc"></script>
+  <script defer src="app.js?v=df151d84fa6d"></script>
 </head>
 <body>
   <a class="skip-link" href="#scenario-navigator">Skip to scenario navigator</a>
@@ -452,7 +452,7 @@
             <p class="kicker">RSYC volume curves · natural 5-parameter transform</p>
             <h2>Yield curve explorer</h2>
           </div>
-          <p class="panel-deck">One RSYC tile × province × species curve at a time. Raw Chapman-Richards volume and provisional v2 share the same V100. Managed-basis source cells are rebuilt with natural donors and flagged; they are never presented as managed AAC curves. The v2 audit status is shown per curve; excluded curves stay visible for inspection and are badged. Read-only, static payload.</p>
+          <p class="panel-deck">One RSYC tile × province × species curve at a time. The BC default is all 485 evidence-supported curves, each with a 200-point total-volume potential and landscape payload, raw RSYC, local PSP/SCIP cloud, V100 and CMAI. Every curve carries an explicit evidence tier and limit; TSA/AU VDYP and tail curves stay selectable and say “not a local rotation”. QC remains the frozen v4.16 surface. Read-only, static payload.</p>
         </div>
 
         <div class="control-deck yield-controls" role="group" aria-label="Yield curve selection">
@@ -540,9 +540,9 @@
         </div>
 
         <div class="yield-casebook" id="yield-casebook" hidden>
-          <p class="yield-casebook-head"><strong>BC casebook</strong> <span id="yield-casebook-counts"></span></p>
-          <details class="yield-casebook-details">
-            <summary>Casebook &amp; P0–P5 plan</summary>
+          <p class="yield-casebook-head"><strong>BC 485 evidence breakdown</strong> <span id="yield-casebook-counts"></span></p>
+          <details class="yield-casebook-details" open>
+            <summary>Evidence tiers, limits and sources</summary>
             <div class="yield-casebook-body" id="yield-casebook-body"></div>
           </details>
         </div>
@@ -576,6 +576,16 @@
             <span>V2 coverage</span>
             <strong id="yield-meta-coverage">—</strong>
             <small id="yield-meta-coverage-sub">—</small>
+          </div>
+          <div class="yield-meta-item yield-meta-item--evidence">
+            <span>Evidence tier</span>
+            <strong id="yield-meta-evidence">—</strong>
+            <small id="yield-meta-evidence-sub">—</small>
+          </div>
+          <div class="yield-meta-item yield-meta-item--limit">
+            <span>Evidence limit</span>
+            <strong id="yield-meta-limit">—</strong>
+            <small id="yield-meta-limit-sub">—</small>
           </div>
           <div class="yield-meta-item" id="yield-meta-anchor-item">
             <span>V100 anchor</span>
@@ -614,7 +624,7 @@
           </div>
         </div>
 
-        <p class="method-note yield-foot" id="yield-foot">Left axis: volume m³/ha. Right axis: MAI m³/ha/yr. Raw is dashed grey; provisional v2 is blue dotted. Grey dots are PSP/PEP visits in the selected tile; amber open squares are NFI kNN 2011 250 m pixels plotted on total volume, with merchantable volume in the tooltip. A diamond marks raw CMAI. The raw RSYC catalogue is operational to age 150; 151–200 is the same equation shown for comparison. Validation compares v2 with raw RSYC and observed data only. V2 is BC/QC-only and provisional; it is not a national yield.</p>
+        <p class="method-note yield-foot" id="yield-foot">Left axis: volume m³/ha. Right axis: MAI m³/ha/yr. Raw is dashed grey; the v2 total-volume curve is blue dotted. Grey dots are PSP/PEP visits in the selected tile; green circles are SCANFI 2025 inverted pixels; amber open squares are NFI kNN 2011 250 m pixels. A diamond marks raw CMAI and the blue diamond marks the V100 anchor. BC shows all 485 curves by default with an explicit evidence tier: VERIFIED, LOCAL EXACT, LOCAL GROUP, DONOR, VDYP TSA, VDYP TSA AU or TAIL LIMIT. TSA/AU VDYP and tail curves are published and selectable; they are not local rotations. QC remains the frozen v4.16 156 operational / 362 review / 156 BFEC-prior surface. This is not a national yield.</p>
       </section>
 
       <section class="panel" id="panel-zones" role="tabpanel" aria-labelledby="tab-zones" tabindex="0" hidden>

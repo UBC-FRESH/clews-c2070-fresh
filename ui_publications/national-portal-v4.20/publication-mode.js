@@ -1,4 +1,4 @@
-/* Forest Ledger National portal v4.20 evidence-supported BC - static publication guard.
+/* Forest Ledger v4.20 - static publication guard.
    This copy is a static demonstration. It must never reach a live runner, even
    if someone serves it behind an API-capable origin. All /api requests fail
    locally so the app selects its "Static mode - no backend" path. */
@@ -8,9 +8,9 @@
 
   window.CLEWS_PUBLICATION = {
     static_only: true,
-    release: 'National portal v4.20 evidence-supported BC',
+    release: 'v4.20',
     tag: 'ui-national-portal-v4.20',
-    commit: 'e44f4c2'
+    commit: '91fd0c9'
   };
 
   var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
