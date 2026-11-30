@@ -6,6 +6,66 @@ CLEWS-C2070 FRESH project. Each entry follows the format defined in
 
 ---
 
+## 2026-11-30 — P4.4 close-out and P4 phase approval queue
+
+### Entry: EL-20261130-003
+**Claim**: P4.4 is technically complete and queued for maintainer approval:
+the live v4.20 portal publishes BC 485/485 and frozen QC v4.16 156/362/156;
+the 1,159-row audit passes; the 65 targeted and 12 local-calibration tests pass;
+live 8131 serves 485 options with no console errors; and no WS4, OSeCAN,
+chain, or data-submodule change was made. Issue #37 and completed children
+#34/#35 are closed; #36 is deferred/open; P4 roadmap status is `pr-open`.
+**Status Symbol**: ✅
+**Evidence Type**: Bundle audit, pytest execution output, live static
+publication, hash and manifest verification, GitHub issue read-back
+**Command**:
+```bash
+.venv/bin/python scripts/audit_yield_curve_bundle.py \
+  --bundle ui_publications/national-portal-v4.20
+.venv/bin/python -m pytest tests/test_ui_yield_curves.py \
+  tests/test_ui_yield_curves_qc.py tests/test_ui_yield_curves_v2.py \
+  tests/test_ui_curve_quality_gate.py tests/test_ui_v2_status.py \
+  tests/test_ui_v2_casebook_snapshot.py -q
+.venv/bin/python -m pytest tests/test_local_calibration.py -q
+node --check ui/app.js
+```
+**Exit Code**: 0 (all commands)
+**Output Summary**:
+```
+audit: PASS; rows 1159; blank reasons/codes/evidence/limits 0;
+  BC 485/485; QC 156/156; operational payloads BC 485, QC 156;
+  non-operational payloads 0; raw arrays 1159/1159 at 200 points;
+  BC casebook gate 485 passed / 0 demoted; 25 source sheets
+tests: 65 passed in 20.06s; 12 passed in 29.33s
+node --check: exit 0
+live 8131: HTTP 200; header BC 485 curves: 4 verified / 225 local/donor /
+  251 VDYP TSA / 5 tail / QC 156/362/156; 485 options;
+  0 console errors; 0 failed responses
+37-TSA: 37 sources; 0 missing; 8/8 immediate gaps resolved;
+  25 sheet paths; 1,187 AU curves
+OSeCAN: 146 files; tree SHA-256 80caa91c...bc64a; expected match
+chain v5.1: tag c0bf88f -> commit 546a3d5; six manifests 68/68 entries,
+  0 missing, 0 mismatches
+data submodule: HEAD 9c4c1e4; no tracked modification or pointer change
+repo: no unexpected D; git diff --check exit 0; HEAD = origin at 14f9936
+issues: #37 closed; #34 closed; #35 closed; #36 open/deferred;
+  #32 open; PR #38 queued
+```
+**Verification Timestamp**: 2026-11-30T06:54:34Z
+**Verified By**: Coder agent session (Python 3.12.3; Chromium headless)
+**Artifact Reference**: `notes/reports/p4-closeout.md`;
+`planning/p4-4-closeout.md`; `ui_publications/national-portal-v4.20/`;
+`docs/bc_qc_curve_evidence_v4_20.md`;
+`scripts/audit_yield_curve_bundle.py`
+**Limit**: The full pytest suite is not claimed green. The last full-suite run
+(P4.1) was `1 failed, 1977 passed, 8 skipped, 29 subtests passed`; the
+out-of-scope national-doc hash test still fails, and the OSeCAN baseline
+failure did not reproduce (97 passed, 8 skipped). P4.3 was not executed;
+QC 148/370/156 is not published. No tag, merge, release, WS4, OSeCAN, chain,
+or data-submodule change was made.
+
+---
+
 ## 2026-11-30 — P4.4 local-calibration count correction to 450
 
 ### Entry: EL-20261130-002

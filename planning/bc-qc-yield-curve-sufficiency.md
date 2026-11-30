@@ -1,9 +1,11 @@
 # BC/QC Yield-Curve Sufficiency Phase (P4)
 
-Status: P4.0 complete 2026-11-29; P4.1 (BC freeze) complete 2026-11-29.
-National portal v4.18 publishes BC 24/256/205 after demoting the two visually
-non-working unimodal curves (773/800), while QC remains the live v4.16
-156/362/156. P4.2 is next.
+Status: P4 technical close-out complete 2026-11-30; PR #38 is queued for
+maintainer approval. National portal v4.20 publishes BC **485/485** (4 verified,
+225 local/donor, 251 VDYP TSA/AU, 5 tail), while QC remains the live v4.16
+**156/362/156**. P4.3's QC 148/370/156 set was not published and is deferred;
+#36 remains open. #34, #35, and #37 are closed. See
+`notes/reports/p4-closeout.md`.
 
 Governing surfaces: `ROADMAP.md` (Phase 4 section), this note, and the P4
 parent/child GitHub issues. Decision record:

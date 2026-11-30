@@ -4,7 +4,7 @@
 
 | Phase | Parent issue | Branch | Status |
 | --- | --- | --- | --- |
-| P4 BC/QC yield-curve sufficiency | #32 | `feature/p4-bc-qc-yield-curve` | active |
+| P4 BC/QC yield-curve sufficiency | #32 | `feature/p4-bc-qc-yield-curve` | pr-open |
 
 This map covers phases on the UBC-FRESH phase/task workflow surface. Legacy
 phases below keep their historical inline parent and branch metadata.
@@ -135,7 +135,7 @@ labelled; frozen chain v5.1 and official OSeCAN are unchanged.
 
 Parent issue: #32
 Branch: `feature/p4-bc-qc-yield-curve`
-Status: active
+Status: pr-open
 
 Goal: freeze and explain the BC and QC yield-curve surfaces from the prepared
 v4.17 state, BC first, without publishing the staged QC demotions early and
@@ -170,8 +170,11 @@ historical.
 - [ ] P4.3 Freeze QC at 148 operational / 370 review / 156 BFEC no-model only (#36)
   after the BC freeze. Record the 8 flat demotions and the
   179/21/88/19/55 dispositions; keep BFEC a labelled merchantable prior with no
-  v2 payload; enforce group-level-only display; no new model.
-- [ ] P4.4 Close out with the 1,159-row audit, in-scope tests green, the two (#37)
+  v2 payload; enforce group-level-only display; no new model. **Deferred (not
+  delivered):** the P4.4 37-TSA rematch changed BC only. QC 148/370/156 was not
+  published and QC remains live v4.16 156/362/156; #36 remains open for the
+  maintainer to close as superseded or schedule as a future QC task.
+- [x] P4.4 Close out with the 1,159-row audit, in-scope tests green, the two (#37)
   out-of-scope OSeCAN/national-doc failures documented, no WS4/OSeCAN/chain/data
   change, and a close-out report for maintainer approval. **Technical close-out
   complete (2026-11-30):** BC 485/485 published (4 verified + 225 local/donor +
@@ -180,7 +183,8 @@ historical.
   122/122 publication payloads; 65 targeted tests pass; 8131 HTTP 200 with 485
   options and 0 console errors. The legacy committed-bundle calibration test is
   now current too: 12/12 pass with the P4.4 450/199/251/203/506 recalculation.
-  Maintainer approval remains pending; no merge, tag, release, or issue close.
+  #37 closed 2026-11-30. PR #38 is queued for maintainer approval; no merge,
+  tag, release, or parent close. Report: `notes/reports/p4-closeout.md`.
 
 Acceptance criteria:
 

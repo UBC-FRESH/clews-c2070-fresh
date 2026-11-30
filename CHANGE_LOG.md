@@ -2,6 +2,22 @@
 
 ## 2026-11-30
 
+- **P4.4 closed out and queued the P4 phase for approval.** Closed issue #37
+  with the verified evidence head `14f9936`: BC **485/485** (4 verified, 225
+  local/donor, 251 VDYP TSA/AU, 5 tail), QC v4.16 **156/362/156**, 0 BC
+  review/no-model; 1,159-row audit PASS with 0 blank
+  reasons/codes/evidence/limits, 485/485 BC and 156/156 QC operational
+  payloads, 0 non-operational payloads, and 1,159/1,159 raw arrays at 200
+  points; 65 targeted + 12 local-calibration tests pass; 37/37 TSA audited
+  with 0 missing, 8 gaps resolved, and 25 sheets inspected; live 8131 is HTTP
+  200 with the 485-curve header, 485 options, and 0 console errors. Closed
+  #34 (P4.1) and #35 (P4.2) with their task evidence. #36 (P4.3) remains
+  **deferred/open** because QC 148/370/156 was not published; QC stays v4.16
+  156/362/156. Added `planning/p4-4-closeout.md` and
+  `notes/reports/p4-closeout.md`, set the P4 roadmap status to **pr-open**,
+  and opened PR #38. Parent #32 remains open for maintainer approval. No tag,
+  merge, release, WS4, OSeCAN, chain, or data-submodule change.
+
 - **P4.4 corrected the legacy local-calibration bundle count to 450.**
   `tests/test_local_calibration.py` still expected the P4.1 448-operational
   snapshot (193 local + 255 donor) even though the P4.4 37-TSA rematch gave the
