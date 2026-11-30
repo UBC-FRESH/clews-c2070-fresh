@@ -122,7 +122,7 @@ approval.
 
 ## 3. Gate evidence
 
-### P4.4 (evidence head `14f9936`)
+### P4.4 (evidence head `14f9936`; superseded by v4.21 at `eb9ec5d`)
 
 | Gate | Command | Result |
 | --- | --- | --- |
@@ -152,7 +152,7 @@ approval.
 
 | Run ID | Head commit | Conclusion | Notes |
 | --- | --- | --- | --- |
-| none | `14f9936` | not run | The repository has no `.github/workflows` and no GitHub Actions runs. `gh pr checks 38` reports no checks. The gate evidence is local command output, not CI. |
+| none | `eb9ec5d` | not run | The repository has no `.github/workflows` and no GitHub Actions runs. `gh pr checks 38` reports no checks. The gate evidence is local command output, not CI. |
 
 ## 5. Deviations
 
