@@ -2,6 +2,22 @@
 
 ## 2026-11-30
 
+- **P4.4 corrected the legacy local-calibration bundle count to 450.**
+  `tests/test_local_calibration.py` still expected the P4.1 448-operational
+  snapshot (193 local + 255 donor) even though the P4.4 37-TSA rematch gave the
+  485 BC curves their 200-point shapes. The recalculation now yields **450
+  operational = 199 local + 251 donor**, **203 review**, and **506 no-model**
+  (1,159 curves). Eight BC curves changed disposition: local-level promotes
+  **1143, 1149, 2673, 2676** and keeps **2397, 2402** operational (both move
+  donor -> local_level), while **1437** and **2103** leave validated-donor
+  operation because their local-level comparison fails
+  (`strict_comparison_gate`, `psp_pep_comparison`); net +2. The test now pins
+  those eight UIDs and the current 450/199/251/203/506 counts. Point sources
+  remain BC PSP 20,419 and QC PEP 8,602. `tests/test_local_calibration.py` is
+  12/12; the 65 targeted tests pass; the v4.20 bundle audit is clean (1,159
+  rows, BC 485/485, QC 156/156); live 8131 is HTTP 200 with the 485-curve
+  header and 485 options. No tag, merge, WS4, OSeCAN, chain, or data change.
+
 - **P4.4 published the 37-TSA BC rematch and closed the v4.20 evidence job.**
   BC is **485/485 curves**: 4 verified, 225 local/donor (42 exact + 113 group +
   70 donor), 251 VDYP TSA/AU (227 TSA + 24 AU), and 5 tail; 0 review and 0

@@ -436,10 +436,22 @@ def test_committed_bundle_recomputes_without_cross_species_and_conserves(tmp_pat
     # tier applies.  Both have donor_n=1092, donor_bins=22, quality ok, high
     # label confidence, and a 1.15 local level ratio, so they pass the frozen
     # donor gate.  The previous 446/194/252 snapshot predates that change.
-    assert totals["operational"] == 448
-    assert totals["operational_local"] == 193
-    assert totals["operational_donor"] == 255
-    assert totals["review_required"] == 205
+    #
+    # P4.4 then gave the 485 BC rematch curves their 200-point v2 shapes.
+    # Eight curves that already had 10-19 local observations in at least two
+    # 10-year bins, but fewer than five bins for a local fit, now reach the
+    # local-level branch: 1143, 1149, 2673, and 2676 become newly operational;
+    # 2397 and 2402 move from validated donor to local_level but stay
+    # operational; 1437 and 2103 leave validated-donor operation because their
+    # local-level comparison fails (strict_comparison_gate and
+    # psp_pep_comparison).  The net is +2 operational over the P4.1 snapshot
+    # (450 vs 448): operational_local 193 -> 199 and operational_donor
+    # 255 -> 251.  This is not cross-species drift: each operational local
+    # keeps its documented species/group and BEC match.
+    assert totals["operational"] == 450
+    assert totals["operational_local"] == 199
+    assert totals["operational_donor"] == 251
+    assert totals["review_required"] == 203
     assert totals["no_model"] == 506
     assert totals["operational"] == totals["operational_local"] + totals["operational_donor"]
     assert status["point_sources"]["BC"]["psp_bc"] == 20419
@@ -453,11 +465,25 @@ def test_committed_bundle_recomputes_without_cross_species_and_conserves(tmp_pat
     # A donor never becomes operational without local validation.
     assert not (operational["calibration"] == "donor_species_bec").any()
     validated = frame[frame["disposition"] == "operational_donor"]
-    assert len(validated) == 255
+    assert len(validated) == 251
     assert (validated["calibration"] == "donor_species_bec").all()
     assert validated["label_confidence"].isin(["high", "medium"]).all()
     assert (validated["donor_n"] >= 20).all()
     assert (validated["donor_bins"] >= 5).all()
+
+    # The P4.4 shape addition is the only reason these counts moved; pin the
+    # eight affected curves so a future bundle edit cannot silently absorb a
+    # different local-level promotion or donor demotion.
+    rematch = frame.set_index("curve_uid")
+    local_level_operational = rematch.loc[[1143, 1149, 2397, 2402, 2673, 2676]]
+    assert (local_level_operational["calibration"] == "local_level").all()
+    assert (local_level_operational["disposition"] == "operational").all()
+    demoted = rematch.loc[[1437, 2103]]
+    assert (demoted["disposition"] == "review_required").all()
+    assert set(demoted["reason_code"]) == {
+        "strict_comparison_gate",
+        "psp_pep_comparison",
+    }
 
     uid = frame[frame["curve_uid"] == 1023].iloc[0]
     assert uid["disposition"] == "no_model"

@@ -178,8 +178,9 @@ historical.
   251 TSA/AU + 5 tail), 0 BC review/no-model, QC v4.16 156/362/156; audit 1,159
   rows with 0 blank reasons/evidence/limits; 485/485 BC and 156/156 QC payloads;
   122/122 publication payloads; 65 targeted tests pass; 8131 HTTP 200 with 485
-  options and 0 console errors. Maintainer approval remains pending; no merge,
-  tag, release, or issue close.
+  options and 0 console errors. The legacy committed-bundle calibration test is
+  now current too: 12/12 pass with the P4.4 450/199/251/203/506 recalculation.
+  Maintainer approval remains pending; no merge, tag, release, or issue close.
 
 Acceptance criteria:
 
@@ -204,8 +205,9 @@ Verification:
   tests/test_ui_yield_curves_qc.py tests/test_ui_yield_curves_v2.py
   tests/test_ui_curve_quality_gate.py tests/test_ui_v2_status.py
   tests/test_ui_v2_casebook_snapshot.py -q` (65 targeted tests).
-  The legacy `tests/test_local_calibration.py` committed-bundle count assertion
-  is outside this targeted set and remains stale.
+  `.venv/bin/python -m pytest tests/test_local_calibration.py -q` (12 tests)
+  now pins the current frozen recalculation: 450 operational = 199 local + 251
+  donor, 203 review, 506 no-model after the P4.4 485-curve shape rematch.
 - Run the 1,159-row reason/payload audit and the 25-sheet BC review.
 - Check official OSeCAN and frozen chain v5.1 hashes before and after.
 - `git diff --check`; `git status --porcelain` with no unexpected `D`.

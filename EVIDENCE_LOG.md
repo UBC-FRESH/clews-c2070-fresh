@@ -6,6 +6,57 @@ CLEWS-C2070 FRESH project. Each entry follows the format defined in
 
 ---
 
+## 2026-11-30 — P4.4 local-calibration count correction to 450
+
+### Entry: EL-20261130-002
+**Claim**: The committed-bundle local-calibration recalculation now matches the
+P4.4 37-TSA rematch: 450 operational = 199 local + 251 donor, 203 review, 506
+no-model; the eight affected BC curves are accounted for; the no-cross-species
+and point-source invariants hold.
+**Status Symbol**: ✅
+**Evidence Type**: Recompute against the frozen bundle, pytest execution
+output, bundle audit, live static publication
+**Command**:
+```bash
+.venv/bin/python -m pytest \
+  tests/test_local_calibration.py::test_committed_bundle_recomputes_without_cross_species_and_conserves -q
+.venv/bin/python -m pytest tests/test_local_calibration.py -q
+.venv/bin/python -m pytest tests/test_ui_yield_curves.py \
+  tests/test_ui_yield_curves_qc.py tests/test_ui_yield_curves_v2.py \
+  tests/test_ui_curve_quality_gate.py tests/test_ui_v2_status.py \
+  tests/test_ui_v2_casebook_snapshot.py -q
+.venv/bin/python scripts/audit_yield_curve_bundle.py \
+  --bundle ui_publications/national-portal-v4.20
+```
+**Exit Code**: 0
+**Output Summary**:
+```
+recompute: 450 operational = 199 local + 251 donor; 203 review; 506 no-model
+point sources: BC psp_bc 20419; QC qc_pep_sample 8602
+P4.4 rematch effect: 1143, 1149, 2673, 2676 newly operational local_level;
+  2397, 2402 stay operational (donor -> local_level); 1437, 2103 demoted to
+  review_required (strict_comparison_gate, psp_pep_comparison); net +2
+cross-species: 0 operational with species_match False or bec_match False;
+  0 operational carrying donor_species_bec
+tests: 1 passed (specific); 12 passed (file); 65 passed (targeted suite)
+audit: rows 1159; blank reasons/codes/evidence/limits 0;
+  BC 485/485; QC 156/156; operational payloads BC 485, QC 156;
+  non-operational payloads 0; raw arrays 200/200
+live 8131: HTTP 200; header BC 485 curves: 4 verified / 225 local/donor /
+  251 VDYP TSA / 5 tail / QC 156/362/156 / 0 review/no-model;
+  485 options; 0 console errors
+```
+**Verification Timestamp**: 2026-11-30
+**Verified By**: Coder agent session
+**Artifact Reference**: `tests/test_local_calibration.py`;
+`ui/public/data/yield_curves/`; `ui_publications/national-portal-v4.20/`;
+`scripts/audit_yield_curve_bundle.py`
+**Limit**: The 450 is the calibration recompute before casebook overrides; the
+published v4.20 status remains BC 485/485 operational with QC v4.16 156/362/156.
+No tag, release, merge, WS4, OSeCAN, chain, or data-submodule change was made.
+
+---
+
 ## 2026-11-30 — P4.4 37-TSA BC rematch and v4.20 evidence close-out
 
 ### Entry: EL-20261130-001
