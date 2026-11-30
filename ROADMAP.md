@@ -135,7 +135,7 @@ labelled; frozen chain v5.1 and official OSeCAN are unchanged.
 
 Parent issue: #32
 Branch: `feature/p4-bc-qc-yield-curve`
-Status: pr-open
+Status: pr-open (P4.5 acceptance recorded 2026-11-30; no merge/tag)
 
 Goal: freeze and explain the BC and QC yield-curve surfaces from the prepared
 v4.17 state, BC first, without publishing the staged QC demotions early and
@@ -170,10 +170,11 @@ historical.
 - [ ] P4.3 Freeze QC at 148 operational / 370 review / 156 BFEC no-model only (#36)
   after the BC freeze. Record the 8 flat demotions and the
   179/21/88/19/55 dispositions; keep BFEC a labelled merchantable prior with no
-  v2 payload; enforce group-level-only display; no new model. **Deferred (not
-  delivered):** the P4.4 37-TSA rematch changed BC only. QC 148/370/156 was not
-  published and QC remains live v4.16 156/362/156; #36 remains open for the
-  maintainer to close as superseded or schedule as a future QC task.
+  v2 payload; enforce group-level-only display; no new model. **Deferred
+  (closed as deferred 2026-11-30):** QC 148/370/156 was never published; QC
+  remains live v4.16 156/362/156; the task is deferred to the QC phase. Issue
+  #36 is closed with reason `not planned`, and the parent checklist is
+  reconciled to this deferred disposition.
 - [x] P4.4 Close out with the 1,159-row audit, in-scope tests green, the two (#37)
   out-of-scope OSeCAN/national-doc failures documented, no WS4/OSeCAN/chain/data
   change, and a close-out report for maintainer approval. **Technical close-out
@@ -197,13 +198,29 @@ historical.
   8131 HTTP 200 with 485 options and 0 console errors. No tag, merge, release,
   WS4, OSeCAN, chain, or data-submodule change. Report:
   `docs/bc_qc_curve_evidence_v4_21.md`.
+- [x] P4.5 Accept the 107 no-sane data limits and close the P4 administration
+  (#32, #36, PR #38). On **2026-11-30** the user accepted the **107** no-sane
+  curves as explicit data limits: **90 VDYP TSA/AU** (86 TSA + 4 AU) plus **17
+  local/donor** (16 donor + 1 local group). BEC: BAFA 26, BWBS 23, SWB 16,
+  CMA 14, ESSF 9, CWH 8, BG 5, IDF 4, MS 1, SBPS 1. They have no V_sane PSP
+  anchor; they keep their labels and limits; they are not fitted and are not
+  local rotations. Recorded in `docs/bc_qc_curve_evidence_v4_21.md`. #36 is
+  closed as **deferred** to the QC phase; parent #32 and PR #38 carry the
+  v4.21 **301 SANE + 94 LOCAL + 90 VDYP TSA + 0 tail + 3 verified** set, the
+  107 accepted limits, the **1125** correction, the cloud-fit out-of-scope
+  test, and evidence commit `eb9ec5d`. Re-verified 8131 HTTP 200 with 485
+  options and 0 console errors; v2-vs-sane 378 mapped / 301 equal / 97% ±20%;
+  bundle audit PASS; 80 targeted tests pass; cloud-fit remains accepted
+  out-of-scope (1 failed / 5 passed). No model, portal, WS4, OSeCAN, chain,
+  data, tag, or merge change.
 
 Acceptance criteria:
 
 - BC ships 485/485 published (301 SANE PSP + 94 LOCAL + 90 VDYP TSA + 0 tail)
   with QC unchanged at v4.16 156/362/156; the P4.3 QC set 148/370/156 is not
-  published. The 90 VDYP TSA and 17 no-sane local/donor curves are labelled
-  data limits, not local rotations.
+  published. The 107 no-sane curves are **accepted data limits** (2026-11-30)
+  with no further sane source: 90 VDYP TSA/AU + 17 local/donor, not fitted and
+  not local rotations.
 - The 1,159-row audit has 0 blank reasons; every operational record has a
   200-point potential/landscape payload; every non-operational record has no
   operational payload.
@@ -225,6 +242,14 @@ Verification:
   (80 targeted tests pass on v4.21).
   `.venv/bin/python -m pytest tests/test_local_calibration.py -q` (12 tests)
   pins the P4.4 450/199/251/203/506 recalculation; it is not a v4.21 claim.
+- `.venv/bin/python tmp/bc_all/sane_fix/50_verify.py`: 378 mapped, 301 sane
+  replacements equal, 107 no-sane priors unchanged.
+- `.venv/bin/python tmp/bc_all/sane_fix/40_live_qa.py --url
+  http://127.0.0.1:8131/ --release v4.21`: HTTP 200, v4.21 chip, 485 options,
+  0 console errors, 0 failed responses.
+- Cloud-fit staleness: `.venv/bin/python -m pytest
+  tests/test_ui_cloud_fit_flags.py -q` remains 1 failed / 5 passed against the
+  stale `cloud_fit_bc.json` diagnostic; accepted out-of-scope, not edited.
 - Run the 1,159-row reason/payload audit on
   `ui_publications/national-portal-v4.21` and the 25-sheet BC review.
 - Check official OSeCAN and frozen chain v5.1 hashes before and after.

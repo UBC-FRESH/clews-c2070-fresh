@@ -2,6 +2,27 @@
 
 ## 2026-11-30
 
+- **P4.5 accepted the 107 no-sane BC curves as explicit data limits and closed
+  the P4 administration.** The user accepted all **107** no-sane curves on
+  **2026-11-30** as data limits: **90 VDYP TSA/AU** (86 TSA + 4 AU) plus **17
+  local/donor** (16 donor + 1 local group). BEC: BAFA 26, BWBS 23, SWB 16,
+  CMA 14, ESSF 9, CWH 8, BG 5, IDF 4, MS 1, SBPS 1. They have no V_sane PSP
+  anchor, have no further sane source, keep their labels and limits, are not
+  fitted, and are not local rotations. Recorded in
+  `docs/bc_qc_curve_evidence_v4_21.md`, `ROADMAP.md`, this log,
+  `EVIDENCE_LOG.md`, `notes/reports/p4-closeout.md`, and
+  `planning/bc-qc-yield-curve-sufficiency.md`. Closed #36 (P4.3) as
+  **deferred** with reason `not planned`: QC 148/370/156 was never published;
+  QC remains v4.16 **156/362/156**; the task is deferred to the QC phase.
+  Updated parent #32 and PR #38 with the v4.21 **301 SANE + 94 LOCAL + 90 VDYP
+  TSA + 0 tail + 3 verified** set, the 107 accepted data limits, the **1125**
+  correction, the out-of-scope cloud-fit test, and evidence commit `eb9ec5d`.
+  Re-verified 8131 HTTP 200 v4.21 with 485 options and 0 console errors;
+  v2-vs-sane 378 mapped / 301 equal / 97% ±20%; bundle audit PASS; 80 targeted
+  tests pass; the stale `test_ui_cloud_fit_flags` diagnostic remains accepted
+  out-of-scope (1 failed / 5 passed). No model, portal, WS4, OSeCAN, chain,
+  data, tag, or merge change.
+
 - **P4.4 sane fix published national portal v4.21.** The v2-vs-V_sane audit
   mapped 378/485 BC UIDs and replaced 301 curves with their observed PSP
   anchors. The live set is now **301 SANE_PSP + 94 LOCAL + 90 VDYP_TSA + 0

@@ -111,19 +111,36 @@ least six 5-year bins and 20 observations. They are labelled `LOCAL`, not
 | 1424 | BC\|zone_group\|IDF\|pine\|total | 0.308 | 1.55 | 0.197 | 0.446 | 2.26x |
 | 1369 | BC\|zone_lifeform\|CWH\|conifer\|total | 0.247 | 0.92 | 0.147 | 0.317 | 2.16x |
 
-## Remaining no-sane priors
+## Remaining no-sane priors (accepted data limits, 2026-11-30)
 
 **107 UIDs** have no V_sane anchor and keep their labelled prior. By source
 tier: **86 VDYP_TSA, 4 VDYP_TSA_AU, 16 DONOR, 1 LOCAL_GROUP**. Labels after
 keeping the prior: **90 VDYP_TSA** and **17 LOCAL** (16 donor + 1 local group).
 
-By BEC: BAFA 26, BG 5, BWBS 23, CMA 14, CWH 8, ESSF 9, IDF 4, MS 1, SBPS 1,
-SWB 16.
+On **2026-11-30** the user accepted all **107** no-sane curves as explicit data
+limits: **90 VDYP TSA/AU** (86 TSA + 4 AU) plus **17 local/donor** (16 donor +
+1 local group). They keep their labels and limits; they are not fitted.
 
-These **90 VDYP TSA + 17 no-sane local/donor** curves are **explicit data
-limits, not local rotations**. They are published as labelled prior curves and
-must not be read as local rotation evidence. There is **no tail** curve in the
-v4.21 set.
+| BEC | Curves |
+|---|---:|
+| BAFA | 26 |
+| BWBS | 23 |
+| SWB | 16 |
+| CMA | 14 |
+| ESSF | 9 |
+| CWH | 8 |
+| BG | 5 |
+| IDF | 4 |
+| MS | 1 |
+| SBPS | 1 |
+| **Total** | **107** |
+
+Each of the 107 is an **accepted data limit; no further sane source; not a
+local rotation**. The 90 VDYP TSA/AU curves are TSA/AU VDYP priors. The 17
+local/donor curves are the 16 donor + 1 local-group priors with no V_sane PSP
+anchor. They are published as labelled prior curves, are not fitted, and make
+no rotation or production-yield claim. There is **no tail** curve in the v4.21
+set.
 
 ## QC boundary (unchanged)
 

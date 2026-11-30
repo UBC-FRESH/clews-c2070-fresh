@@ -6,6 +6,81 @@ CLEWS-C2070 FRESH project. Each entry follows the format defined in
 
 ---
 
+## 2026-11-30 — P4.5 acceptance of the 107 no-sane data limits
+
+### Entry: EL-20261130-005
+**Claim**: On 2026-11-30 the user accepted the 107 no-sane BC curves as explicit
+data limits: 90 VDYP TSA/AU (86 TSA + 4 AU) plus 17 local/donor (16 donor + 1
+local group), with BEC BAFA 26, BWBS 23, SWB 16, CMA 14, ESSF 9, CWH 8, BG 5,
+IDF 4, MS 1, and SBPS 1. They have no V_sane PSP anchor, no further sane source,
+keep their labels and limits, are not fitted, and are not local rotations. Issue
+#36 is closed as deferred to the QC phase; #32 and PR #38 carry the v4.21
+301 SANE + 94 LOCAL + 90 VDYP TSA + 0 tail + 3 verified evidence at commit
+`eb9ec5d`; 8131 serves v4.21 with 485 options and no console errors; the
+v2-vs-sane audit maps 378 UIDs with 301 equal and 97% within ±20%; the 1,159-row
+bundle audit passes; 80 targeted tests pass; the stale cloud-fit diagnostic is
+accepted out of scope.
+**Status Symbol**: ✅
+**Evidence Type**: User acceptance, issue/PR read-back, v2-vs-sane verification,
+bundle audit, pytest execution output, live static publication
+**Command**:
+```bash
+.venv/bin/python tmp/bc_all/sane_fix/50_verify.py
+.venv/bin/python scripts/audit_yield_curve_bundle.py \
+  --bundle ui_publications/national-portal-v4.21
+.venv/bin/python -m pytest tests/test_ui_yield_curves.py \
+  tests/test_ui_yield_curves_qc.py tests/test_ui_yield_curves_v2.py \
+  tests/test_ui_curve_quality_gate.py tests/test_ui_v2_status.py \
+  tests/test_ui_v2_casebook_snapshot.py tests/test_bc_casebook.py -q
+.venv/bin/python -m pytest tests/test_ui_cloud_fit_flags.py -q
+.venv/bin/python tmp/bc_all/sane_fix/40_live_qa.py \
+  --url http://127.0.0.1:8131/ --release v4.21
+gh issue view 36; gh issue view 32; gh pr view 38
+```
+**Exit Code**: 0 (verify, audit, targeted tests, live QA); 1 (documented
+out-of-scope cloud-fit staleness test)
+**Duration**: targeted tests 23.64 s; cloud-fit 1.25 s
+**Output Summary**:
+```
+v2-vs-sane verify: source 485; published 485; mapped 378;
+  no-sane priors 107; labels VDYP_TSA 90, SANE_PSP 301, LOCAL 94;
+  sane replacements verified 301; 0 payload mismatches; 0 sane
+  mismatches; 0 no-sane prior changes; QC 156 operational / 362 review /
+  156 no-model; 25 sheets.
+v2-vs-sane CSV: 378 mapped; 301 after-metrics equal; 368/378 within +/-20%
+  (97.35%).
+Bundle audit: PASS; 1,159 rows; 0 blank reasons/codes/evidence/limits;
+  BC 485/485; QC 156/156; 0 non-operational payloads; 1,159/1,159 raw
+  arrays at 200 points; 25 source sheets.
+Targeted yield/UI tests: 80 passed in 23.64s.
+Cloud-fit: 1 failed, 5 passed -- stale cloud_fit_bc.json diagnostic,
+  accepted out of scope and not edited.
+Live 8131: HTTP 200; release v4.21 . ui-national-portal-v4.21;
+  header BC 485 curves: 301 SANE PSP . 94 LOCAL . 90 VDYP TSA . 3 verified .
+  QC 156/362/156 (v4.16 frozen); 0 review/no-model; 485 curve options;
+  0 console errors; 0 failed responses.
+#36: CLOSED (not planned, deferred to the QC phase).
+#32: OPEN. PR #38: OPEN (not merged).
+```
+**Verification Timestamp**: 2026-11-30T16:39:36Z
+**Verified By**: Coder agent session (Python 3.12.3; Chromium headless)
+**Artifact Reference**: `docs/bc_qc_curve_evidence_v4_21.md`;
+`notes/reports/p4-closeout.md`;
+`planning/bc-qc-yield-curve-sufficiency.md`;
+`ui_publications/national-portal-v4.21/`;
+`tmp/bc_all/sane_fix/50_verify.py`;
+`tmp/bc_all/sane_fix/v2_vs_sane.csv`;
+`tmp/bc_all/sane_fix/live_8131_acceptance.json`
+**Limit**: The full pytest suite is not claimed green. The pre-existing
+`test_ui_cloud_fit_flags` staleness failure is accepted out of scope (stale
+`cloud_fit_bc.json`, 1 failed / 5 passed) and was not edited. QC remains v4.16
+156/362/156 and P4.3 is deferred to the QC phase. The 90 VDYP TSA/AU and 17
+no-sane local/donor curves are accepted data limits with no further sane source
+and are not local rotations. No model, portal, WS4, OSeCAN, chain, data, tag,
+or merge change was made.
+
+---
+
 ## 2026-11-30 — P4.4 sane fix and national portal v4.21
 
 ### Entry: EL-20261130-004

@@ -1,10 +1,12 @@
 # BC/QC Yield-Curve Sufficiency Phase (P4)
 
 Status: P4 technical close-out complete 2026-11-30; PR #38 is queued for
-maintainer approval. National portal v4.20 publishes BC **485/485** (4 verified,
-225 local/donor, 251 VDYP TSA/AU, 5 tail), while QC remains the live v4.16
-**156/362/156**. P4.3's QC 148/370/156 set was not published and is deferred;
-#36 remains open. #34, #35, and #37 are closed. See
+maintainer approval. National portal v4.21 publishes BC **485/485** (301
+SANE_PSP, 94 LOCAL, 90 VDYP TSA, 0 tail; 3 verified), while QC remains the live
+v4.16 **156/362/156**. The user accepted the **107** no-sane curves as explicit
+data limits on 2026-11-30 (90 VDYP TSA/AU + 17 local/donor; not fitted; not
+local rotations). P4.3's QC 148/370/156 set was not published; #36 is closed as
+deferred to the QC phase. #34, #35, and #37 are closed. See
 `notes/reports/p4-closeout.md`.
 
 Governing surfaces: `ROADMAP.md` (Phase 4 section), this note, and the P4
@@ -176,11 +178,15 @@ metadata (candidate-label leaks and count semantics). No new model.
 Exclusions: no rescue of the remaining 247 review curves, no group-as-exact
 display, no level-high default, no BFEC total.
 
-### P4.3 QC freeze (only after BC freeze)
+### P4.3 QC freeze (deferred to the QC phase)
 
-Outcome: publish QC 148/370/156. Record the 8 flat demotions and the
-179/21/88/19/55 dispositions. Keep BFEC as a labelled merchantable prior with
-no v2 payload. Enforce group-level-only display.
+Status: deferred 2026-11-30; issue #36 closed as `not planned`. QC 148/370/156
+was never published, so QC remains the live v4.16 156/362/156. The QC freeze
+and its dispositions are deferred to a QC phase.
+
+Outcome if scheduled: publish QC 148/370/156. Record the 8 flat demotions and
+the 179/21/88/19/55 dispositions. Keep BFEC as a labelled merchantable prior
+with no v2 payload. Enforce group-level-only display.
 
 Exclusions: no new model, no unimodal rescue claim, no exact-species claim, no
 BFEC total.
@@ -193,6 +199,19 @@ close-out report for maintainer approval.
 
 Exclusions: no merge, tag, release, parent close, or branch deletion before
 approval.
+
+### P4.5 Accept the no-sane data limits (2026-11-30)
+
+Outcome: record the user's acceptance of the 107 no-sane curves as explicit
+data limits: 90 VDYP TSA/AU (86 TSA + 4 AU) plus 17 local/donor (16 donor + 1
+local group), with BEC BAFA 26, BWBS 23, SWB 16, CMA 14, ESSF 9, CWH 8, BG 5,
+IDF 4, MS 1, and SBPS 1. They have no V_sane PSP anchor, no further sane
+source, keep their labels and limits, are not fitted, and are not local
+rotations. Close #36 as deferred to the QC phase; update #32 and PR #38 with
+the v4.21 301 SANE + 94 LOCAL + 90 VDYP TSA + 0 tail + 3 verified set, the 1125
+correction, the cloud-fit out-of-scope test, and evidence commit `eb9ec5d`.
+
+Exclusions: no model, portal, WS4, OSeCAN, chain, data, tag, or merge change.
 
 ## 5. Acceptance gate
 
@@ -208,6 +227,10 @@ The phase is acceptable only when all of these hold on the evidence head:
    are recorded with their exact commands and errors.
 5. The official OSeCAN tree hash and the frozen chain v5.1 hashes are unchanged
    from the P4.0 baseline.
+6. The 107 no-sane curves are recorded as accepted data limits (2026-11-30),
+   with no further sane source and not as local rotations; the 90 VDYP TSA/AU
+   and 17 local/donor labels and limits are retained and the curves are not
+   fitted.
 
 Record the ADR exception in every close-out: CLEWS has no canonical seed
 dashboard, and the phase is never called "green" under the seed. Report the
@@ -277,5 +300,6 @@ Parent issue and child issue numbers are backfilled after `gh issue create` and
 | P4.0 | #33 | P4.0: Scaffold and reconcile the BC/QC yield-curve phase |
 | P4.1 | #34 | P4.1: Freeze BC at 26/254/205 |
 | P4.2 | #35 | P4.2: Make the BC review and no-model boundary explicit |
-| P4.3 | #36 | P4.3: Freeze QC at 148/370/156 |
+| P4.3 | #36 | P4.3: Freeze QC at 148/370/156 (deferred 2026-11-30; closed) |
 | P4.4 | #37 | P4.4: Close out the phase with the 1,159-row audit |
+| P4.5 | - | Accept the 107 no-sane data limits and close the P4 administration |
