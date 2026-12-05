@@ -1,12 +1,14 @@
 (function () {
   'use strict';
 
-  var BUILD = 'final-20261205b';
-  var DATA_PATH = 'public/data/yield_curves/final_bc_layer.json?v=rysc-20261205';
+  var BUILD = 'final-20261205c';
+  var DATA_PATH = 'public/data/yield_curves/final_bc_layer.json?v=rysc-20261205c';
   var EXPECTED_KEYS = 1647;
   var CURVE_POINTS = 200;
   var AGE_MIN = 1;
   var AGE_MAX = 200;
+  var SERIES_RAW = 'Raw RSYC backend';
+  var SERIES_CHOSEN = 'Chosen final';
   var SOURCE_ORDER = [
     'tile_exact',
     'cross_tile_exact',
@@ -14,13 +16,27 @@
     'no_rysc_source'
   ];
   var COLORS = {
-    curve: '#1b4033',
+    chosen: '#1f5f8b',
+    raw: '#8b8f8a',
     curveFillTop: 'rgba(79, 125, 128, 0.28)',
     curveFillBottom: 'rgba(79, 125, 128, 0.015)',
     cmai: '#a94f31',
     vri: '#d98a2b',
+    j: '#e0761f',
     axis: '#6c786c',
     grid: 'rgba(184, 165, 126, 0.38)'
+  };
+  var KEY_STEPS = {
+    ArrowRight: 1,
+    j: 1,
+    J: 1,
+    ']': 1,
+    ArrowLeft: -1,
+    k: -1,
+    K: -1,
+    '[': -1,
+    Home: 'first',
+    End: 'last'
   };
 
   var state = {
@@ -66,6 +82,15 @@
 
   function clamp(value, low, high) {
     return Math.min(high, Math.max(low, value));
+  }
+
+  function maxValue(values) {
+    var maximum = 0;
+    values.forEach(function (value) {
+      var number = finite(value);
+      if (number !== null && number > maximum) maximum = number;
+    });
+    return maximum;
   }
 
   function setText(id, text) {
@@ -173,10 +198,10 @@
     }
   }
 
-  function markLine(age, color, width, label, position, offset) {
+  function markLine(age, color, width, label, position, offset, dashType) {
     return {
       xAxis: age,
-      lineStyle: { color: color, type: 'dashed', width: width },
+      lineStyle: { color: color, type: dashType || 'dashed', width: width },
       label: {
         formatter: label,
         position: position,
@@ -210,14 +235,15 @@
       return;
     }
     var chosen = curve.chosen;
+    var raw = Array.isArray(curve.raw) && curve.raw.length === CURVE_POINTS ? curve.raw : null;
     var cmaiAge = clamp(finite(key.cmai_age) === null ? AGE_MIN : key.cmai_age, AGE_MIN, AGE_MAX);
     var vriAgeExact = finite(key.vri_age_mean);
     var vriAge = clamp(vriAgeExact === null ? AGE_MIN : vriAgeExact, AGE_MIN, AGE_MAX);
-    var maxVolume = 0;
-    chosen.forEach(function (value) {
-      var number = finite(value);
-      if (number !== null && number > maxVolume) maxVolume = number;
+    var maxVolume = Math.max(maxValue(chosen), maxValue(raw || []));
+    var rawSeries = chosen.map(function (value, index) {
+      return [index + 1, raw === null ? null : finite(raw[index])];
     });
+    var chosenSeries = chosen.map(function (value, index) { return [index + 1, value]; });
     var audio = $('final-chart-caption');
     if (audio) {
       var suffix = vriAgeExact !== null && (vriAgeExact < AGE_MIN || vriAgeExact > AGE_MAX)
@@ -225,6 +251,23 @@
         : '';
       audio.textContent = key.source_label + ' · ' + key.tile + ' ' + key.bec + ' ' + key.species
         + ' · curve ' + key.curve_id + suffix;
+    }
+
+    var markLines = [
+      markLine(cmaiAge, COLORS.cmai, 1.4, 'CMAI ' + formatInt(key.cmai_age), 'insideEndTop', [-7, 0]),
+      markLine(vriAge, COLORS.vri, 1.3, 'VRI ' + format(key.vri_age_mean, 0), 'insideEndBottom', [7, 0])
+    ];
+    var jAge = finite(curve.J);
+    if (jAge !== null) {
+      markLines.push(markLine(
+        clamp(jAge, AGE_MIN, AGE_MAX),
+        COLORS.j,
+        1.3,
+        'J ' + formatInt(curve.J),
+        'insideStartTop',
+        [7, 0],
+        [7, 3, 2, 3]
+      ));
     }
 
     var option = {
@@ -240,12 +283,19 @@
         borderWidth: 1,
         textStyle: { color: '#17251d', fontFamily: 'IBM Plex Sans, sans-serif', fontSize: 12 },
         formatter: function (params) {
-          var point = params && params[0];
-          if (!point || !Array.isArray(point.value)) return '';
-          var age = point.value[0];
-          var volume = point.value[1];
+          var points = params || [];
+          var first = points[0];
+          if (!first || !Array.isArray(first.value)) return '';
+          var age = first.value[0];
+          var rawValue = null;
+          var chosenValue = null;
+          points.forEach(function (point) {
+            if (point.seriesName === SERIES_RAW) rawValue = point.value[1];
+            if (point.seriesName === SERIES_CHOSEN) chosenValue = point.value[1];
+          });
           return 'Age ' + format(age, 0) + ' yr<br>'
-            + '<strong>' + format(volume, 1) + '</strong> m³/ha';
+            + 'Raw: <strong>' + format(rawValue, 1) + '</strong> m³/ha<br>'
+            + 'Chosen: <strong>' + format(chosenValue, 1) + '</strong> m³/ha';
         }
       },
       xAxis: {
@@ -275,13 +325,23 @@
         splitLine: { lineStyle: { color: COLORS.grid, type: 'dotted' } }
       },
       series: [{
-        name: 'Curve',
+        name: SERIES_RAW,
         type: 'line',
-        data: chosen.map(function (value, index) { return [index + 1, value]; }),
+        data: rawSeries,
         showSymbol: false,
         smooth: false,
-        lineStyle: { width: 2.4, color: COLORS.curve },
-        itemStyle: { color: COLORS.curve },
+        z: 1,
+        lineStyle: { width: 1.6, color: COLORS.raw, type: 'dashed', opacity: 0.9 },
+        itemStyle: { color: COLORS.raw }
+      }, {
+        name: SERIES_CHOSEN,
+        type: 'line',
+        data: chosenSeries,
+        showSymbol: false,
+        smooth: false,
+        z: 2,
+        lineStyle: { width: 2.4, color: COLORS.chosen },
+        itemStyle: { color: COLORS.chosen },
         areaStyle: {
           color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [
             { offset: 0, color: COLORS.curveFillTop },
@@ -292,10 +352,7 @@
           silent: true,
           symbol: 'none',
           animation: false,
-          data: [
-            markLine(cmaiAge, COLORS.cmai, 1.4, 'CMAI ' + formatInt(key.cmai_age), 'insideEndTop', [-7, 0]),
-            markLine(vriAge, COLORS.vri, 1.3, 'VRI ' + format(key.vri_age_mean, 0), 'insideEndBottom', [7, 0])
-          ]
+          data: markLines
         },
         markPoint: {
           symbol: 'circle',
@@ -315,6 +372,43 @@
     if (state.chart) state.chart.resize();
   }
 
+  function isTextEntry(element) {
+    if (!element) return false;
+    var tag = element.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || element.isContentEditable === true;
+  }
+
+  function explorerIsVisible() {
+    var explorer = $('final-layer-explorer');
+    if (!explorer || !state.data) return false;
+    return explorer.offsetWidth > 0 || explorer.offsetHeight > 0 || explorer.getClientRects().length > 0;
+  }
+
+  function stepSelection(step) {
+    var select = $('final-key');
+    if (!select || select.options.length === 0) return false;
+    var index;
+    if (step === 'first') index = 0;
+    else if (step === 'last') index = select.options.length - 1;
+    else index = clamp(select.selectedIndex + step, 0, select.options.length - 1);
+    if (index === select.selectedIndex) return false;
+    select.selectedIndex = index;
+    updateFromSelection();
+    return true;
+  }
+
+  function handleKeyboard(event) {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (isTextEntry(event.target)) return;
+    if (event.target === $('final-source-filter')) return;
+    if (event.target && event.target.tagName === 'SELECT' && event.target !== $('final-key')) return;
+    if (!explorerIsVisible()) return;
+    var step = KEY_STEPS[event.key];
+    if (step === undefined) return;
+    event.preventDefault();
+    stepSelection(step);
+  }
+
   function bindEvents() {
     var keySelect = $('final-key');
     if (keySelect) keySelect.addEventListener('change', updateFromSelection);
@@ -324,6 +418,7 @@
         populateKeys(sourceSelect.value);
       });
     }
+    document.addEventListener('keydown', handleKeyboard);
     var resizeTimer = null;
     window.addEventListener('resize', function () {
       window.clearTimeout(resizeTimer);
@@ -342,6 +437,11 @@
       var curve = data.curves[key.curve_id];
       if (!curve || !Array.isArray(curve.chosen) || curve.chosen.length !== CURVE_POINTS) {
         throw new Error('Curve ' + key.curve_id + ' is incomplete.');
+      }
+      if (curve.raw !== null && curve.raw !== undefined) {
+        if (!Array.isArray(curve.raw) || curve.raw.length !== CURVE_POINTS) {
+          throw new Error('Curve ' + key.curve_id + ' raw series is incomplete.');
+        }
       }
     });
   }
