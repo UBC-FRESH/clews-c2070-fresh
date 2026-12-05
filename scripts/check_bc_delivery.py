@@ -17,9 +17,11 @@ Required delivery contract
   curve.  The only permitted source labels are ``tile_exact``,
   ``cross_tile_exact``, and ``cross_tile_group``; those labels must account
   for 100% of mapped area.  No curve may have CMAI age 2, 20, or 24.
-* Panels: the overview, outlier panel, and ``PANELS.md`` must exist, and
-  ``PANELS.md`` must contain a ``## Human inspection`` section with a
-  non-empty defect list.  Aesthetics are intentionally not judged here.
+* Panels: the current RYSC overview, outlier panel, and ``PANELS.md`` under
+  ``tmp/bc_all/vri_full_join/final/panels_rysc`` must exist.  ``PANELS.md``
+  must be the current ``Final RYSC curve panels`` document and contain a
+  ``## Human inspection`` section with a non-empty defect list.  Aesthetics
+  are intentionally not judged here.
 
 Usage
 -----
@@ -61,8 +63,8 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_URL = "http://127.0.0.1:8012/bc-v310-review.html"
 DEFAULT_JSON = REPO_ROOT / "ui/public/data/yield_curves/final_bc_layer.json"
-DEFAULT_PANELS = REPO_ROOT / "tmp/bc_all/vri_full_join/final/panels"
-DEFAULT_SCREENSHOT = DEFAULT_PANELS / "validator_chart.png"
+DEFAULT_PANELS = REPO_ROOT / "tmp/bc_all/vri_full_join/final/panels_rysc"
+SCREENSHOT_FILENAME = "validator_chart.png"
 
 EXPECTED_KEYS = 1_647
 EXPECTED_AREA_HA = 47_523_330.7
@@ -92,6 +94,7 @@ VRI_COMPARISON_FIELDS = (
 )
 REQUIRED_PANEL_FILES = ("all_curves_overview.png", "outliers.png", "PANELS.md")
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+PANELS_CURRENT_MARKER = "Final RYSC curve panels"
 HUMAN_INSPECTION_HEADING = re.compile(r"(?m)^##[ \t]+Human inspection[ \t]*$")
 NEXT_SECTION_HEADING = re.compile(r"(?m)^#{1,2}[ \t]+\S")
 MARKDOWN_LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])[ \t]+(.+?)\s*$")
@@ -968,7 +971,20 @@ def check_panels(directory: Path, report: Report) -> None:
         )
         return
 
-    defects, reason = human_inspection_defects(panels_md.read_text(encoding="utf-8"))
+    text = panels_md.read_text(encoding="utf-8")
+    is_current = PANELS_CURRENT_MARKER in text
+    report.add(
+        "panels.current_layer",
+        is_current,
+        (
+            f"{panels_md}: current RYSC panel document"
+            if is_current
+            else f"{panels_md}: missing current-layer marker "
+            f"{PANELS_CURRENT_MARKER!r}; this is not the current RYSC human inspection"
+        ),
+    )
+
+    defects, reason = human_inspection_defects(text)
     if reason is not None:
         report.add("panels.human_inspection", False, f"{panels_md}: {reason}")
         return
@@ -1047,7 +1063,7 @@ Commands:
 The page gate needs Playwright in the active interpreter.  In this repository
 the checked-in .venv provides it; the system interpreter does not.  The
 screenshot is written to
-tmp/bc_all/vri_full_join/final/panels/validator_chart.png.
+tmp/bc_all/vri_full_join/final/panels_rysc/validator_chart.png.
 """,
     )
     parser.add_argument(
@@ -1090,7 +1106,7 @@ def main(argv: list[str] | None = None) -> int:
 
     json_path = resolve_cli_path(args.json_path)
     panels_dir = resolve_cli_path(args.panels)
-    screenshot = DEFAULT_SCREENSHOT
+    screenshot = panels_dir / SCREENSHOT_FILENAME
 
     print("BC delivery validator")
     print(f"  repo:       {REPO_ROOT}")
