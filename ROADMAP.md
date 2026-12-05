@@ -4,7 +4,7 @@
 
 | Phase | Parent issue | Branch | Status |
 | --- | --- | --- | --- |
-| P4 BC/QC yield-curve sufficiency | #32 | `feature/p4-bc-qc-yield-curve` | pr-open (P4.5 accepted; P4.6 v3 in progress) |
+| P4 BC/QC yield-curve sufficiency | #32 | `feature/p4-bc-qc-yield-curve` | active (P4.6 in progress; PR #38 open/conflicting; no merge/tag) |
 
 This map covers phases on the UBC-FRESH phase/task workflow surface. Legacy
 phases below keep their historical inline parent and branch metadata.
@@ -135,7 +135,7 @@ labelled; frozen chain v5.1 and official OSeCAN are unchanged.
 
 Parent issue: #32
 Branch: `feature/p4-bc-qc-yield-curve`
-Status: pr-open (PR #38 CONFLICTING on `docs/data-repository-runbook.md`;
+Status: active (PR #38 CONFLICTING on `docs/data-repository-runbook.md`;
 P4.5 acceptance recorded 2026-11-30; P4.6 BC yield-curve v3 layer in progress;
 no merge/tag)
 
