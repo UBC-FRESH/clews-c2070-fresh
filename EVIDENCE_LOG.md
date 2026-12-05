@@ -6,6 +6,141 @@ CLEWS-C2070 FRESH project. Each entry follows the format defined in
 
 ---
 
+## 2026-12-05 — P4.6 version correction and ADR 0010 gates
+
+### Entry: EL-20261205-001
+**Claim**: The actual current BC yield-curve artifacts for P4.6 are v3.10/final,
+not v3.5 or v3.8. `tmp/bc_all/v3/v310_delivery/validation_v310.json` reports
+`all_pass=true` for 485/485 curves (geometry-valid, raw-backend exact, C2, 2-3
+total inflections, one peak, CMAI age not 2/20/24; descriptive flags 35 low
+CMAI ratio, 208 mature delta > 0.10, 14 both).
+`tmp/bc_all/vri_full_join/final/final_verification.json` reports
+`all_pass=true` for 1,252/1,252 final curves and map entries, 1,647/1,647 demand
+keys, 4,240,756/4,240,756 eligible polygons, 47,523,330.7 ha, and 0 unmatched.
+v3.5 is historical/pending-superseded, not current; v3.8 is also not current.
+#39 is now a native sub-issue of #32. P4.6 remains in progress with the 9-TSA
+extension (raw RSYC + VDYP CMAI target + J/s front) and the raw RSYC CMAI 1-27
+blocker. No completion claim.
+**Status Symbol**: ⚠️ (current artifacts verified; P4.6 in progress; gates not
+green)
+**Evidence Type**: Read-only JSON verification read-back; GitHub API read-back;
+targeted tests
+**Command**:
+```bash
+.venv/bin/python - <<'PY'
+import json
+from pathlib import Path
+v310 = json.loads(Path('tmp/bc_all/v3/v310_delivery/validation_v310.json').read_text())
+final = json.loads(Path('tmp/bc_all/vri_full_join/final/final_verification.json').read_text())
+print('v310_all_pass', v310['all_pass'])
+print('v310_curves', v310['n_curves'], 'geometry', v310['n_geometry_valid'],
+      'raw', v310['n_raw_backend_exact'], 'c2', v310['n_c2'],
+      'infl_2_3', v310['n_total_infl_2_or_3'], 'one_peak', v310['n_one_peak'],
+      'cmai_not_2_20_24', v310['n_cmai_age_not_2_20_24'])
+print('v310_flags', v310['n_low_cmai_ratio'], v310['n_mature_delta_gt_0_10'],
+      v310['n_both_flags'])
+print('final_all_pass', final['all_pass'])
+print('final_curves', final['summary']['curves'], 'keys', final['summary']['keys'],
+      'polygons', final['checks']['eligible_rows']['actual'],
+      'area_ha', final['summary']['eligible_area_ha'],
+      'unmatched', final['checks']['zero_unmatched_eligible']['actual'])
+PY
+gh api repos/UBC-FRESH/clews-c2070-fresh/issues/32/sub_issues \
+  --jq '.[] | {number,id,title,state}'
+.venv/bin/python -m pytest tests/test_ui_yield_curves.py \
+  tests/test_ui_yield_curves_qc.py tests/test_ui_yield_curves_v2.py \
+  tests/test_ui_curve_quality_gate.py tests/test_ui_v2_status.py -q
+.venv/bin/python scripts/check_bc_delivery.py
+.venv/bin/python scripts/check_qc_proxy_flags.py
+.venv/bin/python -m ruff check scripts/check_bc_delivery.py \
+  scripts/check_qc_proxy_flags.py
+```
+**Exit Code**: version read-back 0; sub-issue POST 0; pytest 0;
+`check_bc_delivery.py` 1; `check_qc_proxy_flags.py` 0; `ruff check` 1
+**Output Summary**:
+```
+v310_all_pass True
+v310_curves 485 geometry 485 raw 485 c2 485 infl_2_3 485 one_peak 485 cmai_not_2_20_24 485
+v310_flags 35 208 14
+final_all_pass True
+final_curves 1252 keys 1252 polygons 4240756 area_ha 47523330.7 unmatched 0
+sub-issues #32: #39 OPEN P4.6: Build and review the BC yield-curve v3 layer
+pytest: 59 passed in 20.83s
+check_qc_proxy_flags: OK 61 proxy UIDs, 14 fixed-join UIDs, 61 unique UIDs all in 674 curves
+check_bc_delivery: FAIL (2) payload.source_share RYSC+sigmoid 59.0902% vs
+  100.0000%; panels.human_inspection missing '## Human inspection' section
+ruff: EXE001 scripts/check_qc_proxy_flags.py: shebang present but file is not executable
+```
+**Verification Timestamp**: 2026-12-05T21:24:12Z
+**Verified By**: Coder agent session (Python 3.12; gh CLI)
+**Artifact Reference**: `tmp/bc_all/v3/v310_delivery/validation_v310.json`;
+`tmp/bc_all/vri_full_join/final/final_verification.json`;
+`tmp/bc_all/vri_full_join/rsyc_full/pilot/REPORT_pilot_v2.md`;
+`scripts/check_bc_delivery.py`; `scripts/check_qc_proxy_flags.py`; issue #39;
+issue #32
+**Limit**: This entry reads back the recorded JSON verification artifacts; it
+does not rebuild the 485 or 1,252 curve sets. The 9-TSA extension is in progress
+and is not covered by these artifacts. The BC delivery validator and ruff gate
+are not green (see Exit Code). v3.5 and v3.8 are not current.
+
+---
+
+## 2026-12-02 — BC yield-curve v3 aligned to P4.6
+
+### Entry: EL-20261202-001
+**Claim**: The BC yield-curve v3 work is a P4.6 follow-on under parent issue #32
+(issue #39). Recorded build evidence: v3.3 full has 485 curves, 485/485 target
+CMAI, 0 emitted curves at CMAI 2/20/24, 0 raw-identical, 424 plausible and 61
+shape-limited; v3.3 test has 191/191 strict pass; v3.4 is superseded; v3.5 is
+required and its `tmp/bc_all/v3/v35_splice/` output was not present at the
+2026-12-02 audit. No portal, live BC v4.21 set, model output, data submodule, or
+running v3.4/v3.5 output was changed by this alignment.
+**Status Symbol**: ⚠️ (alignment recorded; v3.5 not verified)
+**Evidence Type**: Read-only JSON verification read-back, git status, GitHub
+issue/PR read-back
+**Command**:
+```bash
+.venv/bin/python - <<'PY'
+import json
+from pathlib import Path
+v33 = json.loads(Path('tmp/bc_all/v3/v33/verification.json').read_text())
+v33t = json.loads(Path('tmp/bc_all/v3/v33_test/verification.json').read_text())
+print(v33['n_curves'], v33['n_target_available'], v33['n_emitted_cmai_2_20_24'],
+      v33['n_emitted_raw_identical'], v33['n_plausible'], v33['n_shape_limited'])
+print(v33t['n_subset'], v33t['v33_strict_pass'], v33t['v33_strict_fail'])
+print(Path('tmp/bc_all/v3/v35_splice').exists())
+PY
+git status --porcelain
+gh issue view 39; gh issue view 32; gh pr view 38
+```
+**Exit Code**: 0
+**Output Summary**:
+```
+v33_full: curves=485 target_available=485 emitted_2_20_24=0
+  raw_identical=0 plausible=424 shape_limited=61 strict=485
+v33_test: subset=191 strict_pass=191 strict_fail=0
+v35_splice_present=False
+git status --porcelain: no D entries; data submodule dirty with untracked
+  derived/national/facilities/national_facility_assignment_v10_50km/ only
+  (pointer unchanged at 9c4c1e40cde2a4040ca88bccf903e34fad0ae8ef)
+#39: OPEN P4.6: Build and review the BC yield-curve v3 layer
+#32: OPEN (P4 parent; P4.6 added to the child checklist)
+#38: OPEN mergeable=CONFLICTING feature/p4-bc-qc-yield-curve->main
+```
+**Verification Timestamp**: 2026-12-02T14:56:19Z
+**Verified By**: Coder agent session (Python 3.12.3; gh CLI)
+**Artifact Reference**: `planning/bc-yield-curve-v3.md`;
+`tmp/bc_all/v3/v33/verification.json`;
+`tmp/bc_all/v3/v33_test/verification.json`;
+`tmp/bc_all/v3/verification.json`; issue #39; issue #32; PR #38
+**Limit**: The v3.3 and v3.3-test verification files are build artifacts; this
+entry reads them back and does not independently rebuild or re-fit any curve.
+v3.3 is rejected on shape (lumpy 12-inflection panels). v3.5 has no verified
+result and no populated output directory at audit time. The full pytest suite
+and portal QA were not re-run for this alignment.
+
+---
+
 ## 2026-11-30 — P4.5 acceptance of the 107 no-sane data limits
 
 ### Entry: EL-20261130-005

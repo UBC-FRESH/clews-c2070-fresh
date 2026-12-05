@@ -4,6 +4,13 @@ Status: in progress / review-only (2026-12-02). The v3.5 front-end splice build
 runs separately under `tmp/bc_all/v3/v35_splice/`; no v3.5 result is verified or
 claimed here.
 
+**2026-12-05 version correction:** the actual current artifacts are v3.10/final
+(`tmp/bc_all/v3/v310_delivery/validation_v310.json` `all_pass=true` for 485;
+`tmp/bc_all/vri_full_join/final/final_verification.json` `all_pass=true` for
+1,252/final). v3.5 is historical/pending-superseded, not current; v3.8 is also
+not current. P4.6 remains in progress (9-TSA extension; raw RSYC CMAI 1-27
+blocker); see §10. No completion claim.
+
 Parent phase: #32 (P4 BC/QC Yield-Curve Sufficiency)
 Task issue: #39 (P4.6)
 Branch: `feature/p4-bc-qc-yield-curve`
@@ -283,6 +290,11 @@ unchanged.
 ## 10. 9-TSA extension and RSYC evidence (2026-12-05)
 
 Status: in progress; no completion claim.
+
+Actual current artifacts: v3.10/final. `validation_v310.json` is
+`all_pass=true` for 485/485; `final_verification.json` is `all_pass=true` for
+1,252/1,252 curves, 1,647/1,647 keys, 0 unmatched. v3.5 is
+historical/pending-superseded, not current; v3.8 is also not current.
 
 The 485 base exists. The 9-TSA extension applies the 485 logic (raw RSYC
 backend, VDYP CMAI target, `J`/`s` front) to the extension keys. The RSYC pilot

@@ -18,6 +18,22 @@
   is absent, so the dashboard gate could not run (exit 2 for both
   `.venv/bin/python` and `python`).
 
+- **P4.6 version correction: v3.10/final are current; v3.5 is historical.**
+  Verified `tmp/bc_all/v3/v310_delivery/validation_v310.json` `all_pass=true`
+  (485/485 geometry, raw backend, C2, 2-3 inflections, one peak, CMAI age not
+  2/20/24; descriptive flags 35 low ratio, 208 mature delta, 14 both) and
+  `tmp/bc_all/vri_full_join/final/final_verification.json` `all_pass=true`
+  (1,252/1,252 curves, 1,647/1,647 keys, 4,240,756/4,240,756 eligible
+  polygons, 47,523,330.7 ha, 0 unmatched). The 2026-12-02 v3.5-pending
+  wording is historical; v3.5 is historical/pending-superseded, not current,
+  and v3.8 is also not current. P4.6 remains in progress with the 9-TSA
+  extension and the raw RSYC CMAI 1-27 blocker; no completion claim. Native
+  sub-issue link added: #39 under #32. ADR 0010 targeted gates: pytest 5-file
+  set 59 passed (exit 0); `check_qc_proxy_flags.py` exit 0;
+  `check_bc_delivery.py` exit 1 (RYSC+sigmoid area share 59.0902% vs 100%;
+  missing `## Human inspection` in `PANELS.md`); `ruff check` exit 1 (EXE001
+  on `scripts/check_qc_proxy_flags.py`). Not green.
+
 ## 2026-12-02
 
 - **Aligned the BC yield-curve v3 work to P4.6 and recorded it as review-only.**

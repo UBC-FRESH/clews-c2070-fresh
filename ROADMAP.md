@@ -236,6 +236,15 @@ historical.
   check caused the late-J cases, while the CMAI band caused the
   heavy-suppression cases. No completion claim and no portal, live BC v4.21,
   model, data-submodule, curve, or PR change.
+  **2026-12-05 version correction:** the actual current artifacts are
+  v3.10/final: `tmp/bc_all/v3/v310_delivery/validation_v310.json` is
+  `all_pass=true` (485/485 geometry, raw backend, C2, 2-3 inflections, one
+  peak, CMAI age not 2/20/24) and
+  `tmp/bc_all/vri_full_join/final/final_verification.json` is `all_pass=true`
+  (1,252/1,252 curves, 1,647/1,647 keys, 0 unmatched). v3.5 is
+  historical/pending-superseded, not current; v3.8 is also not current. P4.6
+  remains in progress (9-TSA extension; raw RSYC CMAI 1-27 blocker); no
+  completion claim.
 
 Acceptance criteria:
 

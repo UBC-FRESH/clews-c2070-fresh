@@ -7,6 +7,12 @@ the actual curve; V200 failures rose to 164 and plausible fell to 308. v3.6 and
 v3.5 are rejected. v3.4 is a rejected comparator only, not an option, baseline,
 or alternative.
 **Last updated:** 2026-12-05.
+**2026-12-05 version correction:** the actual current artifacts are
+v3.10/final (`tmp/bc_all/v3/v310_delivery/validation_v310.json` `all_pass=true`
+for 485; `tmp/bc_all/vri_full_join/final/final_verification.json` `all_pass=true`
+for 1,252/final). v3.5 is historical/pending-superseded, not current; v3.8 is
+also not current. P4.6 remains in progress (9-TSA extension; raw RSYC CMAI
+1-27 blocker); see §12. No completion claim.
 **Read this first.** This file is the working memory for the BC yield-curve
 layer. Read the workflow discipline, requirements, gates, and rejected
 approaches before starting an iteration. Update the iteration log and current
@@ -668,6 +674,11 @@ The 485 base exists. The 9-TSA extension is in progress using the 485 logic:
 raw RSYC backend, VDYP CMAI target, and the `J`/`s` front-end scaling. This is
 a status record, not a completed build or acceptance.
 
+- Actual current artifacts: v3.10/final. `validation_v310.json` is
+  `all_pass=true` for 485/485 (geometry, raw backend, C2, 2-3 inflections, one
+  peak, CMAI age not 2/20/24); `final_verification.json` is `all_pass=true`
+  for 1,252/1,252 curves, 1,647/1,647 keys, 0 unmatched. v3.5 is
+  historical/pending-superseded, not current; v3.8 is also not current.
 - RSYC evidence: pilot 20 keys; the full missing-key set is 1,252. Pilot v2 is
   complete at `tmp/bc_all/vri_full_join/rsyc_full/pilot/` (20/20 four hard
   checks; see `REPORT_pilot_v2.md`). It is a pilot, not the extension build.
