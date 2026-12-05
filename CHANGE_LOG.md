@@ -2,6 +2,23 @@
 
 ## 2026-12-05
 
+- **P4.6 9-TSA 485-logic extension built; no completion claim.**
+  Built the nine missing TSAs (03, 13, 14, 15, 18, 31, 44, 45, 47) with the
+  485 logic: raw RSYC backend, VDYP catalog CMAI-age target, and the `J`/`s`
+  rotation front. Counts: 221/221 hard checks; VRI join 478,682 matched rows /
+  4,465,293 ha of 529,882 eligible rows / 4,920,436.2 ha; 51,200 eligible rows
+  / 455,143.2 ha unmatched as `no_curve_for_bec` / `no_curve_for_bec_species`
+  (BEC/species absent from the catalog); 62 targets above the raw shape's
+  maximum achievable CMAI age under the 2–3 inflection check. Durable
+  artifacts: `scripts/build_missing_tsas.py`,
+  `notes/reports/p4.6-missing-tsas.md`,
+  `notes/reports/p4.6-missing-tsas-plan.csv`,
+  `notes/reports/p4.6-missing-tsas-verification.json`. Heavy
+  `missing_tsa_panels.png` and `missing_tsa_vri_join.parquet` remain in
+  `tmp/bc_all/vri_full_join/missing_tsas/` and are not committed. No curve,
+  data, portal, model, or live BC v4.21 change; no issue closed; no merge, tag,
+  or release.
+
 - **P4.6 workflow alignment and 9-TSA status recorded; no completion claim.**
   Aligned the active BC yield-curve work to P4.6 (#39) under parent #32 and
   branch `feature/p4-bc-qc-yield-curve`. The 485 base exists; the 9-TSA

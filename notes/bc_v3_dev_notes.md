@@ -689,3 +689,29 @@ a status record, not a completed build or acceptance.
   are diagnosed above but not resolved.
 - Boundary: no portal, live BC v4.21, model, or data change; no completion
   claim.
+
+## 13. 9-TSA build complete (2026-12-05)
+
+The nine missing TSAs (03, 13, 14, 15, 18, 31, 44, 45, 47) are built with the
+485 logic: raw RSYC backend, the row's VDYP catalog CMAI-age target, and the
+`J`/`s` rotation front. All 221 catalog rows reach `geometry_valid` and pass
+the hard checks (raw backend exact, C2, 2–3 total inflections, CMAI age not
+2/20/24); failures: 0. Raw RSYC matches are 182 tile-species-exact and 39
+tile-group-species; every model is a published RSYC equation in the row's own
+tile, not a donor curve and not another TSA's built curve.
+
+The VRI join covers 854,247 polygons / 9,827,498.0 ha. Eligible: 529,882 rows /
+4,920,436.2 ha. Matched: 478,682 rows / 4,465,293.0 ha. Unmatched: 51,200
+eligible rows / 455,143.2 ha, all `no_curve_for_bec` or
+`no_curve_for_bec_species`; these are BEC/species combinations absent from the
+nine-TSA catalog, not join or curve failures. 62 targets are above the raw
+shape's maximum achievable CMAI age under the 2–3 inflection check; that is a
+raw-shape limit, not a catalog match.
+
+Durable artifacts: `scripts/build_missing_tsas.py`,
+`notes/reports/p4.6-missing-tsas.md`,
+`notes/reports/p4.6-missing-tsas-plan.csv`, and
+`notes/reports/p4.6-missing-tsas-verification.json`. Heavy
+`missing_tsa_panels.png` and `missing_tsa_vri_join.parquet` remain under
+`tmp/bc_all/vri_full_join/missing_tsas/`. No curve, data, portal, or model
+change; no completion claim.

@@ -307,3 +307,25 @@ check caused the late-J cases, while the CMAI band caused the
 heavy-suppression cases. The current blocker is raw RSYC CMAI 1-27; both
 diagnoses remain open. No portal, live BC v4.21, model, data-submodule, or
 curve change.
+
+## 11. 9-TSA build (2026-12-05)
+
+The nine missing TSAs (03, 13, 14, 15, 18, 31, 44, 45, 47) are now built with
+the 485 logic. 221/221 catalog rows pass the hard checks (raw RSYC backend
+exact, C2, 2–3 total inflections, CMAI age not 2/20/24); 0 failures. Raw RSYC
+matches are 182 tile-species-exact and 39 tile-group-species at tile level; no
+donor curve and no VDYP backend is used.
+
+VRI join: 854,247 polygons / 9,827,498.0 ha; 529,882 eligible rows /
+4,920,436.2 ha; 478,682 matched rows / 4,465,293.0 ha; 51,200 eligible rows /
+455,143.2 ha unmatched. The unmatched rows are BEC/species combinations absent
+from the nine-TSA catalog (`no_curve_for_bec`, `no_curve_for_bec_species`), not
+join failures. 62 targets are above the raw shape's maximum achievable CMAI age
+under the 2–3 inflection check; that is a raw-shape limit, not a catalog match.
+
+Artifacts: `scripts/build_missing_tsas.py`,
+`notes/reports/p4.6-missing-tsas.md`,
+`notes/reports/p4.6-missing-tsas-plan.csv`,
+`notes/reports/p4.6-missing-tsas-verification.json`; heavy panel and parquet
+remain in `tmp/bc_all/vri_full_join/missing_tsas/`. No curve, data, portal, or
+model change; no completion claim.

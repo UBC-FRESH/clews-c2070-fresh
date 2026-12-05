@@ -245,6 +245,16 @@ historical.
   historical/pending-superseded, not current; v3.8 is also not current. P4.6
   remains in progress (9-TSA extension; raw RSYC CMAI 1-27 blocker); no
   completion claim.
+  **2026-12-05 9-TSA build:** the 9-TSA 485-logic extension is built for 03,
+  13, 14, 15, 18, 31, 44, 45, 47: 221/221 hard checks; VRI join 478,682
+  matched rows / 4,465,293 ha; 51,200 eligible rows / 455,143 ha unmatched
+  (BEC/species absent from catalog: `no_curve_for_bec`,
+  `no_curve_for_bec_species`); 62 targets above raw shape max under the 2–3
+  inflection check. Artifacts: `scripts/build_missing_tsas.py`,
+  `notes/reports/p4.6-missing-tsas.md`,
+  `notes/reports/p4.6-missing-tsas-plan.csv`,
+  `notes/reports/p4.6-missing-tsas-verification.json`; heavy panel/parquet
+  remain in `tmp/bc_all/vri_full_join/missing_tsas/`. No completion claim.
 
 Acceptance criteria:
 

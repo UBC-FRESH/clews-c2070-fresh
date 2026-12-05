@@ -6,6 +6,81 @@ CLEWS-C2070 FRESH project. Each entry follows the format defined in
 
 ---
 
+## 2026-12-05 — P4.6 9-TSA 485-logic build
+
+### Entry: EL-20261205-002
+**Claim**: The nine missing BC TSAs (03, 13, 14, 15, 18, 31, 44, 45, 47) are
+built with the 485 logic: 221/221 catalog rows pass the hard checks (raw RSYC
+backend exact, C2, 2–3 total inflections, CMAI age not 2/20/24), with 182
+tile-species-exact and 39 tile-group-species raw RSYC matches. The VRI join
+covers 854,247 polygons / 9,827,498.0 ha: 529,882 eligible rows /
+4,920,436.2 ha, 478,682 matched rows / 4,465,293.0 ha, and 51,200 eligible
+rows / 455,143.2 ha unmatched as `no_curve_for_bec` or
+`no_curve_for_bec_species` (BEC/species absent from the catalog). 62 targets
+are above the raw shape's maximum achievable CMAI age under the 2–3 inflection
+check. No completion claim.
+**Status Symbol**: ⚠️ (build complete; delivery gate still red; no completion
+claim)
+**Evidence Type**: Build script + machine-readable verification, plan CSV, and
+VRI join report; independent aggregate read-back; targeted tests
+**Command**:
+```bash
+.venv/bin/python - <<'PY'
+import json
+from pathlib import Path
+root = Path('tmp/bc_all/vri_full_join/missing_tsas')
+v = json.loads((root / 'missing_tsa_verification.json').read_text())
+s = json.loads((root / 'missing_tsa_summary.json').read_text())
+print('curves', v['curves_total'], 'plan_rows', v['plan_rows'], 'failures', v['failures'])
+print('hard', v['all_hard_checks'], 'vri_rows', v['vri_rows'],
+      'eligible', v['vri_eligible_rows'], 'matched', v['vri_matched_rows'],
+      'matched_ha', v['vri_matched_area_ha'])
+print('unmatched', v['vri_eligible_rows'] - v['vri_matched_rows'])
+print('above_max', s['target_above_max_achievable'])
+print('tsas', v['vri_tsas'])
+PY
+.venv/bin/python -m pytest tests/test_ui_yield_curves.py \
+  tests/test_ui_yield_curves_qc.py tests/test_ui_yield_curves_v2.py \
+  tests/test_ui_curve_quality_gate.py tests/test_ui_v2_status.py -q
+.venv/bin/python scripts/check_qc_proxy_flags.py
+.venv/bin/python scripts/check_bc_delivery.py
+.venv/bin/python -m ruff check scripts/build_missing_tsas.py \
+  scripts/check_bc_delivery.py scripts/check_qc_proxy_flags.py
+```
+**Exit Code**: read-back 0; pytest 0; `check_qc_proxy_flags.py` 0;
+`check_bc_delivery.py` 1; `ruff check` 0
+**Output Summary**:
+```
+curves 221 plan_rows 221 failures 0
+hard True vri_rows 854247 eligible 529882 matched 478682 matched_ha 4465293.0
+unmatched 51200
+above_max 62
+tsas ['03','13','14','15','18','31','44','45','47']
+pytest: 59 passed in 20.36s
+check_qc_proxy_flags: OK 61 proxy UIDs, 14 fixed-join UIDs, 61 unique UIDs all
+  in 674 curves; portal copy identical (sha256 eb1f9032...)
+check_bc_delivery: FAIL (1) payload.source_share RYSC+sigmoid area share
+  59.0902% vs 100.0000%; 7 non-RYSC labels / 19,441,690.1 ha (40.9098%)
+ruff: All checks passed!
+```
+**Verification Timestamp**: 2026-12-05T21:56:25Z
+**Verified By**: Coder agent session (Python 3.12; gh CLI)
+**Artifact Reference**: `scripts/build_missing_tsas.py`;
+`notes/reports/p4.6-missing-tsas.md`;
+`notes/reports/p4.6-missing-tsas-plan.csv`;
+`notes/reports/p4.6-missing-tsas-verification.json`;
+`tmp/bc_all/vri_full_join/missing_tsas/missing_tsa_panels.png`;
+`tmp/bc_all/vri_full_join/missing_tsas/missing_tsa_vri_join.parquet`
+**Limit**: This entry reads back the completed build artifacts; it does not
+re-fit or re-emit curves. The 51,200 eligible unmatched rows are a coverage
+limit, not a curve failure. The 62 above-max targets are a raw-shape limit;
+their CMAI age is the maximum achievable under the 2–3 inflection check, not a
+catalog match. The BC delivery validator remains red on source share and is not
+claimed green. No curve, data, portal, model, or live BC v4.21 change; no
+completion claim.
+
+---
+
 ## 2026-12-05 — P4.6 version correction and ADR 0010 gates
 
 ### Entry: EL-20261205-001
