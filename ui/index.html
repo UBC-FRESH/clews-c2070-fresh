@@ -7,10 +7,10 @@
   <meta name="description" content="Static, provisional FRESH-side explorer for CLEWS/C2070 forest-biomass scenarios. Iteration 0 with an optional live screening runner.">
   <link rel="stylesheet" href="vendor/fonts.css">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
-  <link rel="stylesheet" href="styles.css?v=52cde36ea7ea">
+  <link rel="stylesheet" href="styles.css?v=ae8a102ab802">
   <script defer src="vendor/echarts.min.js"></script>
   <script defer src="vendor/maplibre-gl.js"></script>
-  <script defer src="publication-mode.js?v=7c6ba3951b75"></script>
+  <script defer src="publication-mode.js?v=a46b04b12be8"></script>
   <script defer src="api.js"></script>
   <script defer src="app.js?v=511d135e8a8a"></script>
 </head>
@@ -503,6 +503,33 @@
           </fieldset>
           <p class="yield-control-note" id="yield-control-note" aria-live="polite">Yield curves load when this tab opens.</p>
         </div>
+
+        <p class="yield-review-callout">
+          <a class="yield-review-link" href="tsa08-estate-join.html?v=v310-20261204#v310">TSA 08 pilot join — validation sample</a>
+          <span>Pilot VRI join used to validate the curve-to-estate method; TSA 08 only, not the BC estate and not a national BC join.</span>
+          <a class="yield-review-link" href="qc-estate-join.html">QC estate join — final 674 curves</a>
+          <span>Polygon-level join of 9,857,465 BFEC polygons to the final 674 QC curves; 97.45% of productive area covered, 820,499 ha explicitly unassigned by class. CMAI ratio median 0.411 (estate-weighted 0.403); 74.3% of matched area below 0.5. 61 proxy-flagged valid curves (inflection_count; not failures). Review only.</span>
+          <a class="yield-review-link" href="bc-v310-review.html?v=final-20261205b">Full-BC yield layer — final coverage review</a>
+          <span>1,647 demand keys / 47,523,330.7 ha. 1,457 keys (47,246,575.5 ha, 99.4176%) RYSC-assigned; 190 keys / 276,755.2 ha remain explicitly labelled no_rysc_source. 706 RYSC curves (485 base + 221 9-TSA), 0 VDYP donors. Review only; the existing live site is unchanged.</span>
+        </p>
+
+        <p class="method-note" id="national-flag-counts" style="margin:0 0 14px;"><strong>Flag counts:</strong> BC final layer — 1,647 keys, 1,457 RYSC-assigned, 190 no_rysc_source (276,755.2 ha), 706 RYSC curves (485 base + 221 9-TSA). QC 674-curve layer — 61 proxy-flagged valid (<code>inflection_count</code>; not failures).</p>
+
+        <details class="fold-block" style="margin-top:0;margin-bottom:14px;">
+          <summary>Earlier review pages</summary>
+          <div>
+            <p class="yield-review-callout" style="margin:0;border:0;background:none;box-shadow:none;padding:0;">
+              <a class="yield-review-link" href="bc-v31-review.html">BC v3.1 review</a>
+              <span>All-485 v3.1 comparison against raw RSYC and the live BC v4.21 set. Review only; the live BC sets and default are unchanged.</span>
+              <a class="yield-review-link" href="bc-v32-review.html">BC v3.2 hybrid review</a>
+              <span>All-485 v3.2 hybrid selection across current v3, v3.1 A/pool, observed raw and donor/CMAI-gap sources. Review only; the live BC sets and default are unchanged.</span>
+              <a class="yield-review-link" href="bc-v33-review.html?v=e8311af5710a">BC v3.3 test — 2/24 CMAI fix</a>
+              <span>Targeted 191-row v3.3 test of per-stand-type CMAI targets; full 485 scaling in progress. Review only; not the live BC set.</span>
+              <a class="yield-review-link" href="bc-v37-review.html?v=2676708d9050">BC v3.7 — rounded raw-backend splice</a>
+              <span>Full 485-curve v3.7 5-year rounded raw-backend splice, with v3.6 and v3.4 as comparators. Review only; the live BC sets and default are unchanged.</span>
+            </p>
+          </div>
+        </details>
 
         <p class="yield-overlay-caption" id="yield-overlay-caption">PSP — · SCANFI — · kNN hidden</p>
 
