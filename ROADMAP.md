@@ -4,7 +4,7 @@
 
 | Phase | Parent issue | Branch | Status |
 | --- | --- | --- | --- |
-| P4 BC/QC yield-curve sufficiency | #32 | `feature/p4-bc-qc-yield-curve` | pr-open |
+| P4 BC/QC yield-curve sufficiency | #32 | `feature/p4-bc-qc-yield-curve` | pr-open (P4.5 accepted; P4.6 v3 in progress) |
 
 This map covers phases on the UBC-FRESH phase/task workflow surface. Legacy
 phases below keep their historical inline parent and branch metadata.
@@ -135,11 +135,15 @@ labelled; frozen chain v5.1 and official OSeCAN are unchanged.
 
 Parent issue: #32
 Branch: `feature/p4-bc-qc-yield-curve`
-Status: pr-open (P4.5 acceptance recorded 2026-11-30; no merge/tag)
+Status: pr-open (PR #38 CONFLICTING on `docs/data-repository-runbook.md`;
+P4.5 acceptance recorded 2026-11-30; P4.6 BC yield-curve v3 layer in progress;
+no merge/tag)
 
 Goal: freeze and explain the BC and QC yield-curve surfaces from the prepared
 v4.17 state, BC first, without publishing the staged QC demotions early and
 without changing WS4, OSeCAN, chain v5.1, the data submodule, or any model.
+P4.6 is a separate follow-on task for the BC yield-curve v3 layer; it does not
+change the P4.0-P4.5 freeze/explain acceptance.
 
 Identifier note: P4 is this 2026-11 yield-curve phase. The closed 2026-07
 section `Phase 4 (2026-07, closed): Real Diagnostic SCANFI+Gauthier Input
@@ -213,6 +217,25 @@ historical.
   bundle audit PASS; 80 targeted tests pass; cloud-fit remains accepted
   out-of-scope (1 failed / 5 passed). No model, portal, WS4, OSeCAN, chain,
   data, tag, or merge change.
+- [ ] P4.6 Build and review the BC yield-curve v3 layer (#39; follow-on to
+  P4.5, does not reopen P4.0-P4.5 acceptance). The v3 work replaces the raw
+  CMAI 2/20/24 defect with a plausible per-stand-type target and a smooth
+  front-end splice. v3/v3.1/v3.2 are rejected (raw retention / hybrid
+  selection); v3.3 is retained as evidence only (485/485 target CMAI, 0
+  emitted 2/20/24, 0 raw-identical, 424 plausible / 61 shape-limited) and
+  rejected on shape; v3.4 is superseded (global 5-parameter refit, wrong
+  construction). v3.5 (exact raw RSYC backend for `a >= T`, one-inflection C2
+  front end for `a < T`, C1 join at `T`, `V(T)/T` global CMAI maximum) is a
+  separate running task and was not present at `tmp/bc_all/v3/v35_splice/`
+  on 2026-12-02. No v3.5 result is claimed. Review-only; no portal, live BC
+  v4.21, model, data-submodule, or v3.5 output change. Planning:
+  `planning/bc-yield-curve-v3.md`.
+  **2026-12-05 status:** 485 base exists; the 9-TSA extension with the 485
+  logic (raw RSYC + VDYP CMAI target + J/s front) is in progress. RSYC pilot
+  20 keys / 1,252 full; the inflection A/B test showed the 2-3 inflection hard
+  check caused the late-J cases, while the CMAI band caused the
+  heavy-suppression cases. No completion claim and no portal, live BC v4.21,
+  model, data-submodule, curve, or PR change.
 
 Acceptance criteria:
 

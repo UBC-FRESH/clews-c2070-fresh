@@ -1,5 +1,43 @@
 # Change Log
 
+## 2026-12-05
+
+- **P4.6 workflow alignment and 9-TSA status recorded; no completion claim.**
+  Aligned the active BC yield-curve work to P4.6 (#39) under parent #32 and
+  branch `feature/p4-bc-qc-yield-curve`. The 485 base exists; the 9-TSA
+  extension with the 485 logic (raw RSYC + VDYP CMAI target + J/s front) is in
+  progress. Current evidence: RSYC pilot 20 keys / 1,252 full; the inflection
+  A/B test showed the 2-3 inflection hard check caused the late-J cases, while
+  the CMAI band caused the heavy-suppression cases. The current blocker (raw
+  RSYC CMAI 1-27; inflection proxy and CMAI band as diagnosed) is recorded in
+  `notes/bc_v3_dev_notes.md` and `planning/bc-yield-curve-v3.md`. Pilot v2 is
+  complete at `tmp/bc_all/vri_full_join/rsyc_full/pilot/` (20/20 four hard
+  checks; `REPORT_pilot_v2.md`); it is a pilot, not the extension build. No
+  issue was closed; no portal, live BC v4.21, model, data-submodule, curve, or
+  PR change; no merge, tag, or release. The repo-local `scripts/dashboard.py`
+  is absent, so the dashboard gate could not run (exit 2 for both
+  `.venv/bin/python` and `python`).
+
+## 2026-12-02
+
+- **Aligned the BC yield-curve v3 work to P4.6 and recorded it as review-only.**
+  Created P4.6 (#39) under parent #32 for the BC 485-UID v3 layer and added
+  `planning/bc-yield-curve-v3.md`. Recorded the existing evidence without
+  rebuilding: v3/v3.1/v3.2 rejected (raw retention / hybrid selection), v3.3
+  full retained as evidence only (485/485 target CMAI, 0 emitted CMAI 2/20/24,
+  0 raw-identical, 424 plausible / 61 shape-limited) and rejected on shape,
+  v3.4 superseded (global 5-parameter refit, wrong construction), and v3.5
+  front-end splice required with build/status under
+  `tmp/bc_all/v3/v35_splice/`; the directory was absent at the 2026-12-02
+  audit, so no v3.5 result is claimed. Updated `ROADMAP.md`,
+  `planning/bc-qc-yield-curve-sufficiency.md`, `EVIDENCE_LOG.md`, and the new
+  planning note. Proposed the durable artifact move set; heavy curves,
+  metrics, plots, sheets, and caches remain under `tmp/bc_all/v3/`. No portal,
+  live BC v4.21 set, model output, data submodule, or running v3.4/v3.5 output
+  was changed. No issue/PR closed, merged, or tagged. PR #38 remains OPEN and
+  CONFLICTING on `docs/data-repository-runbook.md` (branch 1 behind / 517 ahead
+  of `origin/main`); no merge or conflict resolution was attempted.
+
 ## 2026-11-30
 
 - **P4.5 accepted the 107 no-sane BC curves as explicit data limits and closed

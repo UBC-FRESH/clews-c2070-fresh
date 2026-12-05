@@ -1,0 +1,297 @@
+# BC yield-curve v3 layer (P4.6)
+
+Status: in progress / review-only (2026-12-02). The v3.5 front-end splice build
+runs separately under `tmp/bc_all/v3/v35_splice/`; no v3.5 result is verified or
+claimed here.
+
+Parent phase: #32 (P4 BC/QC Yield-Curve Sufficiency)
+Task issue: #39 (P4.6)
+Branch: `feature/p4-bc-qc-yield-curve`
+Governing roadmap: `ROADMAP.md`, Phase 4
+Working memory: `notes/bc_v3_dev_notes.md`
+
+## 1. Purpose and scope
+
+Build and review the BC 485-UID yield-curve v3 layer: one plausible
+per-stand-type curve per UID, a corrected CMAI, and smooth volume trajectories
+that a harvest-scheduling heuristic can follow. The layer supplies volume shape
+and merchantable basis for the SCANFI spatial estate; it is not a portal
+redesign, not a replacement for the live BC v4.21 set, and not a licence to use
+SCANFI v3 fractions as age/AGB/species.
+
+The v3 layer is a review candidate. No curve, metric, plot, or portal page from
+this task is a live BC set or a policy/supply claim.
+
+## 2. Workflow placement
+
+- Phase P4, parent issue #32, branch `feature/p4-bc-qc-yield-curve`.
+- Task P4.6, child issue #39, this planning note.
+- Subtasks stay as checklist items in #39.
+- P4.5 acceptance remains unchanged. P4.6 is a post-P4.5 follow-on and does not
+  reopen P4.0-P4.5 acceptance.
+- PR #38 remains the P4.5 close-out PR. The v3 work is not part of its evidence;
+  do not merge, tag, close, or publish from this task.
+- The separate v3.5 build is not duplicated here. This note and #39 record its
+  status only after the build log, backend-conflict table, and verification
+  exist.
+
+## 3. Evidence recorded (2026-12-02)
+
+Read-only verification of the existing build artifacts. These are recorded
+results, not an independent rebuild.
+
+| Version | Construction | Recorded result | Verdict | Evidence |
+|---|---|---|---|---|
+| v3 | Pinned 5-parameter with raw V100 anchor | 165/485 monotone; 111 bound-corner extremes; late fit worse than raw against PSP | Rejected | `tmp/bc_all/v3/REPORT.md` |
+| v3.1 | Evidence-tiered | 134/194 all-three; 38 strict; donor/species-absent rows held raw | Rejected | `tmp/bc_all/v3/v31/REPORT.md` |
+| v3.2 | Per-row hybrid candidate selection | Strict 45; 248/485 raw-identical (208 donor + 32 gap + 8 raw) | Rejected | `tmp/bc_all/v3/v32_hybrid/REPORT.md` |
+| v3.3 test | Target CMAI plus warped observed shape | 191/191 target CMAI; 191/191 strict | Rejected with the full set | `tmp/bc_all/v3/v33_test/verification.json` |
+| v3.3 full | Same, all 485 | 485/485 target CMAI; 0 emitted 2/20/24; 0 raw-identical; 424 plausible / 61 shape-limited | Rejected on shape | `tmp/bc_all/v3/v33/verification.json` |
+| v3.4 | Global 5-parameter refit | No verified result recorded | Superseded | `notes/bc_v3_dev_notes.md` |
+| v3.5 | Front-end splice | Build/status pending under `tmp/bc_all/v3/v35_splice/`; directory not present at the 2026-12-02 14:51 UTC audit | Required / pending | `notes/bc_v3_dev_notes.md` |
+
+The v3.3 shape rejection is binding even though the numeric strict gate passed:
+the curve panels are lumpy (12 inflections), and a numeric inflection count
+alone is not sufficient evidence of smoothness.
+
+## 4. Required v3.5 construction
+
+| Element | Requirement |
+|---|---|
+| Backend | Keep the raw RSYC exactly for `a >= T`, where `T` is the per-stand-type CMAI target. No refit, smoothing, or substitution. |
+| Front end | Fit a new smooth curve for `a < T` with exactly one inflection point. |
+| Join | C1-continuous at `T`: value and first derivative match the raw backend. |
+| CMAI | Front end low enough that `V(T)/T` is the global maximum of `V(a)/a`. |
+| Mature/late | Inherited from the exact raw backend. The front end replaces only the early volume/MAI that pins the raw CMAI at 2/20/24. |
+| Total shape | C2 front end; <=3 inflection points over the full curve; one volume peak; no ripples. |
+| Not | Global 5-parameter refit (v3.4), warp (v3.3), or raw/current selection (v3.2). |
+
+Backend-conflict check: for each row, test whether the exact raw segment
+`a >= T` is compatible with the splice contract. Flag, do not edit, any row
+where the raw backend prevents `V(T)/T` from being the global CMAI maximum,
+prevents decline after `T`, breaks the C1 join, or pushes the total inflection
+count above 3. Record the conflict reason with the row.
+
+## 5. Acceptance gates
+
+Gate labels follow the registry rule in `notes/bc_v3_dev_notes.md` §0.2: every
+gate is tagged `user_directive`, `proxy`, or `diagnostic`, and only a
+`user_directive` gate can produce a failure or infeasible status. The pre-flight
+memo and post-flight failure review in §0.2 apply to every run.
+
+- **CMAI target**: actual CMAI equals the per-row target; `V(T)/T` is the global
+  CMAI maximum; zero emitted curves at 2/20/24; no raw target or raw fallback.
+- **Shape**: front end exactly one inflection; total <=3; one volume peak; no
+  ripples; actual curve panels inspected.
+- **C2/C1**: front end C2; splice C1 at `T`; no steps, kinks, or lumps.
+- **Splice backend**: raw RSYC exactly for `a >= T`; backend-conflict check
+  passes or is flagged per row.
+- **Late behaviour**: `V200/V100 <= 1.5`; decline after CMAI; no positive surge
+  at the target CMAI.
+- **Mature/late fit**: observed mature fit preserved; late fit improved; no raw
+  V100 anchor.
+- **Provenance**: target prior, n, and source tier logged per row; no composite
+  forced as the stand type.
+- **Data limits**: explicit reason/flag; no hidden raw curve.
+
+A curve that passes the numeric gates but fails the panel inspection is
+rejected. Do not relax a threshold to hide a shape failure.
+
+## 6. Artifact boundary and proposed move set
+
+Durable scripts and docs are proposed for `scripts/analysis/` and
+`notes/reports/`. The move is not executed while the separate v3.5 build is
+active, to avoid breaking its imports or paths. Heavy curve, metric, plot,
+sheet, and cache payloads stay under `tmp/bc_all/v3/` and must not be committed.
+
+| Source under `tmp/bc_all/v3/` | Proposed destination | Kind |
+|---|---|---|
+| `10_build.py`, `20_report.py`, `40_verify.py`, `lib_v3.py` | `scripts/analysis/bc_yield_curve_v3/base/` | Durable base code |
+| `audit/audit_v3.py` | `scripts/analysis/bc_yield_curve_v3/audit_v3.py` | Durable audit code |
+| `v33/10_build.py`, `v33/20_report.py`, `v33/40_verify.py`, `v33/lib_v33.py` | `scripts/analysis/bc_yield_curve_v3/v33/` | Durable v3.3 code |
+| `v33_test/10_test.py`, `v33_test/20_report.py`, `v33_test/40_verify.py`, `v33_test/lib_v33.py` | `scripts/analysis/bc_yield_curve_v3/v33_test/` | Durable v3.3 test code |
+| `v31/10_build.py`, `v31/lib_v31.py`, `v31_proto/10_proto.py`, `v31_proto/lib_v31.py`, `v32_hybrid/build_v32.py`, `v32_test/10_test.py`, `v32_test/lib_v32.py` | `scripts/analysis/bc_yield_curve_v3/rejected/` | Rejected-iteration archive |
+| `REPORT.md` | `notes/reports/bc_yield_curve_v3/v3-report.md` | Durable report |
+| `v31/REPORT.md`, `v31_proto/REPORT.md`, `v32_hybrid/REPORT.md`, `v32_test/REPORT.md` | `notes/reports/bc_yield_curve_v3/rejected/` | Rejected-iteration reports |
+| `v33/REPORT.md`, `v33_test/REPORT.md` | `notes/reports/bc_yield_curve_v3/` | v3.3 evidence reports |
+| `audit/AUDIT.md` | `notes/reports/bc_yield_curve_v3/audit.md` | Audit report |
+| `verification.json`, `input_hashes.txt`, `build.log` and the v33 equivalents | `notes/reports/bc_yield_curve_v3/verification/` | Lightweight provenance (optional) |
+
+Heavy outputs that stay in `tmp` and are not committed:
+
+- Top-level `v3_curves.json`, `v3_curves_200.csv`, `v3_metrics.csv`,
+  `v3_vs_raw_v2_summary.csv`, `v3_feasibility_summary.csv`,
+  `first_batch_metrics.csv`, `first_batch.png`, `worst30.csv`, `worst30.png`,
+  and `vri_ratio_by_uid.csv`.
+- All `*_curves.json`, `*_metrics.csv`, `*_compare.csv`, `*_summary.csv`,
+  `*_verdict.csv`, and `plots/` under `v31/`, `v31_proto/`, `v32_hybrid/`,
+  `v32_test/`, `v33/`, and `v33_test/`.
+- `audit/audit_curves.csv`, `audit/audit_duplicates.csv`, all `sheets/*.png`,
+  `cache/*`, and `__pycache__/*`.
+- `v35_splice/*` when it appears. Do not edit, move, or commit the running
+  v3.5 output.
+
+`notes/bc_v3_dev_notes.md` already lives under `notes/` and remains the working
+memory. It is actively updated by the v3.5 task and is not rewritten here.
+
+## 7. Non-goals and data boundary
+
+- No portal publication, live BC v4.21 change, model-output overwrite, data
+  submodule change, merge, tag, release, or parent close.
+- No edit to the running v3.4/v3.5 outputs.
+- No reopening of P4.0-P4.5 acceptance or PR #38's evidence.
+- No commit of heavy curves, metrics, plots, sheets, or caches.
+
+## 8. Next steps
+
+1. Wait for the separate v3.5 build to produce `build.log`,
+   `verification.json`, and the backend-conflict table under
+   `tmp/bc_all/v3/v35_splice/`.
+2. Read the outputs and check the splice contract: exact raw backend for
+   `a >= T`, C1 join at `T`, exactly one front-end inflection, <=3 total,
+   `V(T)/T` global CMAI maximum, zero curves at 2/20/24.
+3. Inspect the actual curve panels and independently count inflections; check
+   one volume peak and no ripples.
+4. Compute the remaining gates and record every shape-limited and
+   backend-conflict row.
+5. Update this note, #39, `ROADMAP.md`, `CHANGE_LOG.md`, and `EVIDENCE_LOG.md`
+   only with verified results.
+6. If and only if the splice set passes review, prepare the review page and
+   re-run the TSA 08 estate join on v3.5. Do not publish before review.
+
+## 9. Full-BC VRI join and QC CMAI distribution (2026-12-05)
+
+Evidence recorded for the frozen 485-curve layer and the final full-BC layer.
+This section changes no live curve, gate, or review status in this note.
+
+### 9.1 Full-BC VRI 2025 join
+
+**Final full-BC layer (100% of the eligible frame, 2026-12-05).** The final
+layer covers **1,647/1,647 demand keys** and
+**4,240,756/4,240,756 eligible polygons**
+(**47,523,330.7/47,523,330.7 ha**), with **0 unmatched** and **0 missing keys**.
+Source: provincial VRI 2025 Rank 1 layer
+(`femic-public-data/data/bc/vri/2025/VEG_COMP_LYR_R1_POLY_2025.gdb`, layer
+`VEG_COMP_LYR_R1_POLY`). The final layer uses no old curve, overwrites no 485
+row, and applies no new gate.
+
+| Source group | Area ha | Share |
+|---|---:|---:|
+| `tile_exact` | 24,925,897.2 | 52.45% |
+| `new_fit_catalog` | 8,051,957.7 | 16.94% |
+| `new_fit_extended` | 7,365,398.1 | 15.50% |
+| `donor_same_bec_species` | 1,139,351.2 | 2.40% |
+| `donor_same_bec_group` | 2,348,998.1 | 4.94% |
+| `donor_cross_bec_species` | 146,331.5 | 0.31% |
+| `donor_cross_bec_group` | 389,349.1 | 0.82% |
+| `cross_tile_exact` | 5,768.8 | 0.01% |
+| `cross_tile_group` | 3,149,974.6 | 6.63% |
+| `nearest_group_proxy` | 304.4 | 0.0006% |
+
+**52.45% is tile-exact; 47.55% is new fit, VDYP donor, cross-tile, or labeled
+proxy. The page does not claim all coverage is tile-exact.**
+
+The 27 keys still invalid in the extended target were routed to 6
+`cross_tile_exact` + 21 `cross_tile_group`; the 7 no-candidate keys (304.4 ha)
+received `nearest_group_proxy`.
+
+Validation: **1,252/1,252 added curves pass the four hard checks**;
+**35/35 independent checks**; the existing 2,334,022 v3.10 rows are preserved;
+the 485-curve delivery checksums are unchanged.
+
+#### Tile-exact baseline (historical, superseded)
+
+Before the final layer, the read-only attribute join of the same VRI layer to
+the frozen 485-curve layer matched 2,334,022 polygons / 24,925,897.2 ha. That is
+the tile-exact baseline, not the current coverage result.
+
+| Frame | Polygons | Area ha |
+|---|---:|---:|
+| Provincial VRI 2025 | 7,154,522 | 101,830,983.6 |
+| Eligible | 4,240,756 | 47,523,330.7 |
+| Matched tile-exact | 2,334,022 | 24,925,897.2 |
+| Not matched by tile-exact | 1,906,734 | 22,597,433.5 |
+
+The tile-exact baseline covered 52.45% of the eligible frame and 24.48% of the
+provincial VRI area; 299 of 485 curves were used. The final layer above
+supersedes it and assigns every remaining polygon.
+
+Unmatched polygons by class in the tile-exact baseline: `no_curve_for_bec`
+1,858,855; `no_curve_for_bec_species` 41,178; `no_curve_species_unmapped`
+3,403; `no_curve_for_tile` 3,298.
+
+Top unmatched BEC zones in the tile-exact baseline: ESSF 9.505M ha (42.06%), SWB
+2.437M ha (10.78%), SBS 2.102M ha (9.30%), MS 1.610M ha (7.12%), ICH 1.562M ha
+(6.91%), CWH 1.192M ha (5.27%), MH 1.175M ha (5.20%), IDF 1.087M ha (4.81%).
+
+TSA 08 reproduces the existing pilot result exactly on the checkpoint frame:
+357,712 polygons / 3,767,849.3 ha / 42 UIDs, with UID equality 357,712/357,712.
+TSA 08 is a validation sample, not the BC estate.
+
+**Cause of the tile-exact gap (historical).** The 485-curve layer covers 65
+tiles / 28 TSAs, but each tile carries only its source TSA's BEC set (TSA 08,
+for example, has BWBS only). ESSF, SWB, SBS, MS, ICH, and other BECs inside
+those tiles had no tile-local curve. The baseline join did not borrow curves
+across tiles and did not use an old curve, so the gap was a curve-layer
+coverage gap, not a join failure. The final layer closes it with new fits, VDYP
+donors, cross-tile 485 candidates, and the labeled nearest-group proxy.
+
+### 9.2 QC CMAI distribution
+
+| Scope | Median CMAI ratio | Distribution |
+|---|---:|---|
+| 674-curve QC layer, unweighted | 0.411269 | 567 of 674 curves below 0.5 |
+| Estate area-weighted: 31,372,513.2 ha / 833,496 DTs / 96 curves | 0.402642 | 74.33% below 0.5; 25.67% in 0.5-0.8; 0% at/above 0.8 |
+
+The ratio is candidate CMAI value / VDYP CMAI value.
+
+**QC proxy-flag count (674-curve layer).** 61 of the 674 valid curves carry the
+`proxy_flag = inflection_count`: 47 curves with 4/6/8 total inflections, plus 14
+curves resolved by the earlier join fix (`J = J_base − 5`). All 674 curves are
+valid; there are 0 failures and 0 `taper_shape_unreachable`/`infeasible` rows.
+Source: `tmp/qc_yield/qc_tail_closure/summary.json`; presentation copy:
+`ui/public/qc_proxy_flags.json`.
+
+Per `notes/bc_v3_dev_notes.md` §0.2, a proxy may raise a flag; it may not create
+a failure. Only a `user_directive` gate can produce a failure or `infeasible`
+status. The 61 inflection-count cases are flags on valid curves, not failures.
+
+The 35 low-ratio count is the 485-curve BC layer, not the 674-curve QC layer.
+That BC layer separately carries 35 low CMAI ratio flags, 208 mature Δ > 0.10
+flags, and 14 curves with both; these are descriptive, not gates. The 674
+proxy-flag count is not a BC 485-curve count, and the 35/208/14 counts are not
+QC 674-curve statuses. The distribution is descriptive; it adds no gate and
+changes no curve.
+
+### 9.3 Artifacts and boundary
+
+- `ui/bc-v310-review.html`
+- `ui/qc-estate-join.html`
+- `tmp/bc_all/vri_full_join/final/final_coverage_summary.json`
+- `tmp/bc_all/vri_full_join/final/final_verification.json`
+- `tmp/bc_all/vri_full_join/final/REPORT_final.md`
+- `ui/public/bc_vri_final_coverage.json`
+- `tmp/bc_all/vri_full_join/REPORT.md`
+- `ui/public/bc_vri_full_join.json`
+- `ui/public/qc_mai_distribution.json`
+- `ui/public/qc_proxy_flags.json`
+- `scripts/check_qc_proxy_flags.py`
+
+No new gates, no old curve, no curve overwrite; the live BC default remains
+unchanged.
+
+## 10. 9-TSA extension and RSYC evidence (2026-12-05)
+
+Status: in progress; no completion claim.
+
+The 485 base exists. The 9-TSA extension applies the 485 logic (raw RSYC
+backend, VDYP CMAI target, `J`/`s` front) to the extension keys. The RSYC pilot
+covers 20 keys; the full missing-key set is 1,252. Pilot v2 is complete at
+`tmp/bc_all/vri_full_join/rsyc_full/pilot/` (20/20 four hard checks; see
+`REPORT_pilot_v2.md`); it is a pilot, not the extension build.
+
+The inflection A/B test diagnosed two proxy effects: the 2-3 inflection hard
+check caused the late-J cases, while the CMAI band caused the
+heavy-suppression cases. The current blocker is raw RSYC CMAI 1-27; both
+diagnoses remain open. No portal, live BC v4.21, model, data-submodule, or
+curve change.
