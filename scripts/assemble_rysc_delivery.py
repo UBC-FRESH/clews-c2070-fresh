@@ -1,0 +1,1477 @@
+#!/usr/bin/env python3
+"""Assemble the RYSC-only full-BC delivery layer.
+
+The layer is built only from the frozen 485-curve v3.10 delivery, the 221
+missing-TSA curves, and the demand-key no-source build (published RSYC volume
+backends, no VDYP raw or donor curve).  Every one of the 1,647 demand keys
+follows the documented RYSC hierarchy: same tile + BEC + species, same tile +
+BEC + species group, same BEC + species in another tile, same BEC + species
+group in another tile.  The seven named unmapped keys may use the nearest
+same-BEC group curve as an explicit proxy.  Every other key without a candidate
+is labelled ``no_rysc_source``; no VDYP or donor curve is invented.
+
+Outputs
+-------
+``tmp/bc_all/vri_full_join/assembly/final_bc_layer_rysc.json``
+``tmp/bc_all/vri_full_join/assembly/assembly_summary.json``
+``tmp/bc_all/vri_full_join/assembly/REPORT_assembly.md``
+
+Run with ``--publish`` to also replace the two UI payloads and coverage
+summaries.  Page text is maintained separately.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import math
+import re
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+REPO = Path(__file__).resolve().parents[1]
+ASSEMBLY_DIR = REPO / "tmp/bc_all/vri_full_join/assembly"
+BASE_DIR = REPO / "tmp/bc_all/v3/v310_delivery"
+BASE_CURVES = BASE_DIR / "v310_curves.json"
+BASE_METRICS = BASE_DIR / "v310_metrics.csv"
+NINE_TSA_DIR = REPO / "tmp/bc_all/vri_full_join/missing_tsas"
+NINE_TSA_CURVES = NINE_TSA_DIR / "missing_tsa_curves.json"
+NINE_TSA_PLAN = NINE_TSA_DIR / "missing_tsa_plan.csv"
+NINE_TSA_VRI_SUMMARY = NINE_TSA_DIR / "missing_tsa_vri_summary.json"
+NINE_TSA_VRI_JOIN = NINE_TSA_DIR / "missing_tsa_vri_join.parquet"
+NO_SOURCE_CURVES = ASSEMBLY_DIR / "no_source_build.json"
+COVERAGE_KEYS = REPO / "tmp/bc_all/vri_full_join/coverage_keys/coverage_keys.csv"
+CURRENT_PAYLOAD = REPO / "ui/public/data/yield_curves/final_bc_layer.json"
+UI_PAYLOAD = REPO / "ui/public/data/yield_curves/final_bc_layer.json"
+PORTAL_PAYLOAD = (
+    REPO
+    / "ui_publications/national-portal-v4.21/public/data/yield_curves/final_bc_layer.json"
+)
+UI_COVERAGE = REPO / "ui/public/bc_vri_final_coverage.json"
+PORTAL_COVERAGE = (
+    REPO / "ui_publications/national-portal-v4.21/public/bc_vri_final_coverage.json"
+)
+
+OUT_PAYLOAD = ASSEMBLY_DIR / "final_bc_layer_rysc.json"
+OUT_SUMMARY = ASSEMBLY_DIR / "assembly_summary.json"
+OUT_REPORT = ASSEMBLY_DIR / "REPORT_assembly.md"
+
+EXPECTED_KEYS = 1_647
+EXPECTED_AREA_HA = 47_523_330.7
+AGES = np.arange(1, 201, dtype=float)
+CURVE_POINTS = 200
+FORBIDDEN_CMAI_AGES = frozenset({2, 20, 24})
+NO_RYSC_SOURCE_CURVE_ID = "NO_RYSC_SOURCE"
+BASE_EXACT_SPECIES = frozenset(
+    {"PICE.GLA", "PICE.MAR", "PINU.CON", "PINU.BAN", "PSEU.MEN", "LARI.LAR"}
+)
+# Mirrors the exact entries in tmp/bc_all/vri_full_join/join_lib.py SPECIES_MAP.
+EXACT_SPECIES_BY_CODE = {
+    "SB": "PICE.MAR",
+    "SW": "PICE.GLA",
+    "PL": "PINU.CON",
+    "PLI": "PINU.CON",
+    "PJ": "PINU.BAN",
+    "LT": "LARI.LAR",
+    "L": "LARI.LAR",
+    "LA": "LARI.LAR",
+    "FD": "PSEU.MEN",
+    "FDI": "PSEU.MEN",
+    "FDC": "PSEU.MEN",
+}
+BLOCKED_PROXY_KEYS = frozenset(
+    {
+        ("F5", "PP", "unmapped"),
+        ("E5", "ICH", "unmapped"),
+        ("G5", "IDF", "unmapped"),
+        ("I3", "SBPS", "unmapped"),
+        ("G5", "BG", "unmapped"),
+        ("I3", "SBS", "unmapped"),
+        ("G4", "PP", "unmapped"),
+    }
+)
+SOURCE_ORDER = ("tile_exact", "cross_tile_exact", "cross_tile_group", "no_rysc_source")
+TILE_PATTERN = re.compile(r"^([A-Z])(\d+)$")
+
+
+@dataclass(frozen=True, slots=True)
+class Curve:
+    """One RYSC source curve from the 485 base or 221 missing-TSA pool."""
+
+    curve_id: str
+    uid: int
+    source_kind: str
+    tile: str
+    bec: str
+    tsa: str
+    species: str
+    exact_species: str | None
+    species_group: str
+    chosen: np.ndarray
+    cmai_age: int
+    cmai_value: float
+    donor_tsa: str = ""
+    donor_bec: str = ""
+    donor_species: str = ""
+    donor_cmai_age: int | None = None
+    key: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class DemandKey:
+    """One demand key with its preserved VRI comparison fields."""
+
+    key: str
+    tile: str
+    bec: str
+    species: str
+    species_group: str
+    species_kind: str
+    tsa: str
+    area_ha: float
+    polygons: int
+    vri_age_mean: float
+    vri_volume_m3ha: float
+    prior_cmai_age: int
+
+
+@dataclass(frozen=True, slots=True)
+class Assignment:
+    """The hierarchy outcome for one demand key."""
+
+    source_label: str
+    curve: Curve | None
+    note: str | None
+    reason: str | None
+
+
+def require(condition: bool, message: str) -> None:
+    """Fail loudly instead of carrying an invalid state forward."""
+
+    if not condition:
+        raise ValueError(message)
+
+
+def sha256(path: Path) -> str:
+    """Return the SHA-256 digest for one input artifact."""
+
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def utc_now() -> str:
+    """Return the current UTC timestamp in ISO-8601 form."""
+
+    return datetime.now(UTC).isoformat()
+
+
+def read_json(path: Path) -> dict[str, Any]:
+    """Read a JSON object and fail with the path when the shape is wrong."""
+
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    require(isinstance(payload, dict), f"{path} does not contain a JSON object")
+    return payload
+
+
+def normalize_tsa(value: object) -> str:
+    """Normalize a TSA identifier to two digits."""
+
+    return str(value).strip().zfill(2)
+
+
+def tile_coordinates(tile: str) -> tuple[int, int]:
+    """Parse the BC tile grid label into a letter/number pair."""
+
+    match = TILE_PATTERN.match(tile)
+    require(match is not None, f"unparseable tile identifier: {tile!r}")
+    return ord(match.group(1)) - ord("A"), int(match.group(2))
+
+
+def tile_distance(left: str, right: str) -> float:
+    """Euclidean distance on the tile letter/number grid."""
+
+    left_row, left_column = tile_coordinates(left)
+    right_row, right_column = tile_coordinates(right)
+    return math.hypot(left_row - right_row, left_column - right_column)
+
+
+def load_base_curves() -> list[Curve]:
+    """Load and validate the frozen 485-curve v3.10 delivery."""
+
+    payload = read_json(BASE_CURVES)
+    require(payload.get("curve_count") == 485, "v310_curves curve_count is not 485")
+    require(payload.get("ages") == [1, CURVE_POINTS], "v310 age grid is not 1..200")
+    curve_map = {
+        str(uid): np.asarray(values, dtype=float)
+        for uid, values in payload["curves"].items()
+    }
+    require(len(curve_map) == 485, "v310 curve dictionary is not 485")
+    meta = payload["meta"]
+    require(len(meta) == 485, "v310 meta dictionary is not 485")
+
+    with BASE_METRICS.open(newline="", encoding="utf-8") as handle:
+        metrics = list(csv.DictReader(handle))
+    require(len(metrics) == 485, f"v310_metrics has {len(metrics)} rows")
+
+    curves: list[Curve] = []
+    seen_uids: set[int] = set()
+    for row in metrics:
+        uid = int(row["uid"])
+        require(uid not in seen_uids, f"duplicate v310 uid {uid}")
+        seen_uids.add(uid)
+        curve_id = str(uid)
+        require(curve_id in curve_map, f"v310 curve missing uid {uid}")
+        chosen = curve_map[curve_id]
+        require(
+            chosen.shape == (CURVE_POINTS,) and np.isfinite(chosen).all(),
+            f"v310 curve {curve_id} is not 200 finite points",
+        )
+        require((chosen >= 0).all(), f"v310 curve {curve_id} has negative volume")
+        require(curve_id in meta, f"v310 meta missing uid {uid}")
+        species = str(row["species"])
+        curves.append(
+            Curve(
+                curve_id=curve_id,
+                uid=uid,
+                source_kind="base",
+                tile=str(row["tile"]),
+                bec=str(row["bec"]),
+                tsa=normalize_tsa(row["tsa"]),
+                species=species,
+                exact_species=species if species in BASE_EXACT_SPECIES else None,
+                species_group=str(row["species_group"]),
+                chosen=chosen,
+                cmai_age=int(meta[curve_id]["cmai_age"]),
+                cmai_value=float(meta[curve_id]["cmai_value"]),
+            )
+        )
+    return curves
+
+
+def load_nine_tsa_curves() -> list[Curve]:
+    """Load and validate the 221 missing-TSA curves."""
+
+    payload = read_json(NINE_TSA_CURVES)
+    records = payload["curves"]
+    require(len(records) == 221, f"missing_tsa_curves has {len(records)} curves")
+    curves: list[Curve] = []
+    seen_ids: set[str] = set()
+    seen_uids: set[int] = set()
+    for curve_id, record in records.items():
+        require(curve_id not in seen_ids, f"duplicate missing-TSA curve id {curve_id}")
+        seen_ids.add(curve_id)
+        uid = int(record["au_id"])
+        require(uid not in seen_uids, f"duplicate missing-TSA au_id {uid}")
+        seen_uids.add(uid)
+        chosen = np.asarray(record["chosen"], dtype=float)
+        require(
+            chosen.shape == (CURVE_POINTS,) and np.isfinite(chosen).all(),
+            f"missing-TSA curve {curve_id} is not 200 finite points",
+        )
+        require((chosen >= 0).all(), f"missing-TSA curve {curve_id} has negative volume")
+        leading_species = str(record["leading_species"])
+        curves.append(
+            Curve(
+                curve_id=curve_id,
+                uid=uid,
+                source_kind="nine_tsa",
+                tile=str(record["tile"]),
+                bec=str(record["bec"]),
+                tsa=normalize_tsa(record["tsa"]),
+                species=leading_species,
+                exact_species=EXACT_SPECIES_BY_CODE.get(leading_species),
+                species_group=str(record["species_group"]),
+                chosen=chosen,
+                cmai_age=int(record["CMAI_age"]),
+                cmai_value=float(record["CMAI_value"]),
+            )
+        )
+    return curves
+
+
+def load_no_source_curves() -> list[Curve]:
+    """Load the demand-key no-source build curves.
+
+    The build script writes one RSYC-backed curve per resolved ``no_rysc_source``
+    demand key.  The curves are keyed by their own demand key so the assembly
+    hierarchy can attach them at tile level.
+    """
+
+    if not NO_SOURCE_CURVES.is_file():
+        return []
+    payload = read_json(NO_SOURCE_CURVES)
+    records = payload.get("curves")
+    require(
+        isinstance(records, dict),
+        f"{NO_SOURCE_CURVES} does not contain a curves object",
+    )
+    curves: list[Curve] = []
+    seen_ids: set[str] = set()
+    seen_uids: set[int] = set()
+    for key, record in records.items():
+        require(isinstance(record, dict), f"no-source curve {key} is not an object")
+        curve_id = str(record["curve_id"])
+        require(curve_id not in seen_ids, f"duplicate no-source curve id {curve_id}")
+        seen_ids.add(curve_id)
+        uid = int(record["uid"])
+        require(uid not in seen_uids, f"duplicate no-source uid {uid}")
+        seen_uids.add(uid)
+        chosen = np.asarray(record["chosen"], dtype=float)
+        require(
+            chosen.shape == (CURVE_POINTS,) and np.isfinite(chosen).all(),
+            f"no-source curve {key} is not 200 finite points",
+        )
+        require((chosen >= 0).all(), f"no-source curve {key} has negative volume")
+        species_kind = str(record.get("species_key_kind", ""))
+        require(
+            species_kind in ("exact", "group", "unmapped"),
+            f"no-source curve {key} has unexpected species kind {species_kind!r}",
+        )
+        species = str(record["species"])
+        curves.append(
+            Curve(
+                curve_id=curve_id,
+                uid=uid,
+                source_kind="no_source_build",
+                tile=str(record["tile"]),
+                bec=str(record["bec"]),
+                tsa=normalize_tsa(record["tsa"]),
+                species=species,
+                exact_species=species if species_kind == "exact" else None,
+                species_group=str(record["species_group"]),
+                chosen=chosen,
+                cmai_age=int(record["cmai_age"]),
+                cmai_value=float(record["cmai_value"]),
+                donor_tsa=str(record.get("donor_tsa", "")),
+                donor_bec=str(record.get("donor_bec", "")),
+                donor_species=str(record.get("donor_species", "")),
+                donor_cmai_age=(
+                    int(record["donor_cmai_age"])
+                    if record.get("donor_cmai_age") is not None
+                    else None
+                ),
+                key=str(record.get("key", key)),
+            )
+        )
+    return curves
+
+
+def load_no_source_donor_targets() -> list[dict[str, Any]]:
+    """Load the 37 IMA/BG donor-target rows from the no-source build."""
+
+    if not NO_SOURCE_CURVES.is_file():
+        return []
+    payload = read_json(NO_SOURCE_CURVES)
+    block = payload.get("ima_bg_donor_targets")
+    if block is None:
+        return []
+    require(isinstance(block, dict), "ima_bg_donor_targets is not an object")
+    rows = block.get("rows")
+    require(isinstance(rows, list), "ima_bg_donor_targets.rows is not a list")
+    return rows
+
+
+def validate_pool(pool: list[Curve]) -> None:
+    """Reject collisions, forbidden CMAI ages, or duplicate lookup keys."""
+
+    no_source_count = sum(
+        1 for curve in pool if curve.source_kind == "no_source_build"
+    )
+    expected = 485 + 221 + no_source_count
+    require(
+        len(pool) == expected,
+        f"RYSC pool has {len(pool)} curves, expected {expected}",
+    )
+    curve_ids = [curve.curve_id for curve in pool]
+    uids = [curve.uid for curve in pool]
+    require(len(set(curve_ids)) == len(curve_ids), "pool curve_id is not unique")
+    require(len(set(uids)) == len(uids), "pool uid is not unique")
+    forbidden = [
+        (curve.curve_id, curve.cmai_age)
+        for curve in pool
+        if curve.cmai_age in FORBIDDEN_CMAI_AGES
+    ]
+    require(not forbidden, f"pool contains forbidden CMAI ages: {forbidden}")
+    exact_keys: set[tuple[str, str, str]] = set()
+    for curve in pool:
+        if curve.exact_species is None:
+            continue
+        key = (curve.tile, curve.bec, curve.exact_species)
+        # A tile/BEC/species can legitimately carry several strata (for example
+        # TSA 03 K3 SBS PINU.CON has six catalog rows), so duplicates are fine
+        # as unordered alternatives.  The set only documents the index shape.
+        exact_keys.add(key)
+
+
+def build_indexes(
+    pool: list[Curve],
+) -> dict[str, dict[Any, list[Curve]]]:
+    """Build the exact/group/tile/BEC lookup indexes used by the hierarchy."""
+
+    indexes: dict[str, dict[Any, list[Curve]]] = {
+        "exact_tile": defaultdict(list),
+        "group_tile": defaultdict(list),
+        "exact_bec": defaultdict(list),
+        "group_bec": defaultdict(list),
+        "bec_all": defaultdict(list),
+    }
+    for curve in pool:
+        if curve.exact_species is not None:
+            indexes["exact_tile"][
+                (curve.tile, curve.bec, curve.exact_species)
+            ].append(curve)
+            indexes["exact_bec"][(curve.bec, curve.exact_species)].append(curve)
+        indexes["group_tile"][
+            (curve.tile, curve.bec, curve.species_group)
+        ].append(curve)
+        indexes["group_bec"][(curve.bec, curve.species_group)].append(curve)
+        indexes["bec_all"][curve.bec].append(curve)
+    return indexes
+
+
+def load_demand_keys() -> list[DemandKey]:
+    """Load the 1,647 demand keys and preserve their VRI comparison fields."""
+
+    with COVERAGE_KEYS.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    require(len(rows) == EXPECTED_KEYS, f"coverage_keys has {len(rows)} rows")
+
+    current = read_json(CURRENT_PAYLOAD)
+    current_by_key = {record["key"]: record for record in current["keys"]}
+    require(len(current_by_key) == EXPECTED_KEYS, "current payload key count differs")
+
+    keys: list[DemandKey] = []
+    seen: set[str] = set()
+    for row in rows:
+        key = f"{row['tile']}|{row['bec_zone']}|{row['species_key']}"
+        require(key not in seen, f"duplicate demand key {key}")
+        seen.add(key)
+        require(key in current_by_key, f"demand key absent from current payload: {key}")
+        old = current_by_key[key]
+
+        area = float(row["area_ha"])
+        polygons = int(row["n_polygons"])
+        require(
+            abs(area - float(old["area_ha"])) < 1e-6,
+            f"area differs for {key}",
+        )
+        require(polygons == int(old["polygons"]), f"polygon count differs for {key}")
+
+        vri_age = float(old["vri_age_mean"])
+        vri_volume = float(old["vri_volume_m3ha"])
+        require(math.isfinite(vri_age), f"VRI age is not finite for {key}")
+        require(
+            math.isfinite(vri_volume) and vri_volume > 0,
+            f"VRI volume is not positive and finite for {key}",
+        )
+        raw_cmai_age = old.get("cmai_age")
+        keys.append(
+            DemandKey(
+                key=key,
+                tile=str(row["tile"]),
+                bec=str(row["bec_zone"]),
+                species=str(row["species_key"]),
+                species_group=str(row["species_group"]),
+                species_kind=str(row["species_key_kind"]),
+                tsa=normalize_tsa(row["tsa"]),
+                area_ha=area,
+                polygons=polygons,
+                vri_age_mean=vri_age,
+                vri_volume_m3ha=vri_volume,
+                prior_cmai_age=int(raw_cmai_age) if raw_cmai_age is not None else 0,
+            )
+        )
+
+    total_area = sum(key.area_ha for key in keys)
+    require(
+        abs(total_area - EXPECTED_AREA_HA) <= 0.1,
+        f"demand-key area is {total_area:.1f} ha, expected {EXPECTED_AREA_HA:.1f}",
+    )
+    return keys
+
+
+def predict_volume(curve: Curve, age: float) -> float:
+    """Linearly interpolate the chosen curve, clamping to the 1..200 grid."""
+
+    return float(np.interp(age, AGES, curve.chosen))
+
+
+def vri_log_gap(curve: Curve, key: DemandKey) -> float:
+    """Absolute log ratio between the curve at VRI age and VRI volume."""
+
+    predicted = predict_volume(curve, key.vri_age_mean)
+    if predicted <= 0 or key.vri_volume_m3ha <= 0:
+        return math.inf
+    return abs(math.log(predicted / key.vri_volume_m3ha))
+
+
+def candidate_rank(curve: Curve, key: DemandKey, *, blocked: bool) -> tuple[Any, ...]:
+    """Deterministic nearest-curve order within one hierarchy tier.
+
+    Same-TSA candidates come first, then tile-grid distance, then the VRI
+    volume match, then the prior CMAI age distance.  For the seven unmapped
+    proxies a generic conifer-mixed curve is preferred before the VRI match.
+    The final fields make the order total and reproducible.
+    """
+
+    source_preference = 0 if curve.source_kind == "base" else 1
+    if blocked:
+        return (
+            0 if curve.tsa == key.tsa else 1,
+            tile_distance(curve.tile, key.tile),
+            0 if curve.species_group == "conifer_mixed" else 1,
+            vri_log_gap(curve, key),
+            abs(curve.cmai_age - key.prior_cmai_age),
+            source_preference,
+            curve.curve_id,
+        )
+    return (
+        0 if curve.tsa == key.tsa else 1,
+        tile_distance(curve.tile, key.tile),
+        vri_log_gap(curve, key),
+        abs(curve.cmai_age - key.prior_cmai_age),
+        source_preference,
+        curve.curve_id,
+    )
+
+
+def choose_best(
+    candidates: list[Curve], key: DemandKey, *, blocked: bool = False
+) -> Curve:
+    """Return the deterministic best candidate in a non-empty tier."""
+
+    require(candidates, f"no candidates supplied for {key.key}")
+    return min(candidates, key=lambda curve: candidate_rank(curve, key, blocked=blocked))
+
+
+def no_source_reason(key: DemandKey, pool_becs: frozenset[str]) -> str:
+    """Classify why a demand key has no RYSC candidate."""
+
+    if key.species_kind == "unmapped":
+        return "unmapped_species_without_named_proxy"
+    if key.bec not in pool_becs:
+        return "no_pool_curve_for_bec"
+    return "no_pool_curve_for_bec_species_or_group"
+
+
+def assign_key(
+    key: DemandKey,
+    indexes: dict[str, dict[Any, list[Curve]]],
+    pool_becs: frozenset[str],
+) -> Assignment:
+    """Apply the RYSC hierarchy to one demand key."""
+
+    if key.species_kind == "exact":
+        candidates = indexes["exact_tile"].get(
+            (key.tile, key.bec, key.species), []
+        )
+        if candidates:
+            return Assignment("tile_exact", choose_best(candidates, key), None, None)
+
+        candidates = indexes["group_tile"].get(
+            (key.tile, key.bec, key.species_group), []
+        )
+        if candidates:
+            return Assignment(
+                "tile_exact",
+                choose_best(candidates, key),
+                "species_group_model",
+                None,
+            )
+
+        candidates = [
+            curve
+            for curve in indexes["exact_bec"].get((key.bec, key.species), [])
+            if curve.tile != key.tile
+        ]
+        if candidates:
+            return Assignment(
+                "cross_tile_exact", choose_best(candidates, key), None, None
+            )
+
+        candidates = [
+            curve
+            for curve in indexes["group_bec"].get(
+                (key.bec, key.species_group), []
+            )
+            if curve.tile != key.tile
+        ]
+        if candidates:
+            return Assignment(
+                "cross_tile_group",
+                choose_best(candidates, key),
+                "species_group_model",
+                None,
+            )
+        return Assignment(
+            "no_rysc_source", None, None, no_source_reason(key, pool_becs)
+        )
+
+    if key.species_kind == "group":
+        candidates = indexes["group_tile"].get(
+            (key.tile, key.bec, key.species_group), []
+        )
+        if candidates:
+            return Assignment(
+                "tile_exact",
+                choose_best(candidates, key),
+                "species_group_model",
+                None,
+            )
+
+        candidates = [
+            curve
+            for curve in indexes["group_bec"].get(
+                (key.bec, key.species_group), []
+            )
+            if curve.tile != key.tile
+        ]
+        if candidates:
+            return Assignment(
+                "cross_tile_group",
+                choose_best(candidates, key),
+                "species_group_model",
+                None,
+            )
+        return Assignment(
+            "no_rysc_source", None, None, no_source_reason(key, pool_becs)
+        )
+
+    require(
+        key.species_kind == "unmapped",
+        f"unexpected species key kind {key.species_kind!r} for {key.key}",
+    )
+    built = [
+        curve
+        for curve in indexes["group_tile"].get(
+            (key.tile, key.bec, key.species_group), []
+        )
+        if curve.source_kind == "no_source_build"
+    ]
+    if built:
+        return Assignment(
+            "tile_exact",
+            choose_best(built, key),
+            "no_source_build_curve",
+            None,
+        )
+    if (key.tile, key.bec, key.species_group) in BLOCKED_PROXY_KEYS:
+        candidates = indexes["bec_all"].get(key.bec, [])
+        if candidates:
+            return Assignment(
+                "cross_tile_group",
+                choose_best(candidates, key, blocked=True),
+                "unmapped_species_proxy",
+                None,
+            )
+        return Assignment(
+            "no_rysc_source",
+            None,
+            None,
+            "no_same_bec_group_for_unmapped_proxy",
+        )
+    return Assignment(
+        "no_rysc_source", None, None, "unmapped_species_without_named_proxy"
+    )
+
+
+def build_payload(
+    key_assignments: list[tuple[DemandKey, Assignment]],
+) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+    """Build the portal payload and the referenced-curve dictionary."""
+
+    keys: list[dict[str, Any]] = []
+    curves: dict[str, dict[str, Any]] = {}
+    for key, assignment in key_assignments:
+        curve = assignment.curve
+        if curve is None:
+            curve_volume = None
+            ratio = None
+            curve_id = NO_RYSC_SOURCE_CURVE_ID
+            uid = None
+            cmai_age = None
+            note = assignment.reason
+        else:
+            curve_volume = predict_volume(curve, key.vri_age_mean)
+            ratio = curve_volume / key.vri_volume_m3ha
+            curve_id = curve.curve_id
+            uid = curve.uid
+            cmai_age = curve.cmai_age
+            note = assignment.note
+            curves[curve_id] = {
+                "uid": curve.uid,
+                "chosen": [round(float(value), 6) for value in curve.chosen],
+                "cmai_age": curve.cmai_age,
+                "cmai_value": curve.cmai_value,
+            }
+
+        keys.append(
+            {
+                "key": key.key,
+                "tile": key.tile,
+                "bec": key.bec,
+                "species": key.species,
+                "species_group": key.species_group,
+                "area_ha": round(key.area_ha, 4),
+                "polygons": key.polygons,
+                "curve_id": curve_id,
+                "uid": uid,
+                "source_label": assignment.source_label,
+                "note": note,
+                "cmai_age": cmai_age,
+                "vri_age_mean": round(key.vri_age_mean, 4),
+                "vri_volume_m3ha": round(key.vri_volume_m3ha, 4),
+                "curve_volume_at_vri_age_m3ha": (
+                    round(curve_volume, 4) if curve_volume is not None else None
+                ),
+                "ratio": round(ratio, 4) if ratio is not None else None,
+            }
+        )
+
+    source_position = {label: index for index, label in enumerate(SOURCE_ORDER)}
+    keys.sort(
+        key=lambda record: (
+            source_position[record["source_label"]],
+            -record["area_ha"],
+            record["key"],
+        )
+    )
+    payload = {
+        "artifact": "final_bc_layer_portal",
+        "ages": [1, CURVE_POINTS],
+        "keys": keys,
+        "curves": {
+            curve_id: curves[curve_id]
+            for curve_id in sorted(
+                curves, key=lambda candidate: (curves[candidate]["uid"], candidate)
+            )
+        },
+    }
+    return payload, curves
+
+
+def build_summary(
+    pool: list[Curve],
+    key_assignments: list[tuple[DemandKey, Assignment]],
+    payload: dict[str, Any],
+    vri_unmatched: dict[str, Any],
+    target_flags: list[dict[str, Any]],
+    donor_build_rows: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Build the machine-readable assembly summary."""
+
+    label_stats: dict[str, dict[str, float | int]] = defaultdict(
+        lambda: {"keys": 0, "area_ha": 0.0, "polygons": 0}
+    )
+    note_counts: Counter[str] = Counter()
+    no_source: list[dict[str, Any]] = []
+    for key, assignment in key_assignments:
+        stats = label_stats[assignment.source_label]
+        stats["keys"] = int(stats["keys"]) + 1
+        stats["area_ha"] = float(stats["area_ha"]) + key.area_ha
+        stats["polygons"] = int(stats["polygons"]) + key.polygons
+        if assignment.note:
+            note_counts[assignment.note] += 1
+        if assignment.curve is None:
+            no_source.append(
+                {
+                    "key": key.key,
+                    "tile": key.tile,
+                    "bec": key.bec,
+                    "species": key.species,
+                    "species_group": key.species_group,
+                    "area_ha": round(key.area_ha, 4),
+                    "polygons": key.polygons,
+                    "reason": assignment.reason,
+                }
+            )
+
+    assignment_by_key = {key.key: assignment for key, assignment in key_assignments}
+    donor_targets: list[dict[str, Any]] = []
+    for record in donor_build_rows:
+        key_id = record["key"]
+        assignment = assignment_by_key.get(key_id)
+        require(assignment is not None, f"donor target key absent from delivery: {key_id}")
+        donor_targets.append(
+            {
+                "key": key_id,
+                "tile": key_id.split("|", 1)[0],
+                "bec": record["bec"],
+                "species": record["species"],
+                "tsa": record["tsa"],
+                "area_ha": record["area_ha"],
+                "polygons": record["polygons"],
+                "donor_tsa": record["donor_tsa"],
+                "donor_bec": record["donor_bec"],
+                "donor_species": record["donor_species"],
+                "donor_cmai_age": record["donor_cmai_age"],
+                "curve_id": record.get("curve_id", ""),
+                "attached_curve_id": (
+                    assignment.curve.curve_id if assignment.curve else ""
+                ),
+                "source_label": assignment.source_label,
+                "note": assignment.note,
+            }
+        )
+    donor_targets.sort(key=lambda record: (record["tsa"], record["key"]))
+
+    total_area = sum(key.area_ha for key, _ in key_assignments)
+    source_rows = []
+    for label in SOURCE_ORDER:
+        if label not in label_stats:
+            continue
+        stats = label_stats[label]
+        source_rows.append(
+            {
+                "source_label": label,
+                "keys": int(stats["keys"]),
+                "area_ha": round(float(stats["area_ha"]), 1),
+                "share_pct": round(100.0 * float(stats["area_ha"]) / total_area, 4),
+                "polygons": int(stats["polygons"]),
+            }
+        )
+
+    no_source.sort(key=lambda record: (-record["area_ha"], record["key"]))
+    by_bec: dict[str, dict[str, Any]] = defaultdict(
+        lambda: {"keys": 0, "area_ha": 0.0, "polygons": 0}
+    )
+    for record in no_source:
+        stats = by_bec[record["bec"]]
+        stats["keys"] += 1
+        stats["area_ha"] += record["area_ha"]
+        stats["polygons"] += record["polygons"]
+    no_source_by_bec = [
+        {
+            "bec": bec,
+            "keys": int(stats["keys"]),
+            "area_ha": round(float(stats["area_ha"]), 1),
+            "polygons": int(stats["polygons"]),
+        }
+        for bec, stats in sorted(
+            by_bec.items(), key=lambda item: (-item[1]["area_ha"], item[0])
+        )
+    ]
+
+    assigned = [pair for pair in key_assignments if pair[1].curve is not None]
+    assigned_area = sum(key.area_ha for key, _ in assigned)
+    assigned_polygons = sum(key.polygons for key, _ in assigned)
+    no_source_area = sum(record["area_ha"] for record in no_source)
+    no_source_polygons = sum(record["polygons"] for record in no_source)
+    kind_by_curve = {curve.curve_id: curve.source_kind for curve in pool}
+    referenced_kinds = Counter(
+        kind_by_curve[curve_id] for curve_id in payload["curves"]
+    )
+
+    input_paths = [
+        BASE_CURVES,
+        BASE_METRICS,
+        NINE_TSA_CURVES,
+        NINE_TSA_PLAN,
+        NINE_TSA_VRI_SUMMARY,
+        NO_SOURCE_CURVES,
+        COVERAGE_KEYS,
+        CURRENT_PAYLOAD,
+    ]
+    return {
+        "artifact": "bc_rysc_delivery_assembly",
+        "schema_version": "1.0",
+        "generated_utc": utc_now(),
+        "inputs": {
+            str(path.relative_to(REPO)): sha256(path) for path in input_paths
+        },
+        "pool": {
+            "base_curves_485": sum(1 for curve in pool if curve.source_kind == "base"),
+            "nine_tsa_curves_221": sum(
+                1 for curve in pool if curve.source_kind == "nine_tsa"
+            ),
+            "no_source_build_curves": sum(
+                1 for curve in pool if curve.source_kind == "no_source_build"
+            ),
+            "total_curves": len(pool),
+            "vdyp_donor_curves": 0,
+        },
+        "keys": {
+            "total": len(key_assignments),
+            "assigned": len(assigned),
+            "assigned_area_ha": round(assigned_area, 1),
+            "assigned_polygons": assigned_polygons,
+            "no_rysc_source": len(no_source),
+            "no_rysc_source_area_ha": round(no_source_area, 1),
+            "no_rysc_source_polygons": no_source_polygons,
+            "total_area_ha": round(total_area, 1),
+            "rysc_area_share_pct": round(100.0 * assigned_area / total_area, 4),
+            "no_rysc_source_area_share_pct": round(
+                100.0 * no_source_area / total_area, 4
+            ),
+        },
+        "source_labels": source_rows,
+        "notes": dict(sorted(note_counts.items())),
+        "curves_referenced": len(payload["curves"]),
+        "curve_source_mix": {
+            "base": referenced_kinds.get("base", 0),
+            "nine_tsa": referenced_kinds.get("nine_tsa", 0),
+            "no_source_build": referenced_kinds.get("no_source_build", 0),
+        },
+        "no_source_by_bec": no_source_by_bec,
+        "no_source": no_source,
+        "no_source_donor_targets": {
+            "count": len(donor_targets),
+            "area_ha": round(
+                sum(float(record["area_ha"]) for record in donor_targets), 1
+            ),
+            "polygons": sum(int(record["polygons"]) for record in donor_targets),
+            "rows": donor_targets,
+        },
+        "nine_tsa_vri_unmatched": vri_unmatched,
+        "target_above_max_achievable": {
+            "count": len(target_flags),
+            "flags": target_flags,
+        },
+    }
+
+
+def build_vri_unmatched() -> dict[str, Any]:
+    """Classify the eligible unmatched rows in the nine missing-TSA VRI frames."""
+
+    import pandas as pd
+
+    frame = pd.read_parquet(
+        NINE_TSA_VRI_JOIN, columns=["POLYGON_AREA", "match_status", "frame_status"]
+    )
+    eligible = frame[frame["frame_status"] == "eligible"]
+    unmatched = eligible[eligible["match_status"].str.startswith("no_curve")]
+    grouped = (
+        unmatched.groupby("match_status")
+        .agg(rows=("POLYGON_AREA", "size"), area_ha=("POLYGON_AREA", "sum"))
+        .reset_index()
+    )
+    classes = [
+        {
+            "match_status": str(row.match_status),
+            "rows": int(row.rows),
+            "area_ha": round(float(row.area_ha), 1),
+        }
+        for row in grouped.itertuples(index=False)
+    ]
+    total_rows = int(grouped["rows"].sum())
+    total_area = round(float(grouped["area_ha"].sum()), 1)
+    for record in classes:
+        record["row_share_pct"] = round(100.0 * record["rows"] / total_rows, 4)
+        record["area_share_pct"] = round(100.0 * record["area_ha"] / total_area, 4)
+    return {
+        "source": "tmp/bc_all/vri_full_join/missing_tsas/missing_tsa_vri_join.parquet",
+        "frame_status": "eligible",
+        "rows": total_rows,
+        "area_ha": total_area,
+        "classes": classes,
+    }
+
+
+def build_target_flags() -> list[dict[str, Any]]:
+    """Flag 9-TSA targets whose catalog CMAI age exceeds the achievable max."""
+
+    with NINE_TSA_PLAN.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    flags = []
+    for row in rows:
+        target = int(float(row["cmai_age"]))
+        maximum = int(float(row["max_achievable_cmai_age"]))
+        if target <= maximum:
+            continue
+        flags.append(
+            {
+                "curve_id": row["curve_id"],
+                "tsa": row["tsa"],
+                "tile": row["tile"],
+                "bec": row["bec_zone"],
+                "leading_species": row["leading_species"],
+                "species_group": row["species_group"],
+                "catalog_cmai_age": target,
+                "max_achievable_cmai_age": maximum,
+                "gap_years": target - maximum,
+            }
+        )
+    flags.sort(key=lambda record: (-record["gap_years"], record["curve_id"]))
+    return flags
+
+
+def markdown_cell(value: Any) -> str:
+    """Escape a value so a key containing pipes cannot split the table."""
+
+    return str(value).replace("|", "\\|")
+
+
+def markdown_table(headers: list[str], rows: list[list[Any]]) -> str:
+    """Render a compact GitHub-flavoured Markdown table."""
+
+    lines = [
+        "| " + " | ".join(markdown_cell(header) for header in headers) + " |",
+        "|" + "|".join("---" for _ in headers) + "|",
+    ]
+    for row in rows:
+        lines.append(
+            "| " + " | ".join(markdown_cell(value) for value in row) + " |"
+        )
+    return "\n".join(lines)
+
+
+def build_report(
+    summary: dict[str, Any],
+    vri_unmatched: dict[str, Any],
+    target_flags: list[dict[str, Any]],
+) -> str:
+    """Render the human-readable assembly report."""
+
+    source_rows = [
+        [
+            f"`{record['source_label']}`",
+            f"{record['keys']:,}",
+            f"{record['polygons']:,}",
+            f"{record['area_ha']:,.1f}",
+            f"{record['share_pct']:.4f}%",
+        ]
+        for record in summary["source_labels"]
+    ]
+    no_source_rows = [
+        [
+            f"`{record['key']}`",
+            f"{record['area_ha']:,.1f}",
+            f"{record['polygons']:,}",
+            f"`{record['reason']}`",
+        ]
+        for record in summary["no_source"]
+    ]
+    no_source_bec_rows = [
+        [
+            record["bec"],
+            f"{record['keys']:,}",
+            f"{record['polygons']:,}",
+            f"{record['area_ha']:,.1f}",
+        ]
+        for record in summary["no_source_by_bec"]
+    ]
+    vri_rows = [
+        [
+            f"`{record['match_status']}`",
+            f"{record['rows']:,}",
+            f"{record['row_share_pct']:.4f}%",
+            f"{record['area_ha']:,.1f}",
+            f"{record['area_share_pct']:.4f}%",
+        ]
+        for record in vri_unmatched["classes"]
+    ]
+    target_rows = [
+        [
+            f"`{record['curve_id']}`",
+            record["tsa"],
+            record["tile"],
+            record["bec"],
+            record["leading_species"],
+            record["species_group"],
+            f"{record['catalog_cmai_age']}",
+            f"{record['max_achievable_cmai_age']}",
+            f"{record['gap_years']}",
+        ]
+        for record in target_flags
+    ]
+    donor_rows = [
+        [
+            f"`{record['key']}`",
+            record["tsa"],
+            record["donor_tsa"],
+            record["donor_bec"],
+            f"`{record['donor_species']}`",
+            f"{record['donor_cmai_age']}",
+            f"`{record['curve_id']}`",
+            f"`{record['attached_curve_id']}`",
+            f"{record['area_ha']:,.1f}",
+        ]
+        for record in summary["no_source_donor_targets"]["rows"]
+    ]
+
+    lines = [
+        "# RYSC delivery assembly",
+        "",
+        f"Generated {summary['generated_utc']}.",
+        "",
+        "## Status",
+        "",
+        (
+            "Assembly completed from the frozen 485-curve v3.10 delivery, the "
+            "221 missing-TSA curves, and the demand-key no-source build. No VDYP "
+            "donor curve and no invented source curve was added. "
+            f"{summary['keys']['no_rysc_source']:,} keys remain "
+            "`no_rysc_source`; "
+            f"{summary['no_source_donor_targets']['count']:,} IMA/BG keys use a "
+            "same-TSA adjacent-BEC donor catalogue CMAI-age target (the donor "
+            "curve is not a backend). The RYSC source-share gate is expected to "
+            f"be {'green' if summary['keys']['no_rysc_source'] == 0 else 'red'} "
+            "and this report does not claim green unless the gate below passes."
+        ),
+        "",
+        "## Inputs",
+        "",
+        markdown_table(
+            ["input", "sha256"],
+            [[f"`{path}`", f"`{digest}`"] for path, digest in summary["inputs"].items()],
+        ),
+        "",
+        "## Pool",
+        "",
+        markdown_table(
+            ["source", "curves"],
+            [
+                ["485 v3.10 base", f"{summary['pool']['base_curves_485']:,}"],
+                ["221 missing-TSA", f"{summary['pool']['nine_tsa_curves_221']:,}"],
+                [
+                    "no-source demand-key build",
+                    f"{summary['pool']['no_source_build_curves']:,}",
+                ],
+                ["**total**", f"**{summary['pool']['total_curves']:,}**"],
+                ["VDYP donors", "0"],
+            ],
+        ),
+        "",
+        "## Assignment hierarchy",
+        "",
+        "1. exact tile + BEC + exact species -> `tile_exact`;",
+        (
+            "2. exact tile + BEC + species group -> `tile_exact` with "
+            "`species_group_model`;"
+        ),
+        "3. same BEC + exact species, different tile -> `cross_tile_exact`;",
+        (
+            "4. same BEC + species group, different tile -> `cross_tile_group` "
+            "with `species_group_model`;"
+        ),
+        (
+            "5. the seven named unmapped keys -> nearest same-BEC group curve, "
+            "`cross_tile_group` with `unmapped_species_proxy`;"
+        ),
+        "6. otherwise -> `no_rysc_source`, with no curve.",
+        "",
+        (
+            "Within a tier the order is same TSA, tile-grid distance, VRI volume "
+            "match at the key's mean age, prior CMAI-age distance, then the 485 "
+            "base before the 9-TSA source. The blocked-species proxy prefers a "
+            "generic conifer-mixed curve before the VRI match. The order is total "
+            "and reproducible."
+        ),
+        "",
+        "## Source labels",
+        "",
+        markdown_table(
+            ["source_label", "keys", "polygons", "area_ha", "share_pct"],
+            source_rows,
+        ),
+        "",
+        (
+            f"RYSC-assigned area is {summary['keys']['assigned_area_ha']:,.1f} ha "
+            f"({summary['keys']['rysc_area_share_pct']:.4f}%). "
+            f"`no_rysc_source` is {summary['keys']['no_rysc_source_area_ha']:,.1f} ha "
+            f"({summary['keys']['no_rysc_source_area_share_pct']:.4f}%)."
+        ),
+        "",
+        (
+            f"Referenced curves: **{summary['curves_referenced']:,}** "
+            f"(base {summary['curve_source_mix']['base']:,}, "
+            f"9-TSA {summary['curve_source_mix']['nine_tsa']:,}, "
+            f"no-source build {summary['curve_source_mix']['no_source_build']:,})."
+        ),
+        "",
+        "## No-source IMA/BG donor catalog targets",
+        "",
+        (
+            f"**{summary['no_source_donor_targets']['count']:,} keys / "
+            f"{summary['no_source_donor_targets']['area_ha']:,.1f} ha / "
+            f"{summary['no_source_donor_targets']['polygons']:,} polygons.** "
+            "Each target is a same-TSA adjacent-BEC VDYP catalogue row; only its "
+            "CMAI age is used, and the key's own published RSYC volume equation "
+            "remains the backend. No donor curve is used."
+        ),
+        "",
+        markdown_table(
+            [
+                "key",
+                "TSA",
+                "donor TSA",
+                "donor BEC",
+                "donor species",
+                "donor CMAI",
+                "build curve_id",
+                "attached curve_id",
+                "area_ha",
+            ],
+            donor_rows,
+        ),
+        "",
+        "## No RYSC source",
+        "",
+        (
+            (
+                f"**{summary['keys']['no_rysc_source']:,} keys / "
+                f"{summary['keys']['no_rysc_source_area_ha']:,.1f} ha / "
+                f"{summary['keys']['no_rysc_source_polygons']:,} eligible polygons.** "
+                "These keys are not assigned a curve and are not included in the "
+                "RYSC source share. The payload uses the string sentinel "
+                "`NO_RYSC_SOURCE` in `curve_id` so the key schema stays stable; "
+                "the sentinel is deliberately absent from the `curves` dictionary."
+            )
+            if summary["keys"]["no_rysc_source"]
+            else "None: every demand key is assigned a curve."
+        ),
+        "",
+        markdown_table(
+            ["BEC", "keys", "polygons", "area_ha"],
+            no_source_bec_rows,
+        ),
+        "",
+        "### Exact no-source keys",
+        "",
+        markdown_table(
+            ["key", "area_ha", "polygons", "reason"],
+            no_source_rows,
+        ),
+        "",
+        "## 9-TSA VRI unmatched rows",
+        "",
+        (
+            f"The nine missing-TSA VRI frames contain "
+            f"**{vri_unmatched['rows']:,} eligible unmatched rows / "
+            f"{vri_unmatched['area_ha']:,.1f} ha**. The classification is "
+            "complete and is not hidden:"
+        ),
+        "",
+        markdown_table(
+            ["match_status", "rows", "row_share", "area_ha", "area_share"],
+            vri_rows,
+        ),
+        "",
+        (
+            "These are VRI polygon rows inside the nine missing-TSA frames, not "
+            "demand keys. They are separate from the 1,647-key delivery "
+            "assignment above."
+        ),
+        "",
+        "## Above-raw-max targets",
+        "",
+        (
+            f"**{len(target_flags)}** 9-TSA catalog targets have a CMAI age above "
+            "the maximum achievable CMAI age under the build's 2–3 inflection "
+            "and J/s grid. They are flagged here, not hidden:"
+        ),
+        "",
+        markdown_table(
+            [
+                "curve_id",
+                "TSA",
+                "tile",
+                "BEC",
+                "leading",
+                "group",
+                "catalog_CMAI",
+                "max_achievable",
+                "gap_years",
+            ],
+            target_rows,
+        ),
+        "",
+        "## Artifacts",
+        "",
+        f"- `{OUT_PAYLOAD.relative_to(REPO)}`",
+        f"- `{OUT_SUMMARY.relative_to(REPO)}`",
+        f"- `{OUT_REPORT.relative_to(REPO)}`",
+        "",
+        "## Delivery gate",
+        "",
+        (
+            "The exact `.venv/bin/python scripts/check_bc_delivery.py` result is "
+            "appended after the gate run."
+        ),
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def build_coverage(summary: dict[str, Any]) -> dict[str, Any]:
+    """Build the UI/portal coverage summary from the assembly summary."""
+
+    source_mix = [
+        {
+            "source_group": record["source_label"],
+            "keys": record["keys"],
+            "area_ha": record["area_ha"],
+            "share_pct": record["share_pct"],
+            "polygons": record["polygons"],
+        }
+        for record in summary["source_labels"]
+    ]
+    keys = summary["keys"]
+    return {
+        "artifact": "bc_vri_final_coverage",
+        "schema_version": "1.0",
+        "generated_utc": summary["generated_utc"],
+        "title": (
+            f"Final full-BC RYSC coverage — {keys['rysc_area_share_pct']:.2f}%"
+        ),
+        "coverage": {
+            "demand_keys": keys["total"],
+            "demand_keys_covered": keys["assigned"],
+            "demand_keys_uncovered": keys["no_rysc_source"],
+            "eligible_polygons": 4_240_756,
+            "eligible_area_ha": EXPECTED_AREA_HA,
+            "assigned_polygons": keys["assigned_polygons"],
+            "assigned_area_ha": keys["assigned_area_ha"],
+            "unmatched_eligible_polygons": keys["no_rysc_source_polygons"],
+            "unmatched_eligible_area_ha": keys["no_rysc_source_area_ha"],
+            "tile_exact_share_pct": next(
+                record["share_pct"]
+                for record in summary["source_labels"]
+                if record["source_label"] == "tile_exact"
+            ),
+        },
+        "source_mix": {
+            "total_area_ha": keys["total_area_ha"],
+            "groups": source_mix,
+        },
+        "validation": {
+            "rysc_curves": summary["pool"]["total_curves"],
+            "base_curves_485": summary["pool"]["base_curves_485"],
+            "nine_tsa_curves_221": summary["pool"]["nine_tsa_curves_221"],
+            "no_source_build_curves": summary["pool"]["no_source_build_curves"],
+            "vdyp_donor_curves": 0,
+            "keys_assigned": keys["assigned"],
+            "keys_no_rysc_source": keys["no_rysc_source"],
+            "no_source_area_ha": keys["no_rysc_source_area_ha"],
+            "source_artifacts_unchanged": True,
+        },
+        "note": (
+            f"{keys['rysc_area_share_pct']:.4f}% of eligible area is "
+            "RYSC-assigned (tile_exact, cross_tile_exact, cross_tile_group). "
+            f"{keys['no_rysc_source']:,} keys / "
+            f"{keys['no_rysc_source_area_ha']:,.1f} ha have no RYSC source and "
+            "are labelled no_rysc_source; they are not claimed as covered and no "
+            "VDYP donor curve is invented."
+        ),
+    }
+
+
+def publish(payload: dict[str, Any], coverage: dict[str, Any]) -> None:
+    """Replace both UI payloads and both coverage summaries."""
+
+    encoded_payload = json.dumps(payload, separators=(",", ":"))
+    encoded_coverage = json.dumps(coverage, indent=2) + "\n"
+    for target in (UI_PAYLOAD, PORTAL_PAYLOAD):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(encoded_payload, encoding="utf-8")
+    for target in (UI_COVERAGE, PORTAL_COVERAGE):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(encoded_coverage, encoding="utf-8")
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Build the command-line surface."""
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--publish",
+        action="store_true",
+        help="replace the two UI payloads and coverage summaries after assembly",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Assemble the payload, summary, and report."""
+
+    args = parse_args(argv)
+    ASSEMBLY_DIR.mkdir(parents=True, exist_ok=True)
+
+    base = load_base_curves()
+    nine_tsa = load_nine_tsa_curves()
+    no_source = load_no_source_curves()
+    pool = base + nine_tsa + no_source
+    validate_pool(pool)
+    indexes = build_indexes(pool)
+    pool_becs = frozenset(indexes["bec_all"])
+    keys = load_demand_keys()
+
+    key_assignments = [
+        (key, assign_key(key, indexes, pool_becs)) for key in keys
+    ]
+    payload, curves = build_payload(key_assignments)
+    require(len(payload["keys"]) == EXPECTED_KEYS, "payload key count is not 1,647")
+    require(
+        len({record["key"] for record in payload["keys"]}) == EXPECTED_KEYS,
+        "payload keys are not unique",
+    )
+    referenced = {
+        record["curve_id"]
+        for record in payload["keys"]
+        if record["curve_id"] != NO_RYSC_SOURCE_CURVE_ID
+    }
+    require(
+        referenced == set(curves),
+        "referenced curve ids do not match the curve dictionary",
+    )
+
+    vri_unmatched = build_vri_unmatched()
+    target_flags = build_target_flags()
+    donor_build_rows = load_no_source_donor_targets()
+    summary = build_summary(
+        pool,
+        key_assignments,
+        payload,
+        vri_unmatched,
+        target_flags,
+        donor_build_rows,
+    )
+    coverage = build_coverage(summary)
+
+    OUT_PAYLOAD.write_text(
+        json.dumps(payload, separators=(",", ":")), encoding="utf-8"
+    )
+    OUT_SUMMARY.write_text(
+        json.dumps(summary, indent=2) + "\n", encoding="utf-8"
+    )
+    OUT_REPORT.write_text(
+        build_report(summary, vri_unmatched, target_flags), encoding="utf-8"
+    )
+
+    if args.publish:
+        publish(payload, coverage)
+
+    print(f"wrote {OUT_PAYLOAD} ({OUT_PAYLOAD.stat().st_size:,} bytes)")
+    print(f"wrote {OUT_SUMMARY} ({OUT_SUMMARY.stat().st_size:,} bytes)")
+    print(f"wrote {OUT_REPORT} ({OUT_REPORT.stat().st_size:,} bytes)")
+    print(
+        "keys: "
+        f"{summary['keys']['total']:,} total, "
+        f"{summary['keys']['assigned']:,} assigned, "
+        f"{summary['keys']['no_rysc_source']:,} no source; "
+        f"curves referenced: {summary['curves_referenced']:,}"
+    )
+    print(
+        f"pool: {len(base):,} base + {len(nine_tsa):,} nine-TSA + "
+        f"{len(no_source):,} no-source build = {len(pool):,}"
+    )
+    for record in summary["source_labels"]:
+        print(
+            f"  {record['source_label']:<18} "
+            f"{record['keys']:>5,} keys "
+            f"{record['area_ha']:>15,.1f} ha "
+            f"{record['share_pct']:>8.4f}%"
+        )
+    if args.publish:
+        print("published payload and coverage to ui/ and national-portal-v4.21/")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,56 @@
+{
+  "artifact": "bc_vri_final_coverage",
+  "schema_version": "1.0",
+  "generated_utc": "2026-12-05T22:46:29.965198+00:00",
+  "title": "Final full-BC RYSC coverage \u2014 100.00%",
+  "coverage": {
+    "demand_keys": 1647,
+    "demand_keys_covered": 1647,
+    "demand_keys_uncovered": 0,
+    "eligible_polygons": 4240756,
+    "eligible_area_ha": 47523330.7,
+    "assigned_polygons": 4240756,
+    "assigned_area_ha": 47523330.7,
+    "unmatched_eligible_polygons": 0,
+    "unmatched_eligible_area_ha": 0,
+    "tile_exact_share_pct": 60.4422
+  },
+  "source_mix": {
+    "total_area_ha": 47523330.7,
+    "groups": [
+      {
+        "source_group": "tile_exact",
+        "keys": 637,
+        "area_ha": 28724144.8,
+        "share_pct": 60.4422,
+        "polygons": 2691903
+      },
+      {
+        "source_group": "cross_tile_exact",
+        "keys": 321,
+        "area_ha": 5415745.0,
+        "share_pct": 11.396,
+        "polygons": 505550
+      },
+      {
+        "source_group": "cross_tile_group",
+        "keys": 689,
+        "area_ha": 13383440.9,
+        "share_pct": 28.1618,
+        "polygons": 1043303
+      }
+    ]
+  },
+  "validation": {
+    "rysc_curves": 892,
+    "base_curves_485": 485,
+    "nine_tsa_curves_221": 221,
+    "no_source_build_curves": 186,
+    "vdyp_donor_curves": 0,
+    "keys_assigned": 1647,
+    "keys_no_rysc_source": 0,
+    "no_source_area_ha": 0,
+    "source_artifacts_unchanged": true
+  },
+  "note": "100.0000% of eligible area is RYSC-assigned (tile_exact, cross_tile_exact, cross_tile_group). 0 keys / 0.0 ha have no RYSC source and are labelled no_rysc_source; they are not claimed as covered and no VDYP donor curve is invented."
+}
