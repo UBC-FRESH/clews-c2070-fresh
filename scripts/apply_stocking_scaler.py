@@ -20,9 +20,10 @@ Per polygon
    1..200.
 2. Convert that curve total to 12.5 cm net merchantable with the PSP ratio
    table (species group x whole-stem volume class).
-3. ``stocking_factor = clip(VRI_merch / curve_merch_at_age, 0.0, 1.0)``.  If the
-   curve merchantable is <= 0 or VRI is missing/0, the factor is 0 and the
-   polygon is flagged ``no_factor``.
+3. ``stocking_factor = clip(VRI_merch / curve_merch_at_age, 0.0, 2.0)``.  This
+   is a stand-level level/stocking factor: it can lower or raise the whole
+   curve toward the observed VRI level.  If the curve merchantable is <= 0 or
+   VRI is missing/0, the factor is 0 and the polygon is flagged ``no_factor``.
 4. ``scaled_total(a) = curve_total(a) * factor`` and
    ``scaled_merch(a) = curve_merch(a) * factor``.
 5. Report the scaled volume at the VRI age and at the WS4 rotation age.  The
@@ -85,6 +86,10 @@ PORTAL_PAYLOAD = (
     REPO
     / "ui_publications/national-portal-v4.21/public/data/yield_curves/final_bc_layer.json"
 )
+UI_COVERAGE = REPO / "ui/public/bc_vri_final_coverage.json"
+PORTAL_COVERAGE = (
+    REPO / "ui_publications/national-portal-v4.21/public/bc_vri_final_coverage.json"
+)
 BASE_METRICS = REPO / "tmp/bc_all/v3/v310_delivery/v310_metrics.csv"
 RSYC_ONSET = REPO / "tmp/rsyc_scanfi/rsyc_onset.csv"
 MISSING_TSA_CURVES = (
@@ -105,7 +110,7 @@ AGES = np.arange(1, 201, dtype=float)
 CURVE_POINTS = 200
 ROTATION_MIN = 40
 ROTATION_MAX = 200
-FACTOR_CAP = 1.0
+FACTOR_CAP = 2.0
 EPSILON = 1e-12
 
 VRI_GDB = Path(
@@ -672,25 +677,43 @@ def build_polygon_scaler(
     require(
         float(result["stocking_factor"].min()) >= 0.0
         and float(result["stocking_factor"].max()) <= FACTOR_CAP + EPSILON,
-        "stocking factor is outside 0..1",
+        f"stocking factor is outside 0..{FACTOR_CAP:g}",
     )
     require(
         bool(
             (
                 result["scaled_merch_at_vri_age_m3ha"]
-                <= result["curve_merch_at_vri_age_m3ha"] + 1e-9
+                <= result["curve_merch_at_vri_age_m3ha"] * FACTOR_CAP + 1e-9
             ).all()
         ),
-        "scaled merchantable at VRI age exceeds unscaled",
+        f"scaled merchantable at VRI age exceeds {FACTOR_CAP:g}x unscaled",
     )
     require(
         bool(
             (
                 result["scaled_merch_at_rotation_m3ha"]
-                <= result["curve_merch_at_rotation_m3ha"] + 1e-9
+                <= result["curve_merch_at_rotation_m3ha"] * FACTOR_CAP + 1e-9
             ).all()
         ),
-        "scaled merchantable at rotation exceeds unscaled",
+        f"scaled merchantable at rotation exceeds {FACTOR_CAP:g}x unscaled",
+    )
+    require(
+        bool(
+            (
+                result[
+                    [
+                        "scaled_total_at_vri_age_m3ha",
+                        "scaled_merch_at_vri_age_m3ha",
+                        "scaled_total_at_rotation_m3ha",
+                        "scaled_merch_at_rotation_m3ha",
+                    ]
+                ]
+                >= 0.0
+            )
+            .all()
+            .all()
+        ),
+        "scaled arrays contain a negative value",
     )
     log(
         "polygon scaling: "
@@ -746,8 +769,21 @@ def unweighted_stats(values: np.ndarray) -> dict[str, float]:
     }
 
 
+def mask_share(mask: np.ndarray, area: np.ndarray) -> dict[str, Any]:
+    """Return polygon and area shares for one boolean subset."""
+
+    mask = np.asarray(mask, dtype=bool)
+    total_area = float(area.sum())
+    return {
+        "polygons": int(mask.sum()),
+        "polygon_pct": round(100.0 * float(mask.sum()) / len(mask), 6),
+        "area_ha": round(float(area[mask].sum()), 4),
+        "area_pct": round(100.0 * float(area[mask].sum()) / total_area, 6),
+    }
+
+
 def factor_histogram(values: np.ndarray, area: np.ndarray) -> list[dict[str, Any]]:
-    edges = np.linspace(0.0, 1.0, 11)
+    edges = np.linspace(0.0, FACTOR_CAP, 11)
     index = np.clip(np.digitize(values, edges[1:-1], right=False), 0, 9)
     total_area = float(area.sum())
     rows = []
@@ -778,10 +814,13 @@ def volume_block(
     scaled_vri_m3 = float((area * curve_merch_at_vri * factor).sum())
     unscaled_rotation_m3 = float((area * curve_merch_at_rotation).sum())
     scaled_rotation_m3 = float((area * curve_merch_at_rotation * factor).sum())
-    require(scaled_vri_m3 <= unscaled_vri_m3 + 1e-6, "scaled VRI volume exceeds unscaled")
     require(
-        scaled_rotation_m3 <= unscaled_rotation_m3 + 1e-6,
-        "scaled rotation volume exceeds unscaled",
+        scaled_vri_m3 <= FACTOR_CAP * unscaled_vri_m3 + 1e-6,
+        f"scaled VRI volume exceeds {FACTOR_CAP:g}x unscaled",
+    )
+    require(
+        scaled_rotation_m3 <= FACTOR_CAP * unscaled_rotation_m3 + 1e-6,
+        f"scaled rotation volume exceeds {FACTOR_CAP:g}x unscaled",
     )
     return {
         "vri_merch_m3": vri_m3,
@@ -1000,8 +1039,9 @@ def build_key_updates(
             "ws4_rotation_age": int(curve.rotation_age),
         }
         require(
-            float(updates[key]["scaled_curve_at_vri_age"]) <= curve_at_vri + 1e-6,
-            f"key {key} scaled curve exceeds the unscaled curve",
+            float(updates[key]["scaled_curve_at_vri_age"])
+            <= FACTOR_CAP * curve_at_vri + 1e-6,
+            f"key {key} scaled curve exceeds {FACTOR_CAP:g}x the unscaled curve",
         )
     require(len(updates) == EXPECTED_KEYS, "key-level stocking table is not 1,647")
     return updates
@@ -1023,6 +1063,9 @@ def build_summary(
 
     capped = frame["factor_capped"].to_numpy(dtype=bool)
     no_factor = frame["no_factor"].to_numpy(dtype=bool)
+    below_1 = (~no_factor) & (factor < 1.0 - EPSILON)
+    above_1 = (~no_factor) & (factor > 1.0 + EPSILON)
+    at_1 = (~no_factor) & ~below_1 & ~above_1
     clipped = frame["vri_age_clipped"].to_numpy(dtype=bool)
     stocked = frame["stocked_subset"].to_numpy(dtype=bool)
     high_volume = frame["high_volume_subset"].to_numpy(dtype=bool)
@@ -1081,18 +1124,33 @@ def build_summary(
                 ].to_numpy(dtype=float)
             ).all()
         ),
-        "factor_range_0_1": bool(
+        "factor_range_0_2": bool(
             frame["stocking_factor"].min() >= 0.0
             and frame["stocking_factor"].max() <= FACTOR_CAP + EPSILON
         ),
-        "scaled_le_unscaled_at_vri_age": volumes[
+        "scaled_nonnegative": bool(
+            (
+                frame[
+                    [
+                        "scaled_total_at_vri_age_m3ha",
+                        "scaled_merch_at_vri_age_m3ha",
+                        "scaled_total_at_rotation_m3ha",
+                        "scaled_merch_at_rotation_m3ha",
+                    ]
+                ]
+                >= 0.0
+            )
+            .all()
+            .all()
+        ),
+        "scaled_le_cap_times_unscaled_at_vri_age": volumes[
             "curve_merch_at_vri_age_scaled_m3"
         ]
-        <= volumes["curve_merch_at_vri_age_unscaled_m3"] + 1e-6,
-        "scaled_le_unscaled_at_rotation": volumes[
+        <= FACTOR_CAP * volumes["curve_merch_at_vri_age_unscaled_m3"] + 1e-6,
+        "scaled_le_cap_times_unscaled_at_rotation": volumes[
             "curve_merch_at_rotation_scaled_m3"
         ]
-        <= volumes["curve_merch_at_rotation_unscaled_m3"] + 1e-6,
+        <= FACTOR_CAP * volumes["curve_merch_at_rotation_unscaled_m3"] + 1e-6,
         "all_keys_covered": set(frame["final_key"].astype(str))
         == {str(key["key"]) for key in payload["keys"]},
         "all_curves_covered": set(frame["curve_id"].astype(str)) <= set(infos),
@@ -1146,8 +1204,9 @@ def build_summary(
                 "parameters/psp_merchantable_12_5_ratio.csv"
             ),
             "stocking_factor": (
-                "clip(VRI_merch / curve_merch_at_vri_age, 0.0, 1.0)"
+                "clip(VRI_merch / curve_merch_at_vri_age, 0.0, 2.0)"
             ),
+            "factor_role": "stand_level_level_factor",
             "cap": FACTOR_CAP,
             "age_clip_years": [1, CURVE_POINTS],
             "interpolation": "linear on the 200 annual chosen curve points",
@@ -1199,20 +1258,12 @@ def build_summary(
                 key: round(value, 6)
                 for key, value in unweighted_stats(factor).items()
             },
-            "capped_at_1": {
-                "polygons": int(capped.sum()),
-                "polygon_pct": round(100.0 * float(capped.sum()) / len(frame), 6),
-                "area_ha": round(float(area[capped].sum()), 4),
-                "area_pct": round(100.0 * float(area[capped].sum()) / total_area, 6),
-            },
-            "no_factor": {
-                "polygons": int(no_factor.sum()),
-                "polygon_pct": round(100.0 * float(no_factor.sum()) / len(frame), 6),
-                "area_ha": round(float(area[no_factor].sum()), 4),
-                "area_pct": round(
-                    100.0 * float(area[no_factor].sum()) / total_area, 6
-                ),
-            },
+            "cap": FACTOR_CAP,
+            "capped_at_2": mask_share(capped, area),
+            "below_1": mask_share(below_1, area),
+            "at_1": mask_share(at_1, area),
+            "above_1": mask_share(above_1, area),
+            "no_factor": mask_share(no_factor, area),
             "flags": flag_rows,
             "histogram": factor_histogram(factor, area),
         },
@@ -1294,7 +1345,10 @@ def build_report(summary: dict[str, Any]) -> str:
     factor = summary["factor"]
     volumes = summary["volumes_m3"]
     area_weighted = factor["area_weighted"]
-    capped = factor["capped_at_1"]
+    capped = factor["capped_at_2"]
+    below_one = factor["below_1"]
+    above_one = factor["above_1"]
+    at_one = factor["at_1"]
     no_factor = factor["no_factor"]
     rotation = summary["rotation"]
 
@@ -1424,7 +1478,7 @@ def build_report(summary: dict[str, Any]) -> str:
             "(2) convert that total to 12.5 cm net merchantable with the PSP "
             "ratio table; "
             "(3) compute `stocking_factor = clip(VRI_merch / "
-            "curve_merch_at_age, 0.0, 1.0)`; (4) apply the factor to the whole "
+            "curve_merch_at_age, 0.0, 2.0)`; (4) apply the factor to the whole "
             "curve, `scaled_total(a) = curve_total(a) * factor` and "
             "`scaled_merch(a) = curve_merch(a) * factor`; (5) report the scaled "
             "volume at the VRI age and at the WS4 rotation age; (6) report the "
@@ -1432,9 +1486,10 @@ def build_report(summary: dict[str, Any]) -> str:
         ),
         "",
         (
-            "The factor is capped at 1.0. A stand whose VRI merchantable volume "
-            "already meets or exceeds the curve's merchantable potential is not "
-            "boosted; the raw curve remains the fully stocked potential. If the "
+            "The factor is a stand-level level/stocking factor, bounded 0.0 to "
+            "2.0. It can adjust the curve down toward a below-potential observed "
+            "stand or up toward a VRI level above the curve potential; the raw "
+            "curve remains the fully stocked potential and is not refit. If the "
             "curve merchantable is <= 0, or VRI is missing/0, the factor is 0 "
             "and the polygon is flagged `no_factor`."
         ),
@@ -1523,11 +1578,40 @@ def build_report(summary: dict[str, Any]) -> str:
             ],
         ),
         "",
-        (
-            f"**Capped at 1.0:** {capped['polygons']:,} polygons / "
-            f"{capped['area_ha']:,.1f} ha / {capped['area_pct']:.4f}% of area. "
-            f"**No factor:** {no_factor['polygons']:,} polygons / "
-            f"{no_factor['area_ha']:,.1f} ha / {no_factor['area_pct']:.4f}% of area."
+        markdown_table(
+            ["factor share", "polygons", "area_ha", "area share"],
+            [
+                [
+                    "at 2.0 cap",
+                    f"{capped['polygons']:,}",
+                    f"{capped['area_ha']:,.1f}",
+                    f"{capped['area_pct']:.4f}%",
+                ],
+                [
+                    "above 1.0",
+                    f"{above_one['polygons']:,}",
+                    f"{above_one['area_ha']:,.1f}",
+                    f"{above_one['area_pct']:.4f}%",
+                ],
+                [
+                    "below 1.0",
+                    f"{below_one['polygons']:,}",
+                    f"{below_one['area_ha']:,.1f}",
+                    f"{below_one['area_pct']:.4f}%",
+                ],
+                [
+                    "exactly 1.0",
+                    f"{at_one['polygons']:,}",
+                    f"{at_one['area_ha']:,.1f}",
+                    f"{at_one['area_pct']:.4f}%",
+                ],
+                [
+                    "no factor",
+                    f"{no_factor['polygons']:,}",
+                    f"{no_factor['area_ha']:,.1f}",
+                    f"{no_factor['area_pct']:.4f}%",
+                ],
+            ],
         ),
         "",
         markdown_table(
@@ -1679,16 +1763,16 @@ def build_report(summary: dict[str, Any]) -> str:
             "factor and scaled volume to 0."
         ),
         (
-            "- The scaler caps the factor at 1.0. Where the corrected curve "
-            "merchantable is already below VRI, the curve is not boosted; a "
-            "scaled/VRI ratio below 1 on most area is a curve-level result, not "
-            "a conversion failure. The correct response is to raise the curve "
-            "level or accept the gap, not to force a factor above 1."
+            "- The factor is a stand-level level/stocking adjustment bounded "
+            "0.0–2.0, not an independent inventory audit. Values below 1 lower "
+            "the curve toward a below-potential stand; values above 1 raise it "
+            "toward a VRI level above the curve potential. The raw curve remains "
+            "the fully stocked potential and is not refit."
         ),
         (
-            "- A factor of 1.0 is a cap, not evidence that the stand is fully "
-            "stocked; VRI volume at or above the curve potential is left "
-            "unboosted by design."
+            "- A factor at the 2.0 cap means the observed VRI merchantable is at "
+            "least twice the curve merchantable at the VRI age; the curve is not "
+            "raised further by design."
         ),
         (
             "- The local H4 tile PINU.CON curve has no BEC field. It is used only "
@@ -1774,7 +1858,8 @@ def publish_payload(
             "workflows/national/biomass/parameters/"
             "psp_merchantable_12_5_ratio.csv"
         ),
-        "factor": "clip(VRI_merch_12_5_net / curve_merch_12_5_net_at_vri_age, 0, 1)",
+        "factor": "clip(VRI_merch_12_5_net / curve_merch_12_5_net_at_vri_age, 0, 2)",
+        "factor_role": "stand_level_level_factor",
         "factor_cap": FACTOR_CAP,
     }
     encoded = json.dumps(payload, separators=(",", ":"), allow_nan=False)
@@ -1811,6 +1896,47 @@ def publish_payload(
         f"({CURVES_PAYLOAD.stat().st_size:,} bytes); curve arrays unchanged"
     )
     return True
+
+
+def publish_coverage(summary: dict[str, Any]) -> None:
+    """Attach the stocking summary to both coverage payloads."""
+
+    block = {
+        "basis": MERCH_BASIS,
+        "factor": (
+            "clip(VRI_merch_12_5_net / curve_merch_12_5_net_at_vri_age, 0, 2)"
+        ),
+        "factor_role": "stand_level_level_factor",
+        "factor_cap": FACTOR_CAP,
+        "generated_utc": summary["generated_utc"],
+        "coverage": summary["coverage"],
+        "factor_area_weighted": summary["factor"]["area_weighted"],
+        "capped_at_2": summary["factor"]["capped_at_2"],
+        "below_1": summary["factor"]["below_1"],
+        "at_1": summary["factor"]["at_1"],
+        "above_1": summary["factor"]["above_1"],
+        "no_factor": summary["factor"]["no_factor"],
+        "volumes_m3": summary["volumes_m3"],
+        "subsets": summary["subsets"],
+        "checks": summary["checks"],
+    }
+    for target in (UI_COVERAGE, PORTAL_COVERAGE):
+        require(target.is_file(), f"missing coverage payload: {target}")
+        payload = read_json(target)
+        payload["generated_utc"] = summary["generated_utc"]
+        payload["stocking_scaler"] = block
+        encoded = json.dumps(payload, indent=2, allow_nan=False) + "\n"
+        temporary = target.with_name(target.name + ".tmp")
+        temporary.write_text(encoded, encoding="utf-8")
+        os.replace(temporary, target)
+    require(
+        UI_COVERAGE.read_bytes() == PORTAL_COVERAGE.read_bytes(),
+        "UI and portal coverage payloads differ after publication",
+    )
+    log(
+        "published stocking summary to both coverage payloads "
+        f"({UI_COVERAGE.stat().st_size:,} bytes)"
+    )
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -1855,6 +1981,8 @@ def main(argv: list[str] | None = None) -> int:
         json.dumps(summary, indent=2, allow_nan=False) + "\n", encoding="utf-8"
     )
     OUT_REPORT.write_text(build_report(summary), encoding="utf-8")
+    if args.publish:
+        publish_coverage(summary)
 
     volumes = summary["volumes_m3"]
     factor = summary["factor"]
@@ -1869,8 +1997,9 @@ def main(argv: list[str] | None = None) -> int:
         f"{factor['area_weighted']['mean']:.6f}, median "
         f"{factor['area_weighted']['median']:.6f}, p10 "
         f"{factor['area_weighted']['p10']:.6f}, p90 "
-        f"{factor['area_weighted']['p90']:.6f}; capped "
-        f"{factor['capped_at_1']['area_pct']:.4f}% of area; no-factor "
+        f"{factor['area_weighted']['p90']:.6f}; above 1.0 "
+        f"{factor['above_1']['area_pct']:.4f}% of area; at 2.0 cap "
+        f"{factor['capped_at_2']['area_pct']:.4f}% of area; no-factor "
         f"{factor['no_factor']['area_pct']:.4f}% of area"
     )
     log(

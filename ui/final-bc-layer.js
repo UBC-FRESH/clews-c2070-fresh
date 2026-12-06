@@ -1,8 +1,8 @@
 (function () {
   'use strict';
 
-  var BUILD = 'final-20261206c';
-  var DATA_PATH = 'public/data/yield_curves/final_bc_layer.json?v=final-20261206c';
+  var BUILD = 'final-20261206e';
+  var DATA_PATH = 'public/data/yield_curves/final_bc_layer.json?v=final-20261206e';
   var EXPECTED_KEYS = 1647;
   var CURVE_POINTS = 200;
   var AGE_MIN = 1;
@@ -262,7 +262,11 @@
     var stockedCurve = finite(key.stocked_curve_at_age);
     var stockingFactor = finite(key.stocking_factor);
     var rotationAge = finite(key.ws4_rotation_age);
-    var maxVolume = Math.max(maxValue(chosen), maxValue(raw || []));
+    var maxVolume = Math.max(
+      maxValue(chosen),
+      maxValue(raw || []),
+      stockingFactor === null ? 0 : maxValue(chosen) * stockingFactor
+    );
     var rawSeries = chosen.map(function (value, index) {
       return [index + 1, raw === null ? null : finite(raw[index])];
     });

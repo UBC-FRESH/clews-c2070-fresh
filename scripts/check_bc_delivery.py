@@ -7,7 +7,7 @@ checks failed and the exact failure list is printed at the end.
 
 Required delivery contract
 --------------------------
-* Page: HTTP 200, the versioned ``final-bc-layer.js?v=final-20261206d`` script
+* Page: HTTP 200, the versioned ``final-bc-layer.js?v=final-20261206e`` script
   reference, a ``data-chart-build`` marker, exactly 1,647 key options, and a
   live 200-point ECharts curve from age 1 through 200.  The browser console
   and page error lists must be empty, and the chart screenshot must be
@@ -70,7 +70,7 @@ SCREENSHOT_FILENAME = "validator_chart.png"
 EXPECTED_KEYS = 1_647
 EXPECTED_AREA_HA = 47_523_330.7
 EXPECTED_CURVE_POINTS = 200
-SCRIPT_MARKER = "final-bc-layer.js?v=final-20261206d"
+SCRIPT_MARKER = "final-bc-layer.js?v=final-20261206e"
 CHART_BUILD_MARKER = "data-chart-build"
 STOCKED_PRIMARY_MARKER = 'id="final-meta-stocked-ratio"'
 WHOLE_KEY_DIAGNOSTIC_MARKER = "Whole-key mean ratio"
@@ -110,6 +110,7 @@ STOCKING_FIELDS = (
 )
 STOCKING_NOTE_MARKER = "Scaled by per-stand stocking"
 STOCKING_BASIS = "psp_dwb_12_5_over_wsv_7_5"
+STOCKING_CAP = 2.0
 STOCKING_BASIS_NOTE_MARKERS = ("12.5 cm net", "PSP")
 H4_KEY = "H4|SBPS|PINU.CON"
 H4_STOCKED_RATIO_MIN = 1.04
@@ -1018,6 +1019,16 @@ def check_stocking_basis(payload: dict[str, Any], report: Report) -> None:
             else "stocking metadata lacks: " + format_number_list(missing)
         ),
     )
+    factor_cap = stocking.get("factor_cap") if is_object else None
+    report.add(
+        "payload.stocking_cap",
+        finite_number(factor_cap) == STOCKING_CAP,
+        (
+            f"stocking factor cap is {STOCKING_CAP:g}"
+            if finite_number(factor_cap) == STOCKING_CAP
+            else f"stocking factor cap is {factor_cap!r}, expected {STOCKING_CAP:g}"
+        ),
+    )
 
 
 def check_stocking_scaler(keys: list[dict[str, Any]], report: Report) -> None:
@@ -1045,15 +1056,17 @@ def check_stocking_scaler(keys: list[dict[str, Any]], report: Report) -> None:
         (record.get("key"), finite_number(record.get("stocking_factor")))
         for record in keys
         if finite_number(record.get("stocking_factor")) is None
-        or not 0.0 <= float(finite_number(record.get("stocking_factor"))) <= 1.0
+        or not 0.0
+        <= float(finite_number(record.get("stocking_factor")))
+        <= STOCKING_CAP
     ]
     report.add(
         "payload.stocking_factor_range",
         not bad_factor,
         (
-            "every stocking_factor is within 0..1"
+            f"every stocking_factor is within 0..{STOCKING_CAP:g}"
             if not bad_factor
-            else f"{len(bad_factor)} factors are outside 0..1: "
+            else f"{len(bad_factor)} factors are outside 0..{STOCKING_CAP:g}: "
             + format_number_list(
                 [f"{key} ({value})" for key, value in bad_factor]
             )
@@ -1075,6 +1088,28 @@ def check_stocking_scaler(keys: list[dict[str, Any]], report: Report) -> None:
             if not bad_scaled
             else f"{len(bad_scaled)} keys have an invalid scaled curve: "
             + format_number_list(bad_scaled)
+        ),
+    )
+    scaled_over_cap = [
+        record.get("key")
+        for record in keys
+        if (
+            finite_number(record.get("scaled_curve_at_vri_age")) is not None
+            and finite_number(record.get("curve_volume_at_vri_age_m3ha")) is not None
+            and float(finite_number(record.get("scaled_curve_at_vri_age")))
+            > STOCKING_CAP
+            * float(finite_number(record.get("curve_volume_at_vri_age_m3ha")))
+            + 1e-6
+        )
+    ]
+    report.add(
+        "payload.stocking_scaled_cap",
+        not scaled_over_cap,
+        (
+            f"every scaled curve is within {STOCKING_CAP:g}x the unscaled curve"
+            if not scaled_over_cap
+            else f"{len(scaled_over_cap)} keys exceed the {STOCKING_CAP:g}x cap: "
+            + format_number_list(scaled_over_cap)
         ),
     )
     bad_rotation = [
