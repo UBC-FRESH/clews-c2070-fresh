@@ -5,7 +5,7 @@
 | Phase | Parent issue | Branch | Status |
 | --- | --- | --- | --- |
 | P4 BC/QC yield-curve sufficiency | #32 (closed 2026-12-06) | `feature/p4-bc-qc-yield-curve` (deleted after merge) | complete (PR #38 squash-merged as `8c52cec` on 2026-12-06; no tag/release) |
-| P9 National VRI-calibrated yield layer | #40 (open) | `feature/p9-national-vri-calibrated-yield` | active (P9.1 reviewed and accepted 2026-12-06; P9.2 QC basis-conversion pilot complete with a QC-derived gross 12.5 cm DBH-threshold ratio and awaiting review; P9.3-P9.5 not started) |
+| P9 National VRI-calibrated yield layer | #40 (open) | `feature/p9-national-vri-calibrated-yield` | active (P9.1 reviewed and accepted 2026-12-06; P9.2 QC basis-conversion pilot complete with a QC-derived gross 12.5 cm DBH-threshold ratio; net 12.5 cm field audit negative, `qc_net_12_5` not run; awaiting review; P9.3-P9.5 not started) |
 
 This map covers phases on the UBC-FRESH phase/task workflow surface. Legacy
 phases below keep their historical inline parent and branch metadata.
@@ -395,13 +395,16 @@ reopen P4 acceptance or change the BC payload.
   (`dendro_pee_tiges_ori`, `cat_co_cmp = 'ESS'`): gross 9.1+ volume held by
   trees with DBH >= 12.5 cm, by species group and volume class. It is a gross
   DBH-threshold share, not a net 12.5 cm top/defect conversion; the tree table
-  has no defect/net field. Factor is bounded 0-10; raw curve arrays are
-  unchanged. Pilot complete 2026-12-06 with `basis_source = qc_derived_12_5`;
-  the BC proxy run is retained as comparison. Outputs:
-  `tmp/qc_yield/p9_qc_pilot/`; committed report:
-  `notes/reports/p9.2-qc-pilot.md`; QC ratio table:
-  `notes/reports/p9.2-qc-ratio-table.csv`. No model, portal, WS4, chain,
-  OSeCAN, or data-submodule change.
+  has no defect/net field. A 2026-12-06 audit of all 21M IEQM layers, the PEP
+  GeoPackage, and the BFEC `.yld`/`.con` sources found no populated
+  net-volume or top-diameter field: `qc_net_12_5` was not run and no net ratio
+  was derived. Factor is bounded 0-10; raw curve arrays are unchanged. Pilot
+  complete 2026-12-06 with `basis_source = qc_derived_12_5`; the BC proxy run
+  is retained as comparison. Outputs: `tmp/qc_yield/p9_qc_pilot/`; committed
+  report: `notes/reports/p9.2-qc-pilot.md`; QC ratio table:
+  `notes/reports/p9.2-qc-ratio-table.csv`; net audit:
+  `notes/reports/p9.2-qc-net-field-audit.{json,csv}`. No model, portal, WS4,
+  chain, OSeCAN, or data-submodule change.
 - [ ] P9.3 Scale to all jurisdictions with usable VRI; record excluded
   jurisdictions and reasons.
 - [ ] P9.4 National page + WS4/chain integration; label `model_estimate` where

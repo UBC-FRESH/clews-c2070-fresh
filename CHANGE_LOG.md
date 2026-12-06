@@ -2,6 +2,31 @@
 
 ## 2026-12-06
 
+- **P9.2 QC net 12.5 cm field audit (2026-12-06).** The 21M IEQM GeoPackage
+  (13 attribute tables, 3 feature tables, 12 views), the PEP GeoPackage (20
+  attribute tables, 3 feature tables), all 53 BFEC `.yld`/`.con` files, and the
+  committed BFEC curve extract were audited for `defect`, `defaut`, `perte`,
+  `qualite`, `classe_qualite`, `vol_net`, `volume_net`, `vmb_net`, `dwb`,
+  `top`, `diam_tige`, `cl_diam`, `diam_cime`, `stump`, `souche`, `decay`,
+  `carie`, `bris`, and `waste`. No source has a populated net-volume or
+  top-diameter field that can support a net 12.5 cm / gross 9.1 cm ratio. The
+  IEQM tree table is gross volume plus DBH (`dhpq`, `vmb_ha`, `vmb_tige`);
+  `cl_dhp` is a DBH class, `b_arbv_souche` is stump biomass, and `in_son_boi`
+  is a sampling indicator. PEP `dendro_arbres` has qualitative defect fields
+  (`defaut`, `defautbas`, `defauthaut`, `hauteurdef`, `dic`, `hauteurdic`,
+  `cl_qual`, `prio_recol`) but `vmb_tige`/`vmb_ha` are 100% null and there is
+  no top-diameter field; `htboisoeuv` is usable-wood height, not a top
+  diameter. BFEC has `yV_S` merchantable volume and `yVbo` sawtimber volume in
+  20/53 `.yld` files, but no defect/top/net field; `FCT_RED_* = 1.06383` is a
+  fixed 4% decay + 2% non-use net-to-gross constant, not a 12.5 cm conversion.
+  Result: `qc_net_12_5` was not run and no net ratio was derived; the gross
+  `qc_derived_12_5` basis remains the only QC-derived basis, and `bc_psp_proxy`
+  remains the comparison. Audit implementation:
+  `workflows/national/vri_calibration/qc_net_field_audit.py`; committed
+  outputs: `notes/reports/p9.2-qc-net-field-audit.{json,csv}`; report and
+  `p9.2-qc-ratio-table.csv` annotated `net_12_5_status=not_derived`. Raw QC
+  curves and the existing pilot results are unchanged; no model, portal, WS4,
+  chain, OSeCAN, or data-submodule change.
 - **P9.2 QC-derived 12.5 cm basis ratio rerun (2026-12-06).** The QC 21M
   IEQM tree table (`dendro_pee_tiges_ori`, `cat_co_cmp = 'ESS'`, exact
   `dhpq`, `tige_ha`, `vmb_tige` / `vmb_ha`) now supplies the pilot basis

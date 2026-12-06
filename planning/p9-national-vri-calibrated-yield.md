@@ -5,7 +5,7 @@
 | Phase | P9 |
 | Parent issue | #40 (open) |
 | Branch | `feature/p9-national-vri-calibrated-yield` |
-| Status | active; P9.1 reviewed and accepted 2026-12-06; P9.2 QC pilot complete with a QC-derived gross 12.5 cm DBH-threshold ratio and awaiting review; P9.3-P9.5 not started |
+| Status | active; P9.1 reviewed and accepted 2026-12-06; P9.2 QC pilot complete with a QC-derived gross 12.5 cm DBH-threshold ratio; net 12.5 cm field audit negative (`qc_net_12_5` not run); awaiting review; P9.3-P9.5 not started |
 | Predecessor | P4 BC/QC yield-curve sufficiency (closed; PR #38 squash-merged as `8c52cec`) |
 | Governing decision | Option A stand-level calibration accepted 2026-12-06 |
 
@@ -184,8 +184,11 @@ jurisdiction. P9.2 is complete and awaiting review. The review options were:
 - run a BC method-control pilot and defer national scaling until a conforming
   non-BC layer is available.
 
-The decision is recorded on #41/#40. QC uses `bc_psp_proxy` because no QC net
-12.5 cm field is present; this must be reviewed before P9.3 scaling.
+The decision is recorded on #41/#40. QC uses `qc_derived_12_5` (gross
+12.5 cm DBH-threshold share) because no QC net 12.5 cm field is present; the
+2026-12-06 net-field audit of every IEQM layer, the PEP GeoPackage, and the
+BFEC sources is negative. `bc_psp_proxy` remains the comparison. This must be
+reviewed before P9.3 scaling.
 
 ## 7. Acceptance criteria
 
@@ -231,5 +234,8 @@ The decision is recorded on #41/#40. QC uses `bc_psp_proxy` because no QC net
   non-province-specific basis conversion) approved with QC first. P9.2 QC
   basis-conversion pilot completed and awaiting review. The basis source is
   now `qc_derived_12_5`: a gross 12.5 cm DBH-threshold share derived from the
-  IEQM tree table, with the `bc_psp_proxy` run retained as comparison. Raw
-  curves unchanged; P9.3-P9.5 not started.
+  IEQM tree table, with the `bc_psp_proxy` run retained as comparison. A
+  net-field audit of every IEQM layer, the PEP GeoPackage, and the BFEC
+  `.yld`/`.con` sources found no populated net-volume or top-diameter field;
+  `qc_net_12_5` was not run and no net conversion was invented. Raw curves
+  unchanged; P9.3-P9.5 not started.
