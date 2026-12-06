@@ -7,7 +7,7 @@ checks failed and the exact failure list is printed at the end.
 
 Required delivery contract
 --------------------------
-* Page: HTTP 200, the versioned ``final-bc-layer.js?v=final-20261206e`` script
+* Page: HTTP 200, the versioned ``final-bc-layer.js?v=final-20261206f`` script
   reference, a ``data-chart-build`` marker, exactly 1,647 key options, and a
   live 200-point ECharts curve from age 1 through 200.  The browser console
   and page error lists must be empty, and the chart screenshot must be
@@ -70,7 +70,7 @@ SCREENSHOT_FILENAME = "validator_chart.png"
 EXPECTED_KEYS = 1_647
 EXPECTED_AREA_HA = 47_523_330.7
 EXPECTED_CURVE_POINTS = 200
-SCRIPT_MARKER = "final-bc-layer.js?v=final-20261206e"
+SCRIPT_MARKER = "final-bc-layer.js?v=final-20261206f"
 CHART_BUILD_MARKER = "data-chart-build"
 STOCKED_PRIMARY_MARKER = 'id="final-meta-stocked-ratio"'
 WHOLE_KEY_DIAGNOSTIC_MARKER = "Whole-key mean ratio"
@@ -110,8 +110,9 @@ STOCKING_FIELDS = (
 )
 STOCKING_NOTE_MARKER = "Scaled by per-stand stocking"
 STOCKING_BASIS = "psp_dwb_12_5_over_wsv_7_5"
-STOCKING_CAP = 2.0
+STOCKING_CAP = 10.0
 STOCKING_BASIS_NOTE_MARKERS = ("12.5 cm net", "PSP")
+STOCKING_CAP_NOTE_MARKERS = ("bounded 0–10", "can exceed 2", "not refit")
 H4_KEY = "H4|SBPS|PINU.CON"
 H4_STOCKED_RATIO_MIN = 1.04
 H4_STOCKED_RATIO_MAX = 1.06
@@ -343,6 +344,20 @@ def check_page(url: str, screenshot: Path, report: Report) -> None:
             if not missing_basis
             else "page lacks stocking basis markers: "
             + format_number_list(missing_basis)
+        ),
+    )
+    missing_cap_note = [
+        marker for marker in STOCKING_CAP_NOTE_MARKERS if marker not in html
+    ]
+    report.add(
+        "page.stocking_cap_note",
+        not missing_cap_note,
+        (
+            "page states the 0–10 level/stocking factor bound, the >2 case, "
+            "and that the raw curve is not refit"
+            if not missing_cap_note
+            else "page lacks stocking cap-note markers: "
+            + format_number_list(missing_cap_note)
         ),
     )
     check_page_playwright(url, screenshot, report)

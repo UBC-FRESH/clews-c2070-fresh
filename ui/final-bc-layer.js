@@ -1,8 +1,8 @@
 (function () {
   'use strict';
 
-  var BUILD = 'final-20261206e';
-  var DATA_PATH = 'public/data/yield_curves/final_bc_layer.json?v=final-20261206e';
+  var BUILD = 'final-20261206f';
+  var DATA_PATH = 'public/data/yield_curves/final_bc_layer.json?v=final-20261206f';
   var EXPECTED_KEYS = 1647;
   var CURVE_POINTS = 200;
   var AGE_MIN = 1;

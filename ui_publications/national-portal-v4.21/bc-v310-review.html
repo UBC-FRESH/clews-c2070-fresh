@@ -523,7 +523,7 @@
       </div>
     </section>
 
-    <section class="review-panel tsa-section final-explorer" id="final-layer-explorer" data-chart-build="final-20261206e" aria-label="Final-layer curve explorer">
+    <section class="review-panel tsa-section final-explorer" id="final-layer-explorer" data-chart-build="final-20261206f" aria-label="Final-layer curve explorer">
       <p class="review-kicker">Final layer · curve explorer</p>
       <h2>Final-layer curve explorer</h2>
       <p class="final-explorer-intro">All 1,647 demand keys are tied to a final chosen RYSC curve; 0 are flagged no_rysc_source. Pick a key to see the 200-year volume curve, the CMAI marker, the stocked-subset VRI comparison, and the RYSC source label behind it.</p>
@@ -586,11 +586,11 @@
       <p class="final-note"><strong>Reading the explorer:</strong> Curves are shown by source label. tile_exact, cross_tile_exact and cross_tile_group are RYSC assignments; every key has a curve and there are no no_rysc_source gaps.</p>
       <p class="final-note"><strong>Stocked VRI comparison (primary):</strong> the stocked subset is BASAL_AREA ≥ 15 m²/ha and CROWN_CLOSURE ≥ 30% over the eligible VRI 2025 polygons in the key. Age and volume are unweighted polygon medians; the ratio is the chosen curve at the stocked median age divided by the stocked median LIVE_STAND_VOLUME_125. The curves describe fully stocked potential on a 7.5 cm whole-stem gross basis, while VRI volume is net merchantable 12.5 cm, so a stocked ratio near 1 is the like-for-like target rather than an exact validation. The ratio bar saturates at 2×; the printed ratio is unclipped.</p>
       <p class="final-note"><strong>Whole-key ratio (sparse diagnostic):</strong> the area-weighted mean age and mean volume over all eligible VRI polygons are retained for diagnostics only. Non-stocked and sparse stands depress the whole-key volume, so the whole-key ratio overstates the curve/VRI gap and is not the primary comparison. A mean age outside 1–200 is evaluated at the nearest curve endpoint, never extrapolated. Where a preserved key carries more than one old curve UID, the explorer shows the curve covering the largest area.</p>
-      <p class="final-note"><strong>Stocking scaler:</strong> Scaled by per-stand stocking. The factor is a stand-level level/stocking factor: VRI net merchantable 12.5 cm volume divided by the curve net merchantable 12.5 cm volume at the VRI age, bounded 0–2. It can adjust the curve up or down; the raw curve remains the fully stocked potential and is not refit. Curve total 7.5 cm whole-stem gross is converted to 12.5 cm net with the observed BC PSP <code>VHA_DWB_LIV(12.5) / VHA_WSV_LIV(7.5)</code> ratio by species group and volume class (30 cm stump, 10 cm top DIB, net of decay/waste/breakage). The ratio is a basis conversion, not a yield calibration.</p>
-      <p class="vri-footnote">chart build final-20261206e</p>
+      <p class="final-note"><strong>Stocking scaler:</strong> Scaled by per-stand stocking. The factor is a stand-level level/stocking factor: VRI net merchantable 12.5 cm volume divided by the curve net merchantable 12.5 cm volume at the VRI age, bounded 0–10. It can exceed 2 where the RSYC curve is below the observed VRI; the raw curve is not refit. Curve total 7.5 cm whole-stem gross is converted to 12.5 cm net with the observed BC PSP <code>VHA_DWB_LIV(12.5) / VHA_WSV_LIV(7.5)</code> ratio by species group and volume class (30 cm stump, 10 cm top DIB, net of decay/waste/breakage). The ratio is a basis conversion, not a yield calibration.</p>
+      <p class="vri-footnote">chart build final-20261206f</p>
 
       <div class="v310-downloads">
-        <a href="public/data/yield_curves/final_bc_layer.json?v=final-20261206e">final_bc_layer.json · 1,647 keys · 598 referenced curves · stocked VRI + stocking-scaled fields</a>
+        <a href="public/data/yield_curves/final_bc_layer.json?v=final-20261206f">final_bc_layer.json · 1,647 keys · 598 referenced curves · stocked VRI + stocking-scaled fields</a>
       </div>
     </section>
 
@@ -622,6 +622,6 @@
   </main>
 
   <script src="vendor/echarts.min.js"></script>
-  <script src="final-bc-layer.js?v=final-20261206e"></script>
+  <script src="final-bc-layer.js?v=final-20261206f"></script>
 </body>
 </html>
