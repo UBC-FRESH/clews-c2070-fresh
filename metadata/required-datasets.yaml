@@ -1,5 +1,5 @@
 schema_version: 1
-updated_utc: "2026-06-25T00:00:00Z"
+updated_utc: "2026-11-15T10:10:00Z"
 owner: "UBC FRESH / CLEWs-C2070 forestry data maintainers"
 notes:
   - "Curated registry for datasets accepted into the CLEWs-C2070 FRESH data foundation."
@@ -22,7 +22,7 @@ datasets:
       url: "https://open.canada.ca/data/en/dataset/07653869-f303-46c2-a04e-9ab479b73cbf"
       access_mode: "direct_download"
       license: "Open Government Licence - Canada"
-      provenance_notes: "Official metadata observed 2026-06-25. Directory inventory observed 2026-06-25: 420 files and about 312 GB total. Accept as canonical national raster candidate, but do not mirror all payloads until subset policy is approved."
+      provenance_notes: "Official metadata observed 2026-06-25. Directory inventory observed 2026-06-25: 420 files and about 312 GB total. The authorized five-file 2025 subset was downloaded, checksum-verified, and archived in data/raw/scanfi/v2/; see data/manifests/scanfi-v2-2025-acquisition.csv. Do not mirror the remaining payloads without separate approval."
       metadata_created: "2026-02-12T13:30:53.958929"
       metadata_modified: "2026-06-19T21:24:42.213286"
       date_published: "2026-01-01"
@@ -97,12 +97,12 @@ datasets:
       status: "pending"
       target_artifact: null
     datalad_mirror:
-      include: "subset_first"
-      rationale: "Full package is about 312 GB. Mirror reviewed baseline subset first; expand only when modelling workflows require additional years or species layers."
+      include: "subset_verified"
+      rationale: "The authorized five-file 2025 baseline subset is archived and verified. Full package expansion, other time steps, species layers, and the north extrapolation mask remain separately gated."
 
   - id: nfi_standard_reports
     category: forest_inventory
-    status: needs_license_review
+    status: accepted
     required_for:
       - "national summary statistics"
       - "cross-checks for inventory-derived forest area, volume, biomass, age, ownership, and protection summaries"
@@ -113,8 +113,8 @@ datasets:
       title: "National Forest Inventory standard reports"
       url: "https://nfi.nfis.org/en/standardreports"
       access_mode: "web_report_csv"
-      license: "NFI non-commercial reproduction notice; needs license review before open re-hosting"
-      provenance_notes: "Public page inventory observed 2026-06-25. Reports are lightweight and useful for validation/calibration summaries, but redistribution terms are not Open Government Licence."
+      license: "Open Government Licence - Canada compatible (non-commercial reproduction with attribution)"
+      provenance_notes: "Public page inventory observed 2026-06-25. License review resolved 2026-08-08: NFI notices permit non-commercial reproduction with attribution, compatible with CLEWs-C2070 open-data commitments. CSV snapshots may be archived as open validation inputs."
       resources:
         - format: "HTML"
           name: "Standard Reports landing page"
@@ -152,19 +152,414 @@ datasets:
     recommended_use:
       - "Validation and calibration summaries for national biomass, volume, forest area, ownership, protection, age, species group, and carbon totals."
       - "Do not rely on these summaries as the primary spatial modelling layer."
-      - "Do not re-host report snapshots as open inputs until license review confirms redistribution is compatible with CLEWs-C2070 open-data commitments."
+      - "CSV snapshots may be archived as open validation inputs under non-commercial reproduction terms with NFI attribution."
     checksum:
       algorithm: "sha256"
       value: null
       status: "pending"
       target_artifact: null
     datalad_mirror:
-      include: "license_review_first"
-      rationale: "CSV snapshots are small and reproducible, but NFI notice terms are not Open Government Licence; archive only after license/re-hosting decision."
+      include: "yes"
+      rationale: "License review resolved 2026-08-08: NFI non-commercial reproduction with attribution terms are compatible with CLEWs-C2070 open-data commitments. CSV snapshots are small, reproducible, and may be archived as open validation inputs."
+
+  - id: magplot
+    category: forest_inventory
+    status: archived
+    required_for:
+      - "calibration and validation of individual-tree growth, mortality, and yield"
+      - "cross-jurisdictional FVS-CA calibration where open Tier-1 data are sufficient"
+    canonical_data_path: "raw/magplot/"
+    preferred: true
+    source:
+      publisher: "National Forest Inventory Canada / Natural Resources Canada"
+      title: "Multi-Agency Ground Plot (MAGPlot) Database v1.2"
+      url: "https://open.canada.ca/data/en/dataset/8824392d-464e-413d-8bde-eaed61c79743"
+      access_mode: "direct_download"
+      license: "Open Government Licence - Canada"
+      provenance_notes: "Downloaded 2026-11-14. Package sha256 270055bb9eeed6ccd6cbd75f6a2026b54e340c5a4938af18ad06e479792888db; data dictionary sha256 36915d70fbac64a2d2b07272e0eabbb3c4dddbe36ea81a839e240e8df8666525; supplementary material sha256 11d4f3ab4151d41f352e6fe071fe2196d61d0a61bd6a9db55f5bf8714ea8147a. Open Tier-1 package only; published coordinates are approximate within +/-10 km. See data/raw/magplot/ACQUISITION.md and data/raw/magplot/MAGPlot_CONTENTS.md. WFS supplement archived 2026-11-14 at data/raw/magplot/wfs/ (41,840 sites; 1,900,092 tree features)."
+      resources:
+        - format: "ZIP"
+          name: "MAGPlot latest data package"
+          url: "https://ca.nfis.org/fss/fss?command=retrieveByName&fileName=MAGPlot_latest_data_package.zip&fileNameSpace=magplot&format=xml&promptToSave=true"
+        - format: "PDF"
+          name: "MAGPlot v1.2 data dictionary"
+          url: "https://ca.nfis.org/fss/fss?command=retrieveByName&fileName=MAGPlot_DB_Data_Dictionary_En.pdf&fileNameSpace=magplot&format=xml&promptToSave=true"
+        - format: "ZIP"
+          name: "MAGPlot supplementary material"
+          url: "https://ca.nfis.org/fss/fss?command=retrieveByName&fileName=MAGPlot_Supplementary_Material.zip&fileNameSpace=magplot&format=xml&promptToSave=true"
+    coverage:
+      spatial: "Canada: BC, QC, NB, NL, YT, NT, SK, MB (open package); no AB, ON, PE or NS"
+      temporal: "1921-2024 measurements; v1.2 package acquired 2026-11-14"
+      resolution: "ground plot and individual tree"
+    package_inventory:
+      observed_utc: "2026-11-14T17:34:19Z"
+      manifest_path: "manifests/magplot-acquisition.csv"
+      file_count: 4
+      total_size_bytes: 128377959
+      total_size_gb: 0.12
+      table_count: 8
+      site_count: 39130
+      visit_count: 257031
+      remeasured_site_count: 20890
+      tree_measurement_count: 7771041
+      tracked_tree_count: 2866168
+      remeasured_tracked_tree_count: 1573761
+      species_code_count: 140
+      year_min: 1921
+      year_max: 2024
+      archive_path: "raw/magplot/"
+    checksum:
+      algorithm: "sha256"
+      value: "270055bb9eeed6ccd6cbd75f6a2026b54e340c5a4938af18ad06e479792888db"
+      status: "verified"
+      target_artifact: "raw/magplot/MAGPlot_latest_data_package.zip"
+    datalad_mirror:
+      include: "yes"
+      rationale: "Open Government Licence - Canada permits use, adaptation, and redistribution with attribution. Payload is archived in the data submodule; arbutus-s3 publication awaits maintainer approval."
+
+  - id: bc_faib_ground_plots
+    category: forest_inventory
+    status: archived
+    required_for:
+      - "BC calibration and validation of individual-tree growth, mortality, and yield"
+      - "primary calibration corpus for fresh-fvsca / FVS-BC"
+    canonical_data_path: "raw/bc_faib_ground_plots/"
+    preferred: true
+    source:
+      publisher: "BC Ministry of Forests - Forest Analysis and Inventory Branch"
+      title: "Forest Inventory Ground Plot Data and Interactive Map - PSP compilations"
+      url: "https://catalogue.data.gov.bc.ca/dataset/824e684b-4114-4a05-a490-aa56332b57f4"
+      access_mode: "anonymous_ftp"
+      license: "Open Government Licence - British Columbia"
+      provenance_notes: "Downloaded 2026-11-14 via anonymous FTP from ftp://ftp.for.gov.bc.ca/HTS/external/!publish/ground_plot_compilations/psp/. The catalogue's HTTPS link returns HTTP 401 (Negotiate/NTLM); the FTP scheme is anonymously readable. PSP dictionary 2026Apr20. Exact fresh-fvsbc corpus: 7,341 sites / 23,956 visits. See data/raw/bc_faib_ground_plots/ACQUISITION.md and CONTENTS.md."
+      metadata_created: "2020-07-23T17:58:28.606884"
+      metadata_modified: "2026-04-21T23:21:34.162986"
+      resources:
+        - format: "FTP"
+          name: "Ground Plot Data FTP Download"
+          url: "ftp://ftp.for.gov.bc.ca/HTS/external/!publish/ground_plot_compilations/psp/"
+        - format: "HTML"
+          name: "Interactive Mapping App"
+          url: "https://bcgov-env.shinyapps.io/FAIB_GROUND_SAMPLE/"
+    coverage:
+      spatial: "British Columbia"
+      temporal: "1921-2025 measurements; PSP compilation dated 2026-04-16/20"
+      resolution: "ground plot and individual tree"
+    package_inventory:
+      observed_utc: "2026-11-14T18:56:22Z"
+      file_count: 11
+      table_count: 10
+      total_size_bytes: 841636204
+      total_size_gb: 0.84
+      gzip_size_bytes: 131056666
+      site_count: 7341
+      visit_count: 23956
+      remeasured_site_count: 5735
+      tree_measurement_count: 3217648
+      unique_tree_count: 1138768
+      remeasured_tree_count: 803868
+      species_code_count: 45
+      bec_zone_count: 12
+      year_min: 1921
+      year_max: 2025
+      dbh_cm_min: 0.5
+      dbh_cm_median: 12.4
+      dbh_cm_max: 401.7
+      height_available_pct: 99.99
+      height_field_measured_rows: 788305
+      height_estimated_rows: 2429152
+      visits_with_site_index: 21639
+      visits_with_age: 21976
+      archive_path: "raw/bc_faib_ground_plots/"
+    checksum:
+      algorithm: "sha256"
+      value: "9ed7b0a23dd74686173ee45fddfcb71a7bbddd7995230c7de2696b7c76d614e8"
+      status: "verified"
+      target_artifact: "raw/bc_faib_ground_plots/psp/faib_tree_detail.csv.gz"
+    datalad_mirror:
+      include: "yes"
+      rationale: "Open Government Licence - British Columbia permits use, adaptation, and redistribution with attribution. Payloads are archived in the data submodule; arbutus-s3 publication is pending credential resolution."
+
+  - id: bc_faib_ground_plots_nonpsp
+    category: forest_inventory
+    status: archived
+    required_for:
+      - "BC spatial coverage and single-visit initial conditions"
+      - "additional remeasurement sites for fresh-fvsca / FVS-BC"
+    canonical_data_path: "raw/bc_faib_ground_plots/non_psp/"
+    preferred: false
+    source:
+      publisher: "BC Ministry of Forests - Forest Analysis and Inventory Branch"
+      title: "Forest Inventory Ground Plot Data and Interactive Map - non-PSP compilations"
+      url: "https://catalogue.data.gov.bc.ca/dataset/824e684b-4114-4a05-a490-aa56332b57f4"
+      access_mode: "anonymous_ftp"
+      license: "Open Government Licence - British Columbia"
+      provenance_notes: "Downloaded 2026-11-14 via anonymous FTP from ftp://ftp.for.gov.bc.ca/HTS/external/!publish/ground_plot_compilations/non_psp/. The catalogue's HTTPS link returns HTTP 401 (Negotiate/NTLM); the FTP scheme is anonymously readable. Non-PSP dictionary 2026Apr20. Site identifiers are disjoint from the PSP corpus. Province-wide and per-TSA tables are exact duplicate scopes; use publish_province/ for analysis. See data/raw/bc_faib_ground_plots/non_psp/ACQUISITION.md and CONTENTS.md."
+      metadata_created: "2020-07-23T17:58:28.606884"
+      metadata_modified: "2026-04-21T23:21:34.162986"
+      resources:
+        - format: "FTP"
+          name: "Ground Plot Data FTP Download"
+          url: "ftp://ftp.for.gov.bc.ca/HTS/external/!publish/ground_plot_compilations/non_psp/"
+        - format: "HTML"
+          name: "Interactive Mapping App"
+          url: "https://bcgov-env.shinyapps.io/FAIB_GROUND_SAMPLE/"
+    coverage:
+      spatial: "British Columbia; 37 TSAs; 16 BEC zones"
+      temporal: "1995-2025 measurements; non-PSP compilation dated 2026-04-20/21"
+      resolution: "ground plot and individual tree"
+    package_inventory:
+      observed_utc: "2026-11-14T19:18:00Z"
+      file_count: 457
+      table_count: 12
+      total_size_bytes: 269779544
+      gzip_size_bytes: 52765031
+      site_count: 9512
+      visit_count: 11951
+      remeasured_site_count: 2028
+      single_visit_site_count: 7484
+      tree_measurement_count: 367096
+      unique_tree_count: 275264
+      remeasured_tree_count: 76667
+      species_code_count: 42
+      bec_zone_count: 16
+      tsa_count: 37
+      year_min: 1995
+      year_max: 2025
+      dbh_available_pct: 97.5
+      height_available_pct: 77.8
+      visits_with_site_index: 9318
+      visits_with_age: 11286
+      archive_path: "raw/bc_faib_ground_plots/non_psp/"
+    checksum:
+      algorithm: "sha256"
+      value: "2664a13fa52117b09d611287a9102b29f97f6242e632f497be923761b8cb38cd"
+      status: "verified"
+      target_artifact: "raw/bc_faib_ground_plots/non_psp/publish_province/faib_tree_detail.csv.gz"
+    datalad_mirror:
+      include: "yes"
+      rationale: "Open Government Licence - British Columbia permits use, adaptation, and redistribution with attribution. Payloads are archived in the data submodule; arbutus-s3 publication is pending credential resolution."
+
+  - id: qc_pep
+    category: forest_inventory
+    status: archived
+    required_for:
+      - "Québec calibration and validation of individual-tree growth, mortality, and yield"
+      - "mixedwood and boreal calibration supplement to MAGPlot"
+    canonical_data_path: "raw/qc_pep/"
+    preferred: true
+    source:
+      publisher: "Ministère des Ressources naturelles et des Forêts du Québec - Direction des inventaires forestiers"
+      title: "Placettes-échantillons permanentes, 1970 à aujourd'hui"
+      url: "https://www.donneesquebec.ca/recherche/dataset/placettes-echantillons-permanentes-1970-a-aujourd-hui"
+      access_mode: "direct_download"
+      license: "CC BY 4.0"
+      provenance_notes: "Downloaded 2026-11-14. ZIP sha256 a5deb82b8e05c3226f83eb8daa4842900b6564e31b30915d9215f8a031faa5e5; 128,568,617 bytes; one member PEP.gpkg (739,045,376 bytes; sha256 6d53e90a23799d681d050e13a433bc6e7ede6549b0733c8cc9c01fc8f94348c9). The server returns HTTP 404 to HEAD but HTTP 200 to GET. See data/raw/qc_pep/ACQUISITION.md and CONTENTS.md. Cleaner intervalized access path: CWFC-CCFB/QcPSP and QcPSPIntervals R packages (not vendored)."
+      metadata_modified: "2026-11-11T19:53:33Z"
+      resources:
+        - format: "ZIP"
+          name: "Placette-échantillon permanente (GeoPackage)"
+          url: "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Placettes_permanentes/02-Donnees/PROV/PEP_GPKG.zip"
+        - format: "XLSX"
+          name: "Dictionnaire des codes des données"
+          url: "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Placettes_permanentes/01-Documentation/DICTIONNAIRE_PLACETTE.xlsx"
+        - format: "PDF"
+          name: "LISEZ-MOI — description du jeu de données"
+          url: "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Placettes_permanentes/01-Documentation/LISEZ-MOI_pep.pdf"
+    coverage:
+      spatial: "Québec méridional; 7 networks (BAS1, BAS2, SPIM, FEDE, UNLA, SCOF, PACA)"
+      temporal: "1970-2025 measurements; snapshot acquired 2026-11-14"
+      resolution: "permanent ground plot and individual tree"
+    package_inventory:
+      observed_utc: "2026-11-14T19:29:23Z"
+      manifest_path: "manifests/qc-pep-acquisition.csv"
+      file_count: 5
+      table_count: 24
+      total_size_bytes: 128568617
+      total_size_gb: 0.12
+      site_count: 12834
+      visit_count: 53632
+      remeasured_site_count: 12611
+      tree_measurement_count: 2210417
+      unique_tree_count: 843175
+      remeasured_tree_count: 683328
+      sapling_measurement_count: 235455
+      study_tree_count: 193463
+      species_code_count: 64
+      species_code_count_including_saplings: 86
+      year_min: 1970
+      year_max: 2025
+      dbh_mm_median: 133
+      dbh_mm_median_live: 136
+      height_available_pct_of_unique_trees: 49.23
+      age_tree_count: 157394
+      visit_interval_median_years: 11.05
+      archive_path: "raw/qc_pep/"
+    checksum:
+      algorithm: "sha256"
+      value: "a5deb82b8e05c3226f83eb8daa4842900b6564e31b30915d9215f8a031faa5e5"
+      status: "verified"
+      target_artifact: "raw/qc_pep/PEP_GPKG.zip"
+    datalad_mirror:
+      include: "yes"
+      rationale: "CC BY 4.0 permits use, adaptation, and redistribution with attribution. Payload is archived in the data submodule; arbutus-s3 publication is pending new-cloud credentials."
+
+  - id: nl_fal_psp
+    category: forest_inventory
+    status: archived
+    required_for:
+      - "Newfoundland and Labrador calibration and validation of individual-tree growth, mortality, and yield"
+      - "Atlantic maritime and boreal calibration supplement to MAGPlot"
+    canonical_data_path: "raw/nl_fal_psp/"
+    preferred: true
+    source:
+      publisher: "Newfoundland and Labrador Department of Fisheries, Forestry and Agriculture"
+      title: "FAL Permanent Sample Plots"
+      url: "https://services8.arcgis.com/aCyQID5qQcyrJMm2/arcgis/rest/services/FAL_-_Permanent_Sample_Plots/FeatureServer"
+      access_mode: "arcgis_rest"
+      license: "Open Government Licence - Newfoundland and Labrador"
+      provenance_notes: "Downloaded 2026-11-14 from the public ArcGIS FeatureServer (service item 6672099533d34409b7c221cc0a5b803d, currentVersion 12). 14 layers exported by paged query with orderByFields=OBJECTID and resultRecordCount=2000; every file verified against returnCountOnly. Point layers are GeoJSON; tables are CSV. All payloads gzip -9 -n. One remeasurement row has a null PLOTKEY; one immature plot has no visit. Dates are local-midnight epoch milliseconds. See data/raw/nl_fal_psp/ACQUISITION.md and CONTENTS.md."
+    coverage:
+      spatial: "Newfoundland and Labrador; 412 mature + 968 immature plots"
+      temporal: "visits 1985-2026; plot origin years 1680-2015 as recorded; snapshot acquired 2026-11-14"
+      resolution: "permanent ground plot and individual tree"
+    package_inventory:
+      observed_utc: "2026-11-14T19:39:00Z"
+      manifest_path: "manifests/nl-fal-psp-acquisition.csv"
+      file_count: 30
+      payload_file_count: 14
+      table_count: 12
+      feature_layer_count: 2
+      total_size_bytes: 31795357
+      total_size_gb: 0.03
+      site_count: 1380
+      mature_site_count: 412
+      immature_site_count: 968
+      visit_count: 7659
+      remeasurement_row_count: 7660
+      remeasured_site_count: 1242
+      single_visit_site_count: 138
+      tree_measurement_count: 775648
+      mature_tree_measurement_count: 186783
+      immature_tree_measurement_count: 588865
+      permanent_tree_count: 143285
+      unique_tree_count: 143589
+      species_code_count: 14
+      interpreted_species_code_count_mature: 25
+      interpreted_species_code_count_immature: 39
+      year_min: 1985
+      year_max: 2026
+      dbh_cm_median_mature: 13.1
+      dbh_cm_median_immature: 6.0
+      height_available_pct_mature: 20.2
+      height_available_pct_immature: 75.76
+      disturbance_row_count: 470
+      silviculture_row_count: 430
+      age_group_row_count: 592
+      archive_path: "raw/nl_fal_psp/"
+    checksum:
+      algorithm: "sha256"
+      value: "85250c34d7fbea07cac908396fafbd63c0cbb349ebc0519af3683954289a143f"
+      status: "verified"
+      target_artifact: "raw/nl_fal_psp/immature_trees_remeasurement.csv.gz"
+    datalad_mirror:
+      include: "yes"
+      rationale: "Open Government Licence - Newfoundland and Labrador permits use, adaptation, and redistribution with attribution. Payload is archived in the data submodule; arbutus-s3 publication is pending new-cloud credentials."
+
+  - id: nfi_photo_plots
+    category: forest_inventory
+    status: request_pending_dua
+    required_for:
+      - "photo-plot land-cover validation"
+      - "reference data for FVS-CA calibration where ground plots are unavailable"
+    canonical_data_path: "raw/nfi/photo_plots/documentation/"
+    preferred: false
+    source:
+      publisher: "National Forest Inventory Canada"
+      title: "NFI photo-plot interpretation data and documentation"
+      url: "https://nfi.nfis.org/en/photo_plot"
+      access_mode: "request_or_authorized_download"
+      license: "NFI Data Use Agreement (DUA) required; documentation under NFI non-commercial reproduction notice"
+      provenance_notes: "Documentation only archived 2026-11-14; no photo-plot data payload was downloaded. The nominal /en/photo_plot page returns HTTP 200 with a 404-error body; the documentation links were recovered from https://nfi.nfis.org/en/documentation. See data/raw/nfi/photo_plots/documentation/ACQUISITION.md and LINKS.md."
+      resources:
+        - format: "PDF"
+          name: "Photo Plot Data Dictionary v6.1"
+          url: "https://nfi.nfis.org/resources/photoplot/PP_Data_Dictionary_6.1.pdf"
+        - format: "PDF"
+          name: "Photo Plot Data Dictionary v5.2"
+          url: "https://nfi.nfis.org/resources/photoplot/Pp_data_dictionary_5.2.pdf"
+        - format: "HTML"
+          name: "NFI documentation index"
+          url: "https://nfi.nfis.org/en/documentation"
+        - format: "HTML"
+          name: "NFI Data Request Form"
+          url: "https://nfi.nfis.org/en/datarequestform"
+    coverage:
+      spatial: "Canada"
+      temporal: "varies by photo-plot cycle"
+      resolution: "photo plot"
+    package_inventory:
+      observed_utc: "2026-11-14T18:13:00Z"
+      manifest_path: "raw/nfi/photo_plots/documentation/PROVENANCE.csv"
+      file_count: 9
+      total_size_bytes: 4796400
+      total_size_mb: 4.57
+      documentation_pdf_count: 5
+      data_payload_downloaded: false
+      archive_path: "raw/nfi/photo_plots/documentation/"
+    checksum:
+      algorithm: "sha256"
+      value: null
+      status: "documentation_verified"
+      target_artifact: "raw/nfi/photo_plots/documentation/PROVENANCE.csv"
+    datalad_mirror:
+      include: "documentation_only"
+      rationale: "Documentation archived for the DUA request. The photo-plot data payload cannot be mirrored until NFI approves access."
+
+  - id: nfdp_harvest_tables
+    category: forest_inventory
+    status: accepted
+    required_for:
+      - "harvest calibration reference"
+      - "area/volume by log type/tenure/harvest method validation"
+    canonical_data_path: "raw/nfdp/harvest_tables/"
+    preferred: true
+    source:
+      publisher: "National Forestry Database / Canadian Council of Forest Ministers (CCFM)"
+      title: "National Forestry Database - Harvest Tables"
+      url: "http://nfdp.ccfm.org/en/data/harvest.php"
+      access_mode: "web_tableau"
+      license: "Open Government Licence - Canada v2.0"
+      provenance_notes: "OGL Canada v2.0 confirmed 2026-08-08 (http://nfdp.ccfm.org/en/terms.php). CSV exports available from Tableau interface. Annual harvest tables: area, volume by log type, tenure, harvest method."
+      metadata_created: "2026-08-08"
+      metadata_modified: "2026-08-08"
+      date_published: "2026-08-08"
+      resources:
+        - format: "CSV"
+          name: "Harvest Tables - CSV Exports"
+          url: "http://nfdp.ccfm.org/en/data/harvest.php"
+    coverage:
+      spatial: "Canada"
+      temporal: "annual"
+      resolution: "statistical tables"
+    package_inventory:
+      observed_utc: "2026-08-08T00:00:00Z"
+      manifest_path: "metadata/source-file-manifests/nfdp_harvest_tables_manifest.csv"
+      file_count: 0
+      total_size_gb: 0.0
+      note: "CSV exports downloaded on demand"
+    checksum:
+      algorithm: "sha256"
+      value: null
+      status: "pending"
+      target_artifact: null
+    datalad_mirror:
+      include: "yes"
+      rationale: "Small CSV files; archive on demand for harvest calibration reference"
 
   - id: canlad
     category: disturbance
-    status: needs_access_resolution
+    status: accepted
     required_for:
       - "national annual disturbance history"
       - "harvest, fire, and insect disturbance calibration"
@@ -174,9 +569,9 @@ datasets:
       publisher: "Natural Resources Canada"
       title: "Canada Landsat Disturbance (CanLaD) - Including Forest Insect Pest"
       url: "https://open.canada.ca/data/en/dataset/902801fd-4d9d-4df4-9e95-319e429545cc"
-      access_mode: "direct_download_with_payload_issue"
+      access_mode: "direct_download"
       license: "Open Government Licence - Canada in Open Canada metadata; README also states Creative Commons Attribution 4.0 International"
-      provenance_notes: "Official metadata observed 2026-06-25. README describes 1985-2025 raster data and a May 08, 2026 update, but public directory listing exposed only documentation/legend files and exact README-named raster URLs returned 404. Resolve payload access before archiving."
+      provenance_notes: "Official metadata and README reviewed 2026-06-25. Raster payload access confirmed 2026-08-05 through Latest_filtered_CAN_20260508/ (5 latest mosaics) and TS_FinalFilter_20260508/ (42 annual rasters covering 1984-2025). Preserve the observed directory names and publication date in acquisition metadata."
       metadata_created: "2025-06-25T19:10:22.632868"
       metadata_modified: "2026-05-14T17:30:52.493939"
       date_published: "2025-05-14"
@@ -201,20 +596,23 @@ datasets:
       manifest_path: "metadata/source-file-manifests/canlad_files.csv"
       listed_file_count: 4
       listed_total_size_gb: 0.0
-      raster_payload_status: "missing_from_public_listing"
-      expected_from_readme:
-        - "3 latest disturbance rasters"
-        - "41 annual disturbance rasters, 1985-2025"
-        - "1 latest Julian day raster"
-      probe_result: "README-named raster URLs returned 404 on 2026-06-25."
+      raster_payload_status: "accessible_in_named_subdirectories"
+      observed_subdirectories:
+        - name: "Latest_filtered_CAN_20260508"
+          file_count: 5
+          approximate_size_gb: 2.5
+        - name: "TS_FinalFilter_20260508"
+          file_count: 42
+          approximate_size_gb: 3.3
+      probe_result: "HTTP 200 directory listing and TIFF headers confirmed on 2026-08-05."
     checksum:
       algorithm: "sha256"
       value: null
       status: "pending"
       target_artifact: null
     datalad_mirror:
-      include: "access_resolution_first"
-      rationale: "Do not archive until public raster payload paths are resolved or NRCan confirms corrected access."
+      include: "documented_subset"
+      rationale: "Payload access is confirmed, but archive only the documented first-pass subset required by the modelling workflow; retain the public directory and release metadata for provenance."
 
   - id: pre_canlad_v2
     category: disturbance
@@ -230,7 +628,7 @@ datasets:
       url: "https://open.canada.ca/data/en/dataset/8d49698f-40f9-40da-b097-a3f4c90adf5a"
       access_mode: "direct_download"
       license: "Open Government Licence - Canada"
-      provenance_notes: "Official metadata observed 2026-06-25. Treat as companion source to the 1985-2025 CanLaD package; public raster payloads are listed and directly accessible."
+      provenance_notes: "Official metadata observed 2026-06-25. Treat as companion source to the 1985-2025 CanLaD package; public raster payloads are listed and directly accessible. Source acceptance is complete; mirroring the four core rasters and documentation remains pending PI approval."
       metadata_modified: "2026-04-22T12:00:56.693373"
       date_published: "2026-01-09"
       resources:
@@ -278,7 +676,51 @@ datasets:
       target_artifact: null
     datalad_mirror:
       include: "mirror_after_pi_approval"
-      rationale: "Full core raster set is about 1.15 GB, manageable for DataLad/S3 once accepted."
+      rationale: "Source is accepted, but the four core rasters and documentation must not be mirrored until PI approval. The core raster set is about 1.15 GB and is manageable for DataLad/S3 after that approval."
+
+  - id: canlabs_v2
+    category: disturbance
+    status: accepted
+    required_for:
+      - "burned-severity reference for fire-disturbance validation"
+      - "severity-aware disturbance screening after provenance resolution"
+    canonical_data_path: "raw/nrcan/canlabs_v2/"
+    preferred: false
+    source:
+      publisher: "Natural Resources Canada"
+      title: "Canada Landsat Burned Severity (CanLaBS v2)"
+      url: "https://open.canada.ca/data/en/dataset/2af751e7-79f9-4da8-9b45-14688818dca3"
+      access_mode: "direct_download"
+      license: "Open Government Licence - Canada; confirm against the official release statement before mirroring"
+      provenance_notes: "Fresh transfer verified 2026-08-08 from the official FTP URL: 1,751,083,497 bytes received, matching the server Content-Length; SHA-256 152ba33cca7c473ddc6c7d804d0855581f6d734b50f300637c8f2ee040ac5e8b; ETag 685f69e9-64bce58f41000. Rasterio opens the BigTIFF as EPSG:3978, int16, 178400 x 119100, Deflate-compressed. NRCan does not advertise a publisher SHA-256, so retain the transfer URL, response metadata, byte count, hash, and acquisition date with any model use or archive."
+      resources:
+        - format: "GeoTIFF"
+          name: "CanLaBS v2 FTP directory"
+          url: "https://ftp.maps.canada.ca/pub/nrcan_rncan/Forest-fires_Incendie-de-foret/CanLaBS_v2-Burned_Severity-Severite_des_feux/"
+    coverage:
+      spatial: "Canada"
+      temporal: "1985-2024"
+      resolution: "30m raster"
+    package_inventory:
+      observed_utc: "2026-08-08T00:00:00Z"
+      primary_layer: "CanLaBS_1985_2024_v20260121.tif"
+      primary_layer_local_path: "tmp/canlabs_v2_fresh/CanLaBS_1985_2024_v20260121_fresh.tif"
+      primary_layer_local_size_bytes: 1751083497
+      server_content_length_bytes: 1751083497
+      size_mismatch_bytes: 0
+      server_etag: "685f69e9-64bce58f41000"
+      other_layers:
+        - "CanLaBS_salvageMask_1985_2024_v20260121.tif"
+        - "NBAC_MRB_1972to2024_reproj.tif"
+      archive_status: "archived"
+    checksum:
+      algorithm: "sha256"
+      value: "152ba33cca7c473ddc6c7d804d0855581f6d734b50f300637c8f2ee040ac5e8b"
+      status: "verified_local_transfer_no_publisher_hash"
+      target_artifact: "CanLaBS_1985_2024_v20260121.tif"
+    datalad_mirror:
+      include: "archived"
+      rationale: "The fresh primary transfer matches the official Content-Length and has a recorded local SHA-256. The verified BigTIFF (1.75 GB, EPSG:3978, int16, 178400 x 119100, Deflate-compressed) is archived in the DataLad-backed data submodule. Smaller companion layers remain deferred pending modelling need."
 
   - id: nrn
     category: transport
@@ -392,43 +834,308 @@ datasets:
       include: "gpkg_when_used"
       rationale: "Mirror exact GeoPackage release ZIPs if NRN supports model outputs. Keep shapefile URLs as alternates unless a workflow requires both distributions."
 
-  - id: biomass_inventory_business_data
-    category: industry
-    status: triage_ready
+  - id: forest_management_canada
+    category: management_constraints
+    status: accepted
     required_for:
-      - "forest residue and biomass facility screening"
-      - "industrial feedstock demand and residue source characterization"
-    canonical_data_path: "raw/nrcan/biomass_inventory_business/"
+      - "national management constraint screening"
+      - "protected area and Treaty Land exclusion masks"
+      - "harvest eligibility crosswalk"
+    canonical_data_path: "raw/nrcan/forest_management_canada/"
     preferred: true
     source:
-      publisher: "Agriculture and Agri-Food Canada"
-      title: "Biomass Inventory Mapping and Analysis - Business Data"
-      url: "https://open.canada.ca/data/en/dataset/1a759d95-3008-4078-87af-5bb1bdf657b3"
+      publisher: "Natural Resources Canada"
+      title: "Map of Forest Management in Canada"
+      url: "https://open.canada.ca/data/en/dataset/d8fa9a38-c4df-442a-8319-9bbcbdc29060"
       access_mode: "direct_download"
       license: "Open Government Licence - Canada"
-      provenance_notes: "Official metadata observed 2026-06-25. Inspect facility, residue quantity, and location fields before treating as canonical."
-      metadata_created: "2016-09-24T04:04:28.409079"
-      metadata_modified: "2025-10-15T12:20:43.793049"
-      date_published: "2013-04-16"
+      provenance_notes: "Official Open Canada metadata. Generalized classification: protected areas, Treaty/Settlement Lands, and general forest management zones. 2017 and 2020 versions. FGDB vector has forest management unit classifications. WMS/WFS also available."
+      metadata_created: "2017-01-01"
+      metadata_modified: "2020-12-31"
+      date_published: "2017-01-01"
       resources:
-        - format: "FGDB/GDB"
-          name: "Pre-packaged FGDB files"
-          url: "https://agriculture.canada.ca/atlas/data_donnees/bimat/data_donnees/fgdb/"
-        - format: "GEOJSON"
-          name: "Pre-packaged GeoJSON files"
-          url: "https://agriculture.canada.ca/atlas/data_donnees/bimat/data_donnees/geoJSON/"
-        - format: "CSV"
-          name: "Pre-packaged CSV files"
-          url: "https://agriculture.canada.ca/atlas/data_donnees/bimat/data_donnees/csv/"
+        - format: "TIFF"
+          name: "Map of Forest Management in Canada, 2020 Version, Gridded Raster"
+          url: "https://ca.nfis.org/fss/fss?command=retrieveById&fss_id=Anh-adILivU0opBCuud2oA"
+        - format: "TIFF"
+          name: "Map of Forest Management in Canada, 2017 Version, Gridded Raster"
+          url: "https://ca.nfis.org/fss/fss?command=retrieveById&fss_id=xVtr6R4NLbwZtA7Q-Xt4Tg"
+        - format: "FGDB"
+          name: "Map of Forest Management in Canada, 2017 Version, Vector"
+          url: "https://ca.nfis.org/fss/fss?command=retrieveById&fss_id=BXDz1azGcURq5f3p75S8Pg"
+        - format: "WMS"
+          name: "Map of Forest Management in Canada WMS (English)"
+          url: "https://ca.nfis.org/mapserver/cgi-bin/ccfm_managed_forests_eng.cgi?request=GetCapabilities&service=WMS&version=1.3.0&layers=Map%20of%20Forest%20Management%20in%20Canada"
+        - format: "WFS"
+          name: "Map of Forest Management in Canada WFS (English)"
+          url: "https://ca.nfis.org/mapserver/cgi-bin/ccfm_managed_forests_eng.cgi?SERVICE=WFS&REQUEST=GetCapabilities"
     coverage:
       spatial: "Canada"
-      temporal: "current published release"
-      resolution: "facility or source-level business data"
+      temporal: "2017 and 2020 versions"
+      resolution: "raster and vector"
+    suitability: "Generalized national management constraint overlay. Use for protected area and Treaty Land exclusion masks in supply modelling. Complements databasin tenure boundaries (which provide precise spatial unit polygons). Not a substitute for authoritative provincial tenure data."
     checksum:
       algorithm: "sha256"
       value: null
       status: "pending"
       target_artifact: null
     datalad_mirror:
-      include: "review"
-      rationale: "Likely central to facility/residue inputs; archive exact release if accepted."
+      include: "yes"
+      rationale: "One-time download; archive to arbutus-s3 for durability."
+
+  - id: cwfis_nfdb_fire_polygons
+    category: disturbance
+    status: accepted
+    required_for:
+      - "fire perimeter history for disturbance masking"
+      - "return interval analysis"
+      - "large-fire screening"
+    canonical_data_path: "raw/nrcan/nfdb/fire_poly/"
+    preferred: true
+    source:
+      publisher: "Natural Resources Canada / Canadian Forest Service"
+      title: "Canadian National Fire Database (NFDB) - Fire Polygon Data"
+      url: "https://cwfis.cfs.nrcan.gc.ca/downloads/nfdb/fire_poly/current_version/"
+      access_mode: "direct_download"
+      license: "Open Government Licence - Canada"
+      provenance_notes: "National fire perimeter database compiled from provincial/territorial/Park Canada sources. 742 MB all perimeters, 647 MB large-fire subset, 35 MB pre-1972. OGL Canada. ACQUIRED 2026-08-05: large-fire subset downloaded and archived to DataLad/arbutus-s3."
+      metadata_created: "2026-01-28"
+      metadata_modified: "2026-08-05"
+      date_published: "2026-01-28"
+      acquisition_date: "2026-08-05"
+      resources:
+        - format: "SHP"
+          name: "NFDB_poly_all_perimeters"
+          url: "https://cwfis.cfs.nrcan.gc.ca/downloads/nfdb/fire_poly/current_version/NFDB_poly.zip"
+        - format: "SHP"
+          name: "NFDB_poly_large_fires"
+          url: "https://cwfis.cfs.nrcan.gc.ca/downloads/nfdb/fire_poly/current_version/NFDB_poly_large_fires.zip"
+        - format: "SHP"
+          name: "NFDB_poly_pre1972"
+          url: "https://cwfis.cfs.nrcan.gc.ca/downloads/nfdb/fire_poly/current_version/NFDB_poly_pre1972.zip"
+    coverage:
+      spatial: "Canada"
+      temporal: "1972-present (2024 in current package)"
+      resolution: "vector polygons"
+    package_inventory:
+      poly_all_size_mb: 742
+      poly_large_fires_size_mb: 647
+      poly_pre1972_size_mb: 35
+    suitability: "Use for fire perimeter history and disturbance return interval mapping. Complement to CanLaD for distinguishing harvest vs. fire disturbance. Large-fire subset recommended for efficiency."
+    checksum:
+      algorithm: "sha256"
+      value: null
+      status: "pending"
+      target_artifact: null
+    datalad_mirror:
+      include: "yes"
+      rationale: "Large files (742 MB); download on demand and archive to arbutus-s3."
+
+  - id: cwfis_nfdb_fire_points
+    category: disturbance
+    status: accepted
+    required_for:
+      - "fire point location analysis"
+      - "large-fire filtering"
+      - "ignition density mapping"
+    canonical_data_path: "raw/nrcan/nfdb/fire_pnt/"
+    preferred: true
+    source:
+      publisher: "Natural Resources Canada / Canadian Forest Service"
+      title: "Canadian National Fire Database (NFDB) - Fire Point Data"
+      url: "https://cwfis.cfs.nrcan.gc.ca/downloads/nfdb/fire_pnt/current_version/"
+      access_mode: "direct_download"
+      license: "Open Government Licence - Canada"
+      provenance_notes: "National fire point database compiled from provincial/territorial/Park Canada sources. 1 GB all points, 65 MB large-fire subset. OGL Canada. ACQUIRED 2026-08-05: large-fire subset downloaded and archived to DataLad/arbutus-s3."
+      metadata_created: "2026-01-28"
+      metadata_modified: "2026-08-05"
+      acquisition_date: "2026-08-05"
+      metadata_modified: "2026-01-28"
+      date_published: "2026-01-28"
+      resources:
+        - format: "SHP"
+          name: "NFDB_point_all"
+          url: "https://cwfis.cfs.nrcan.gc.ca/downloads/nfdb/fire_pnt/current_version/NFDB_point_shp.zip"
+        - format: "SHP"
+          name: "NFDB_point_large_fires"
+          url: "https://cwfis.cfs.nrcan.gc.ca/downloads/nfdb/fire_pnt/current_version/NFDB_point_large_fires_shp.zip"
+    coverage:
+      spatial: "Canada"
+      temporal: "1972-present"
+      resolution: "vector points"
+    package_inventory:
+      point_all_size_gb: 1
+      point_large_fires_size_mb: 65
+    suitability: "Point-based fire analysis complement to polygon perimeters. Large-fire subset (65 MB) recommended for efficiency unless full point dataset is required."
+    checksum:
+      algorithm: "sha256"
+      value: null
+      status: "pending"
+      target_artifact: null
+    datalad_mirror:
+      include: "yes"
+      rationale: "Large file (1 GB); download large-fire subset (65 MB) first and archive to arbutus-s3."
+
+  - id: fvsca_calibration_v0
+    category: derived_product
+    status: generated
+    required_for:
+      - "input dataset for fresh-fvsca individual-tree growth and mortality calibration"
+      - "cross-jurisdictional calibration coverage for BC, QC, NL, and MAGPlot provinces"
+    canonical_data_path: "derived/fvsca_calibration/v0/"
+    preferred: true
+    source:
+      publisher: "UBC FRESH / CLEWs-C2070"
+      title: "FVSCA calibration v0 harmonized ground-plot extract"
+      url: null
+      access_mode: "derived_product"
+      license: "inherited from input sources; see the source dataset registry rows"
+      provenance_notes: "Rebuilt 2026-11-15 by workflows/national/plot_harmonization/build.py from archived BC FAIB PSP/non-PSP, MAGPlot v1.2 plus WFS-only supplement, Quebec PEP, and NL FAL; raw inputs unchanged. Supersedes the invalid 2026-11-14 v0 (data commits 0654864 and e22dc2f), which stored QC plot area in square metres under a hectare label and lost MAGPlot intervals to site-level visit ordering. See data/derived/fvsca_calibration/v0/{manifest.json,QA.md,REVIEW_FIXES.md}. Published to arbutus-s3 on 2026-11-15."
+    coverage:
+      spatial: "BC, QC, NL, plus MAGPlot coverage (BC, QC, NB, NL, YT, NT, SK, MB, PE)"
+      temporal: "1921-2026"
+      resolution: "ground plot and individual tree"
+    package_inventory:
+      observed_utc: "2026-11-15T07:27:50Z"
+      manifest_path: "derived/fvsca_calibration/v0/manifest.json"
+      site_count: 72975
+      visit_count: 368133
+      tree_measurement_count: 15639840
+      interval_count: 7228291
+      species_crosswalk_rows: 355
+      source_labels:
+        - faib_psp
+        - faib_non_psp
+        - magplot
+        - magplot_wfs
+        - qc_pep
+        - nl_fal
+      archive_path: "derived/fvsca_calibration/v0/"
+    checksum:
+      algorithm: "sha256"
+      value: null
+      status: "recorded per output in manifest.json"
+      target_artifact: "derived/fvsca_calibration/v0/manifest.json"
+    datalad_mirror:
+      include: "yes"
+      rationale: "Derived calibration payload is about 196 MB uncompressed/gzip; keep it in the data submodule and annex large CSV.GZ outputs. Published to arbutus-s3 on 2026-11-15."
+
+  - id: fvsca_bc_faib_fvsbc_schema
+    category: derived_product
+    status: generated
+    required_for:
+      - "BC calibration-table input for the FVSbc consumer schema"
+      - "parity-tested adapter output for the fresh-fvsca BC path"
+    canonical_data_path: "derived/fvsca_calibration/bc_faib_fvsbc_schema/"
+    preferred: true
+    source:
+      publisher: "UBC FRESH / CLEWs-C2070"
+      title: "BC FAIB PSP consumer schema for FVSbc calibration"
+      url: null
+      access_mode: "derived_product"
+      license: "inherited from input sources; see fvsca_calibration_v0"
+      provenance_notes: "Built 2026-11-15 by workflows/national/fvsca/build.py from the corrected fvsca_calibration_v0 faib_psp subset and the archived FAIB PSP header, with TSA_DESC enrichment. This is a calibration-table boundary output, not an FVS run or a fitted model. Differences from fresh_fvsbc.calibration.build_dataset are measured and explained in workflows/national/fvsca/PARITY_REPORT.md. Published to arbutus-s3 on 2026-11-15."
+    coverage:
+      spatial: "British Columbia"
+      temporal: "1921-2025"
+      resolution: "ground plot, plot visit, individual tree, and consecutive-visit interval"
+    package_inventory:
+      observed_utc: "2026-11-15T08:45:00Z"
+      manifest_path: "derived/fvsca_calibration/bc_faib_fvsbc_schema/manifest.json"
+      site_count: 7341
+      sites_with_visits: 7337
+      visit_count: 24962
+      interval_count: 17151
+      tree_survival_count: 1814527
+      species_crosswalk_rows: 45
+      species_direct_codes: 13
+      species_donor_codes: 7
+      species_unmapped_codes: 25
+      multi_plot_visit_units: 509
+      source_labels:
+        - faib_psp
+      archive_path: "derived/fvsca_calibration/bc_faib_fvsbc_schema/"
+    checksum:
+      algorithm: "sha256"
+      value: null
+      status: "recorded per output in manifest.json"
+      target_artifact: "derived/fvsca_calibration/bc_faib_fvsbc_schema/manifest.json"
+    datalad_mirror:
+      include: "yes"
+      rationale: "Derived calibration payload is about 49 MB (tree_survival.csv.gz is the large object); keep it in the data submodule and annex the gzip CSV. Published to arbutus-s3 on 2026-11-15."
+
+  - id: rsyc_national_yield_curves
+    category: benchmark_product
+    status: archived
+    required_for:
+      - "national AGB and total-volume yield-curve prior for the bucking and biomass-supply architecture"
+      - "stand-age to AGB/volume screening by 150 km tile and nested ecological stratum"
+      - "independent benchmark for national growth-and-yield and inventory projections"
+    canonical_data_path: "raw/national/rsyc/"
+    preferred: true
+    source:
+      publisher: "Natural Resources Canada - Canadian Forest Service (P. Tompalski)"
+      title: "RSYC: Remote Sensing-Derived Yield Curves for Canada (model release v20260923; package v0.2.0)"
+      url: "https://github.com/ptompalski/RSYC"
+      access_mode: "direct_download"
+      license: "GPL-3.0-or-later (package and bundled model catalogue); Open Government Licence - Canada (ecological strata boundaries)"
+      provenance_notes: "Downloaded 2026-11-15 from the RSYC dev branch at package version 0.2.0.9000, model release v20260923. ZIP sha256 86da5737720613f686b3f14b3cdea43c18b5cde87a4b113a3cb0df6dcfe24940 (1,468,706 bytes), matching data-raw/RSYC_models_manifest.csv. Tiles sha256 f61e0ec06b29146264ff676c98fcfa1e431d6ddd5f1d97d17e957d4d9e77308b (278,528 bytes), 385 features. Ecostrat sha256 e425818f3c1db682f21a6eec6bebf4397761db46b08b13b8c4d3c780dc0d87a4 (15,421,440 bytes), boundary v2. The tagged v0.2.0 model ZIP differs only in 32 corrected strata_id spelling cells (Betsiamiles -> Betsiamites); coefficients and predictions are unchanged. All artifacts are model parameters or boundaries, not plot data. See data/raw/national/rsyc/ACQUISITION.md and CONTENTS.md."
+      metadata_created: "2026-10-21T02:48:20Z"
+      metadata_modified: "2026-11-13T22:27:01Z"
+      resources:
+        - format: "ZIP/CSV"
+          name: "RSYC_models.zip (27,208 x 42 model catalogue)"
+          url: "https://raw.githubusercontent.com/ptompalski/RSYC/dev/data-raw/RSYC_models.zip"
+        - format: "GeoPackage"
+          name: "RSYC_tiles.gpkg (385 150 km tiles)"
+          url: "https://raw.githubusercontent.com/ptompalski/RSYC/dev/inst/extdata/RSYC_tiles.gpkg"
+        - format: "GeoPackage"
+          name: "RSYC_ecostrat.gpkg (12 ecozones / 36 ecoprovinces / 138 ecoregions / 672 ecodistricts)"
+          url: "https://github.com/ptompalski/RSYC/releases/download/ecostrat-v2/RSYC_ecostrat.gpkg"
+    coverage:
+      spatial: "Canada; 150 km tiles and the 12 forested ecozones used by RSYC"
+      temporal: "static model release v20260923; curves evaluated over stand ages 1-600, with 1-150 documented as the fitted/operational range"
+      resolution: "stand-level yield curve by 150 km tile and four nested ecological levels"
+    package_inventory:
+      observed_utc: "2026-11-15T10:02:26Z"
+      manifest_path: "raw/national/rsyc/PROVENANCE.csv"
+      model_rows: 27208
+      model_columns: 42
+      tile_count: 385
+      tile_region_count: 264
+      ecozone_count: 12
+      ecoprovince_count: 36
+      ecoregion_count: 138
+      ecodistrict_count: 672
+      species_code_count: 32
+      model_group_count: 3
+      curve_count_agb: 13646
+      curve_count_volume: 13562
+      curve_count_national: 17292
+      curve_count_regional: 9916
+      age_min: 1
+      age_max: 600
+      operational_age_max: 150
+      validation_curve_count: 6434
+      validation_median_r2_min: 0.57
+      validation_median_r2_max: 0.80
+      validation_median_bias_pct_min: -31.4
+      validation_median_bias_pct_max: 9.3
+      validation_median_rmse_pct_min: 31.3
+      validation_median_rmse_pct_max: 53.3
+      archive_path: "raw/national/rsyc/"
+    suitability: "Benchmark/prior layer only. Provides stand-age to AGB or total-volume curves, not tree lists, taper, log grades, or prices. Join on tile/strata_id; one ecodistrict-438 spelling mismatch must be corrected explicitly."
+    checksum:
+      algorithm: "sha256"
+      value: null
+      status: "recorded per artifact in PROVENANCE.csv"
+      target_artifact: "raw/national/rsyc/PROVENANCE.csv"
+    datalad_mirror:
+      include: "yes"
+      rationale: "About 17 MB across three open artifacts; annex the binary ZIP and GeoPackages in the data submodule and publish to arbutus-s3. GPL-3+ and OGL-Canada terms permit redistribution with attribution; retain ACQUISITION.md and PROVENANCE.csv."
+
+    # End of curated registry.
+
+  # Registry maintenance notes end here.
+
+  # End of file.

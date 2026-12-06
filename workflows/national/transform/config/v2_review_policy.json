@@ -1,0 +1,72 @@
+{
+  "artifact": "v2_applicability_review_policy",
+  "version": "1.0.0",
+  "basis": "v2_potential",
+  "policy": "strict curve-level applicability",
+  "description": "A v2 group-level ratio is operational only when the curve stratum matches the anchor, the v2/raw level is plausible, and the PSP tile check supports it. Otherwise the curve is review_required or no_model.",
+  "thresholds": {
+    "v2_v100_to_raw_v100_min": 0.5,
+    "v2_v100_to_raw_v100_max": 2.0,
+    "group_fallback_v2_to_raw_min": 0.8,
+    "group_fallback_v2_to_raw_max": 1.25,
+    "v2_v100_to_psp_median_max": 2.0,
+    "bec_match_low_share": 0.5
+  },
+  "review_flags": [
+    "mature_ratio_extreme_data_supported",
+    "cmai_value_high_review"
+  ],
+  "model_misfit_curves": {
+    "BC|1023": {
+      "tile_id": "F3",
+      "species": "PICE.MAR",
+      "reason": "no same-tile, same-species, same-BEC PSP/PEP points",
+      "disposition": "no_model",
+      "reason_code": "no_species_points"
+    }
+  },
+  "counts": {
+    "curves": 1159,
+    "operational": 465,
+    "operational_local": 255,
+    "operational_donor": 210,
+    "review_required": 240,
+    "excluded": 0,
+    "no_model": 454
+  },
+  "prior_operational_curves": 273,
+  "ws4_119m": {
+    "status": "diagnostic_available",
+    "scope": "C_qc_pep_full",
+    "rerun_required": false,
+    "operational_curves": 465,
+    "operational_local_curves": 255,
+    "operational_donor_curves": 210,
+    "operational_bcqc_share_of_mapped": 0.4950013265,
+    "ws4_bcqc_core_area_share": 0.172466,
+    "ws4_transfer_area_share": 0.207029,
+    "sustainable_delta_pct": 0.0553158088,
+    "operable_delta_pct": -1.7349838658,
+    "shortfall_delta_pct": 34.0716459233,
+    "max_operable_delta_pct": 16.9976231914,
+    "national_holdout": "failed",
+    "v1_used": false
+  },
+  "local_calibration": {
+    "commit": "82c72ea",
+    "ws4_commit": "6cc1baf",
+    "scope": "C_qc_pep_full",
+    "fit_local_in_sample_median_abs_log_bias": [
+      0.2593,
+      0.0034
+    ],
+    "fit_local_in_sample_within_20_share": [
+      0.3504,
+      0.9479
+    ],
+    "fit_donor_out_of_sample_median_abs_log_bias": 0.0569,
+    "fit_donor_out_of_sample_mean_abs_log_bias": 0.0778,
+    "fit_donor_out_of_sample_within_20_share": 0.8512,
+    "donor_anchors": 44
+  }
+}

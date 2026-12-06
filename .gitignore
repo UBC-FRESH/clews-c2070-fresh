@@ -1,5 +1,7 @@
 tmp/
 .venv/
+.venv-*/
+pyfvs.log
 __pycache__/
 *.egg-info/
 .pytest_cache/
@@ -13,7 +15,24 @@ runtime/
 # Local handoff/reference material copied into a fresh clone.
 tmp/
 
+# Earlier local solve outputs; run artifacts are regenerated, not committed.
+/runs/
+/out/
+
 # Local credential files must never be tracked.
 *.env
 *.env.*
 config/credentials/
+
+# Reproducible diagnostic LP outputs; keep source fixtures and lightweight
+# contracts in the parent repository, but do not accumulate generated runs.
+metadata/ffcm-archive/prototype-inputs/bc-mini-scanfi-real-sampled-lp-run/
+metadata/ffcm-archive/prototype-inputs/bc-mini-scanfi-real-sampled-lp-test/
+metadata/ffcm-archive/prototype-inputs/bc-mini-scanfi-real-sampled-variant/
+metadata/ffcm-archive/prototype-inputs/bc-mini-scanfi-real-sampled/generated/
+metadata/ffcm-archive/prototype-inputs/bc-mini-scanfi-real-sampled/diagnostic_yield_rules_real_sampled.csv
+metadata/ffcm-archive/prototype-inputs/bc-mini-scanfi-real-sampled/export_sink.csv
+metadata/ffcm-archive/prototype-inputs/bc-mini-scanfi-real-sampled/run_provenance.csv
+metadata/ffcm-archive/prototype-inputs/bc-mini-scanfi-real-sampled/supply_offer.csv
+metadata/ffcm-archive/prototype-inputs/bc-mini-scanfi-real-sampled/ws3_harvest_output.csv
+metadata/ffcm-archive/prototype-inputs/bc-mini-scanfi-real-sampled/ws3_supply_crosswalk.csv

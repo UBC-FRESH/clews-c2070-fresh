@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "clews-c2070-fresh"
-version = "0.0.0"
+version = "0.1.0a1"
 description = "UBC FRESH workspace for CLEWs-C2070 forestry and forest-biomass supply modelling."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -13,10 +13,21 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+web = [
+  "fastapi>=0.110",
+  "httpx>=0.27",
+  "pydantic>=2",
+  "uvicorn>=0.29",
+]
 workflow = [
   "datalad[full]>=1.0",
   "freshforge==0.1.0a5",
   "PuLP>=2.8,<3",
+]
+workbooks = [
+  "pandas>=2.0",
+  "openpyxl>=3.1",
+  "xlrd>=2.0",
 ]
 
 [project.entry-points."freshforge.providers"]

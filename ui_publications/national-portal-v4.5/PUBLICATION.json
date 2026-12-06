@@ -1,0 +1,2774 @@
+{
+  "schema_version": "clews.ui_publication.v1",
+  "release": {
+    "label": "National portal v4.5 validated-donor v2 and WS4 status",
+    "tag": "ui-national-portal-v4.5",
+    "tag_type": "annotated",
+    "date": "2026-11-29",
+    "generated_utc": "2026-11-29T10:52:04Z",
+    "source_branch": "feature/osecan-zonal-bc-supply",
+    "source_commit": "ffd1d090fd90e45b71fd671f0c26b0e662320129"
+  },
+  "publication": {
+    "path": "ui_publications/national-portal-v4.5",
+    "type": "static_demo",
+    "static_only": true,
+    "backend": "none",
+    "live_solver": false,
+    "official_c2070": false,
+    "energy_policy_advice": false,
+    "entrypoint": "index.html",
+    "publication_guard": "publication-mode.js"
+  },
+  "counts": {
+    "scenarios": 53,
+    "families": 18,
+    "pareto_eligible": 1,
+    "dispatch_outputs": 53,
+    "data_manifest_files": 63,
+    "data_directory_files": 99,
+    "economics_rows": 945,
+    "national_jurisdictions": 13,
+    "facilities": 689,
+    "facilities_mapped": 608,
+    "facility_scenarios": 3,
+    "national_chain_rows": 3,
+    "national_base_margin_cad_m3": 43.0187,
+    "national_sensitivity_margin_cad_m3": -5.7444,
+    "forest_lp_net_value_allocation_rows": 117,
+    "forest_lp_net_value_groups": 18,
+    "forest_lp_net_value_documented_rows": 6,
+    "forest_lp_net_value_infeasible_rows": 4,
+    "allocation_net_value_lp_rows": 6,
+    "allocation_net_value_lp_province_shifts": 13,
+    "province_break_even_rows": 13,
+    "payload_manifest_files": 119,
+    "v2_operational_curves": 446,
+    "v2_operational_local_curves": 194,
+    "v2_operational_donor_curves": 252,
+    "v2_review_required_curves": 207,
+    "v2_excluded_curves": 0,
+    "v2_no_model_curves": 506,
+    "ws4_119m_status": "diagnostic_available"
+  },
+  "economics": {
+    "headline": {
+      "rows": 945,
+      "zone_system_groups": 21,
+      "median_base_net_model_cad_m3": 48.84,
+      "min_base_net_model_cad_m3": -23.38,
+      "max_base_net_model_cad_m3": 86.85,
+      "negative_net_base_rows": 168,
+      "negative_net_base_share": 0.177778
+    },
+    "qc_reference": {
+      "reference_id": "qc_2022_sepm_purchased_wood_channel",
+      "geography": "QC",
+      "cost_spread_after_transfers_cad_m3": 0.81,
+      "net_value_status": "separate_reference_not_net_value",
+      "policy_grade": false
+    },
+    "labels": {
+      "evidence": "model_estimate",
+      "observed": false,
+      "policy_grade": false,
+      "price_basis": "mill_delivered_reported_average",
+      "cost_basis": "open_proxy_model",
+      "net_value_status": "model_estimate",
+      "qc_net_value_status": "separate_reference_not_net_value",
+      "source_licensing": "public_reference_copyrighted",
+      "combined_bc_qc_national_total": false,
+      "forest_lp_input": false,
+      "public_osecan_input": false
+    },
+    "downloads": {
+      "detail_csv": {
+        "label": "Full 945-row BC detail CSV",
+        "path": "economics/detail.csv",
+        "bytes": 816632,
+        "sha256": "1e1da49aa36be34218c942bffb66af4b2f3ce8d37e30bc9dc475d49744999dc7",
+        "rows": 945,
+        "media_type": "text/csv"
+      },
+      "model_inputs_zip": {
+        "label": "Model-input bundle (ZIP)",
+        "path": "economics/model_inputs.zip",
+        "bytes": 52828,
+        "sha256": "e933292a4d59161f996a4e2905db2bddcbc91efe35d3cfcc709e036ecbf482db",
+        "media_type": "application/zip",
+        "files": [
+          {
+            "path": "README.md",
+            "bytes": 3003,
+            "sha256": "dbde220cc833b794b4e3a2f8ef1fd674853fe5946ca90c9e5a617b56ea2ae5ac"
+          },
+          {
+            "path": "RUN.md",
+            "bytes": 1184,
+            "sha256": "2c345b3a1132a94745d3fbc7e07beabbd8615afd8b92501e705a9e59dd15f728"
+          },
+          {
+            "path": "bc_cost_inputs_used.csv",
+            "bytes": 1219305,
+            "sha256": "86b53a837935d8c45660fbc9b7f5f43bda5a535c57ae9376df0748ebb884b0d1"
+          },
+          {
+            "path": "bc_cost_parameters_used.csv",
+            "bytes": 22885,
+            "sha256": "2cfada94ce3f546083c9f7c15491a3a5ae824f77a6e41e3c43c4af91ee39f152"
+          },
+          {
+            "path": "bc_price_panel_used.csv",
+            "bytes": 113340,
+            "sha256": "cfd5b66720628296499e000c9167b69d3b26e9b127f1bdeac58478aa7833fd24"
+          },
+          {
+            "path": "input_manifest.json",
+            "bytes": 7249,
+            "sha256": "51124400f802f4264873e321fbef547e209381106ee41cf086bb3acd4ce5816e"
+          },
+          {
+            "path": "qc_reference_used.csv",
+            "bytes": 2204,
+            "sha256": "24d3811a8491b8f0af2ec34c5519db5093ebcaa6e323b183c3b23e5fc722de5c"
+          },
+          {
+            "path": "silviculture_inputs_used.csv",
+            "bytes": 13383,
+            "sha256": "debf394a33d04453d29a96adb607a36d2b45e53673d8d95e5b1a43f63507e27c"
+          },
+          {
+            "path": "sources.csv",
+            "bytes": 15605,
+            "sha256": "e2da1375d645862d0331727aad0384521f428b4f72e2adb0792541a4c6997b4b"
+          },
+          {
+            "path": "zone_region_mapping.csv",
+            "bytes": 1893,
+            "sha256": "14f39767bf9659ea591425aa14cfd2e4c157fc201ac63d4583f3b3e75af2c617"
+          }
+        ]
+      },
+      "manifest": {
+        "label": "Economics export manifest",
+        "path": "economics/manifest.json",
+        "media_type": "application/json"
+      }
+    }
+  },
+  "national_economics": {
+    "schema_version": "economics/national/3",
+    "model_id": "national_economics_v2_3",
+    "artifact_version": "2.3.0",
+    "coverage": {
+      "province_count": 13,
+      "provinces": [
+        "BC",
+        "AB",
+        "SK",
+        "MB",
+        "ON",
+        "QC",
+        "NB",
+        "NS",
+        "NL",
+        "PE",
+        "YT",
+        "NT",
+        "NU"
+      ],
+      "not_estimated_count": 0,
+      "jurisdiction_rows": 13,
+      "scenario_rows": 78,
+      "price_cell_count": 65,
+      "cost_cell_count": 13
+    },
+    "national_diagnostic": {
+      "donor_flat": {
+        "low_cad_m3": -32.1594,
+        "base_cad_m3": 43.0187,
+        "high_cad_m3": 75.5834,
+        "scenario_role": "base",
+        "volume_basis": "observed_2024_m3"
+      },
+      "stumpage_scaled": {
+        "low_cad_m3": -67.1392,
+        "base_cad_m3": -5.7444,
+        "high_cad_m3": 33.0932,
+        "scenario_role": "sensitivity",
+        "volume_basis": "observed_2024_m3"
+      }
+    },
+    "labels": {
+      "evidence": "model_estimate",
+      "observed": false,
+      "policy_grade": false,
+      "not_decision_grade": true,
+      "ranking_performed": false,
+      "combined_national_net_value": false,
+      "national_diagnostic_label": "model_estimate_not_policy",
+      "national_total_margin_label": "model_estimate_not_policy",
+      "total_margin_policy_result": false,
+      "strict_open": false,
+      "forest_lp_input": false,
+      "public_osecan_input": false
+    },
+    "payload": {
+      "path": "economics/national.json",
+      "bytes": 192285,
+      "sha256": "09857cc37e27a3b07d1716f0fcc94fefdc0b8fae0dc9e908ea1678d2bcf3e894"
+    },
+    "manifest": {
+      "path": "economics/national.manifest.json",
+      "bytes": 9209,
+      "sha256": "f2e405458c083642ed7373994a5d570cde795052928a2869040695a7a0023c02",
+      "sources": 25
+    },
+    "forest_lp_net_value_sensitivity": {
+      "model_id": "forest_lp_net_value_sensitivity_v1",
+      "artifact_version": "1.0.0",
+      "coverage": {
+        "allocation_source": "out/forest_lp_v1/forest_lp_allocation.csv",
+        "allocation_rows": 117,
+        "expected_allocation_rows": 117,
+        "margin_source": "data/derived/national/harvest_basis/national_margin_totals/province_margin_totals.csv",
+        "margin_rows": 26,
+        "province_count": 13,
+        "scenario_count": 2,
+        "scenarios": [
+          "donor_flat",
+          "stumpage_scaled"
+        ],
+        "levels": [
+          "100m",
+          "119m",
+          "150m"
+        ],
+        "cap_cases": [
+          "documented_ceiling",
+          "intensity_1.0",
+          "intensity_1.2"
+        ],
+        "joined_province_scenario_rows": 234,
+        "feasible_group_count": 14,
+        "infeasible_group_count": 4,
+        "infeasible_allocation_rows": 26,
+        "group_rows": 18,
+        "national_rows": 54,
+        "documented_ceiling_rows": 6,
+        "infeasible_rows": 4,
+        "allocation_cases": [
+          "100m",
+          "119m",
+          "150m"
+        ]
+      },
+      "documented_ceiling_row_count": 6,
+      "infeasible_row_count": 4,
+      "labels": {
+        "net_value_label": "model_estimate",
+        "net_value_status": "model_estimate_not_policy",
+        "observed": false,
+        "policy_grade": false,
+        "lp_objective": "not_used",
+        "forest_lp_input": false,
+        "public_osecan_input": false,
+        "forest_lp_objective_changed": false,
+        "v1_outputs_changed": false,
+        "combined_national_net_value": false,
+        "ranking_performed": false,
+        "restricted_data_used": false
+      },
+      "economic_allocation_sensitivity": {
+        "model_id": "provincial_allocation_net_value_lp_v1",
+        "artifact_version": "1.0.0",
+        "coverage": {
+          "allocation_rows": 182,
+          "delta_rows": 182,
+          "feasible_case_count": 14,
+          "summary_case_count": 18,
+          "documented_ceiling_rows": 6,
+          "province_shift_rows": 13,
+          "province_shift_level": "119m",
+          "province_count": 13,
+          "levels": [
+            "100m",
+            "119m",
+            "150m"
+          ],
+          "scenarios": [
+            "donor_flat",
+            "stumpage_scaled"
+          ]
+        },
+        "labels": {
+          "evidence": "model_estimate",
+          "net_value_label": "model_estimate",
+          "observed": false,
+          "policy_grade": false,
+          "lp_objective": "net_value_sensitivity",
+          "canonical_changed": false,
+          "baseline_objective": "least_deviation_from_observed_2024_shares",
+          "combined_national_net_value": false,
+          "public_osecan_input": false,
+          "restricted_data_used": false,
+          "ranking_performed": false,
+          "forest_lp_input": false
+        },
+        "donor_price_caveat": "donor_flat is a donor/flat price proxy, not an observed provincial price; stumpage_scaled is a method sensitivity. Both are model_estimate, observed=false, policy_grade=false, and not policy-grade net value."
+      }
+    }
+  },
+  "facilities": {
+    "schema_version": "facilities/2",
+    "artifact": "ui_facilities_v2",
+    "coverage": {
+      "class_count": 6,
+      "mapped_count": 608,
+      "not_published_count": 15,
+      "province_count": 11,
+      "proxy_capacity_m3_y": 104733008.0,
+      "proxy_count": 241,
+      "published_capacity_m3_y": 166608791.45642096,
+      "published_count": 433,
+      "record_count": 689,
+      "source_file_count": 33,
+      "total_capacity_m3_y": 271341799.45642096,
+      "unlocated_count": 81,
+      "unlocated_provinces": [
+        "BC"
+      ]
+    },
+    "default_scenario": "119m",
+    "scenarios": [
+      {
+        "id": "100m",
+        "harvest_m3": 100000000.1,
+        "assigned_m3": 100000000.10000002,
+        "facilities_used": 270,
+        "capacity_utilization": 0.36567300963756894,
+        "transport_cost_cad": 2701643306.369928,
+        "mean_road_distance_km": 255.328366274,
+        "share_ge_150_km": 0.456701832,
+        "share_ge_300_km": 0.273629432
+      },
+      {
+        "id": "119m",
+        "harvest_m3": 118977339.1,
+        "assigned_m3": 118977339.10000002,
+        "facilities_used": 296,
+        "capacity_utilization": 0.43506801623859803,
+        "transport_cost_cad": 3392104138.709088,
+        "mean_road_distance_km": 270.289409051,
+        "share_ge_150_km": 0.486188642,
+        "share_ge_300_km": 0.301630753
+      },
+      {
+        "id": "150m",
+        "harvest_m3": 150000000.2,
+        "assigned_m3": 150000000.20000005,
+        "facilities_used": 333,
+        "capacity_utilization": 0.54850951463919,
+        "transport_cost_cad": 5018080790.875671,
+        "mean_road_distance_km": 319.790277669,
+        "share_ge_150_km": 0.559701015,
+        "share_ge_300_km": 0.339873097
+      }
+    ],
+    "national_chain": {
+      "artifact": "national_facility_chain_scenarios_v9",
+      "artifact_version": "9.0.0",
+      "rows": [
+        {
+          "id": "100m",
+          "label": "100 Mm\u00b3",
+          "harvest_m3": 100000000.1,
+          "solid_m3": 31692807.151333615,
+          "pulp_odt": 10136702.86391734,
+          "process_pj": 419.238018262,
+          "harvest_gross_pj": 373.243923301,
+          "harvest_recoverable_pj": 223.946353981,
+          "total_gross_pj": 792.481941564,
+          "transport_cost_cad": 2701643306.369928,
+          "mean_road_distance_km": 255.328366274
+        },
+        {
+          "id": "119m",
+          "label": "119 Mm\u00b3",
+          "harvest_m3": 118977339.1,
+          "solid_m3": 37673626.76106759,
+          "pulp_odt": 12066311.269557001,
+          "process_pj": 498.75091692,
+          "harvest_gross_pj": 444.410766076,
+          "harvest_recoverable_pj": 266.646459646,
+          "total_gross_pj": 943.161682997,
+          "transport_cost_cad": 3392104138.709088,
+          "mean_road_distance_km": 270.289409051
+        },
+        {
+          "id": "150m",
+          "label": "150 Mm\u00b3",
+          "harvest_m3": 150000000.2,
+          "solid_m3": 46136665.718212955,
+          "pulp_odt": 15550881.011045067,
+          "process_pj": 626.865219442,
+          "harvest_gross_pj": 573.125413005,
+          "harvest_recoverable_pj": 343.875247803,
+          "total_gross_pj": 1199.990632446,
+          "transport_cost_cad": 5018080790.875671,
+          "mean_road_distance_km": 319.790277669
+        }
+      ],
+      "columns": [
+        {
+          "decimals": 3,
+          "field": "solid_m3",
+          "id": "solid",
+          "label": "Solid",
+          "scale": 1000000,
+          "unit": "Mm\u00b3"
+        },
+        {
+          "decimals": 3,
+          "field": "pulp_odt",
+          "id": "pulp",
+          "label": "Pulp",
+          "scale": 1000000,
+          "unit": "M odt"
+        },
+        {
+          "decimals": 3,
+          "field": "process_pj",
+          "id": "process",
+          "label": "Process",
+          "scale": 1,
+          "tier_stream": "process",
+          "unit": "PJ"
+        },
+        {
+          "decimals": 3,
+          "field": "harvest_gross_pj",
+          "id": "harvest_gross",
+          "label": "Harvest gross",
+          "scale": 1,
+          "unit": "PJ"
+        },
+        {
+          "decimals": 3,
+          "field": "harvest_recoverable_pj",
+          "id": "harvest_recoverable",
+          "label": "Harvest recoverable",
+          "scale": 1,
+          "tier_stream": "harvest",
+          "unit": "PJ"
+        },
+        {
+          "decimals": 3,
+          "field": "total_gross_pj",
+          "id": "total_gross",
+          "label": "Total gross",
+          "scale": 1,
+          "unit": "PJ"
+        },
+        {
+          "decimals": 3,
+          "field": "transport_cost_cad",
+          "id": "transport_cost",
+          "label": "Transport",
+          "scale": 1000000000,
+          "unit": "B CAD/yr"
+        },
+        {
+          "decimals": 1,
+          "field": "mean_road_distance_km",
+          "id": "mean_distance",
+          "label": "Mean distance",
+          "scale": 1,
+          "unit": "km"
+        }
+      ],
+      "reference": {
+        "harvest_case": "harvest_recovery_060",
+        "harvest_recovery_fraction": 0.6,
+        "mean_road_distance_km": 270.289409051,
+        "process_availability_fraction": 0.5,
+        "process_case": "process_availability_050",
+        "scenario": "119m",
+        "tiers": [
+          {
+            "case": "process_availability_050",
+            "fraction": 0.5,
+            "label": "above T4",
+            "stream": "process",
+            "tier": "above_T4"
+          },
+          {
+            "case": "harvest_recovery_060",
+            "fraction": 0.6,
+            "label": "above T4",
+            "stream": "harvest",
+            "tier": "above_T4"
+          }
+        ],
+        "transport_cost_cad": 3392104138.709088
+      },
+      "labels": {
+        "model_estimate": true,
+        "national_claim": false,
+        "observed": false,
+        "official_osecan_changed": false,
+        "policy_grade": false,
+        "transport_cost_in_osecan": false
+      },
+      "coefficient_provenance": {
+        "donor_product_coefficients": 0,
+        "e1": {
+          "count": 4,
+          "label": "E1 measured",
+          "provinces": [
+            "BC",
+            "QC",
+            "NB",
+            "YT"
+          ],
+          "tier": "measured_bucking_pilot"
+        },
+        "e2c": {
+          "count": 9,
+          "label": "E2c imputed",
+          "provinces": [
+            "AB",
+            "SK",
+            "MB",
+            "ON",
+            "NS",
+            "PE",
+            "NL",
+            "NT",
+            "NU"
+          ],
+          "tier": "E2c_open_inventory_density_calibrated"
+        }
+      }
+    },
+    "labels": {
+      "evidence": "model_estimate",
+      "observed": false,
+      "official_osecan": false,
+      "policy_grade": false,
+      "ranking": "none",
+      "read_only": true
+    },
+    "payload": {
+      "path": "facilities/facilities.json",
+      "bytes": 663247,
+      "sha256": "ac3129da1bbe0bec6716112a37a75d0a125afa12549649112ce2550ef30a0440"
+    },
+    "manifest": {
+      "path": "facilities/manifest.json",
+      "bytes": 12353,
+      "sha256": "1ed699f13525901bd7262d9cb1b97c661da74f3336bd9eb844b1260565bcf246",
+      "sources": 33
+    }
+  },
+  "data_bundle": {
+    "manifest_path": "public/data/manifest.json",
+    "manifest_sha256": "2a924d6cc7dbbf9be36e31aae4d9924b397a93ec20e2d0f5127b54e27dc5e102",
+    "manifest_bytes": 31855,
+    "files": 63,
+    "bytes": 8732120,
+    "bundle_sha256": "dc4a8933ab12b79d73479e6667539821ec3d925cc00e9978fad656f677b81676",
+    "algorithm": "sha256 of sorted \"<sha256>  <path>\" lines over data-manifest files"
+  },
+  "economics_bundle": {
+    "manifest_path": "public/data/economics/manifest.json",
+    "manifest_sha256": "b12dc9626a6f951ec39c8f12074756084f93a3414c95499884a0b3c24bf047bf",
+    "files": 3,
+    "bytes": 900394,
+    "bundle_sha256": "e3df2ad342b2df1b4e201f0a41d2ff4593650f92667ac7057a9e6bb7b772c702",
+    "algorithm": "sha256 of sorted \"<sha256>  <path>\" lines over economics-manifest files"
+  },
+  "manifest": {
+    "path": "manifest.json",
+    "bytes": 21736,
+    "sha256": "36e39e0841943595b539efc1a1c53e6fa57a36dfbbd34af3306f73f8d5b791d4",
+    "files": 119,
+    "total_bytes": 59356260,
+    "excluded": [
+      "PUBLICATION.json",
+      "manifest.json"
+    ]
+  },
+  "static_mode": {
+    "guard": "publication-mode.js",
+    "guard_loaded_before": [
+      "api.js",
+      "app.js"
+    ],
+    "badge": "Static mode \u00b7 no backend",
+    "api_requests_blocked": true,
+    "exports_available": true,
+    "create_disabled": true,
+    "queue_disabled": true
+  },
+  "artifacts": {
+    "index_html": {
+      "path": "index.html",
+      "bytes": 70564,
+      "sha256": "0c6f41683c9329db89b01a82aa460f74d01e164d2a9b186abbd50aa892e3ff13"
+    },
+    "app_js": {
+      "path": "app.js",
+      "bytes": 578748,
+      "sha256": "2eb3dcb5d1d05086e0167496b44a989382acd1bac563736fa6bd765737a93e40"
+    },
+    "api_js": {
+      "path": "api.js",
+      "bytes": 6347,
+      "sha256": "9f8483ad22ae8d5694331c3345795ab5765cd5ddf88945f868397ae45c52592e"
+    },
+    "styles_css": {
+      "path": "styles.css",
+      "bytes": 155285,
+      "sha256": "62a43aac13dc0ed96bae6aaead0145c29ccc661e7af58fb7e965d713397c3650"
+    },
+    "publication_mode_js": {
+      "path": "publication-mode.js",
+      "bytes": 1231,
+      "sha256": "673ec5b55f1a45353ffa4d72985b7a9d68dee7ee53214b4f946af49f51533a24"
+    },
+    "data_manifest": {
+      "path": "public/data/manifest.json",
+      "bytes": 31855,
+      "sha256": "2a924d6cc7dbbf9be36e31aae4d9924b397a93ec20e2d0f5127b54e27dc5e102"
+    },
+    "economics_manifest": {
+      "path": "public/data/economics/manifest.json",
+      "bytes": 5712,
+      "sha256": "b12dc9626a6f951ec39c8f12074756084f93a3414c95499884a0b3c24bf047bf"
+    },
+    "national_manifest": {
+      "path": "public/data/economics/national.manifest.json",
+      "bytes": 9209,
+      "sha256": "f2e405458c083642ed7373994a5d570cde795052928a2869040695a7a0023c02"
+    },
+    "national_json": {
+      "path": "public/data/economics/national.json",
+      "bytes": 192285,
+      "sha256": "09857cc37e27a3b07d1716f0fcc94fefdc0b8fae0dc9e908ea1678d2bcf3e894"
+    }
+  },
+  "validation": {},
+  "v2_status": {
+    "schema_version": "yield-curves/v2-status/1",
+    "artifact": "ui_yield_curves_v2_status_bc_qc_v1",
+    "provisional": true,
+    "counts": {
+      "by_province": {
+        "BC": {
+          "curves": 485,
+          "excluded": 0,
+          "modelled": 227,
+          "no_model": 258,
+          "operational": 163,
+          "review_required": 64
+        },
+        "QC": {
+          "curves": 674,
+          "excluded": 0,
+          "modelled": 426,
+          "no_model": 248,
+          "operational": 283,
+          "review_required": 143
+        }
+      },
+      "exclusion_reasons": {},
+      "qc_delay_flags": {
+        "qc_young_delay_exaggerated": 115,
+        "qc_young_delay_supported": 75
+      },
+      "qc_midage_hump_curves": 45,
+      "review_reasons": {
+        "donor_fit_quality": 5,
+        "donor_tier_gate": 147,
+        "fit_quality": 28,
+        "level_plausibility": 5,
+        "strict_comparison_gate": 22
+      },
+      "totals": {
+        "curves": 1159,
+        "excluded": 0,
+        "modelled": 653,
+        "no_model": 506,
+        "operational": 446,
+        "review_required": 207
+      }
+    },
+    "ws4_119m": {
+      "commits": {
+        "audit": "d564bc6",
+        "v2_core": "f7a1540",
+        "ws4": "7a5c299"
+      },
+      "excluded_curves": 0,
+      "fit_evidence": {
+        "donor_stratum": {
+          "available": true,
+          "by_bec": [
+            {
+              "anchors": 5,
+              "bias_mean_abs_log": 0.10695016252911126,
+              "bias_median_abs_log": 0.06462822170213924,
+              "curves": 59,
+              "donor_bins": 12,
+              "donor_points": 181,
+              "key": "BWBS",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.7677407338424288,
+              "within_iqr_share": 0.9202831067237848
+            },
+            {
+              "anchors": 4,
+              "bias_mean_abs_log": 0.12248660899016676,
+              "bias_median_abs_log": 0.08167604037177281,
+              "curves": 29,
+              "donor_bins": 16,
+              "donor_points": 1844,
+              "key": "CWH",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.7710072595281307,
+              "within_iqr_share": 0.8724137931034484
+            },
+            {
+              "anchors": 1,
+              "bias_mean_abs_log": 0.0020116698472976324,
+              "bias_median_abs_log": 2.2204460492503128e-16,
+              "curves": 1,
+              "donor_bins": 11,
+              "donor_points": 119,
+              "key": "ESSF",
+              "share_quality_ok": 1.0,
+              "within_20_share": 1.0,
+              "within_iqr_share": 1.0
+            },
+            {
+              "anchors": 5,
+              "bias_mean_abs_log": 0.021060040249166245,
+              "bias_median_abs_log": 3.33066907387547e-16,
+              "curves": 19,
+              "donor_bins": 11,
+              "donor_points": 353,
+              "key": "ICH",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.960878131156769,
+              "within_iqr_share": 0.979453982549958
+            },
+            {
+              "anchors": 4,
+              "bias_mean_abs_log": 0.01810799497124905,
+              "bias_median_abs_log": 4.440892098500627e-16,
+              "curves": 10,
+              "donor_bins": 7,
+              "donor_points": 60,
+              "key": "IDF",
+              "share_quality_ok": 1.0,
+              "within_20_share": 1.0,
+              "within_iqr_share": 0.9666666666666666
+            },
+            {
+              "anchors": 2,
+              "bias_mean_abs_log": 4.800010483987714e-05,
+              "bias_median_abs_log": 2.220446049250313e-16,
+              "curves": 2,
+              "donor_bins": 17,
+              "donor_points": 236,
+              "key": "MS",
+              "share_quality_ok": 1.0,
+              "within_20_share": 1.0,
+              "within_iqr_share": 1.0
+            },
+            {
+              "anchors": 1,
+              "bias_mean_abs_log": 0.2613068720882428,
+              "bias_median_abs_log": 0.23379334779344502,
+              "curves": 36,
+              "donor_bins": 20,
+              "donor_points": 239,
+              "key": "Pessi\u00e8re \u00e0 lichens",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.47058823529411753,
+              "within_iqr_share": 0.7647058823529412
+            },
+            {
+              "anchors": 3,
+              "bias_mean_abs_log": 0.048077948927165264,
+              "bias_median_abs_log": 1.1102230246251565e-16,
+              "curves": 109,
+              "donor_bins": 11,
+              "donor_points": 219,
+              "key": "Pessi\u00e8re \u00e0 mousses",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.9275712216320618,
+              "within_iqr_share": 0.926605504587156
+            },
+            {
+              "anchors": 5,
+              "bias_mean_abs_log": 0.08490719410103618,
+              "bias_median_abs_log": 0.0809502658798875,
+              "curves": 21,
+              "donor_bins": 14,
+              "donor_points": 164,
+              "key": "SBS",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.8972431077694235,
+              "within_iqr_share": 0.8853383458646618
+            },
+            {
+              "anchors": 3,
+              "bias_mean_abs_log": 0.15632732971914354,
+              "bias_median_abs_log": 0.1115670318795769,
+              "curves": 42,
+              "donor_bins": 9,
+              "donor_points": 88,
+              "key": "Sapini\u00e8re \u00e0 bouleau blanc",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.7022556390977444,
+              "within_iqr_share": 1.0
+            },
+            {
+              "anchors": 1,
+              "bias_mean_abs_log": 0.010346101132086227,
+              "bias_median_abs_log": 2.2204460492503128e-16,
+              "curves": 18,
+              "donor_bins": 6,
+              "donor_points": 52,
+              "key": "Sapini\u00e8re \u00e0 bouleau jaune",
+              "share_quality_ok": 1.0,
+              "within_20_share": 1.0,
+              "within_iqr_share": 1.0
+            },
+            {
+              "anchors": 4,
+              "bias_mean_abs_log": 0.016257465598001564,
+              "bias_median_abs_log": 0.0013313721732869615,
+              "curves": 48,
+              "donor_bins": 13,
+              "donor_points": 94,
+              "key": "\u00c9rabli\u00e8re \u00e0 bouleau jaune",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.9802631578947368,
+              "within_iqr_share": 1.0
+            },
+            {
+              "anchors": 2,
+              "bias_mean_abs_log": 0.12704978531461683,
+              "bias_median_abs_log": 0.11130029890765568,
+              "curves": 10,
+              "donor_bins": 8,
+              "donor_points": 48,
+              "key": "\u00c9rabli\u00e8re \u00e0 tilleul",
+              "share_quality_ok": 0.5,
+              "within_20_share": 0.6666666666666666,
+              "within_iqr_share": 0.7916666666666667
+            }
+          ],
+          "by_disposition": [
+            {
+              "anchors": 27,
+              "bias_mean_abs_log": 0.05066085097611427,
+              "bias_median_abs_log": 4.440892098500627e-16,
+              "curves": 252,
+              "donor_bins": 12,
+              "donor_points": 219,
+              "key": "operational_donor",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.928328048800185,
+              "within_iqr_share": 0.9322398474377688
+            },
+            {
+              "anchors": 23,
+              "bias_mean_abs_log": 0.1507394339687274,
+              "bias_median_abs_log": 0.11080147921707843,
+              "curves": 152,
+              "donor_bins": 12,
+              "donor_points": 94,
+              "key": "review_required",
+              "share_quality_ok": 0.9671052631578947,
+              "within_20_share": 0.6781349341888897,
+              "within_iqr_share": 0.914386432710736
+            }
+          ],
+          "by_province": [
+            {
+              "anchors": 26,
+              "bias_mean_abs_log": 0.08672731000395593,
+              "bias_median_abs_log": 0.06462822170213924,
+              "curves": 141,
+              "donor_bins": 12,
+              "donor_points": 353,
+              "key": "BC",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.8351397416890466,
+              "within_iqr_share": 0.9181922049289152
+            },
+            {
+              "anchors": 14,
+              "bias_mean_abs_log": 0.08916493421547368,
+              "bias_median_abs_log": 0.0013313721732869615,
+              "curves": 263,
+              "donor_bins": 12,
+              "donor_points": 219,
+              "key": "QC",
+              "share_quality_ok": 0.9809885931558935,
+              "within_20_share": 0.833690017932328,
+              "within_iqr_share": 0.9294527697010363
+            }
+          ],
+          "by_species_key": [
+            {
+              "anchors": 1,
+              "bias_mean_abs_log": 0.10546511055970151,
+              "bias_median_abs_log": 0.06743068681061319,
+              "curves": 1,
+              "donor_bins": 17,
+              "donor_points": 439,
+              "key": "BA",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.875,
+              "within_iqr_share": 1.0
+            },
+            {
+              "anchors": 4,
+              "bias_mean_abs_log": 0.09463664093196435,
+              "bias_median_abs_log": 0.06925632569532697,
+              "curves": 24,
+              "donor_bins": 16,
+              "donor_points": 1559,
+              "key": "FD",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.8333333333333334,
+              "within_iqr_share": 0.8958333333333334
+            },
+            {
+              "anchors": 2,
+              "bias_mean_abs_log": 0.024341565953231607,
+              "bias_median_abs_log": 2.220446049250313e-16,
+              "curves": 7,
+              "donor_bins": 11,
+              "donor_points": 353,
+              "key": "LW",
+              "share_quality_ok": 1.0,
+              "within_20_share": 1.0,
+              "within_iqr_share": 0.9523809523809523
+            },
+            {
+              "anchors": 5,
+              "bias_mean_abs_log": 0.09303525081794127,
+              "bias_median_abs_log": 0.08224666513862611,
+              "curves": 19,
+              "donor_bins": 12,
+              "donor_points": 419,
+              "key": "PL",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.8014354066985646,
+              "within_iqr_share": 0.8672248803827752
+            },
+            {
+              "anchors": 1,
+              "bias_mean_abs_log": 9.631422899903875e-05,
+              "bias_median_abs_log": 2.2204460492503128e-16,
+              "curves": 3,
+              "donor_bins": 7,
+              "donor_points": 60,
+              "key": "PY",
+              "share_quality_ok": 1.0,
+              "within_20_share": 1.0,
+              "within_iqr_share": 1.0
+            },
+            {
+              "anchors": 1,
+              "bias_mean_abs_log": 0.14399177257477472,
+              "bias_median_abs_log": 0.06462822170213924,
+              "curves": 16,
+              "donor_bins": 7,
+              "donor_points": 61,
+              "key": "SB",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.5714285714285714,
+              "within_iqr_share": 1.0
+            },
+            {
+              "anchors": 2,
+              "bias_mean_abs_log": 0.06919231820982512,
+              "bias_median_abs_log": 0.05558607255697236,
+              "curves": 14,
+              "donor_bins": 14,
+              "donor_points": 181,
+              "key": "SW",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.9887218045112781,
+              "within_iqr_share": 0.8560687432867884
+            },
+            {
+              "anchors": 5,
+              "bias_mean_abs_log": 0.11057079535680506,
+              "bias_median_abs_log": 0.08167604037177281,
+              "curves": 22,
+              "donor_bins": 14,
+              "donor_points": 164,
+              "key": "conifer_mixed",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.7597101041373487,
+              "within_iqr_share": 0.9491978609625669
+            },
+            {
+              "anchors": 5,
+              "bias_mean_abs_log": 0.0630953781070508,
+              "bias_median_abs_log": 0.05690666324709063,
+              "curves": 35,
+              "donor_bins": 10,
+              "donor_points": 373,
+              "key": "deciduous",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.912967032967033,
+              "within_iqr_share": 0.912967032967033
+            },
+            {
+              "anchors": 2,
+              "bias_mean_abs_log": 0.003794501053706082,
+              "bias_median_abs_log": 2.220446049250313e-16,
+              "curves": 16,
+              "donor_bins": 12,
+              "donor_points": 62,
+              "key": "other_conifer",
+              "share_quality_ok": 0.6875,
+              "within_20_share": 1.0,
+              "within_iqr_share": 1.0
+            },
+            {
+              "anchors": 4,
+              "bias_mean_abs_log": 0.04084668923428978,
+              "bias_median_abs_log": 2.2204460492503128e-16,
+              "curves": 146,
+              "donor_bins": 11,
+              "donor_points": 94,
+              "key": "pine",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.9246575342465754,
+              "within_iqr_share": 1.0
+            },
+            {
+              "anchors": 5,
+              "bias_mean_abs_log": 0.18216710991556795,
+              "bias_median_abs_log": 0.23379334779344502,
+              "curves": 66,
+              "donor_bins": 20,
+              "donor_points": 239,
+              "key": "spruce_fir",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.6304218657159834,
+              "within_iqr_share": 0.8400920974450388
+            },
+            {
+              "anchors": 3,
+              "bias_mean_abs_log": 0.1543719942621853,
+              "bias_median_abs_log": 0.1393604794584931,
+              "curves": 35,
+              "donor_bins": 13,
+              "donor_points": 129,
+              "key": "tolerant_hardwood",
+              "share_quality_ok": 1.0,
+              "within_20_share": 0.7615037593984965,
+              "within_iqr_share": 0.7714285714285716
+            }
+          ],
+          "note": "Donor bias is measured against the donor's own PSP/PEP bins. It is out-of-sample at the stratum and is not tile-level local validation; a donor is either review_required or operational_donor under the pre-registered tier.",
+          "overall": {
+            "anchors": 40,
+            "bias_mean_abs_log": 0.0883141792307608,
+            "bias_median_abs_log": 0.05986073248627319,
+            "curves": 404,
+            "donor_bins": 12,
+            "donor_points": 219,
+            "share_quality_ok": 0.9876237623762376,
+            "within_20_share": 0.8341959858771234,
+            "within_iqr_share": 0.9255227211048258
+          }
+        },
+        "local_in_sample": {
+          "after_bias_mean_abs_log": 0.024878017532160023,
+          "after_bias_median_abs_log": 4.440892098500625e-16,
+          "after_within_20_share": 0.9606877802011389,
+          "after_within_iqr_share": 0.9785940787372085,
+          "before_bias_mean_abs_log": 0.4251154865305681,
+          "before_bias_median_abs_log": 0.2874000520073571,
+          "before_within_20_share": 0.3239295411876057,
+          "before_within_iqr_share": 0.4855053608279415,
+          "bin_observations": 524,
+          "curves": 194
+        },
+        "note": "local fit is in-sample; donor bias is out-of-sample at the stratum, not tile-level local validation"
+      },
+      "max_operable_delta_pct": 18.032411035133848,
+      "national_holdout": "failed",
+      "no_model_curves": 506,
+      "not_national_yield": true,
+      "operable_delta_pct": -1.5197659421897078,
+      "operational_curves": 446,
+      "operational_donor_curves": 252,
+      "operational_local_curves": 194,
+      "osecan": {
+        "official_unchanged": true,
+        "operable_positions": 7,
+        "operable_primary_matches": 7,
+        "operable_secondary_matches": 6,
+        "sustainable_positions": 7,
+        "sustainable_primary_matches": 7
+      },
+      "reason": "local + pre-registered validated-donor v2 diagnostic complete; no national validation",
+      "references": {
+        "audit_report": "tmp/v2_audit/REPORT.md",
+        "audit_table": "tmp/v2_audit/v2_curve_audit.csv",
+        "model_flags": "workflows/national/transform/config/v2_model_flags.json",
+        "report": "docs/ws4-v2-operational-119m.md",
+        "source_mix": "tmp/ws4_v2_operational/curve_source_mix.csv"
+      },
+      "rerun_required": false,
+      "review_required_curves": 207,
+      "shortfall_delta_pct": 29.6145341797027,
+      "source_mix": {
+        "global_v2_area_share": 0.465959,
+        "operational_bcqc_share_of_mapped": 0.486567,
+        "operational_donor_share_of_mapped": 0.217576,
+        "operational_local_share_of_mapped": 0.268992,
+        "operational_share_of_national_ws4": 0.232715,
+        "ws4_bcqc_core_v2_area_share": 0.15956,
+        "ws4_raw_area_share": 0.633411,
+        "ws4_v2_area_share": 0.366589
+      },
+      "status": "diagnostic_available",
+      "sustainable_delta_pct": 0.06811789503408712,
+      "v1_used": false
+    },
+    "local_calibration": {
+      "artifact": "ui_yield_curves_v2_status_local_v1",
+      "commit": "4f8b9f1",
+      "counts": {
+        "by_province": {
+          "BC": {
+            "curves": 485,
+            "excluded": 0,
+            "modelled": 227,
+            "no_model": 258,
+            "operational": 163,
+            "operational_donor": 91,
+            "operational_local": 72,
+            "review_required": 64
+          },
+          "QC": {
+            "curves": 674,
+            "excluded": 0,
+            "modelled": 426,
+            "no_model": 248,
+            "operational": 283,
+            "operational_donor": 161,
+            "operational_local": 122,
+            "review_required": 143
+          }
+        },
+        "reasons": {
+          "exclusion": {},
+          "no_model": {
+            "insufficient_local_points": 31,
+            "missing_bec": 5,
+            "no_species_points": 470
+          },
+          "operational_donor": {
+            "donor_species_bec_validated": 252
+          },
+          "operational_local": {
+            "local_level": 4,
+            "local_species_fit": 190
+          },
+          "review": {
+            "donor_fit_quality": 5,
+            "donor_tier_gate": 147,
+            "fit_quality": 28,
+            "level_plausibility": 5,
+            "strict_comparison_gate": 22
+          }
+        },
+        "totals": {
+          "curves": 1159,
+          "excluded": 0,
+          "modelled": 653,
+          "no_model": 506,
+          "operational": 446,
+          "operational_donor": 252,
+          "operational_local": 194,
+          "review_required": 207
+        }
+      },
+      "donor_evidence": {
+        "available": true,
+        "by_bec": [
+          {
+            "anchors": 5,
+            "bias_mean_abs_log": 0.10695016252911126,
+            "bias_median_abs_log": 0.06462822170213924,
+            "curves": 59,
+            "donor_bins": 12,
+            "donor_points": 181,
+            "key": "BWBS",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.7677407338424288,
+            "within_iqr_share": 0.9202831067237848
+          },
+          {
+            "anchors": 4,
+            "bias_mean_abs_log": 0.12248660899016676,
+            "bias_median_abs_log": 0.08167604037177281,
+            "curves": 29,
+            "donor_bins": 16,
+            "donor_points": 1844,
+            "key": "CWH",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.7710072595281307,
+            "within_iqr_share": 0.8724137931034484
+          },
+          {
+            "anchors": 1,
+            "bias_mean_abs_log": 0.0020116698472976324,
+            "bias_median_abs_log": 2.2204460492503128e-16,
+            "curves": 1,
+            "donor_bins": 11,
+            "donor_points": 119,
+            "key": "ESSF",
+            "share_quality_ok": 1.0,
+            "within_20_share": 1.0,
+            "within_iqr_share": 1.0
+          },
+          {
+            "anchors": 5,
+            "bias_mean_abs_log": 0.021060040249166245,
+            "bias_median_abs_log": 3.33066907387547e-16,
+            "curves": 19,
+            "donor_bins": 11,
+            "donor_points": 353,
+            "key": "ICH",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.960878131156769,
+            "within_iqr_share": 0.979453982549958
+          },
+          {
+            "anchors": 4,
+            "bias_mean_abs_log": 0.01810799497124905,
+            "bias_median_abs_log": 4.440892098500627e-16,
+            "curves": 10,
+            "donor_bins": 7,
+            "donor_points": 60,
+            "key": "IDF",
+            "share_quality_ok": 1.0,
+            "within_20_share": 1.0,
+            "within_iqr_share": 0.9666666666666666
+          },
+          {
+            "anchors": 2,
+            "bias_mean_abs_log": 4.800010483987714e-05,
+            "bias_median_abs_log": 2.220446049250313e-16,
+            "curves": 2,
+            "donor_bins": 17,
+            "donor_points": 236,
+            "key": "MS",
+            "share_quality_ok": 1.0,
+            "within_20_share": 1.0,
+            "within_iqr_share": 1.0
+          },
+          {
+            "anchors": 1,
+            "bias_mean_abs_log": 0.2613068720882428,
+            "bias_median_abs_log": 0.23379334779344502,
+            "curves": 36,
+            "donor_bins": 20,
+            "donor_points": 239,
+            "key": "Pessi\u00e8re \u00e0 lichens",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.47058823529411753,
+            "within_iqr_share": 0.7647058823529412
+          },
+          {
+            "anchors": 3,
+            "bias_mean_abs_log": 0.048077948927165264,
+            "bias_median_abs_log": 1.1102230246251565e-16,
+            "curves": 109,
+            "donor_bins": 11,
+            "donor_points": 219,
+            "key": "Pessi\u00e8re \u00e0 mousses",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.9275712216320618,
+            "within_iqr_share": 0.926605504587156
+          },
+          {
+            "anchors": 5,
+            "bias_mean_abs_log": 0.08490719410103618,
+            "bias_median_abs_log": 0.0809502658798875,
+            "curves": 21,
+            "donor_bins": 14,
+            "donor_points": 164,
+            "key": "SBS",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.8972431077694235,
+            "within_iqr_share": 0.8853383458646618
+          },
+          {
+            "anchors": 3,
+            "bias_mean_abs_log": 0.15632732971914354,
+            "bias_median_abs_log": 0.1115670318795769,
+            "curves": 42,
+            "donor_bins": 9,
+            "donor_points": 88,
+            "key": "Sapini\u00e8re \u00e0 bouleau blanc",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.7022556390977444,
+            "within_iqr_share": 1.0
+          },
+          {
+            "anchors": 1,
+            "bias_mean_abs_log": 0.010346101132086227,
+            "bias_median_abs_log": 2.2204460492503128e-16,
+            "curves": 18,
+            "donor_bins": 6,
+            "donor_points": 52,
+            "key": "Sapini\u00e8re \u00e0 bouleau jaune",
+            "share_quality_ok": 1.0,
+            "within_20_share": 1.0,
+            "within_iqr_share": 1.0
+          },
+          {
+            "anchors": 4,
+            "bias_mean_abs_log": 0.016257465598001564,
+            "bias_median_abs_log": 0.0013313721732869615,
+            "curves": 48,
+            "donor_bins": 13,
+            "donor_points": 94,
+            "key": "\u00c9rabli\u00e8re \u00e0 bouleau jaune",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.9802631578947368,
+            "within_iqr_share": 1.0
+          },
+          {
+            "anchors": 2,
+            "bias_mean_abs_log": 0.12704978531461683,
+            "bias_median_abs_log": 0.11130029890765568,
+            "curves": 10,
+            "donor_bins": 8,
+            "donor_points": 48,
+            "key": "\u00c9rabli\u00e8re \u00e0 tilleul",
+            "share_quality_ok": 0.5,
+            "within_20_share": 0.6666666666666666,
+            "within_iqr_share": 0.7916666666666667
+          }
+        ],
+        "by_disposition": [
+          {
+            "anchors": 27,
+            "bias_mean_abs_log": 0.05066085097611427,
+            "bias_median_abs_log": 4.440892098500627e-16,
+            "curves": 252,
+            "donor_bins": 12,
+            "donor_points": 219,
+            "key": "operational_donor",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.928328048800185,
+            "within_iqr_share": 0.9322398474377688
+          },
+          {
+            "anchors": 23,
+            "bias_mean_abs_log": 0.1507394339687274,
+            "bias_median_abs_log": 0.11080147921707843,
+            "curves": 152,
+            "donor_bins": 12,
+            "donor_points": 94,
+            "key": "review_required",
+            "share_quality_ok": 0.9671052631578947,
+            "within_20_share": 0.6781349341888897,
+            "within_iqr_share": 0.914386432710736
+          }
+        ],
+        "by_province": [
+          {
+            "anchors": 26,
+            "bias_mean_abs_log": 0.08672731000395593,
+            "bias_median_abs_log": 0.06462822170213924,
+            "curves": 141,
+            "donor_bins": 12,
+            "donor_points": 353,
+            "key": "BC",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.8351397416890466,
+            "within_iqr_share": 0.9181922049289152
+          },
+          {
+            "anchors": 14,
+            "bias_mean_abs_log": 0.08916493421547368,
+            "bias_median_abs_log": 0.0013313721732869615,
+            "curves": 263,
+            "donor_bins": 12,
+            "donor_points": 219,
+            "key": "QC",
+            "share_quality_ok": 0.9809885931558935,
+            "within_20_share": 0.833690017932328,
+            "within_iqr_share": 0.9294527697010363
+          }
+        ],
+        "by_species_key": [
+          {
+            "anchors": 1,
+            "bias_mean_abs_log": 0.10546511055970151,
+            "bias_median_abs_log": 0.06743068681061319,
+            "curves": 1,
+            "donor_bins": 17,
+            "donor_points": 439,
+            "key": "BA",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.875,
+            "within_iqr_share": 1.0
+          },
+          {
+            "anchors": 4,
+            "bias_mean_abs_log": 0.09463664093196435,
+            "bias_median_abs_log": 0.06925632569532697,
+            "curves": 24,
+            "donor_bins": 16,
+            "donor_points": 1559,
+            "key": "FD",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.8333333333333334,
+            "within_iqr_share": 0.8958333333333334
+          },
+          {
+            "anchors": 2,
+            "bias_mean_abs_log": 0.024341565953231607,
+            "bias_median_abs_log": 2.220446049250313e-16,
+            "curves": 7,
+            "donor_bins": 11,
+            "donor_points": 353,
+            "key": "LW",
+            "share_quality_ok": 1.0,
+            "within_20_share": 1.0,
+            "within_iqr_share": 0.9523809523809523
+          },
+          {
+            "anchors": 5,
+            "bias_mean_abs_log": 0.09303525081794127,
+            "bias_median_abs_log": 0.08224666513862611,
+            "curves": 19,
+            "donor_bins": 12,
+            "donor_points": 419,
+            "key": "PL",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.8014354066985646,
+            "within_iqr_share": 0.8672248803827752
+          },
+          {
+            "anchors": 1,
+            "bias_mean_abs_log": 9.631422899903875e-05,
+            "bias_median_abs_log": 2.2204460492503128e-16,
+            "curves": 3,
+            "donor_bins": 7,
+            "donor_points": 60,
+            "key": "PY",
+            "share_quality_ok": 1.0,
+            "within_20_share": 1.0,
+            "within_iqr_share": 1.0
+          },
+          {
+            "anchors": 1,
+            "bias_mean_abs_log": 0.14399177257477472,
+            "bias_median_abs_log": 0.06462822170213924,
+            "curves": 16,
+            "donor_bins": 7,
+            "donor_points": 61,
+            "key": "SB",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.5714285714285714,
+            "within_iqr_share": 1.0
+          },
+          {
+            "anchors": 2,
+            "bias_mean_abs_log": 0.06919231820982512,
+            "bias_median_abs_log": 0.05558607255697236,
+            "curves": 14,
+            "donor_bins": 14,
+            "donor_points": 181,
+            "key": "SW",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.9887218045112781,
+            "within_iqr_share": 0.8560687432867884
+          },
+          {
+            "anchors": 5,
+            "bias_mean_abs_log": 0.11057079535680506,
+            "bias_median_abs_log": 0.08167604037177281,
+            "curves": 22,
+            "donor_bins": 14,
+            "donor_points": 164,
+            "key": "conifer_mixed",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.7597101041373487,
+            "within_iqr_share": 0.9491978609625669
+          },
+          {
+            "anchors": 5,
+            "bias_mean_abs_log": 0.0630953781070508,
+            "bias_median_abs_log": 0.05690666324709063,
+            "curves": 35,
+            "donor_bins": 10,
+            "donor_points": 373,
+            "key": "deciduous",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.912967032967033,
+            "within_iqr_share": 0.912967032967033
+          },
+          {
+            "anchors": 2,
+            "bias_mean_abs_log": 0.003794501053706082,
+            "bias_median_abs_log": 2.220446049250313e-16,
+            "curves": 16,
+            "donor_bins": 12,
+            "donor_points": 62,
+            "key": "other_conifer",
+            "share_quality_ok": 0.6875,
+            "within_20_share": 1.0,
+            "within_iqr_share": 1.0
+          },
+          {
+            "anchors": 4,
+            "bias_mean_abs_log": 0.04084668923428978,
+            "bias_median_abs_log": 2.2204460492503128e-16,
+            "curves": 146,
+            "donor_bins": 11,
+            "donor_points": 94,
+            "key": "pine",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.9246575342465754,
+            "within_iqr_share": 1.0
+          },
+          {
+            "anchors": 5,
+            "bias_mean_abs_log": 0.18216710991556795,
+            "bias_median_abs_log": 0.23379334779344502,
+            "curves": 66,
+            "donor_bins": 20,
+            "donor_points": 239,
+            "key": "spruce_fir",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.6304218657159834,
+            "within_iqr_share": 0.8400920974450388
+          },
+          {
+            "anchors": 3,
+            "bias_mean_abs_log": 0.1543719942621853,
+            "bias_median_abs_log": 0.1393604794584931,
+            "curves": 35,
+            "donor_bins": 13,
+            "donor_points": 129,
+            "key": "tolerant_hardwood",
+            "share_quality_ok": 1.0,
+            "within_20_share": 0.7615037593984965,
+            "within_iqr_share": 0.7714285714285716
+          }
+        ],
+        "note": "Donor bias is measured against the donor's own PSP/PEP bins. It is out-of-sample at the stratum and is not tile-level local validation; a donor is either review_required or operational_donor under the pre-registered tier.",
+        "overall": {
+          "anchors": 40,
+          "bias_mean_abs_log": 0.0883141792307608,
+          "bias_median_abs_log": 0.05986073248627319,
+          "curves": 404,
+          "donor_bins": 12,
+          "donor_points": 219,
+          "share_quality_ok": 0.9876237623762376,
+          "within_20_share": 0.8341959858771234,
+          "within_iqr_share": 0.9255227211048258
+        }
+      },
+      "fit_metrics": {
+        "available": true,
+        "by_age_band": [
+          {
+            "after_bias_mean_abs_log": 0.021224049361751107,
+            "after_bias_median_abs_log": 3.885780586188048e-16,
+            "after_within_20_share": 0.9702769595810833,
+            "after_within_iqr_share": 0.9679551405066869,
+            "before_bias_mean_abs_log": 0.33499939847016585,
+            "before_bias_median_abs_log": 0.22549819476370664,
+            "before_within_20_share": 0.40916998053625964,
+            "before_within_iqr_share": 0.5334883301453069,
+            "bin_observations": 194,
+            "curves": 194,
+            "key": "mature"
+          },
+          {
+            "after_bias_mean_abs_log": 0.02177558416357467,
+            "after_bias_median_abs_log": 3.885780586188049e-16,
+            "after_within_20_share": 0.9625668449197861,
+            "after_within_iqr_share": 0.983065953654189,
+            "before_bias_mean_abs_log": 0.4145034796235213,
+            "before_bias_median_abs_log": 0.32439165251609814,
+            "before_within_20_share": 0.30988023952095806,
+            "before_within_iqr_share": 0.4560878243512974,
+            "bin_observations": 187,
+            "curves": 187,
+            "key": "mid"
+          },
+          {
+            "after_bias_mean_abs_log": 0.033892177427158554,
+            "after_bias_median_abs_log": 0.009925971428382804,
+            "after_within_20_share": 0.9452214452214451,
+            "after_within_iqr_share": 0.9871794871794871,
+            "before_bias_mean_abs_log": 0.5621962190691873,
+            "before_bias_median_abs_log": 0.4498680365122995,
+            "before_within_20_share": 0.2261904761904762,
+            "before_within_iqr_share": 0.458994708994709,
+            "bin_observations": 143,
+            "curves": 143,
+            "key": "young"
+          }
+        ],
+        "by_domain": [
+          {
+            "after_bias_mean_abs_log": 0.01760101114469022,
+            "after_bias_median_abs_log": 3.330669073875469e-16,
+            "after_within_20_share": 0.9710144927536232,
+            "after_within_iqr_share": 0.9855072463768115,
+            "before_bias_mean_abs_log": null,
+            "before_bias_median_abs_log": null,
+            "before_within_20_share": null,
+            "before_within_iqr_share": null,
+            "bin_observations": 23,
+            "curves": 8,
+            "key": "boreal_mixedwood"
+          },
+          {
+            "after_bias_mean_abs_log": 0.030884928458842373,
+            "after_bias_median_abs_log": 3.33066907387547e-16,
+            "after_within_20_share": 0.9540229885057471,
+            "after_within_iqr_share": 0.9712643678160919,
+            "before_bias_mean_abs_log": 0.3876899817367292,
+            "before_bias_median_abs_log": 0.32550296760466113,
+            "before_within_20_share": 0.281984681984682,
+            "before_within_iqr_share": 0.522016872016872,
+            "bin_observations": 87,
+            "curves": 30,
+            "key": "boreal_mixedwood_white"
+          },
+          {
+            "after_bias_mean_abs_log": 0.001740213544464281,
+            "after_bias_median_abs_log": 4.440892098500625e-16,
+            "after_within_20_share": 1.0,
+            "after_within_iqr_share": 0.9833333333333333,
+            "before_bias_mean_abs_log": 0.3064213658217881,
+            "before_bias_median_abs_log": 0.2571860453903875,
+            "before_within_20_share": 0.359375,
+            "before_within_iqr_share": 0.4479166666666666,
+            "bin_observations": 30,
+            "curves": 10,
+            "key": "boreal_mixedwood_yellow"
+          },
+          {
+            "after_bias_mean_abs_log": 0.026639342674414854,
+            "after_bias_median_abs_log": 0.00029576344313772703,
+            "after_within_20_share": 0.9527777777777777,
+            "after_within_iqr_share": 0.9930555555555556,
+            "before_bias_mean_abs_log": 0.48066847851203315,
+            "before_bias_median_abs_log": 0.32484518908278914,
+            "before_within_20_share": 0.2949900002531582,
+            "before_within_iqr_share": 0.575163919900762,
+            "bin_observations": 180,
+            "curves": 69,
+            "key": "boreal_moss"
+          },
+          {
+            "after_bias_mean_abs_log": 0.02835863569769296,
+            "after_bias_median_abs_log": 3.885780586188048e-16,
+            "after_within_20_share": 0.9354838709677418,
+            "after_within_iqr_share": 0.9301075268817204,
+            "before_bias_mean_abs_log": 0.29820659646043746,
+            "before_bias_median_abs_log": 0.2593109514395265,
+            "before_within_20_share": 0.35919540229885055,
+            "before_within_iqr_share": 0.3281609195402299,
+            "bin_observations": 31,
+            "curves": 13,
+            "key": "boreal_spruce_fir"
+          },
+          {
+            "after_bias_mean_abs_log": 0.06174215431400519,
+            "after_bias_median_abs_log": 0.033224059169661424,
+            "after_within_20_share": 0.8997939560439561,
+            "after_within_iqr_share": 0.9215805028305029,
+            "before_bias_mean_abs_log": 0.3816086730342518,
+            "before_bias_median_abs_log": 0.2532152500839337,
+            "before_within_20_share": 0.370500333000333,
+            "before_within_iqr_share": 0.4034985847485848,
+            "bin_observations": 52,
+            "curves": 18,
+            "key": "coastal"
+          },
+          {
+            "after_bias_mean_abs_log": 0.007961362262215731,
+            "after_bias_median_abs_log": 2.220446049250313e-16,
+            "after_within_20_share": 1.0,
+            "after_within_iqr_share": 0.9935897435897437,
+            "before_bias_mean_abs_log": 0.3435588418218274,
+            "before_bias_median_abs_log": 0.2179922476450528,
+            "before_within_20_share": 0.3949724517906335,
+            "before_within_iqr_share": 0.41838842975206614,
+            "bin_observations": 26,
+            "curves": 12,
+            "key": "dry_interior"
+          },
+          {
+            "after_bias_mean_abs_log": 0.01177334705220098,
+            "after_bias_median_abs_log": 3.608224830031759e-16,
+            "after_within_20_share": 0.996031746031746,
+            "after_within_iqr_share": 0.996031746031746,
+            "before_bias_mean_abs_log": 0.25856716269632685,
+            "before_bias_median_abs_log": 0.18548689607361832,
+            "before_within_20_share": 0.4305079365079365,
+            "before_within_iqr_share": 0.4213968253968254,
+            "bin_observations": 56,
+            "curves": 21,
+            "key": "moist_interior"
+          },
+          {
+            "after_bias_mean_abs_log": 0.003614576466114706,
+            "after_bias_median_abs_log": 0.0007703458080394049,
+            "after_within_20_share": 1.0,
+            "after_within_iqr_share": 1.0,
+            "before_bias_mean_abs_log": 0.7413375668189326,
+            "before_bias_median_abs_log": 0.3346597622704417,
+            "before_within_20_share": 0.24786324786324784,
+            "before_within_iqr_share": 0.3888888888888889,
+            "bin_observations": 39,
+            "curves": 13,
+            "key": "temperate_hardwood"
+          }
+        ],
+        "by_species_group": [
+          {
+            "after_bias_mean_abs_log": 0.03712290304203434,
+            "after_bias_median_abs_log": 0.0004749349549625883,
+            "after_within_20_share": 0.9517693744164331,
+            "after_within_iqr_share": 0.9729407520583991,
+            "before_bias_mean_abs_log": 0.35669869271571714,
+            "before_bias_median_abs_log": 0.2509099406718944,
+            "before_within_20_share": 0.35619447486917366,
+            "before_within_iqr_share": 0.42176280881100153,
+            "bin_observations": 85,
+            "curves": 34,
+            "key": "conifer_mixed"
+          },
+          {
+            "after_bias_mean_abs_log": 0.018785655856938154,
+            "after_bias_median_abs_log": 4.440892098500625e-16,
+            "after_within_20_share": 0.96875,
+            "after_within_iqr_share": 0.9557291666666666,
+            "before_bias_mean_abs_log": 0.9403417716208414,
+            "before_bias_median_abs_log": 0.7287592523488222,
+            "before_within_20_share": 0.1925287356321839,
+            "before_within_iqr_share": 0.2528735632183908,
+            "bin_observations": 64,
+            "curves": 22,
+            "key": "deciduous"
+          },
+          {
+            "after_bias_mean_abs_log": 0.02525761800511677,
+            "after_bias_median_abs_log": 4.4408920985006257e-16,
+            "after_within_20_share": 0.9583333333333335,
+            "after_within_iqr_share": 0.9841666666666665,
+            "before_bias_mean_abs_log": 0.4609370269734795,
+            "before_bias_median_abs_log": 0.3243001576040815,
+            "before_within_20_share": 0.28695346320346315,
+            "before_within_iqr_share": 0.5097965367965368,
+            "bin_observations": 100,
+            "curves": 37,
+            "key": "fir"
+          },
+          {
+            "after_bias_mean_abs_log": 0.007087732421932298,
+            "after_bias_median_abs_log": 3.885780586188048e-16,
+            "after_within_20_share": 1.0,
+            "after_within_iqr_share": 0.9888888888888889,
+            "before_bias_mean_abs_log": 0.16540558212154866,
+            "before_bias_median_abs_log": 0.08247097152320765,
+            "before_within_20_share": 0.7348484848484849,
+            "before_within_iqr_share": 0.537878787878788,
+            "bin_observations": 15,
+            "curves": 6,
+            "key": "larch"
+          },
+          {
+            "after_bias_mean_abs_log": 0.017543203881869793,
+            "after_bias_median_abs_log": 2.220446049250313e-16,
+            "after_within_20_share": 0.9701492537313433,
+            "after_within_iqr_share": 0.9676616915422885,
+            "before_bias_mean_abs_log": 0.30771895584532977,
+            "before_bias_median_abs_log": 0.22717720451636939,
+            "before_within_20_share": 0.36054421768707484,
+            "before_within_iqr_share": 0.3217687074829932,
+            "bin_observations": 67,
+            "curves": 24,
+            "key": "pine"
+          },
+          {
+            "after_bias_mean_abs_log": 0.02523772024097903,
+            "after_bias_median_abs_log": 4.440892098500625e-16,
+            "after_within_20_share": 0.9568221070811744,
+            "after_within_iqr_share": 0.9887737478411054,
+            "before_bias_mean_abs_log": 0.40316790376787087,
+            "before_bias_median_abs_log": 0.2815526192458867,
+            "before_within_20_share": 0.3162404952560393,
+            "before_within_iqr_share": 0.5738723280174057,
+            "bin_observations": 193,
+            "curves": 71,
+            "key": "spruce"
+          }
+        ],
+        "note": "Local-fit bias is in-sample against the same bins used to fit and covers only the operational_local after set. Donor evidence is reported separately in donor_evidence; a donor fit is against the donor's own PSP/PEP bins, is out-of-sample at the stratum, and is not tile-level local validation.",
+        "overall": {
+          "after_bias_mean_abs_log": 0.024878017532160023,
+          "after_bias_median_abs_log": 4.440892098500625e-16,
+          "after_within_20_share": 0.9606877802011389,
+          "after_within_iqr_share": 0.9785940787372085,
+          "before_bias_mean_abs_log": 0.4251154865305681,
+          "before_bias_median_abs_log": 0.2874000520073571,
+          "before_within_20_share": 0.3239295411876057,
+          "before_within_iqr_share": 0.4855053608279415,
+          "bin_observations": 524,
+          "curves": 194
+        }
+      },
+      "labels": {
+        "model_estimate": true,
+        "national_claim": false,
+        "national_yield": false,
+        "observed": false,
+        "policy_grade": false,
+        "provisional": true
+      },
+      "remaining": [
+        {
+          "curves": 64,
+          "disposition": "no_model",
+          "domain": "unknown",
+          "group": "spruce_fir",
+          "province": "QC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 45,
+          "disposition": "no_model",
+          "domain": "boreal_spruce_fir",
+          "group": "spruce_fir",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 35,
+          "disposition": "no_model",
+          "domain": "boreal_spruce_fir",
+          "group": "pine",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 35,
+          "disposition": "no_model",
+          "domain": "unknown",
+          "group": "pine",
+          "province": "QC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 33,
+          "disposition": "no_model",
+          "domain": "unknown",
+          "group": "deciduous",
+          "province": "QC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 33,
+          "disposition": "no_model",
+          "domain": "unknown",
+          "group": "larch",
+          "province": "QC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 30,
+          "disposition": "no_model",
+          "domain": "boreal_spruce_fir",
+          "group": "larch",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 26,
+          "disposition": "no_model",
+          "domain": "coastal",
+          "group": "pine",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 24,
+          "disposition": "no_model",
+          "domain": "boreal_moss",
+          "group": "larch",
+          "province": "QC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 20,
+          "disposition": "no_model",
+          "domain": "boreal_spruce_fir",
+          "group": "conifer_mixed",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 15,
+          "disposition": "no_model",
+          "domain": "moist_interior",
+          "group": "spruce_fir",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 14,
+          "disposition": "no_model",
+          "domain": "coastal_spruce",
+          "group": "spruce_fir",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 13,
+          "disposition": "no_model",
+          "domain": "coastal",
+          "group": "larch",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 10,
+          "disposition": "no_model",
+          "domain": "dry_interior",
+          "group": "spruce_fir",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 8,
+          "disposition": "no_model",
+          "domain": "moist_interior",
+          "group": "pine",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 7,
+          "disposition": "no_model",
+          "domain": "boreal_mixedwood_white",
+          "group": "larch",
+          "province": "QC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 6,
+          "disposition": "no_model",
+          "domain": "boreal_mixedwood",
+          "group": "deciduous",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 6,
+          "disposition": "no_model",
+          "domain": "coastal",
+          "group": "conifer_mixed",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 6,
+          "disposition": "no_model",
+          "domain": "temperate_hardwood",
+          "group": "pine",
+          "province": "QC",
+          "reason_code": "insufficient_local_points"
+        },
+        {
+          "curves": 5,
+          "disposition": "no_model",
+          "domain": "boreal_spruce_fir",
+          "group": "spruce_fir",
+          "province": "BC",
+          "reason_code": "insufficient_local_points"
+        },
+        {
+          "curves": 5,
+          "disposition": "no_model",
+          "domain": "boreal_mixedwood_white",
+          "group": "conifer_mixed",
+          "province": "QC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 4,
+          "disposition": "no_model",
+          "domain": "coastal",
+          "group": "pine",
+          "province": "BC",
+          "reason_code": "insufficient_local_points"
+        },
+        {
+          "curves": 4,
+          "disposition": "no_model",
+          "domain": "boreal_mixedwood_white",
+          "group": "larch",
+          "province": "QC",
+          "reason_code": "insufficient_local_points"
+        },
+        {
+          "curves": 3,
+          "disposition": "no_model",
+          "domain": "coastal",
+          "group": "deciduous",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 3,
+          "disposition": "no_model",
+          "domain": "dry_interior",
+          "group": "pine",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 3,
+          "disposition": "no_model",
+          "domain": "unknown",
+          "group": "conifer_mixed",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 3,
+          "disposition": "no_model",
+          "domain": "unknown",
+          "group": "pine",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 3,
+          "disposition": "no_model",
+          "domain": "boreal_mixedwood_yellow",
+          "group": "larch",
+          "province": "QC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 3,
+          "disposition": "no_model",
+          "domain": "boreal_moss",
+          "group": "larch",
+          "province": "QC",
+          "reason_code": "insufficient_local_points"
+        },
+        {
+          "curves": 3,
+          "disposition": "no_model",
+          "domain": "boreal_spruce_fir",
+          "group": "pine",
+          "province": "QC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 3,
+          "disposition": "no_model",
+          "domain": "boreal_spruce_fir",
+          "group": "spruce_fir",
+          "province": "QC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 3,
+          "disposition": "no_model",
+          "domain": "temperate_hardwood",
+          "group": "pine",
+          "province": "QC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 2,
+          "disposition": "no_model",
+          "domain": "boreal_lichen",
+          "group": "deciduous",
+          "province": "QC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 2,
+          "disposition": "no_model",
+          "domain": "boreal_lichen",
+          "group": "larch",
+          "province": "QC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 2,
+          "disposition": "no_model",
+          "domain": "boreal_lichen",
+          "group": "pine",
+          "province": "QC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 2,
+          "disposition": "no_model",
+          "domain": "boreal_mixedwood_yellow",
+          "group": "conifer_mixed",
+          "province": "QC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 2,
+          "disposition": "no_model",
+          "domain": "boreal_mixedwood_yellow",
+          "group": "larch",
+          "province": "QC",
+          "reason_code": "insufficient_local_points"
+        },
+        {
+          "curves": 2,
+          "disposition": "no_model",
+          "domain": "temperate_hardwood",
+          "group": "larch",
+          "province": "QC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 2,
+          "disposition": "no_model",
+          "domain": "unknown",
+          "group": "spruce_fir",
+          "province": "QC",
+          "reason_code": "missing_bec"
+        },
+        {
+          "curves": 1,
+          "disposition": "no_model",
+          "domain": "boreal_mixedwood",
+          "group": "deciduous",
+          "province": "BC",
+          "reason_code": "insufficient_local_points"
+        },
+        {
+          "curves": 1,
+          "disposition": "no_model",
+          "domain": "boreal_spruce_fir",
+          "group": "conifer_mixed",
+          "province": "BC",
+          "reason_code": "insufficient_local_points"
+        },
+        {
+          "curves": 1,
+          "disposition": "no_model",
+          "domain": "boreal_spruce_fir",
+          "group": "pine",
+          "province": "BC",
+          "reason_code": "insufficient_local_points"
+        },
+        {
+          "curves": 1,
+          "disposition": "no_model",
+          "domain": "coastal_fir",
+          "group": "spruce_fir",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 1,
+          "disposition": "no_model",
+          "domain": "dry_interior",
+          "group": "deciduous",
+          "province": "BC",
+          "reason_code": "insufficient_local_points"
+        },
+        {
+          "curves": 1,
+          "disposition": "no_model",
+          "domain": "moist_interior",
+          "group": "pine",
+          "province": "BC",
+          "reason_code": "insufficient_local_points"
+        },
+        {
+          "curves": 1,
+          "disposition": "no_model",
+          "domain": "unknown",
+          "group": "deciduous",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 1,
+          "disposition": "no_model",
+          "domain": "unknown",
+          "group": "larch",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 1,
+          "disposition": "no_model",
+          "domain": "unknown",
+          "group": "spruce_fir",
+          "province": "BC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 1,
+          "disposition": "no_model",
+          "domain": "boreal_mixedwood",
+          "group": "deciduous",
+          "province": "QC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 1,
+          "disposition": "no_model",
+          "domain": "boreal_mixedwood_white",
+          "group": "conifer_mixed",
+          "province": "QC",
+          "reason_code": "insufficient_local_points"
+        },
+        {
+          "curves": 1,
+          "disposition": "no_model",
+          "domain": "boreal_mixedwood_yellow",
+          "group": "conifer_mixed",
+          "province": "QC",
+          "reason_code": "insufficient_local_points"
+        },
+        {
+          "curves": 1,
+          "disposition": "no_model",
+          "domain": "boreal_spruce_fir",
+          "group": "larch",
+          "province": "QC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 1,
+          "disposition": "no_model",
+          "domain": "temperate_hardwood",
+          "group": "conifer_mixed",
+          "province": "QC",
+          "reason_code": "no_species_points"
+        },
+        {
+          "curves": 1,
+          "disposition": "no_model",
+          "domain": "unknown",
+          "group": "deciduous",
+          "province": "QC",
+          "reason_code": "missing_bec"
+        },
+        {
+          "curves": 1,
+          "disposition": "no_model",
+          "domain": "unknown",
+          "group": "larch",
+          "province": "QC",
+          "reason_code": "missing_bec"
+        },
+        {
+          "curves": 1,
+          "disposition": "no_model",
+          "domain": "unknown",
+          "group": "pine",
+          "province": "QC",
+          "reason_code": "missing_bec"
+        },
+        {
+          "curves": 33,
+          "disposition": "review_required",
+          "domain": "unknown",
+          "group": "spruce_fir",
+          "province": "QC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 30,
+          "disposition": "review_required",
+          "domain": "boreal_mixedwood_white",
+          "group": "pine",
+          "province": "QC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 17,
+          "disposition": "review_required",
+          "domain": "boreal_spruce_fir",
+          "group": "spruce_fir",
+          "province": "BC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 12,
+          "disposition": "review_required",
+          "domain": "temperate_hardwood",
+          "group": "pine",
+          "province": "QC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 12,
+          "disposition": "review_required",
+          "domain": "temperate_hardwood",
+          "group": "spruce_fir",
+          "province": "QC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 9,
+          "disposition": "review_required",
+          "domain": "coastal",
+          "group": "conifer_mixed",
+          "province": "BC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 8,
+          "disposition": "review_required",
+          "domain": "boreal_mixedwood_white",
+          "group": "spruce_fir",
+          "province": "QC",
+          "reason_code": "strict_comparison_gate"
+        },
+        {
+          "curves": 7,
+          "disposition": "review_required",
+          "domain": "boreal_spruce_fir",
+          "group": "conifer_mixed",
+          "province": "BC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 4,
+          "disposition": "review_required",
+          "domain": "coastal",
+          "group": "deciduous",
+          "province": "BC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 4,
+          "disposition": "review_required",
+          "domain": "coastal",
+          "group": "deciduous",
+          "province": "BC",
+          "reason_code": "fit_quality"
+        },
+        {
+          "curves": 3,
+          "disposition": "review_required",
+          "domain": "boreal_mixedwood",
+          "group": "deciduous",
+          "province": "BC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 3,
+          "disposition": "review_required",
+          "domain": "boreal_spruce_fir",
+          "group": "pine",
+          "province": "BC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 3,
+          "disposition": "review_required",
+          "domain": "boreal_lichen",
+          "group": "spruce_fir",
+          "province": "QC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 3,
+          "disposition": "review_required",
+          "domain": "boreal_lichen",
+          "group": "spruce_fir",
+          "province": "QC",
+          "reason_code": "fit_quality"
+        },
+        {
+          "curves": 3,
+          "disposition": "review_required",
+          "domain": "boreal_mixedwood_yellow",
+          "group": "deciduous",
+          "province": "QC",
+          "reason_code": "fit_quality"
+        },
+        {
+          "curves": 3,
+          "disposition": "review_required",
+          "domain": "boreal_mixedwood_yellow",
+          "group": "spruce_fir",
+          "province": "QC",
+          "reason_code": "strict_comparison_gate"
+        },
+        {
+          "curves": 3,
+          "disposition": "review_required",
+          "domain": "boreal_moss",
+          "group": "pine",
+          "province": "QC",
+          "reason_code": "fit_quality"
+        },
+        {
+          "curves": 3,
+          "disposition": "review_required",
+          "domain": "boreal_moss",
+          "group": "spruce_fir",
+          "province": "QC",
+          "reason_code": "strict_comparison_gate"
+        },
+        {
+          "curves": 3,
+          "disposition": "review_required",
+          "domain": "temperate_hardwood",
+          "group": "deciduous",
+          "province": "QC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 3,
+          "disposition": "review_required",
+          "domain": "temperate_hardwood",
+          "group": "larch",
+          "province": "QC",
+          "reason_code": "donor_fit_quality"
+        },
+        {
+          "curves": 3,
+          "disposition": "review_required",
+          "domain": "temperate_hardwood",
+          "group": "spruce_fir",
+          "province": "QC",
+          "reason_code": "fit_quality"
+        },
+        {
+          "curves": 3,
+          "disposition": "review_required",
+          "domain": "temperate_hardwood",
+          "group": "spruce_fir",
+          "province": "QC",
+          "reason_code": "level_plausibility"
+        },
+        {
+          "curves": 2,
+          "disposition": "review_required",
+          "domain": "boreal_spruce_fir",
+          "group": "spruce_fir",
+          "province": "BC",
+          "reason_code": "fit_quality"
+        },
+        {
+          "curves": 2,
+          "disposition": "review_required",
+          "domain": "dry_interior",
+          "group": "conifer_mixed",
+          "province": "BC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 2,
+          "disposition": "review_required",
+          "domain": "dry_interior",
+          "group": "conifer_mixed",
+          "province": "BC",
+          "reason_code": "strict_comparison_gate"
+        },
+        {
+          "curves": 2,
+          "disposition": "review_required",
+          "domain": "unknown",
+          "group": "spruce_fir",
+          "province": "BC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 2,
+          "disposition": "review_required",
+          "domain": "boreal_mixedwood_white",
+          "group": "deciduous",
+          "province": "QC",
+          "reason_code": "strict_comparison_gate"
+        },
+        {
+          "curves": 2,
+          "disposition": "review_required",
+          "domain": "boreal_mixedwood_yellow",
+          "group": "spruce_fir",
+          "province": "QC",
+          "reason_code": "fit_quality"
+        },
+        {
+          "curves": 2,
+          "disposition": "review_required",
+          "domain": "temperate_hardwood",
+          "group": "conifer_mixed",
+          "province": "QC",
+          "reason_code": "donor_fit_quality"
+        },
+        {
+          "curves": 2,
+          "disposition": "review_required",
+          "domain": "temperate_hardwood",
+          "group": "deciduous",
+          "province": "QC",
+          "reason_code": "fit_quality"
+        },
+        {
+          "curves": 2,
+          "disposition": "review_required",
+          "domain": "temperate_hardwood",
+          "group": "deciduous",
+          "province": "QC",
+          "reason_code": "level_plausibility"
+        },
+        {
+          "curves": 2,
+          "disposition": "review_required",
+          "domain": "temperate_hardwood",
+          "group": "larch",
+          "province": "QC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 2,
+          "disposition": "review_required",
+          "domain": "temperate_hardwood",
+          "group": "spruce_fir",
+          "province": "QC",
+          "reason_code": "strict_comparison_gate"
+        },
+        {
+          "curves": 1,
+          "disposition": "review_required",
+          "domain": "boreal_mixedwood",
+          "group": "deciduous",
+          "province": "BC",
+          "reason_code": "fit_quality"
+        },
+        {
+          "curves": 1,
+          "disposition": "review_required",
+          "domain": "boreal_spruce_fir",
+          "group": "pine",
+          "province": "BC",
+          "reason_code": "fit_quality"
+        },
+        {
+          "curves": 1,
+          "disposition": "review_required",
+          "domain": "boreal_spruce_fir",
+          "group": "pine",
+          "province": "BC",
+          "reason_code": "strict_comparison_gate"
+        },
+        {
+          "curves": 1,
+          "disposition": "review_required",
+          "domain": "coastal",
+          "group": "conifer_mixed",
+          "province": "BC",
+          "reason_code": "fit_quality"
+        },
+        {
+          "curves": 1,
+          "disposition": "review_required",
+          "domain": "coastal_fir",
+          "group": "spruce_fir",
+          "province": "BC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 1,
+          "disposition": "review_required",
+          "domain": "dry_interior",
+          "group": "deciduous",
+          "province": "BC",
+          "reason_code": "fit_quality"
+        },
+        {
+          "curves": 1,
+          "disposition": "review_required",
+          "domain": "dry_interior",
+          "group": "pine",
+          "province": "BC",
+          "reason_code": "fit_quality"
+        },
+        {
+          "curves": 1,
+          "disposition": "review_required",
+          "domain": "unknown",
+          "group": "deciduous",
+          "province": "BC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 1,
+          "disposition": "review_required",
+          "domain": "unknown",
+          "group": "pine",
+          "province": "BC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 1,
+          "disposition": "review_required",
+          "domain": "boreal_mixedwood_white",
+          "group": "deciduous",
+          "province": "QC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 1,
+          "disposition": "review_required",
+          "domain": "boreal_moss",
+          "group": "deciduous",
+          "province": "QC",
+          "reason_code": "fit_quality"
+        },
+        {
+          "curves": 1,
+          "disposition": "review_required",
+          "domain": "temperate_hardwood",
+          "group": "conifer_mixed",
+          "province": "QC",
+          "reason_code": "donor_tier_gate"
+        },
+        {
+          "curves": 1,
+          "disposition": "review_required",
+          "domain": "temperate_hardwood",
+          "group": "deciduous",
+          "province": "QC",
+          "reason_code": "strict_comparison_gate"
+        }
+      ],
+      "schema_version": "yield-curves/v2-local-status/1",
+      "uid_1023": {
+        "anchor_id": "",
+        "bec": "CWH",
+        "bec_match": false,
+        "before_disposition": "no_model",
+        "before_reason_code": "no_species_points",
+        "bias_mean_abs_log": null,
+        "bias_median_abs_log": null,
+        "calibration": "no_model",
+        "calibration_reason": "no_species_points",
+        "comparison": false,
+        "coverage": "no_model",
+        "curve_uid": 1023,
+        "disposition": "no_model",
+        "domain": "coastal_spruce",
+        "donor_bins": 0,
+        "donor_n": 0,
+        "fit_quality": false,
+        "found": true,
+        "gate_failures": "no_model",
+        "group": "spruce_fir",
+        "label_confidence": "high",
+        "level_plausible": false,
+        "local_bins": 0,
+        "local_n": 0,
+        "local_or_donor_v100": null,
+        "method": "",
+        "n_compare_bins": 0,
+        "province": "BC",
+        "raw_v100": 458.8,
+        "reason": "no same-tile, same-species, same-BEC PSP/PEP points",
+        "reason_code": "no_species_points",
+        "species": "PICE.MAR",
+        "species_group": "spruce",
+        "species_key": "SB",
+        "species_match": false,
+        "species_match_kind": "species",
+        "status_record": {
+          "anchor_id": "",
+          "bec": "CWH",
+          "bec_match": false,
+          "before_disposition": "no_model",
+          "before_reason_code": "no_species_points",
+          "bias_median_abs_log": null,
+          "calibration": "no_model",
+          "comparison": false,
+          "coverage": "no_model",
+          "curve_uid": 1023,
+          "disposition": "no_model",
+          "domain": "coastal_spruce",
+          "donor_bins": 0,
+          "donor_n": 0,
+          "fit_quality": false,
+          "group": "spruce_fir",
+          "label_confidence": "high",
+          "level_plausible": false,
+          "local_bins": 0,
+          "local_n": 0,
+          "method": "",
+          "province": "BC",
+          "reason": "no same-tile, same-species, same-BEC PSP/PEP points",
+          "reason_code": "no_species_points",
+          "species": "PICE.MAR",
+          "species_group": "spruce",
+          "species_match": false,
+          "tile_id": "F3",
+          "v100": null,
+          "v100_observed": null,
+          "v100_ratio": null,
+          "within_20_share": null,
+          "within_iqr_share": null
+        },
+        "tile_id": "F3",
+        "v100": null,
+        "v100_ratio": null,
+        "within_20_share": null,
+        "within_iqr_share": null
+      }
+    },
+    "labels": {
+      "chain_changed": false,
+      "data_changed": false,
+      "model_estimate": true,
+      "national_claim": false,
+      "national_yield": false,
+      "observed": false,
+      "official_osecan_changed": false,
+      "policy_grade": false,
+      "provisional": true
+    },
+    "payload": {
+      "path": "public/data/yield_curves/v2_status.json",
+      "bytes": 808969,
+      "sha256": "cb01cbecd680e13bd4333a26940a19ae65cc1f80571b5495da25b31e081b1d51"
+    }
+  }
+}

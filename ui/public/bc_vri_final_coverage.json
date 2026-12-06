@@ -1,0 +1,326 @@
+{
+  "artifact": "bc_vri_final_coverage",
+  "schema_version": "1.0",
+  "generated_utc": "2026-12-06T04:27:34.183264+00:00",
+  "title": "Final full-BC RYSC coverage \u2014 100.00%",
+  "coverage": {
+    "demand_keys": 1647,
+    "demand_keys_covered": 1647,
+    "demand_keys_uncovered": 0,
+    "eligible_polygons": 4240756,
+    "eligible_area_ha": 47523330.7,
+    "assigned_polygons": 4240756,
+    "assigned_area_ha": 47523330.7,
+    "unmatched_eligible_polygons": 0,
+    "unmatched_eligible_area_ha": 0,
+    "tile_exact_share_pct": 60.8858
+  },
+  "source_mix": {
+    "total_area_ha": 47523330.7,
+    "groups": [
+      {
+        "source_group": "tile_exact",
+        "keys": 638,
+        "area_ha": 28934974.3,
+        "share_pct": 60.8858,
+        "polygons": 2707447
+      },
+      {
+        "source_group": "cross_tile_exact",
+        "keys": 320,
+        "area_ha": 5204915.5,
+        "share_pct": 10.9523,
+        "polygons": 490006
+      },
+      {
+        "source_group": "cross_tile_group",
+        "keys": 689,
+        "area_ha": 13383440.9,
+        "share_pct": 28.1618,
+        "polygons": 1043303
+      }
+    ]
+  },
+  "stocked_comparison": {
+    "definition": "BASAL_AREA >= 15 m2/ha and CROWN_CLOSURE >= 30%; medians and p10/p90 are unweighted polygon quantiles; sparse_share_pct is the eligible area share with LIVE_STAND_VOLUME_125 < 50 m3/ha",
+    "keys_with_stocked_subset": 1514,
+    "keys_without_stocked_subset": 133,
+    "stocked_status_counts": {
+      "stocked_subset": 1514,
+      "no_stocked_subset": 133
+    },
+    "no_stocked_subset": {
+      "policy": "keys with no stocked polygon carry stocked_status=no_stocked_subset, stocked_area_ha=0 and stocked_ratio=null; the ratio is not set to 0",
+      "keys": 133,
+      "area_ha": 10477.9,
+      "polygons": 572,
+      "stocked_ratio_null": true
+    },
+    "stocked_area_ha": 35310229.8,
+    "stocked_area_pct": 74.3008,
+    "keys_stocked_pct_lt50": 504,
+    "keys_sparse_share_gt50": 300,
+    "keys_stocked_median_lt100": 280,
+    "keys_stocked_ratio_gt2": 155,
+    "curves_stocked_ratio_gt2": 109,
+    "keys_whole_key_ratio_gt2": 358,
+    "curves_whole_key_ratio_gt2": 200,
+    "ratio_gt2_reclassification": {
+      "whole_key_ratio_gt2_keys": 358,
+      "whole_key_ratio_gt2_curves": 200,
+      "old_curve_high_curves": 54,
+      "old_curve_high_remaining": 31,
+      "reclassified": {
+        "curve_high": 36,
+        "sparse_stand": 52,
+        "vri_low_volume": 14,
+        "no_longer_gt2": 98
+      }
+    },
+    "h4_reference": {
+      "key": "H4|SBPS|PINU.CON",
+      "curve_id": "rsyc_volume_national_tile_pinu_con_h4",
+      "source_label": "tile_exact",
+      "note": "tile_model_no_bec",
+      "stocked_area_ha": 76871.7,
+      "stocked_pct": 36.4615,
+      "stocked_age_median": 94.0,
+      "stocked_volume_median": 92.804,
+      "stocked_curve_at_age": 97.436,
+      "stocked_ratio": 1.0499,
+      "high_volume_ratio": 0.6355,
+      "whole_key_ratio": 1.9214,
+      "sparse_share_pct": 60.3432
+    }
+  },
+  "validation": {
+    "rysc_curves": 893,
+    "base_curves_485": 485,
+    "nine_tsa_curves_221": 221,
+    "no_source_build_curves": 186,
+    "local_h4_curves": 1,
+    "vdyp_donor_curves": 0,
+    "keys_assigned": 1647,
+    "keys_no_rysc_source": 0,
+    "no_source_area_ha": 0,
+    "source_artifacts_unchanged": true
+  },
+  "note": "100.0000% of eligible area is RYSC-assigned (tile_exact, cross_tile_exact, cross_tile_group). 0 keys / 0.0 ha have no RYSC source and are labelled no_rysc_source; they are not claimed as covered and no VDYP donor curve is invented. The stocked-subset ratio (BASAL_AREA >= 15 m2/ha and CROWN_CLOSURE >= 30%) is the primary VRI comparison; the whole-key ratio is retained only as a sparse-stand diagnostic. 133 keys have no stocked polygon: they carry stocked_status=no_stocked_subset and a null stocked_ratio (not 0), and no stocked ratio is claimed. Curves are fully stocked potential on a 7.5 cm gross basis; VRI LIVE_STAND_VOLUME_125 is net merchantable 12.5 cm volume.",
+  "stocking_scaler": {
+    "basis": "psp_dwb_12_5_over_wsv_7_5",
+    "factor": "clip(VRI_merch_12_5_net / curve_merch_12_5_net_at_vri_age, 0, 10)",
+    "factor_role": "stand_level_level_factor",
+    "factor_cap": 10.0,
+    "generated_utc": "2026-12-06T04:27:34.183264+00:00",
+    "coverage": {
+      "eligible_polygons": 4240756,
+      "eligible_area_ha": 47523330.7,
+      "keys": 1647,
+      "curves": 598,
+      "curve_merchantable_conversion_failures": 0,
+      "merchantable_basis": "psp_dwb_12_5_over_wsv_7_5",
+      "merchantable_groups": [
+        "deciduous",
+        "fir",
+        "larch",
+        "other_conifer",
+        "pine",
+        "spruce"
+      ],
+      "stocked_area_ha": 35310229.8,
+      "stocked_area_pct": 74.300831,
+      "high_volume_area_ha": 24600237.6,
+      "high_volume_area_pct": 51.764549,
+      "vri_age_clipped_polygons": 845942,
+      "vri_age_clipped_area_ha": 10752419.3
+    },
+    "factor_area_weighted": {
+      "mean": 2.067369,
+      "median": 1.545744,
+      "p10": 0.448296,
+      "p90": 4.13969,
+      "min": 0.003459,
+      "max": 10.0
+    },
+    "at_cap": {
+      "polygons": 64655,
+      "polygon_pct": 1.52461,
+      "area_ha": 910779.8,
+      "area_pct": 1.91649
+    },
+    "below_1": {
+      "polygons": 1508241,
+      "polygon_pct": 35.56538,
+      "area_ha": 14245875.0,
+      "area_pct": 29.976592
+    },
+    "at_1": {
+      "polygons": 0,
+      "polygon_pct": 0.0,
+      "area_ha": 0.0,
+      "area_pct": 0.0
+    },
+    "above_1": {
+      "polygons": 2732515,
+      "polygon_pct": 64.43462,
+      "area_ha": 33277455.7,
+      "area_pct": 70.023408
+    },
+    "above_2": {
+      "polygons": 1356220,
+      "polygon_pct": 31.980619,
+      "area_ha": 17382102.9,
+      "area_pct": 36.575936
+    },
+    "above_3": {
+      "polygons": 679644,
+      "polygon_pct": 16.026482,
+      "area_ha": 8734463.2,
+      "area_pct": 18.379316
+    },
+    "no_factor": {
+      "polygons": 0,
+      "polygon_pct": 0.0,
+      "area_ha": 0.0,
+      "area_pct": 0.0
+    },
+    "volumes_m3": {
+      "vri_merch_m3": 9644461653.9755,
+      "curve_merch_at_vri_age_unscaled_m3": 6041950944.2101,
+      "curve_merch_at_vri_age_scaled_m3": 9574549025.7771,
+      "curve_merch_at_rotation_unscaled_m3": 6437215985.3273,
+      "curve_merch_at_rotation_scaled_m3": 12165505745.8236,
+      "delta_at_vri_age_m3": 3532598081.5671,
+      "delta_at_rotation_m3": 5728289760.4963,
+      "scaled_over_unscaled_at_vri_age": 1.5847,
+      "scaled_over_unscaled_at_rotation": 1.8899,
+      "unscaled_over_vri_at_vri_age": 0.6265,
+      "scaled_over_vri_at_vri_age": 0.9928,
+      "unscaled_over_vri_at_rotation": 0.6675,
+      "scaled_over_vri_at_rotation": 1.2614
+    },
+    "subsets": {
+      "all": {
+        "label": "all eligible polygons",
+        "polygons": 4240756,
+        "area_ha": 47523330.7,
+        "area_share_pct": 100.0,
+        "factor_area_weighted_mean": 2.067369,
+        "factor_area_weighted_median": 1.545744,
+        "factor_area_weighted_p10": 0.448296,
+        "factor_area_weighted_p90": 4.13969,
+        "capped_area_ha": 910779.8,
+        "capped_area_pct": 1.91649,
+        "no_factor_area_ha": 0.0,
+        "no_factor_area_pct": 0.0,
+        "vri_merch_m3": 9644461653.9755,
+        "curve_merch_at_vri_age_unscaled_m3": 6041950944.2101,
+        "curve_merch_at_vri_age_scaled_m3": 9574549025.7771,
+        "delta_at_vri_age_m3": 3532598081.5671,
+        "scaled_over_unscaled_at_vri_age": 1.584678,
+        "unscaled_over_vri_at_vri_age": 0.626468,
+        "scaled_over_vri_at_vri_age": 0.992751,
+        "curve_merch_at_rotation_unscaled_m3": 6437215985.3273,
+        "curve_merch_at_rotation_scaled_m3": 12165505745.8236,
+        "delta_at_rotation_m3": 5728289760.4963,
+        "unscaled_over_vri_at_rotation": 0.667452,
+        "scaled_over_vri_at_rotation": 1.261398,
+        "scaled_over_unscaled_at_rotation": 1.889871
+      },
+      "stocked_cc30_ba15": {
+        "label": "BASAL_AREA >= 15 and CROWN_CLOSURE >= 30",
+        "polygons": 2984509,
+        "area_ha": 35310229.8,
+        "area_share_pct": 74.300831,
+        "factor_area_weighted_mean": 2.354418,
+        "factor_area_weighted_median": 1.819617,
+        "factor_area_weighted_p10": 0.746867,
+        "factor_area_weighted_p90": 4.486369,
+        "capped_area_ha": 731884.3,
+        "capped_area_pct": 2.072726,
+        "no_factor_area_ha": 0.0,
+        "no_factor_area_pct": 0.0,
+        "vri_merch_m3": 8933757567.7149,
+        "curve_merch_at_vri_age_unscaled_m3": 4980716328.436,
+        "curve_merch_at_vri_age_scaled_m3": 8869364766.6021,
+        "delta_at_vri_age_m3": 3888648438.1662,
+        "scaled_over_unscaled_at_vri_age": 1.780741,
+        "unscaled_over_vri_at_vri_age": 0.557516,
+        "scaled_over_vri_at_vri_age": 0.992792,
+        "curve_merch_at_rotation_unscaled_m3": 5088378992.7181,
+        "curve_merch_at_rotation_scaled_m3": 10752096847.0067,
+        "delta_at_rotation_m3": 5663717854.2885,
+        "unscaled_over_vri_at_rotation": 0.569568,
+        "scaled_over_vri_at_rotation": 1.203536,
+        "scaled_over_unscaled_at_rotation": 2.113069
+      },
+      "high_volume_vri_ge_150": {
+        "label": "LIVE_STAND_VOLUME_125 >= 150",
+        "polygons": 2129782,
+        "area_ha": 24600237.6,
+        "area_share_pct": 51.764549,
+        "factor_area_weighted_mean": 2.557986,
+        "factor_area_weighted_median": 2.036565,
+        "factor_area_weighted_p10": 0.970453,
+        "factor_area_weighted_p90": 4.633008,
+        "capped_area_ha": 543967.4,
+        "capped_area_pct": 2.211228,
+        "no_factor_area_ha": 0.0,
+        "no_factor_area_pct": 0.0,
+        "vri_merch_m3": 7986423686.6408,
+        "curve_merch_at_vri_age_unscaled_m3": 4062037174.6248,
+        "curve_merch_at_vri_age_scaled_m3": 7926151167.9894,
+        "delta_at_vri_age_m3": 3864113993.3645,
+        "scaled_over_unscaled_at_vri_age": 1.951275,
+        "unscaled_over_vri_at_vri_age": 0.508618,
+        "scaled_over_vri_at_vri_age": 0.992453,
+        "curve_merch_at_rotation_unscaled_m3": 3936202354.449,
+        "curve_merch_at_rotation_scaled_m3": 8936408149.5986,
+        "delta_at_rotation_m3": 5000205795.1496,
+        "unscaled_over_vri_at_rotation": 0.492862,
+        "scaled_over_vri_at_rotation": 1.11895,
+        "scaled_over_unscaled_at_rotation": 2.270312
+      },
+      "sparse_vri_lt_50": {
+        "label": "LIVE_STAND_VOLUME_125 < 50",
+        "polygons": 711389,
+        "area_ha": 8208464.0,
+        "area_share_pct": 17.272493,
+        "factor_area_weighted_mean": 1.151411,
+        "factor_area_weighted_median": 0.602521,
+        "factor_area_weighted_p10": 0.154513,
+        "factor_area_weighted_p90": 2.609968,
+        "capped_area_ha": 112694.9,
+        "capped_area_pct": 1.372911,
+        "no_factor_area_ha": 0.0,
+        "no_factor_area_pct": 0.0,
+        "vri_merch_m3": 224166453.4659,
+        "curve_merch_at_vri_age_unscaled_m3": 486519681.5856,
+        "curve_merch_at_vri_age_scaled_m3": 222955779.771,
+        "delta_at_vri_age_m3": -263563901.8146,
+        "scaled_over_unscaled_at_vri_age": 0.458267,
+        "unscaled_over_vri_at_vri_age": 2.17035,
+        "scaled_over_vri_at_vri_age": 0.994599,
+        "curve_merch_at_rotation_unscaled_m3": 787889859.0745,
+        "curve_merch_at_rotation_scaled_m3": 749586399.4432,
+        "delta_at_rotation_m3": -38303459.6312,
+        "unscaled_over_vri_at_rotation": 3.514754,
+        "scaled_over_vri_at_rotation": 3.343883,
+        "scaled_over_unscaled_at_rotation": 0.951385
+      }
+    },
+    "checks": {
+      "eligible_polygons_4240756": true,
+      "eligible_area_47523330_7": true,
+      "no_nan_core": true,
+      "factor_range_0_10": true,
+      "scaled_nonnegative": true,
+      "scaled_le_cap_times_unscaled_at_vri_age": true,
+      "scaled_le_cap_times_unscaled_at_rotation": true,
+      "all_keys_covered": true,
+      "all_curves_covered": true,
+      "vri_volume_reconciles": true,
+      "curve_arrays_unchanged": true
+    }
+  }
+}

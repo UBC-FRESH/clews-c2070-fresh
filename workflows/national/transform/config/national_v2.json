@@ -1,0 +1,211 @@
+{
+  "version": 2,
+  "description": "National RSYC v2 prototype: level-calibration thresholds, explicit shape donors, species-group mappings, and core/transfer precedence.",
+  "core_provinces": [
+    "BC",
+    "QC"
+  ],
+  "transfer_provinces": [
+    "AB",
+    "SK",
+    "MB",
+    "ON",
+    "NB",
+    "NS",
+    "PE",
+    "NL",
+    "YT",
+    "NT",
+    "NU"
+  ],
+  "core_precedence": "fitted_core_over_scafi",
+  "operational_sources": [
+    "v2_core",
+    "v2_transfer",
+    "v1_fallback"
+  ],
+  "regression_neutral_mdale_tol": 0.01,
+  "min_cell_n": 20,
+  "min_age_bins": 2,
+  "exact_cell_min_n": 20,
+  "exact_cell_min_age_bins": 1,
+  "level_scope_order": [
+    "exact_cell",
+    "province_domain",
+    "national_domain"
+  ],
+  "ok_cell_n": 40,
+  "ok_age_bins": 3,
+  "mid_age_min": 31,
+  "mid_age_max": 130,
+  "v100_bin_lower": 91,
+  "v100_bin_upper": 100,
+  "scafi_support_share_ok": 0.8,
+  "pass_max_md_abs_log_error": 0.4054651081081644,
+  "pass_max_abs_bias_log": 0.22314355131420976,
+  "holdout_min_n": 20,
+  "passing_domains": [
+    "coastal",
+    "coastal_spruce",
+    "dry_interior",
+    "moist_interior",
+    "boreal_spruce_fir",
+    "boreal_moss",
+    "boreal_mixedwood_yellow",
+    "temperate_hardwood"
+  ],
+  "curve_species_groups": {
+    "ABIE.BAL": "fir",
+    "BROADLEAF": "deciduous",
+    "CONIFEROUS": "conifer_mixed",
+    "LARI.LAR": "larch",
+    "PICE.GLA": "spruce",
+    "PICE.MAR": "spruce",
+    "PINU.BAN": "pine",
+    "PINU.CON": "pine",
+    "PINU.PON": "pine",
+    "PINU.RES": "pine",
+    "PINU.STR": "pine",
+    "PSEU.MEN": "conifer_mixed"
+  },
+  "scanfi_species_groups": {
+    "balsamFir": "fir",
+    "blackSpruce": "spruce",
+    "broadleaf": "deciduous",
+    "douglasFir": "conifer_mixed",
+    "jackPine": "pine",
+    "lodgepolePine": "pine",
+    "otherConiferous": "conifer_mixed",
+    "ponderosaPine": "pine",
+    "tamarack": "larch",
+    "whiteRedPine": "pine"
+  },
+  "shape_donors": {
+    "coastal": {
+      "spruce_fir": "BC|coastal_spruce|spruce_fir",
+      "pine": "BC|dry_interior|pine",
+      "deciduous": "BC|coastal|deciduous",
+      "larch": "BC|moist_interior|larch",
+      "conifer_mixed": "BC|coastal|conifer_mixed"
+    },
+    "coastal_spruce": {
+      "spruce_fir": "BC|coastal_spruce|spruce_fir",
+      "pine": "BC|dry_interior|pine",
+      "deciduous": "BC|coastal|deciduous",
+      "larch": "BC|moist_interior|larch",
+      "conifer_mixed": "BC|coastal|conifer_mixed"
+    },
+    "coastal_fir": {
+      "spruce_fir": "BC|coastal_fir|spruce_fir",
+      "pine": "BC|dry_interior|pine",
+      "deciduous": "BC|coastal|deciduous",
+      "larch": "BC|moist_interior|larch",
+      "conifer_mixed": "BC|coastal|conifer_mixed"
+    },
+    "dry_interior": {
+      "spruce_fir": "BC|moist_interior|spruce_fir",
+      "pine": "BC|dry_interior|pine",
+      "deciduous": "BC|coastal|deciduous",
+      "larch": "BC|moist_interior|larch",
+      "conifer_mixed": "BC|dry_interior|conifer_mixed"
+    },
+    "moist_interior": {
+      "spruce_fir": "BC|moist_interior|spruce_fir",
+      "pine": "BC|moist_interior|pine",
+      "deciduous": "BC|coastal|deciduous",
+      "larch": "BC|moist_interior|larch",
+      "conifer_mixed": "BC|moist_interior|conifer_mixed"
+    },
+    "boreal_spruce_fir": {
+      "spruce_fir": "BC|boreal_spruce_fir|spruce_fir",
+      "pine": "BC|boreal_spruce_fir|pine",
+      "deciduous": "BC|coastal|deciduous",
+      "larch": "BC|moist_interior|larch",
+      "conifer_mixed": "BC|dry_interior|conifer_mixed"
+    },
+    "boreal_moss": {
+      "spruce_fir": "QC|boreal_moss|spruce_fir",
+      "pine": "BC|boreal_spruce_fir|pine",
+      "deciduous": "QC|temperate_hardwood|deciduous",
+      "larch": "BC|moist_interior|larch",
+      "conifer_mixed": "BC|dry_interior|conifer_mixed"
+    },
+    "boreal_lichen": {
+      "spruce_fir": "QC|boreal_lichen|spruce_fir",
+      "pine": "BC|boreal_spruce_fir|pine",
+      "deciduous": "QC|temperate_hardwood|deciduous",
+      "larch": "BC|moist_interior|larch",
+      "conifer_mixed": "BC|dry_interior|conifer_mixed"
+    },
+    "boreal_mixedwood": {
+      "spruce_fir": "BC|boreal_spruce_fir|spruce_fir",
+      "pine": "BC|boreal_spruce_fir|pine",
+      "deciduous": "BC|coastal|deciduous",
+      "larch": "BC|moist_interior|larch",
+      "conifer_mixed": "BC|dry_interior|conifer_mixed"
+    },
+    "boreal_mixedwood_white": {
+      "spruce_fir": "QC|boreal_mixedwood_white|spruce_fir",
+      "pine": "BC|boreal_spruce_fir|pine",
+      "deciduous": "QC|temperate_hardwood|deciduous",
+      "larch": "BC|moist_interior|larch",
+      "conifer_mixed": "BC|dry_interior|conifer_mixed"
+    },
+    "boreal_mixedwood_yellow": {
+      "spruce_fir": "QC|boreal_mixedwood_yellow|spruce_fir",
+      "pine": "BC|boreal_spruce_fir|pine",
+      "deciduous": "QC|temperate_hardwood|deciduous",
+      "larch": "BC|moist_interior|larch",
+      "conifer_mixed": "BC|dry_interior|conifer_mixed"
+    },
+    "temperate_hardwood": {
+      "spruce_fir": "QC|temperate_hardwood|spruce_fir",
+      "pine": "BC|boreal_spruce_fir|pine",
+      "deciduous": "QC|temperate_hardwood|deciduous",
+      "larch": "BC|moist_interior|larch",
+      "conifer_mixed": "BC|dry_interior|conifer_mixed"
+    },
+    "boreal_shield_east": {
+      "spruce_fir": "QC|boreal_moss|spruce_fir",
+      "pine": "BC|boreal_spruce_fir|pine",
+      "deciduous": "QC|temperate_hardwood|deciduous",
+      "larch": "BC|moist_interior|larch",
+      "conifer_mixed": "BC|dry_interior|conifer_mixed"
+    },
+    "boreal_shield_west": {
+      "spruce_fir": "BC|boreal_spruce_fir|spruce_fir",
+      "pine": "BC|boreal_spruce_fir|pine",
+      "deciduous": "BC|coastal|deciduous",
+      "larch": "BC|moist_interior|larch",
+      "conifer_mixed": "BC|dry_interior|conifer_mixed"
+    },
+    "atlantic": {
+      "spruce_fir": "QC|boreal_moss|spruce_fir",
+      "pine": "BC|boreal_spruce_fir|pine",
+      "deciduous": "QC|temperate_hardwood|deciduous",
+      "larch": "BC|moist_interior|larch",
+      "conifer_mixed": "BC|dry_interior|conifer_mixed"
+    },
+    "taiga": {
+      "spruce_fir": "BC|boreal_spruce_fir|spruce_fir",
+      "pine": "BC|boreal_spruce_fir|pine",
+      "deciduous": "BC|coastal|deciduous",
+      "larch": "BC|moist_interior|larch",
+      "conifer_mixed": "BC|dry_interior|conifer_mixed"
+    },
+    "montane": {
+      "spruce_fir": "BC|moist_interior|spruce_fir",
+      "pine": "BC|dry_interior|pine",
+      "deciduous": "BC|coastal|deciduous",
+      "larch": "BC|moist_interior|larch",
+      "conifer_mixed": "BC|moist_interior|conifer_mixed"
+    },
+    "hudson_plains": {
+      "spruce_fir": "BC|boreal_spruce_fir|spruce_fir",
+      "pine": "BC|boreal_spruce_fir|pine",
+      "deciduous": "BC|coastal|deciduous",
+      "larch": "BC|moist_interior|larch",
+      "conifer_mixed": "BC|dry_interior|conifer_mixed"
+    }
+  }
+}

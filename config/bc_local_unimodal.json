@@ -1,0 +1,31 @@
+{
+  "schema_version": "bc-local-unimodal/1",
+  "description": "Pre-registered fallback local fit for the v4.16 BC review curves. Target set is the 44 hard-gate review curves plus the 34 heldout_bias review curves from the v4.16 status. No target was added or removed after seeing the gate result.",
+  "method": "bc_local_unimodal",
+  "fit": "unimodal_pchip",
+  "age_bin_width": 10,
+  "min_local_n": 10,
+  "min_local_bins": 2,
+  "heldout_max_abs_log": 0.35,
+  "targets": {
+    "hard_gate_review": [
+      773, 777, 779, 781, 796, 799, 800, 1021, 1026, 1116, 1119, 1121,
+      1144, 1147, 1363, 1367, 1369, 1416, 1418, 1424, 1482, 1595, 1944,
+      2098, 2102, 2124, 2156, 2243, 2326, 2404, 2421, 2427, 2451, 2613,
+      2617, 2655, 2672, 2678, 2918, 2924, 2929, 3115, 3117, 3118
+    ],
+    "heldout_review": [
+      795, 801, 905, 1020, 1024, 1107, 1108, 1123, 1130, 1143, 1149,
+      1256, 1421, 1426, 1437, 1438, 1767, 1771, 1772, 1790, 1793, 1795,
+      2020, 2109, 2400, 2405, 2409, 2411, 2614, 2646, 2652, 2675, 2926,
+      3095
+    ]
+  },
+  "notes": [
+    "Unimodal PCHIP uses the same ten-year bins as the five-parameter and binned-median curves.",
+    "Peak age is the maximum bin median; it is never taken from the five-parameter or VDYP curve.",
+    "The curve is gated with the unchanged curve_quality_gate.evaluate + level_metrics thresholds.",
+    "A heldout-review curve is eligible only when a VDYP prior exists for the row; the prior is not forced.",
+    "No target was added, dropped, or reclassified after the gate counts were seen."
+  ]
+}
