@@ -2,6 +2,27 @@
 
 ## 2026-12-06
 
+- **P4.6 stocking scaler basis corrected to 12.5 cm net.**
+  `scripts/apply_stocking_scaler.py` no longer applies the Boudewyn et al.
+  (2007) Table 14 total-to-merchantable fraction to the 7.5 cm whole-stem
+  curve total. Table 14 expects a full live-tree total; the curve is already a
+  7.5 cm whole-stem volume, so the old conversion double-counted the
+  non-merchantable top. The new `workflows/national/biomass/merchantable_12_5.py`
+  applies the observed BC PSP basis ratio
+  `VHA_DWB_LIV(12.5) / VHA_WSV_LIV(7.5)` by species group and whole-stem
+  volume class (30 cm stump, 10 cm top DIB, BEC decay/waste/breakage). TSA 08
+  audit: VRI 559.137 Mm3; `scanfi_merch` 545.077 (0.9749); `schema_merch`
+  429.584 (0.7683); old curve B14 289.187 (0.5172); corrected curve PSP
+  327.228 (0.5852). Full frame: VRI 9,644.462 Mm3; corrected curve merch
+  6,041.951 (0.6265); scaled 5,134.131 (0.5323); 70.0234% of area capped;
+  no-factor 0. Stocked subset (CC >= 30, BA >= 15): scaled/VRI 0.5119;
+  high-volume (VRI >= 150): 0.4895. The remaining gap is the curve level, not
+  the conversion basis; the factor cap is not raised. Payload adds a top-level
+  `stocking` basis block and the gate checks it; page/JS cache-bust
+  `final-20261206d`. Gates: `scripts/check_bc_delivery.py` exit 0; pytest 65
+  passed; `scripts/check_qc_proxy_flags.py` exit 0; ruff exit 0 (changed
+  files). v3.10 estate join rerun, 40 checks all_pass=True; no curve array
+  changed.
 - **P4.6 per-polygon stocking scaler applied to the final BC RYSC layer.**
   `scripts/apply_stocking_scaler.py` reads the 4,240,756 eligible VRI
   polygons, interpolates the current `chosen` curve at the clipped 1–200 VRI

@@ -38,6 +38,30 @@ The model equations and application order are from:
 The current `nfi_v2b` API models live above-ground biomass only and does not
 load Table 3a.
 
+## PSP 12.5 cm net / 7.5 cm whole-stem ratio
+
+`psp_merchantable_12_5_ratio.csv` is a **basis conversion** from the BC
+curve whole-stem 7.5 cm gross volume to the VRI 12.5 cm net merchantable
+volume. It is not an NFI model table and it is not used by `nfi_v2b`.
+
+- Source: `data/raw/bc_faib_ground_plots/psp/faib_compiled_smries.csv.gz`
+  and `faib_compiled_spcsmries.csv.gz`, FAIB PSP compiler, 23,956 visits.
+- Numerator: `VHA_DWB_LIV` at `UTIL = 12.5` — net merchantable live volume,
+  30 cm stump, 10 cm top DIB, BEC decay/waste/breakage.
+- Denominator: `VHA_WSV_LIV` at `UTIL = 7.5` — whole-stem live volume,
+  stump to tip, gross.
+- Grouping: leading species group and whole-stem volume bin. The ratio in
+  each cell is `sum(VHA_DWB_LIV at 12.5) / sum(VHA_WSV_LIV at 7.5)`.
+- Sparse cells (n < 20) are merged with the adjacent volume bin before the
+  ratio is computed; this only affects larch cells.
+- The table is monotone in volume within every group. `merchantable_12_5.py`
+  linearly interpolates between bin midpoints and pins the ratio at zero
+  for zero volume.
+
+The data dictionary definition is in
+`data/raw/bc_faib_ground_plots/metadata/PSP_data_dictionary_2026Apr20.xlsx`
+(sheets `faib_compiled_smeries` and `faib_tree_detail`).
+
 ## Integrity
 
 SHA-256 and data-row counts (header excluded):

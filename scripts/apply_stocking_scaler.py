@@ -3,19 +3,23 @@
 
 Basis
 -----
-* ``LIVE_STAND_VOLUME_125`` is VRI **net merchantable 12.5 cm** volume (m3/ha).
+* ``LIVE_STAND_VOLUME_125`` is VRI **net merchantable 12.5 cm** volume (m3/ha):
+  30 cm stump, 10 cm top DIB, net of BEC decay/waste/breakage.
 * The final ``chosen`` curves are **total 7.5 cm whole-stem gross** volume
   (m3/ha), not merchantable volume.
-* The curve total is converted to merchantable with the Boudewyn et al. (2007)
-  Table 14 fraction, the same ``workflows.national.biomass.nfi_v2b`` function
-  the v3.10 estate join uses (``build_merch_curves``).  Gross and net are never
-  compared directly.
+* The curve total is converted to 12.5 cm net merchantable with the observed
+  BC PSP basis ratio ``VHA_DWB_LIV(12.5) / VHA_WSV_LIV(7.5)`` by species group
+  and volume class (``workflows.national.biomass.merchantable_12_5``).  This
+  is a measured conversion, not the Boudewyn Table 14 total-to-merchantable
+  model: Table 14 expects the full live-tree total, while the curve is already
+  a 7.5 cm whole-stem volume.  Gross and net are never compared directly.
 
 Per polygon
 -----------
 1. Interpolate the current delivery ``chosen`` curve at the VRI age, clipped to
    1..200.
-2. Convert that curve total to curve merchantable with Table 14.
+2. Convert that curve total to 12.5 cm net merchantable with the PSP ratio
+   table (species group x whole-stem volume class).
 3. ``stocking_factor = clip(VRI_merch / curve_merch_at_age, 0.0, 1.0)``.  If the
    curve merchantable is <= 0 or VRI is missing/0, the factor is 0 and the
    polygon is flagged ``no_factor``.
@@ -27,6 +31,9 @@ Per polygon
    ``workflows/national/facilities/ws4_sustainable_119m.compute_rotation_table``.
    If no positive MAI exists, the curve CMAI age is used and the fallback is
    recorded.
+6. Report area-weighted results for the full frame, the stocked subset
+   (``BASAL_AREA >= 15`` and ``CROWN_CLOSURE >= 30``), the high-volume subset
+   (``LIVE_STAND_VOLUME_125 >= 150``), and the sparse subset (``< 50``).
 
 The current delivery curve is resolved from the polygon ``final_key`` through
 the payload key table, so the scaler is applied to the same ``chosen`` array the
@@ -101,6 +108,17 @@ ROTATION_MAX = 200
 FACTOR_CAP = 1.0
 EPSILON = 1e-12
 
+VRI_GDB = Path(
+    "/srv/shared-data/gep/ws4/femic/external/femic-public-data/data/bc/vri/2025/"
+    "VEG_COMP_LYR_R1_POLY_2025.gdb"
+)
+VRI_LAYER = "VEG_COMP_LYR_R1_POLY"
+STOCKED_MIN_BASAL_AREA = 15.0
+STOCKED_MIN_CROWN_CLOSURE = 30.0
+HIGH_VOLUME_MIN = 150.0
+SPARSE_VOLUME_MAX = 50.0
+MERCH_BASIS = "psp_dwb_12_5_over_wsv_7_5"
+
 ECOTONE_TO_CODE = {
     "Montane Cordillera": 14,
     "Pacific Maritime": 13,
@@ -169,7 +187,7 @@ class CurveInfo:
     tile: str
     ecozone: str
     ecozone_code: int
-    merch_ecozone: int
+    merch_group: str
     total: np.ndarray
     merch: np.ndarray
     cmai_age: int
@@ -258,50 +276,34 @@ def ecozone_for_source(
     raise AssertionError("unreachable")
 
 
-def resolve_merch_ecozone(species: str, ecozone_code: int) -> int:
-    """Use the curve ecozone, then the v3.10 donor order, for Table 14."""
-
-    from workflows.national.biomass.nfi_v2b import vol_total_to_merchantable
-
-    for candidate in (int(ecozone_code), 9, 12, 13, 14, 4):
-        try:
-            vol_total_to_merchantable(100.0, species, "BC", candidate)
-            return int(candidate)
-        except Exception:  # noqa: BLE001, S112 - donor search is the documented rule
-            continue
-    raise RuntimeError(
-        f"no B14 merchantable donor for {species!r} in BC/ecozone {ecozone_code}"
-    )
-
-
 def build_merchantable_curve(
     total: np.ndarray,
     species: str,
-    ecozone_code: int,
-) -> tuple[np.ndarray, int]:
-    from workflows.national.biomass.nfi_v2b import vol_total_to_merchantable
+) -> tuple[np.ndarray, str]:
+    """Convert the 7.5 cm whole-stem curve to 12.5 cm net merchantable."""
 
-    merch_ecozone = resolve_merch_ecozone(species, ecozone_code)
+    from workflows.national.biomass.merchantable_12_5 import (
+        merchantable_group,
+        ratio_for_volume,
+    )
+
+    merch_group = merchantable_group(species)
     merch = np.array(
         [
-            float(
-                vol_total_to_merchantable(
-                    float(value), species, "BC", merch_ecozone
-                )["vol_merchantable"]
-            )
+            ratio_for_volume(float(value), merch_group) * float(value)
             for value in total
         ],
         dtype=float,
     )
     require(
         np.isfinite(merch).all() and (merch >= 0.0).all(),
-        f"non-finite/negative merchantable curve for {species} ecozone {merch_ecozone}",
+        f"non-finite/negative merchantable curve for {species} ({merch_group})",
     )
     require(
         np.all(merch <= total + 1e-7),
-        f"merchantable exceeds total for {species} ecozone {merch_ecozone}",
+        f"merchantable exceeds total for {species} ({merch_group})",
     )
-    return merch, merch_ecozone
+    return merch, merch_group
 
 
 def compute_ws4_rotation(
@@ -398,7 +400,7 @@ def load_curve_infos(payload: dict[str, Any]) -> dict[str, CurveInfo]:
             f"curve {curve_id} has unknown ecozone {ecozone!r}",
         )
         ecozone_code = ECOTONE_TO_CODE[ecozone]
-        merch, merch_ecozone = build_merchantable_curve(total, species, ecozone_code)
+        merch, merch_group = build_merchantable_curve(total, species)
         rotation_raw, rotation_age, rotation_source = compute_ws4_rotation(
             total, cmai_age
         )
@@ -410,7 +412,7 @@ def load_curve_infos(payload: dict[str, Any]) -> dict[str, CurveInfo]:
             tile=tile,
             ecozone=ecozone,
             ecozone_code=ecozone_code,
-            merch_ecozone=merch_ecozone,
+            merch_group=merch_group,
             total=total,
             merch=merch,
             cmai_age=cmai_age,
@@ -426,9 +428,8 @@ def load_curve_infos(payload: dict[str, Any]) -> dict[str, CurveInfo]:
         "curve metadata count does not match the payload",
     )
     log(
-        f"built merchantable curves for {len(infos):,} curves; "
-        f"{sum(info.merch_ecozone != info.ecozone_code for info in infos.values())} "
-        "B14 donor ecozone fallbacks"
+        f"built 12.5 cm net merchantable curves for {len(infos):,} curves "
+        f"({len({info.merch_group for info in infos.values()})} species groups)"
     )
     return infos
 
@@ -462,6 +463,10 @@ def load_eligible_polygons(payload: dict[str, Any]) -> pd.DataFrame:
         abs(float(area.sum()) - EXPECTED_ELIGIBLE_AREA_HA) < 0.1,
         f"eligible area {float(area.sum()):,.1f} != {EXPECTED_ELIGIBLE_AREA_HA:,.1f}",
     )
+    require(
+        frame["FEATURE_ID"].is_unique,
+        "eligible polygon FEATURE_ID is not unique",
+    )
     frame["curve_id"] = frame["final_key"].astype(str).map(key_curve)
     require(frame["curve_id"].notna().all(), "an eligible polygon key has no curve")
     frame["area_ha"] = area.to_numpy(dtype=float)
@@ -470,11 +475,52 @@ def load_eligible_polygons(payload: dict[str, Any]) -> pd.DataFrame:
         frame["LIVE_STAND_VOLUME_125"], errors="coerce"
     )
     require(frame["vri_age"].notna().all(), "an eligible polygon has no VRI age")
+    frame = attach_stand_attributes(frame)
     log(
         f"eligible polygons: {len(frame):,} rows / {frame.area_ha.sum():,.1f} ha; "
-        f"{frame.curve_id.nunique():,} current curves attached by final_key"
+        f"{frame.curve_id.nunique():,} current curves attached by final_key; "
+        f"stocked {frame.stocked_subset.mean() * 100:.2f}% of polygons"
     )
     return frame
+
+
+def attach_stand_attributes(frame: pd.DataFrame) -> pd.DataFrame:
+    """Attach crown closure and basal area from the provincial VRI layer."""
+
+    import pyogrio
+
+    require(VRI_GDB.exists(), f"missing VRI layer: {VRI_GDB}")
+    attributes = pyogrio.read_dataframe(
+        VRI_GDB,
+        layer=VRI_LAYER,
+        columns=["FEATURE_ID", "CROWN_CLOSURE", "BASAL_AREA"],
+        read_geometry=False,
+    )
+    require(
+        attributes["FEATURE_ID"].is_unique,
+        "VRI FEATURE_ID is not unique in the provincial layer",
+    )
+    merged = frame.merge(
+        attributes,
+        on="FEATURE_ID",
+        how="left",
+        validate="one_to_one",
+        sort=False,
+    )
+    require(len(merged) == len(frame), "VRI attribute join changed the row count")
+    merged["crown_closure_pct"] = pd.to_numeric(
+        merged["CROWN_CLOSURE"], errors="coerce"
+    )
+    merged["basal_area_m2ha"] = pd.to_numeric(
+        merged["BASAL_AREA"], errors="coerce"
+    )
+    merged["stocked_subset"] = (
+        (merged["basal_area_m2ha"] >= STOCKED_MIN_BASAL_AREA)
+        & (merged["crown_closure_pct"] >= STOCKED_MIN_CROWN_CLOSURE)
+    )
+    merged["high_volume_subset"] = merged["vri_merch_m3ha"] >= HIGH_VOLUME_MIN
+    merged["sparse_subset"] = merged["vri_merch_m3ha"] < SPARSE_VOLUME_MAX
+    return merged.drop(columns=["CROWN_CLOSURE", "BASAL_AREA"])
 
 
 def build_polygon_scaler(
@@ -553,8 +599,28 @@ def build_polygon_scaler(
                     "vri_age_used": age_used,
                     "vri_merch_m3ha": vri_merch,
                     "vri_vol_m3": group["vri_vol_m3"].to_numpy(dtype=float),
+                    "crown_closure_pct": group["crown_closure_pct"].to_numpy(
+                        dtype=float
+                    ),
+                    "basal_area_m2ha": group["basal_area_m2ha"].to_numpy(
+                        dtype=float
+                    ),
+                    "stocked_subset": group["stocked_subset"].to_numpy(dtype=bool),
+                    "high_volume_subset": group["high_volume_subset"].to_numpy(
+                        dtype=bool
+                    ),
+                    "sparse_subset": group["sparse_subset"].to_numpy(dtype=bool),
+                    "merch_group": np.full(
+                        len(group), info.merch_group, dtype=object
+                    ),
                     "curve_total_at_vri_age_m3ha": total_at_age,
                     "curve_merch_at_vri_age_m3ha": merch_at_age,
+                    "curve_merch_fraction_at_vri_age": np.divide(
+                        merch_at_age,
+                        total_at_age,
+                        out=np.zeros_like(merch_at_age, dtype=float),
+                        where=total_at_age > 0.0,
+                    ),
                     "stocking_factor": factor,
                     "scaled_total_at_vri_age_m3ha": scaled_total_at_age,
                     "scaled_merch_at_vri_age_m3ha": scaled_merch_at_age,
@@ -590,6 +656,7 @@ def build_polygon_scaler(
         "vri_merch_m3ha",
         "curve_total_at_vri_age_m3ha",
         "curve_merch_at_vri_age_m3ha",
+        "curve_merch_fraction_at_vri_age",
         "stocking_factor",
         "scaled_total_at_vri_age_m3ha",
         "scaled_merch_at_vri_age_m3ha",
@@ -747,6 +814,77 @@ def volume_block(
     }
 
 
+def subset_block(
+    frame: pd.DataFrame, mask: np.ndarray, label: str
+) -> dict[str, Any]:
+    """Area-weighted factor and volume statistics for one polygon subset."""
+
+    group = frame.loc[mask]
+    area = group["area_ha"].to_numpy(dtype=float)
+    factor = group["stocking_factor"].to_numpy(dtype=float)
+    vri = group["vri_merch_m3ha"].to_numpy(dtype=float)
+    curve_vri = group["curve_merch_at_vri_age_m3ha"].to_numpy(dtype=float)
+    curve_rotation = group["curve_merch_at_rotation_m3ha"].to_numpy(dtype=float)
+    stats = weighted_stats(factor, area)
+    volumes = volume_block(area, factor, vri, curve_vri, curve_rotation)
+    capped_area = float(
+        area[group["factor_capped"].to_numpy(dtype=bool)].sum()
+    )
+    no_factor_area = float(area[group["no_factor"].to_numpy(dtype=bool)].sum())
+    total_area = float(frame["area_ha"].sum())
+    return {
+        "label": label,
+        "polygons": len(group),
+        "area_ha": round(float(area.sum()), 4),
+        "area_share_pct": round(100.0 * float(area.sum()) / total_area, 6),
+        "factor_area_weighted_mean": round(stats["mean"], 6),
+        "factor_area_weighted_median": round(stats["median"], 6),
+        "factor_area_weighted_p10": round(stats["p10"], 6),
+        "factor_area_weighted_p90": round(stats["p90"], 6),
+        "capped_area_ha": round(capped_area, 4),
+        "capped_area_pct": round(100.0 * capped_area / float(area.sum()), 6),
+        "no_factor_area_ha": round(no_factor_area, 4),
+        "no_factor_area_pct": round(
+            100.0 * no_factor_area / float(area.sum()), 6
+        ),
+        "vri_merch_m3": round(volumes["vri_merch_m3"], 4),
+        "curve_merch_at_vri_age_unscaled_m3": round(
+            volumes["curve_merch_at_vri_age_unscaled_m3"], 4
+        ),
+        "curve_merch_at_vri_age_scaled_m3": round(
+            volumes["curve_merch_at_vri_age_scaled_m3"], 4
+        ),
+        "delta_at_vri_age_m3": round(volumes["delta_at_vri_age_m3"], 4),
+        "scaled_over_unscaled_at_vri_age": (
+            round(volumes["scaled_over_unscaled_at_vri_age"], 6)
+            if volumes["scaled_over_unscaled_at_vri_age"] is not None
+            else None
+        ),
+        "unscaled_over_vri_at_vri_age": (
+            round(volumes["unscaled_over_vri_at_vri_age"], 6)
+            if volumes["unscaled_over_vri_at_vri_age"] is not None
+            else None
+        ),
+        "scaled_over_vri_at_vri_age": (
+            round(volumes["scaled_over_vri_at_vri_age"], 6)
+            if volumes["scaled_over_vri_at_vri_age"] is not None
+            else None
+        ),
+        "curve_merch_at_rotation_unscaled_m3": round(
+            volumes["curve_merch_at_rotation_unscaled_m3"], 4
+        ),
+        "curve_merch_at_rotation_scaled_m3": round(
+            volumes["curve_merch_at_rotation_scaled_m3"], 4
+        ),
+        "delta_at_rotation_m3": round(volumes["delta_at_rotation_m3"], 4),
+        "scaled_over_unscaled_at_rotation": (
+            round(volumes["scaled_over_unscaled_at_rotation"], 6)
+            if volumes["scaled_over_unscaled_at_rotation"] is not None
+            else None
+        ),
+    }
+
+
 def group_summary(frame: pd.DataFrame, column: str) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for raw_name, group in frame.groupby(column, observed=True, dropna=False, sort=False):
@@ -886,6 +1024,9 @@ def build_summary(
     capped = frame["factor_capped"].to_numpy(dtype=bool)
     no_factor = frame["no_factor"].to_numpy(dtype=bool)
     clipped = frame["vri_age_clipped"].to_numpy(dtype=bool)
+    stocked = frame["stocked_subset"].to_numpy(dtype=bool)
+    high_volume = frame["high_volume_subset"].to_numpy(dtype=bool)
+    sparse = frame["sparse_subset"].to_numpy(dtype=bool)
     flag_counts = (
         frame.groupby("stocking_flag", observed=True)
         .agg(polygons=("FEATURE_ID", "size"), area_ha=("area_ha", "sum"))
@@ -994,9 +1135,15 @@ def build_summary(
                 "gross, m3/ha"
             ),
             "merchantable_conversion": (
-                "Boudewyn et al. (2007) Table 14 via "
-                "workflows.national.biomass.nfi_v2b.vol_total_to_merchantable; "
-                "same function as the v3.10 build_merch_curves"
+                "observed BC PSP ratio VHA_DWB_LIV(12.5) / VHA_WSV_LIV(7.5) "
+                "by species group and whole-stem volume class via "
+                "workflows.national.biomass.merchantable_12_5; "
+                "12.5 cm net, 30 cm stump, 10 cm top DIB, BEC decay/waste"
+            ),
+            "merchantable_basis": MERCH_BASIS,
+            "merchantable_ratio_source": (
+                "FAIB compiled PSP, 23,956 visits; "
+                "parameters/psp_merchantable_12_5_ratio.csv"
             ),
             "stocking_factor": (
                 "clip(VRI_merch / curve_merch_at_vri_age, 0.0, 1.0)"
@@ -1028,8 +1175,17 @@ def build_summary(
             "keys": int(frame["final_key"].nunique()),
             "curves": len(infos),
             "curve_merchantable_conversion_failures": 0,
-            "b14_donor_ecozone_fallbacks": int(
-                sum(info.merch_ecozone != info.ecozone_code for info in infos.values())
+            "merchantable_basis": MERCH_BASIS,
+            "merchantable_groups": sorted(
+                {info.merch_group for info in infos.values()}
+            ),
+            "stocked_area_ha": round(float(area[stocked].sum()), 4),
+            "stocked_area_pct": round(
+                100.0 * float(area[stocked].sum()) / total_area, 6
+            ),
+            "high_volume_area_ha": round(float(area[high_volume].sum()), 4),
+            "high_volume_area_pct": round(
+                100.0 * float(area[high_volume].sum()) / total_area, 6
             ),
             "vri_age_clipped_polygons": int(clipped.sum()),
             "vri_age_clipped_area_ha": round(float(area[clipped].sum()), 4),
@@ -1061,6 +1217,20 @@ def build_summary(
             "histogram": factor_histogram(factor, area),
         },
         "volumes_m3": {key: round(value, 4) for key, value in volumes.items()},
+        "subsets": {
+            "all": subset_block(
+                frame, np.ones(len(frame), dtype=bool), "all eligible polygons"
+            ),
+            "stocked_cc30_ba15": subset_block(
+                frame, stocked, "BASAL_AREA >= 15 and CROWN_CLOSURE >= 30"
+            ),
+            "high_volume_vri_ge_150": subset_block(
+                frame, high_volume, "LIVE_STAND_VOLUME_125 >= 150"
+            ),
+            "sparse_vri_lt_50": subset_block(
+                frame, sparse, "LIVE_STAND_VOLUME_125 < 50"
+            ),
+        },
         "rotation": {
             "definition": (
                 "integer age of maximum MAI (chosen total / age), capped 40..200"
@@ -1146,6 +1316,20 @@ def build_report(summary: dict[str, Any]) -> str:
         ]
         for row in factor["flags"]
     ]
+    subset_rows = [
+        [
+            row["label"],
+            f"{row['area_ha']:,.1f}",
+            f"{row['vri_merch_m3'] / 1e6:,.3f}",
+            f"{row['curve_merch_at_vri_age_unscaled_m3'] / 1e6:,.3f}",
+            f"{row['curve_merch_at_vri_age_scaled_m3'] / 1e6:,.3f}",
+            f"{row['unscaled_over_vri_at_vri_age']:.4f}",
+            f"{row['scaled_over_vri_at_vri_age']:.4f}",
+            f"{row['factor_area_weighted_mean']:.4f}",
+            f"{row['capped_area_pct']:.2f}%",
+        ]
+        for row in summary["subsets"].values()
+    ]
 
     def group_table(rows: list[dict[str, Any]], label: str) -> list[str]:
         headers = [
@@ -1221,25 +1405,30 @@ def build_report(summary: dict[str, Any]) -> str:
         "",
         (
             "VRI `LIVE_STAND_VOLUME_125` is **net merchantable 12.5 cm** volume "
-            "(m3/ha). The final `chosen` curves are **total 7.5 cm whole-stem "
-            "gross** volume (m3/ha). Comparing them directly would compare net "
-            "merchantable to gross total, so the curve total is first converted "
-            "to curve merchantable at the polygon VRI age with the Boudewyn et "
-            "al. (2007) Table 14 fraction. The implementation calls "
-            "`workflows.national.biomass.nfi_v2b.vol_total_to_merchantable`, the "
-            "same function used by the v3.10 `build_merch_curves` merchantable "
-            "schema."
+            "(m3/ha): 30 cm stump, 10 cm top DIB, net of BEC decay/waste/"
+            "breakage. The final `chosen` curves are **total 7.5 cm whole-stem "
+            "gross** volume (m3/ha). The curve total is converted to curve "
+            "merchantable at the polygon VRI age with the observed BC PSP basis "
+            "ratio `VHA_DWB_LIV(12.5) / VHA_WSV_LIV(7.5)`, by species group and "
+            "whole-stem volume class. The ratio is a measured basis conversion, "
+            "not the Boudewyn et al. (2007) Table 14 model: Table 14 expects the "
+            "full live-tree total, while the curve is already a 7.5 cm "
+            "whole-stem volume. The implementation is "
+            "`workflows.national.biomass.merchantable_12_5`; the table is "
+            "`parameters/psp_merchantable_12_5_ratio.csv`."
         ),
         "",
         (
             "For each eligible polygon: (1) linearly interpolate the current "
             "delivery `chosen` curve at the VRI age, clipped to 1–200; "
-            "(2) convert that total to curve merchantable with Table 14; "
+            "(2) convert that total to 12.5 cm net merchantable with the PSP "
+            "ratio table; "
             "(3) compute `stocking_factor = clip(VRI_merch / "
             "curve_merch_at_age, 0.0, 1.0)`; (4) apply the factor to the whole "
             "curve, `scaled_total(a) = curve_total(a) * factor` and "
             "`scaled_merch(a) = curve_merch(a) * factor`; (5) report the scaled "
-            "volume at the VRI age and at the WS4 rotation age."
+            "volume at the VRI age and at the WS4 rotation age; (6) report the "
+            "full frame, stocked, high-volume, and sparse subsets."
         ),
         "",
         (
@@ -1254,14 +1443,13 @@ def build_report(summary: dict[str, Any]) -> str:
         "",
         (
             "The base 485-curve pool uses its own `v310_metrics.csv` species and "
-            "the recorded `rsyc_onset.csv` ecozone. The 9-TSA, no-source, and "
-            "local H4 curves use the source tile/BEC record; high-elevation "
-            "IMA/ESSF is held in the Montane Cordillera where a northern tile "
-            "also touches the Boreal Plains. Two PSEU.MEN base curves in the "
-            "Taiga Plains use the v3.10 donor ecozone fallback (9) because "
-            "BC/ecozone 4 has no B14 PSEU row. "
-            f"B14 donor-ecozone fallbacks: **{summary['coverage']['b14_donor_ecozone_fallbacks']} "
-            f"of {summary['coverage']['curves']:,} curves**."
+            "the recorded `rsyc_onset.csv` ecozone metadata. The 9-TSA, "
+            "no-source, and local H4 curves use the source tile/BEC record; "
+            "high-elevation IMA/ESSF is held in the Montane Cordillera where a "
+            "northern tile also touches the Boreal Plains. The merchantable "
+            "conversion is genus/group based, so the old Table 14 ecozone donor "
+            "fallback no longer applies. "
+            f"Merchantable groups used: **{', '.join(summary['coverage']['merchantable_groups'])}**."
         ),
         "",
         (
@@ -1427,6 +1615,30 @@ def build_report(summary: dict[str, Any]) -> str:
             f"{100.0 * (volumes['scaled_over_unscaled_at_rotation'] - 1.0):.4f}%**."
         ),
         "",
+        "## Subset comparison",
+        "",
+        (
+            "The stocked subset is `BASAL_AREA >= 15 m2/ha` and "
+            "`CROWN_CLOSURE >= 30%`; the high-volume subset is "
+            "`LIVE_STAND_VOLUME_125 >= 150 m3/ha`; the sparse subset is "
+            "`< 50 m3/ha`. All values are area-weighted polygon aggregates."
+        ),
+        "",
+        markdown_table(
+            [
+                "subset",
+                "area_ha",
+                "VRI Mm3",
+                "curve Mm3",
+                "scaled Mm3",
+                "unscaled/VRI",
+                "scaled/VRI",
+                "factor mean",
+                "capped %",
+            ],
+            subset_rows,
+        ),
+        "",
         "## Rankings by TSA, BEC, and species",
         "",
         *ranking_section(summary["by_tsa"], "tsa", "TSA"),
@@ -1457,13 +1669,21 @@ def build_report(summary: dict[str, Any]) -> str:
         (
             "- The factor is a stocking correction, not an independent inventory "
             "audit. It assumes the VRI 12.5 cm net merchantable volume and the "
-            "Boudewyn Table 14 merchantable fraction are the right common basis."
+            "PSP-observed 12.5 cm net / 7.5 cm whole-stem ratio are the right "
+            "common basis."
         ),
         (
             f"- The {no_factor['polygons']:,} no-factor polygons "
-            f"({no_factor['area_pct']:.4f}% of area) are young/low-volume stands "
-            "where the Table 14 merchantable fraction is zero at the VRI age; "
-            "the specified rule sets their factor and scaled volume to 0."
+            f"({no_factor['area_pct']:.4f}% of area) have missing/zero VRI or a "
+            "zero curve total at the VRI age; the specified rule sets their "
+            "factor and scaled volume to 0."
+        ),
+        (
+            "- The scaler caps the factor at 1.0. Where the corrected curve "
+            "merchantable is already below VRI, the curve is not boosted; a "
+            "scaled/VRI ratio below 1 on most area is a curve-level result, not "
+            "a conversion failure. The correct response is to raise the curve "
+            "level or accept the gap, not to force a factor above 1."
         ),
         (
             "- A factor of 1.0 is a cap, not evidence that the stand is fully "
@@ -1508,8 +1728,8 @@ def write_curve_metadata(infos: dict[str, CurveInfo]) -> None:
                 "tile": info.tile,
                 "ecozone": info.ecozone,
                 "ecozone_code": info.ecozone_code,
-                "merch_ecozone": info.merch_ecozone,
-                "merch_ecozone_fallback": info.merch_ecozone != info.ecozone_code,
+                "merch_group": info.merch_group,
+                "merch_basis": MERCH_BASIS,
                 "cmai_age": info.cmai_age,
                 "rotation_raw": info.rotation_raw,
                 "rotation_age": info.rotation_age,
@@ -1542,6 +1762,21 @@ def publish_payload(
         key_name = str(key["key"])
         require(key_name in updates, f"payload key {key_name} has no stocking update")
         key.update(updates[key_name])
+    payload["stocking"] = {
+        "basis": MERCH_BASIS,
+        "vri_volume_basis": "merch_12_5_net",
+        "curve_volume_basis": "total_7_5_whole_stem_gross",
+        "conversion": (
+            "observed BC PSP VHA_DWB_LIV(12.5) / VHA_WSV_LIV(7.5) "
+            "by species group and volume class"
+        ),
+        "ratio_source": (
+            "workflows/national/biomass/parameters/"
+            "psp_merchantable_12_5_ratio.csv"
+        ),
+        "factor": "clip(VRI_merch_12_5_net / curve_merch_12_5_net_at_vri_age, 0, 1)",
+        "factor_cap": FACTOR_CAP,
+    }
     encoded = json.dumps(payload, separators=(",", ":"), allow_nan=False)
     for target in (CURVES_PAYLOAD, PORTAL_PAYLOAD):
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -1559,6 +1794,10 @@ def publish_payload(
     }
     require(before == after, "a curve array changed during publication")
     require(len(reread["keys"]) == EXPECTED_KEYS, "published key count changed")
+    require(
+        reread.get("stocking", {}).get("basis") == MERCH_BASIS,
+        "published payload lacks the 12.5 cm net stocking basis",
+    )
     for key in reread["keys"]:
         for field in (
             "stocking_factor",

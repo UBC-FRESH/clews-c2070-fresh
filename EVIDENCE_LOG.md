@@ -6,6 +6,59 @@ CLEWS-C2070 FRESH project. Each entry follows the format defined in
 
 ---
 
+## 2026-12-06 — P4.6 stocking scaler 12.5 cm net basis correction
+
+### Entry: EL-20261206-003
+**Claim**: The stocking scaler now converts the 7.5 cm whole-stem curve total
+to 12.5 cm net merchantable with the observed BC PSP basis ratio
+`VHA_DWB_LIV(12.5) / VHA_WSV_LIV(7.5)` by species group and whole-stem volume
+class, not with the Boudewyn et al. (2007) Table 14 total-to-merchantable
+fraction. Table 14 expects a full live-tree total; the curve is already a
+7.5 cm whole-stem volume, so the old application double-counted the
+non-merchantable top. The corrected TSA 08 audit (357,633 polygons / 3,766,662.2
+ha) is: VRI 559.137 Mm3; `scanfi_merch` 545.077 (0.9749); `schema_merch`
+429.584 (0.7683); old curve B14 289.187 (0.5172); corrected curve PSP 327.228
+(0.5852). The corrected fraction on TSA 08 is 0.5692 aggregate (median 0.5761
+on the 1,200-polygon sample), versus the B14 fraction 0.5030. Full frame:
+VRI 9,644.462 Mm3; corrected curve merchantable 6,041.951 Mm3 (0.6265);
+scaled 5,134.131 Mm3 (0.5323); area-weighted factor mean 0.873566, median
+1.000000, p10 0.448296; 70.0234% of area capped at 1.0; no-factor 0. Stocked
+subset (BA >= 15, CC >= 30): VRI 8,933.758 Mm3; curve 4,980.716 unscaled /
+4,573.467 scaled; unscaled/VRI 0.5575, scaled/VRI 0.5119. High-volume subset
+(VRI >= 150): VRI 7,986.424 Mm3; curve 4,062.037 / 3,909.723; unscaled/VRI
+0.5086, scaled/VRI 0.4895. The remaining shortfall is the curve level, not the
+conversion basis; the factor cap remains 1.0 and no factor above 1 is forced.
+**Evidence**:
+`workflows/national/biomass/merchantable_12_5.py`,
+`workflows/national/biomass/parameters/psp_merchantable_12_5_ratio.csv` (sha256
+`7ad3379787ea45bd5fbb289f6d3188109fc8b33b948c673d9be4f15a0600bd24`),
+`tmp/bc_all/vri_full_join/stocking/scaled_polygon_join.parquet` (216,437,718
+bytes; 4,240,756 rows; sha256
+`ab280ec4c1734618b9750ba897b4b902095483fb180b962c31e1c9dd6bd78463`),
+`tmp/bc_all/vri_full_join/stocking/stocking_summary.json` (sha256
+`a1cab448848203714c83a7589e17d3457ae6bee213188e1b0e8641daf818f5bf`),
+`tmp/bc_all/vri_full_join/stocking/stocking_curve_metadata.csv` (sha256
+`7a5c19af884781f61e884afebc8299f4d876daf91774c9abce0d37c952fc68de`),
+`tmp/bc_all/vri_full_join/stocking/REPORT_stocking.md` (sha256
+`de4d25fb4021327a05f2bb203556d73154e49b503ee0a68d84957e9ef0b7ee5b`),
+`ui/public/data/yield_curves/final_bc_layer.json` (sha256
+`1783d31dc157070b3b1bb706fcac7d00b9ebea3506bfbce72b8422e3d84c2f03`;
+portal copy identical).
+**Reproduce**:
+`.venv/bin/python scripts/apply_stocking_scaler.py --publish`;
+`.venv/bin/python tmp/bc_all/v3/v310_delivery/build_estate_join_v310.py`;
+`.venv/bin/python scripts/check_bc_delivery.py`.
+**Gate**: `.venv/bin/python scripts/check_bc_delivery.py` exit 0 (including
+`page.stocking_basis`, `payload.stocking_basis`,
+`payload.stocking_basis_fields`, `payload.stocking_fields`,
+`payload.stocking_factor_range`, `payload.stocking_scaled`,
+`payload.stocking_rotation`); pytest 65 passed;
+`scripts/check_qc_proxy_flags.py` exit 0; ruff exit 0 on the changed files.
+The v3.10 estate join rerun reports 40 checks / all_pass=True; all 598 curve
+arrays are unchanged.
+
+---
+
 ## 2026-12-06 — P4.6 per-polygon stocking scaler
 
 ### Entry: EL-20261206-002

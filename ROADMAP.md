@@ -256,15 +256,24 @@ historical.
   `notes/reports/p4.6-missing-tsas-verification.json`; heavy panel/parquet
   remain in `tmp/bc_all/vri_full_join/missing_tsas/`. No completion claim.
   **2026-12-06 H4 + stocking:** the local H4 tile PINU.CON curve is attached
-  to the explicit H4/SBPS pine key (598 referenced curves). A per-polygon
-  stocking scaler now applies `clip(VRI net merchantable 12.5 cm / Boudewyn
-  Table 14 curve merchantable at the VRI age, 0, 1)` to the whole chosen
-  curve for **4,240,756 eligible polygons / 47,523,330.7 ha**. Area-weighted
-  factor median 1.0000, p10 0.4784, p90 1.0000; 72.5719% of area capped at
-  1.0; 0.1450% no-factor. Estate merchantable at the VRI age moves from
-  5,883.733 to 4,980.465 Mm3 (-903.269 Mm3, -15.35%); at the WS4 rotation
-  from 6,314.511 to 5,413.676 Mm3. Curve arrays are unchanged. Artifacts:
-  `scripts/apply_stocking_scaler.py`,
+  to the explicit H4/SBPS pine key (598 referenced curves). The per-polygon
+  stocking scaler applies `clip(VRI net merchantable 12.5 cm / curve
+  merchantable at the VRI age, 0, 1)` to the whole chosen curve for
+  **4,240,756 eligible polygons / 47,523,330.7 ha**. The curve total is
+  converted from 7.5 cm whole-stem gross to 12.5 cm net merchantable with the
+  observed BC PSP ratio `VHA_DWB_LIV(12.5) / VHA_WSV_LIV(7.5)` by species
+  group and volume class; the Boudewyn Table 14 total-to-merchantable function
+  is **not** used because the curve is not a full live-tree total. Area-weighted
+  factor mean 0.873566, median 1.0000, p10 0.4483, p90 1.0000; 70.0234% of
+  area capped at 1.0; no-factor 0. Estate merchantable at the VRI age is
+  6,041.951 Mm3 unscaled -> 5,134.131 Mm3 scaled; at the WS4 rotation
+  6,437.216 -> 5,514.615 Mm3. VRI is 9,644.462 Mm3; unscaled/VRI 0.6265,
+  scaled/VRI 0.5323. The stocked subset (CC >= 30, BA >= 15) is 0.5119
+  scaled/VRI and the high-volume subset (VRI >= 150) is 0.4895; the remaining
+  gap is the curve level, not the conversion basis. Curve arrays are
+  unchanged. Artifacts: `scripts/apply_stocking_scaler.py`,
+  `workflows/national/biomass/merchantable_12_5.py`,
+  `workflows/national/biomass/parameters/psp_merchantable_12_5_ratio.csv`,
   `tmp/bc_all/vri_full_join/stocking/scaled_polygon_join.parquet`,
   `stocking_summary.json`, `REPORT_stocking.md`. No completion claim.
 

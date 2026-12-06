@@ -348,3 +348,27 @@ replaced only for those keys. The local curve is materialized in
 (`tile_exact` +210,829.5 ha, `cross_tile_exact` -210,829.5 ha); 1,647 keys /
 0 unmatched / 100% RYSC is unchanged. No other H4/SBPS species key, curve
 record, or data payload changed.
+
+## 13. Stocking scaler merchantable basis correction (2026-12-06)
+
+The per-polygon stocking scaler originally converted the 7.5 cm whole-stem
+curve total with the Boudewyn et al. (2007) Table 14 total-to-merchantable
+fraction. Table 14 expects a full live-tree total, not a 7.5 cm whole-stem
+volume, so the conversion double-counted the non-merchantable top and did not
+represent VRI `LIVE_STAND_VOLUME_125` (net 12.5 cm, 30 cm stump, 10 cm top,
+BEC decay/waste/breakage). The scaler now uses the observed BC PSP ratio
+`VHA_DWB_LIV(12.5) / VHA_WSV_LIV(7.5)` by species group and whole-stem volume
+class (`workflows/national/biomass/merchantable_12_5.py`). The ratio table is
+`workflows/national/biomass/parameters/psp_merchantable_12_5_ratio.csv`,
+derived from 23,956 FAIB PSP visits; it is a basis conversion, not a yield
+calibration.
+
+TSA 08 audit (357,633 polygons / 3,766,662.2 ha): VRI 559.137 Mm3;
+`scanfi_merch` 545.077 (0.9749); `schema_merch` 429.584 (0.7683); old curve
+B14 289.187 (0.5172); corrected curve PSP 327.228 (0.5852). Full frame
+(4,240,756 polygons / 47,523,330.7 ha): VRI 9,644.462 Mm3; corrected curve
+merch 6,041.951 (0.6265); scaled 5,134.131 (0.5323); 70.0234% of area capped;
+no-factor 0. Stocked subset (BA >= 15, CC >= 30) scaled/VRI 0.5119;
+high-volume subset (VRI >= 150) 0.4895. The remaining shortfall is the curve
+level, not the conversion basis; the factor cap stays at 1.0 and no factor
+above 1 is forced.

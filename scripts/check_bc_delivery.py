@@ -7,7 +7,7 @@ checks failed and the exact failure list is printed at the end.
 
 Required delivery contract
 --------------------------
-* Page: HTTP 200, the versioned ``final-bc-layer.js?v=final-20261206c`` script
+* Page: HTTP 200, the versioned ``final-bc-layer.js?v=final-20261206d`` script
   reference, a ``data-chart-build`` marker, exactly 1,647 key options, and a
   live 200-point ECharts curve from age 1 through 200.  The browser console
   and page error lists must be empty, and the chart screenshot must be
@@ -70,7 +70,7 @@ SCREENSHOT_FILENAME = "validator_chart.png"
 EXPECTED_KEYS = 1_647
 EXPECTED_AREA_HA = 47_523_330.7
 EXPECTED_CURVE_POINTS = 200
-SCRIPT_MARKER = "final-bc-layer.js?v=final-20261206c"
+SCRIPT_MARKER = "final-bc-layer.js?v=final-20261206d"
 CHART_BUILD_MARKER = "data-chart-build"
 STOCKED_PRIMARY_MARKER = 'id="final-meta-stocked-ratio"'
 WHOLE_KEY_DIAGNOSTIC_MARKER = "Whole-key mean ratio"
@@ -102,11 +102,15 @@ STOCKED_FINITE_FIELDS = (
 )
 STOCKING_FIELDS = (
     "stocking_factor",
+    "stocking_factor_median",
     "scaled_curve_at_vri_age",
+    "scaled_merch_at_vri_age",
     "scaled_merch_at_rotation",
     "ws4_rotation_age",
 )
 STOCKING_NOTE_MARKER = "Scaled by per-stand stocking"
+STOCKING_BASIS = "psp_dwb_12_5_over_wsv_7_5"
+STOCKING_BASIS_NOTE_MARKERS = ("12.5 cm net", "PSP")
 H4_KEY = "H4|SBPS|PINU.CON"
 H4_STOCKED_RATIO_MIN = 1.04
 H4_STOCKED_RATIO_MAX = 1.06
@@ -325,6 +329,19 @@ def check_page(url: str, screenshot: Path, report: Report) -> None:
             f"found {STOCKING_NOTE_MARKER!r}"
             if STOCKING_NOTE_MARKER in html
             else f"missing required stocking note {STOCKING_NOTE_MARKER!r}"
+        ),
+    )
+    missing_basis = [
+        marker for marker in STOCKING_BASIS_NOTE_MARKERS if marker not in html
+    ]
+    report.add(
+        "page.stocking_basis",
+        not missing_basis,
+        (
+            "page states the 12.5 cm net/PSP stocking basis"
+            if not missing_basis
+            else "page lacks stocking basis markers: "
+            + format_number_list(missing_basis)
         ),
     )
     check_page_playwright(url, screenshot, report)
@@ -965,6 +982,44 @@ def check_stocked_comparison(keys: list[dict[str, Any]], report: Report) -> None
     )
 
 
+def check_stocking_basis(payload: dict[str, Any], report: Report) -> None:
+    """Verify the payload declares the corrected 12.5 cm net basis."""
+
+    stocking = payload.get("stocking")
+    is_object = isinstance(stocking, dict)
+    basis = stocking.get("basis") if is_object else None
+    report.add(
+        "payload.stocking_basis",
+        is_object and basis == STOCKING_BASIS,
+        (
+            f"stocking basis is {STOCKING_BASIS!r}"
+            if is_object and basis == STOCKING_BASIS
+            else f"stocking basis is {basis!r}, expected {STOCKING_BASIS!r}"
+        ),
+    )
+    required = (
+        "vri_volume_basis",
+        "curve_volume_basis",
+        "conversion",
+        "ratio_source",
+        "factor_cap",
+    )
+    missing = (
+        [field for field in required if stocking.get(field) in (None, "")]
+        if is_object
+        else list(required)
+    )
+    report.add(
+        "payload.stocking_basis_fields",
+        is_object and not missing,
+        (
+            "stocking metadata carries the basis, conversion and ratio source"
+            if is_object and not missing
+            else "stocking metadata lacks: " + format_number_list(missing)
+        ),
+    )
+
+
 def check_stocking_scaler(keys: list[dict[str, Any]], report: Report) -> None:
     """Verify the key-level stocking fields are finite and bounded."""
 
@@ -1117,6 +1172,7 @@ def check_payload(path: Path, report: Report) -> None:
         )
 
     check_stocked_comparison(keys, report)
+    check_stocking_basis(payload, report)
     check_stocking_scaler(keys, report)
 
     bad_lengths: list[tuple[str, int | None]] = []
