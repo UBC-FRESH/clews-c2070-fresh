@@ -2,6 +2,20 @@
 
 ## 2026-12-06
 
+- **P4.6 stocking scaler Option A accepted (2026-12-06).** Keep the raw RSYC
+  curves exact; apply the stand-level calibration in the WS4/estate only. The
+  factor is `VRI net merchantable 12.5 cm / curve net merchantable 12.5 cm at
+  VRI age`, bounded 0–10; factors above 2 are explicit, not a defect. Full
+  frame (4,240,756 polygons / 47,523,330.7 ha; 1,647 keys; 598 curves):
+  area-weighted factor median 1.545744, above 2 36.5759% of area, above 3
+  18.3793%, at the 10 cap 1.9165%. Scaled estate merchantable is 9,574.549
+  Mm3 at the VRI age vs. VRI 9,644.462 Mm3 (scaled/VRI 0.9928), and
+  12,165.506 Mm3 at the WS4 rotation (1.2614× the current VRI). This is the
+  national extension mechanism for provinces with VRI but no PSP/curve data:
+  it uses observed VRI volume, not province-specific curve fitting. All 598
+  `raw`/`chosen`/`J` arrays are unchanged; no payload, model, data-submodule,
+  or live BC v4.21 change. Page/JS cache-bust `final-20261206g`; gate/QC/ruff
+  evidence is recorded in `EVIDENCE_LOG.md`.
 - **P4.6 stocking scaler basis corrected to 12.5 cm net.**
   `scripts/apply_stocking_scaler.py` no longer applies the Boudewyn et al.
   (2007) Table 14 total-to-merchantable fraction to the 7.5 cm whole-stem

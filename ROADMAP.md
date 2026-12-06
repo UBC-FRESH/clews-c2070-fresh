@@ -276,6 +276,17 @@ historical.
   `workflows/national/biomass/parameters/psp_merchantable_12_5_ratio.csv`,
   `tmp/bc_all/vri_full_join/stocking/scaled_polygon_join.parquet`,
   `stocking_summary.json`, `REPORT_stocking.md`. No completion claim.
+  **2026-12-06 stocking-scaler decision (Option A accepted; supersedes the
+  0–1 cap text above):** keep the raw RSYC curves exact and apply the
+  stand-level calibration in the WS4/estate only. Factor = VRI net
+  merchantable 12.5 cm / curve net merchantable 12.5 cm at the VRI age,
+  bounded 0–10; factors above 2 are explicit, not a defect. Full frame:
+  factor median 1.55; 36.6% of area above 2 and 18.4% above 3; scaled/VRI
+  0.993 at the VRI age and 1.26× the current VRI at the WS4 rotation. This is
+  the national extension mechanism for provinces with VRI but no PSP/curve
+  data: it uses observed VRI volume, not province-specific curve fitting. No
+  curve, payload, model, data-submodule, or live BC v4.21 change. No
+  completion claim.
 
 Acceptance criteria:
 

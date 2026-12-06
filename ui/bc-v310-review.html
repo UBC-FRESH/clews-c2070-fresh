@@ -523,7 +523,7 @@
       </div>
     </section>
 
-    <section class="review-panel tsa-section final-explorer" id="final-layer-explorer" data-chart-build="final-20261206f" aria-label="Final-layer curve explorer">
+    <section class="review-panel tsa-section final-explorer" id="final-layer-explorer" data-chart-build="final-20261206g" aria-label="Final-layer curve explorer">
       <p class="review-kicker">Final layer · curve explorer</p>
       <h2>Final-layer curve explorer</h2>
       <p class="final-explorer-intro">All 1,647 demand keys are tied to a final chosen RYSC curve; 0 are flagged no_rysc_source. Pick a key to see the 200-year volume curve, the CMAI marker, the stocked-subset VRI comparison, and the RYSC source label behind it.</p>
@@ -586,11 +586,11 @@
       <p class="final-note"><strong>Reading the explorer:</strong> Curves are shown by source label. tile_exact, cross_tile_exact and cross_tile_group are RYSC assignments; every key has a curve and there are no no_rysc_source gaps.</p>
       <p class="final-note"><strong>Stocked VRI comparison (primary):</strong> the stocked subset is BASAL_AREA ≥ 15 m²/ha and CROWN_CLOSURE ≥ 30% over the eligible VRI 2025 polygons in the key. Age and volume are unweighted polygon medians; the ratio is the chosen curve at the stocked median age divided by the stocked median LIVE_STAND_VOLUME_125. The curves describe fully stocked potential on a 7.5 cm whole-stem gross basis, while VRI volume is net merchantable 12.5 cm, so a stocked ratio near 1 is the like-for-like target rather than an exact validation. The ratio bar saturates at 2×; the printed ratio is unclipped.</p>
       <p class="final-note"><strong>Whole-key ratio (sparse diagnostic):</strong> the area-weighted mean age and mean volume over all eligible VRI polygons are retained for diagnostics only. Non-stocked and sparse stands depress the whole-key volume, so the whole-key ratio overstates the curve/VRI gap and is not the primary comparison. A mean age outside 1–200 is evaluated at the nearest curve endpoint, never extrapolated. Where a preserved key carries more than one old curve UID, the explorer shows the curve covering the largest area.</p>
-      <p class="final-note"><strong>Stocking scaler:</strong> Scaled by per-stand stocking. The factor is a stand-level level/stocking factor: VRI net merchantable 12.5 cm volume divided by the curve net merchantable 12.5 cm volume at the VRI age, bounded 0–10. It can exceed 2 where the RSYC curve is below the observed VRI; the raw curve is not refit. Curve total 7.5 cm whole-stem gross is converted to 12.5 cm net with the observed BC PSP <code>VHA_DWB_LIV(12.5) / VHA_WSV_LIV(7.5)</code> ratio by species group and volume class (30 cm stump, 10 cm top DIB, net of decay/waste/breakage). The ratio is a basis conversion, not a yield calibration.</p>
-      <p class="vri-footnote">chart build final-20261206f</p>
+      <p class="final-note"><strong>Stocking scaler (accepted Option A):</strong> Scaled by per-stand stocking. Accepted Option A: stand-level calibration in WS4; raw RSYC curve exact; extends to provinces with VRI but no PSP/curve data. The factor is a stand-level level/stocking factor: VRI net merchantable 12.5 cm volume divided by the curve net merchantable 12.5 cm volume at the VRI age, bounded 0–10. It can exceed 2 where the RSYC curve is below the observed VRI; the raw curve is not refit. Curve total 7.5 cm whole-stem gross is converted to 12.5 cm net with the observed BC PSP <code>VHA_DWB_LIV(12.5) / VHA_WSV_LIV(7.5)</code> ratio by species group and volume class (30 cm stump, 10 cm top DIB, net of decay/waste/breakage). The ratio is a basis conversion, not a yield calibration.</p>
+      <p class="vri-footnote">chart build final-20261206g</p>
 
       <div class="v310-downloads">
-        <a href="public/data/yield_curves/final_bc_layer.json?v=final-20261206f">final_bc_layer.json · 1,647 keys · 598 referenced curves · stocked VRI + stocking-scaled fields</a>
+        <a href="public/data/yield_curves/final_bc_layer.json?v=final-20261206g">final_bc_layer.json · 1,647 keys · 598 referenced curves · stocked VRI + stocking-scaled fields</a>
       </div>
     </section>
 
@@ -598,6 +598,7 @@
       <p class="review-kicker">Visual diagnostics · defects retained</p>
       <h2>Visual diagnostics</h2>
       <p>Completeness is not a quality claim. The current 598-curve screen retains <strong>15 straight/linear</strong> curves (14 preserved v3.10 base, 1 9-TSA, 0 no-source, so no rebuild), <strong>109 curves with a stocked-subset VRI ratio &gt; 2</strong> (155 keys; 1,514 keys have a stocked subset and 133 do not; 7 of the 109 are curves whose stocked evidence sits on keys that did not exceed 2 on the whole-key mean ratio), <strong>200 curves with J = 200</strong> (232 with J &gt; 180; the 200 are marked <code>front_at_200</code>), and <strong>131 shared-shape curves in 57 exact groups</strong> (largest group 6 v3.10 curves). The old whole-key ratio &gt; 2 screen of 200 curves reclassifies to <strong>36 <code>curve_high</code></strong>, <strong>52 <code>sparse_stand</code></strong>, <strong>14 <code>vri_low_volume</code></strong>, and <strong>98 no longer above 2</strong> on the stocked comparison; only <strong>31 of the old 54 <code>curve_high</code></strong> remain <code>curve_high</code>. No curve was refit or deleted for this diagnostic pass.</p>
+      <p><strong>Accepted Option A, not a defect:</strong> the raw-curve ratios above and the stand-level factor tail (area-weighted median 1.55; 36.6% of area above 2 and 18.4% above 3) are diagnostics of the raw RSYC curve level, not WS4 errors. The accepted calibration is applied in the WS4/estate only; the raw RSYC curve stays exact, and scaled/VRI is 0.993 at the VRI age. Because the scaler uses observed VRI volume instead of province-specific curve fitting, it extends to other Canadian provinces with VRI but no PSP/curve data.</p>
       <p class="vri-footnote">Full human inspection: <code>tmp/bc_all/vri_full_join/final/panels_rysc/PANELS.md</code> · full classification: <code>tmp/bc_all/vri_full_join/final/panels_rysc/DEFECT_CLASSIFICATION.md</code>.</p>
     </section>
 
@@ -622,6 +623,6 @@
   </main>
 
   <script src="vendor/echarts.min.js"></script>
-  <script src="final-bc-layer.js?v=final-20261206f"></script>
+  <script src="final-bc-layer.js?v=final-20261206g"></script>
 </body>
 </html>

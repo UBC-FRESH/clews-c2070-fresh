@@ -6,6 +6,48 @@ CLEWS-C2070 FRESH project. Each entry follows the format defined in
 
 ---
 
+## 2026-12-06 — P4.6 stocking scaler Option A accepted
+
+### Entry: EL-20261206-004
+**Claim**: Option A is accepted (2026-12-06): the raw RSYC curves stay exact
+and the stand-level calibration is applied in the WS4/estate only. The factor
+is `VRI net merchantable 12.5 cm / curve net merchantable 12.5 cm at VRI age`,
+bounded 0–10; factors above 2 are explicit, not a defect. On the all-eligible
+frame (4,240,756 polygons / 47,523,330.7 ha; 1,647 keys; 598 curves), the
+area-weighted factor median is 1.545744; 36.5759% of area is above 2 and
+18.3793% above 3; 1.9165% is at the 10 cap. Scaled estate merchantable is
+9,574.549 Mm3 at the VRI age vs. VRI 9,644.462 Mm3 (scaled/VRI 0.9928), and
+12,165.506 Mm3 at the WS4 rotation (1.2614× the current VRI). The >2 tail is
+the raw curve level sitting below observed VRI at the same age; the accepted
+construction uses observed VRI volume as the extension mechanism for provinces
+with VRI but no PSP/curve data, not province-specific curve fitting. No curve
+was refit, reshaped, or replaced; all 598 `raw`/`chosen`/`J` arrays are
+unchanged.
+**Evidence**:
+`notes/bc_v3_dev_notes.md` §14,
+`planning/bc-yield-curve-v3.md` §14,
+`tmp/bc_all/vri_full_join/stocking/stocking_summary.json` (sha256
+`85ada17f058d77bc58d2ad9fd9424abf87df3d9d1da3a7b362ad2d64149ba709`),
+`tmp/bc_all/vri_full_join/stocking/REPORT_stocking.md` (sha256
+`bb240c8a8dd1ac2fc51c75b269a0d69016a6cd7c941afad95de1d754c65331f2`),
+`tmp/bc_all/vri_full_join/stocking/stocking_curve_metadata.csv` (sha256
+`7a5c19af884781f61e884afebc8299f4d876daf91774c9abce0d37c952fc68de`),
+`ui/public/data/yield_curves/final_bc_layer.json` (sha256
+`3e9a3d01cffab98c707b927c76f736d9367ac03e9602e5066d7fd8daf6379260`;
+portal copy identical and unchanged from `8f52bda`).
+**Reproduce**:
+`git diff --exit-code 8f52bda -- ui/public/data/yield_curves/final_bc_layer.json`;
+`.venv/bin/python scripts/check_bc_delivery.py`;
+`.venv/bin/python scripts/check_bc_delivery.py --url http://127.0.0.1:8131/bc-v310-review.html`.
+**Gate**: `.venv/bin/python scripts/check_bc_delivery.py` exit 0;
+`--url http://127.0.0.1:8131/bc-v310-review.html` exit 0; pytest 65 passed;
+`scripts/check_qc_proxy_flags.py` exit 0; ruff exit 0 on the changed Python
+files; HTTP 200 on 8012 and 8131. The 1,647-key / 598-curve payload and the
+factor distribution are unchanged; the page and both portal copies carry the
+accepted Option A note and cache-bust `final-20261206g`.
+
+---
+
 ## 2026-12-06 — P4.6 stocking scaler 12.5 cm net basis correction
 
 ### Entry: EL-20261206-003

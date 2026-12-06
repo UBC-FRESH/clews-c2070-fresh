@@ -7,7 +7,7 @@ checks failed and the exact failure list is printed at the end.
 
 Required delivery contract
 --------------------------
-* Page: HTTP 200, the versioned ``final-bc-layer.js?v=final-20261206f`` script
+* Page: HTTP 200, the versioned ``final-bc-layer.js?v=final-20261206g`` script
   reference, a ``data-chart-build`` marker, exactly 1,647 key options, and a
   live 200-point ECharts curve from age 1 through 200.  The browser console
   and page error lists must be empty, and the chart screenshot must be
@@ -70,7 +70,7 @@ SCREENSHOT_FILENAME = "validator_chart.png"
 EXPECTED_KEYS = 1_647
 EXPECTED_AREA_HA = 47_523_330.7
 EXPECTED_CURVE_POINTS = 200
-SCRIPT_MARKER = "final-bc-layer.js?v=final-20261206f"
+SCRIPT_MARKER = "final-bc-layer.js?v=final-20261206g"
 CHART_BUILD_MARKER = "data-chart-build"
 STOCKED_PRIMARY_MARKER = 'id="final-meta-stocked-ratio"'
 WHOLE_KEY_DIAGNOSTIC_MARKER = "Whole-key mean ratio"
@@ -109,6 +109,10 @@ STOCKING_FIELDS = (
     "ws4_rotation_age",
 )
 STOCKING_NOTE_MARKER = "Scaled by per-stand stocking"
+STOCKING_DECISION_MARKER = (
+    "Accepted Option A: stand-level calibration in WS4; raw RSYC curve "
+    "exact; extends to provinces with VRI but no PSP/curve data"
+)
 STOCKING_BASIS = "psp_dwb_12_5_over_wsv_7_5"
 STOCKING_CAP = 10.0
 STOCKING_BASIS_NOTE_MARKERS = ("12.5 cm net", "PSP")
@@ -331,6 +335,15 @@ def check_page(url: str, screenshot: Path, report: Report) -> None:
             f"found {STOCKING_NOTE_MARKER!r}"
             if STOCKING_NOTE_MARKER in html
             else f"missing required stocking note {STOCKING_NOTE_MARKER!r}"
+        ),
+    )
+    report.add(
+        "page.stocking_decision",
+        STOCKING_DECISION_MARKER in html,
+        (
+            "page states the accepted Option A WS4/estate calibration"
+            if STOCKING_DECISION_MARKER in html
+            else "page lacks the accepted Option A decision note"
         ),
     )
     missing_basis = [

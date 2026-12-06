@@ -11,6 +11,9 @@ claimed here.
 not current. P4.6 remains in progress (9-TSA extension; raw RSYC CMAI 1-27
 blocker); see §10. No completion claim.
 
+**2026-12-06 Option A decision:** the raw RSYC curves stay exact and the
+stand-level calibration is accepted in the WS4/estate only; see §14.
+
 Parent phase: #32 (P4 BC/QC Yield-Curve Sufficiency)
 Task issue: #39 (P4.6)
 Branch: `feature/p4-bc-qc-yield-curve`
@@ -370,5 +373,35 @@ B14 289.187 (0.5172); corrected curve PSP 327.228 (0.5852). Full frame
 merch 6,041.951 (0.6265); scaled 5,134.131 (0.5323); 70.0234% of area capped;
 no-factor 0. Stocked subset (BA >= 15, CC >= 30) scaled/VRI 0.5119;
 high-volume subset (VRI >= 150) 0.4895. The remaining shortfall is the curve
-level, not the conversion basis; the factor cap stays at 1.0 and no factor
-above 1 is forced.
+level, not the conversion basis. The factor cap was later raised to 10.0; the
+accepted construction is recorded in §14.
+
+## 14. Stocking scaler Option A decision (2026-12-06)
+
+**Decision:** Option A accepted 2026-12-06. Keep the raw RSYC curves exact;
+apply the stand-level calibration in the WS4/estate only. The factor is
+`VRI net merchantable 12.5 cm / curve net merchantable 12.5 cm at VRI age`,
+bounded 0–10; factors above 2 are explicit, not an error or a curve defect.
+No curve is refit, reshaped, or replaced.
+
+**Evidence (all eligible, 4,240,756 polygons / 47,523,330.7 ha; 1,647 keys;
+598 curves):** area-weighted factor median 1.545744; 36.5759% of area has a
+factor above 2 and 18.3793% above 3; 1.9165% is at the 10 bound. Scaled estate
+merchantable is 9,574.549 Mm3 at the VRI age vs. VRI 9,644.462 Mm3
+(scaled/VRI 0.9928), and 12,165.506 Mm3 at the WS4 rotation (1.2614× the
+current VRI). The unscaled curve is 6,041.951 Mm3 at the VRI age, so the raw
+RSYC curve is 0.6265× VRI before calibration. All 598 `raw`/`chosen`/`J`
+arrays are unchanged.
+
+**Rationale:** the above-2 tail is the raw RSYC curve level sitting below the
+observed VRI at the same age; forcing the raw curve to VRI would be
+province-specific curve fitting. The accepted construction instead uses
+observed VRI volume as the extension mechanism: it applies to other Canadian
+provinces that have VRI but no PSP/curve data, without changing the published
+curve equations. The WS4/estate calibration is the production surface; the
+raw-curve ratios remain diagnostics, not WS4 errors.
+
+**Boundary:** no curve, payload, model, data-submodule, or live BC v4.21
+change; P4.6 remains in progress and no completion claim is made. Page copy
+and cache-bust `final-20261206g`; gate/QC/ruff evidence is recorded in
+`EVIDENCE_LOG.md`.
