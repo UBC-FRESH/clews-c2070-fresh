@@ -2,6 +2,38 @@
 
 ## 2026-12-06
 
+- **P9.3 QC VRI level check completed (2026-12-06; awaiting review).**
+  New `workflows/national/vri_calibration/qc_vri_level_check.py` reuses only
+  the join helpers from `qc_pilot.py`; the basis conversion is quarantined and
+  `convert_and_score`/`load_basis` are not called. It joins the QC 21M IEQM
+  sample to the 674 front-ended curves and reports at-VRI-age and age-100
+  ratios only, with no factor, scaling, or conversion. Result: 256,992
+  polygons / 1,747,151.9 ha; 189,818 positive `vmb_ha`; 119,243 matched and
+  eligible (672,425.7 ha, 46 unique curves); 67,174 `no_volume` and 70,575
+  `no_age` exclusions. At-VRI-age median 2.2272, p10 1.1151, p90 3.8647,
+  mean 2.4981, area-weighted mean 2.4339, area-weighted median 2.1845; total
+  VRI 85.188 Mm3 vs curve 42.811 Mm3, total ratio 1.9899. Exact age 91-110:
+  215 meet the definition, 185 eligible (1,124.2 ha), median 1.4537, p10
+  0.9934, p90 1.9052, total ratio 1.4018. Age-class 90: 4,467 polygons
+  (27,183.6 ha), median 1.1962, p10 0.6449, p90 1.8503, total ratio 1.1919.
+  Age-class 110: zero polygons in the sample; the empty cohort is reported as
+  zero and is not pooled. The exact cohort is small and clusters at ages
+  94/102/104 because `cl_age` class midpoints take precedence over
+  `an_origine`; the sample selects 46 of the 674 curves. VRI `vmb_ha` is gross
+  merchantable and RSYC is total volume, so the ratio is a level check only,
+  not a basis-corrected validation, and no conversion is applied. Input
+  SHA-256 unchanged: `curves.json`
+  `4be0a31a1ece9f27e5301cd94e2113845f0cb530e731fae779c81abb563e163b`, raw
+  catalogue
+  `43ccb6386ed78f89eacf68a0cfec27dda8704a740965948b9326485a16b3a6f1`. Ruff and
+  py_compile pass. Durable report: `notes/reports/p9.3-qc-vri-check.md`;
+  machine outputs under `tmp/qc_yield/qc_vri_level_check/`
+  (`qc_vri_join.parquet`, `qc_vri_level_summary.json`,
+  `qc_vri_level_table.csv`, `REPORT_qc_vri_level_check.md`, and
+  `qc_vri_level_check_panels.png`; tmp stays untracked). No model, portal,
+  WS4, chain, OSeCAN, or data-submodule change; no lock, tag, merge, or issue
+  close.
+
 - **P9.2 reset to QC front-end scope and verified the curves (2026-12-06).**
   The governing P9 scope was corrected from Option A per-polygon calibration to
   the BC front-ended RSYC method for QC. The plan and roadmap now define

@@ -5,7 +5,7 @@
 | Phase | P9 |
 | Parent issue | #40 (open) |
 | Branch | `feature/p9-national-vri-calibrated-yield` |
-| Status | P9.1 accepted 2026-12-06; P9.2 reset to QC front-end verification and verified 2026-12-06 (`pass_with_labelled_exceptions`, awaiting review); P9.3 QC VRI level check next; P9.4 lock; P9.5 closeout. No Option A per-polygon calibration, no basis conversion, no scaling, no tag, no merge. |
+| Status | P9.1 accepted 2026-12-06; P9.2 reset to QC front-end verification and verified 2026-12-06 (`pass_with_labelled_exceptions`, awaiting review); P9.3 QC VRI level check implemented 2026-12-06, awaiting user review; P9.4 lock not started; P9.5 closeout. No Option A per-polygon calibration, no basis conversion, no scaling, no tag, no merge. |
 | Predecessor | P4 BC/QC yield-curve sufficiency (closed; PR #38 squash-merged as `8c52cec`) |
 | Governing decision | Replicate the BC front-ended RSYC method for QC (2026-12-06) |
 
@@ -182,14 +182,18 @@ The BC-method front end is the scope.
 
 ### P9.3 QC VRI level check
 
+Status: implemented 2026-12-06; awaiting user review. This is a level check,
+not a calibration, and it produces no factor. No curve is scaled and no basis
+conversion is applied.
+
 Join the QC 21M VRI to the 674 curve keys and compare the modified RSYC curves
 with VRI as a level check. This is not a calibration and produces no factor.
 
 - Input: QC 21M IEQM sample
   `data/raw/qc_inventory/2023-ieqm-eighth/per_feuillet_sample/PRODUITS_IEQM_21M_GPKG.zip`
   (attribute tables; geometry not required).
-- Join using the existing hierarchy: tile/BEC/group/species curve keys, exact
-  type-ecologique where available, then BEC+group, then group, then
+- Join using the existing `qc_pilot` hierarchy: exact BEC + group +
+  type-ecologique where available, then BEC + group, then group, then
   group-province; assign one curve per polygon with the existing closest-target
   and estate-join tie-break (smallest target distance, then CMAI distance, then
   UID). Report match-level counts and exclusions.
@@ -201,18 +205,38 @@ with VRI as a level check. This is not a calibration and produces no factor.
   `R_100 = VRI volume / chosen curve volume at age 100`. Report the VRI
   age-class 90 and age-class 110 cohorts separately; do not pool class
   midpoints with exact ages.
-- Report median, p10, p90, area-weighted ratio (`sum(VRI volume * area) /
-  sum(curve volume * area)`), area-weighted median, sample size, and 1:1 plots
-  of VRI volume against chosen curve volume at the VRI age and for the age-100
-  cohort. Include matched/eligible/excluded counts.
+- Report median, p10, p90, mean, area-weighted mean, area-weighted median,
+  total VRI m3, total curve m3, total ratio
+  (`sum(VRI volume * area) / sum(curve volume * area)`), sample size, and 1:1
+  plots of VRI volume against chosen curve volume at the VRI age and for the
+  age-100 cohort. Include matched/eligible/excluded counts.
 - Label the known basis difference: QC VRI `vmb_ha` is gross merchantable
   (9.1 cm, bark included, before decay/defect/unusable deductions), while RSYC
   is total volume. The ratio includes that basis difference and stocking; it is
   a level-check caveat, not a conversion. Do not apply the ratio to any curve.
 - Deliverables: join table, ratio tables, 1:1 plots, and
-  `notes/reports/p9.3-qc-vri-level.md`.
+  `notes/reports/p9.3-qc-vri-check.md`.
+- Result 2026-12-06: 256,992 polygons / 1,747,151.9 ha; 189,818 with positive
+  `vmb_ha`; 119,243 matched and eligible (672,425.7 ha, 46 unique curves). The
+  137,749 excluded polygons are 67,174 `no_volume` (634,722.9 ha) and 70,575
+  `no_age` (440,003.3 ha); no group, BEC, type-ecologique, or candidate
+  exclusion remains among positive-volume/age polygons.
+- At VRI age: median 2.2272, p10 1.1151, p90 3.8647, mean 2.4981,
+  area-weighted mean 2.4339, area-weighted median 2.1845; total VRI
+  85.188 Mm3 vs curve 42.811 Mm3, total ratio 1.9899.
+- Exact age-100 cohort: 215 polygons meet the exact-age definition, 185 are
+  eligible (1,124.2 ha); median 1.4537, p10 0.9934, p90 1.9052,
+  area-weighted mean 1.4466, area-weighted median 1.4537; total ratio 1.4018.
+- Age-class 90: 4,467 polygons (27,183.6 ha); median 1.1962, p10 0.6449,
+  p90 1.8503, area-weighted median 1.2058; total ratio 1.1919.
+- Age-class 110: zero polygons in the 21M sample; the empty cohort is reported
+  as zero and is not pooled with exact ages or class 90.
+- Raw curve hashes unchanged; no curve arrays written; no factor applied and
+  no basis conversion. The result is a level check with the gross-merchantable
+  vs total-volume caveat, not a calibration.
 - Gate: the user reviews the table and plots and says "looks ok" before P9.4
-  lock. No lock, scaling, or publication before that acceptance.
+  lock. No lock, scaling, or publication before that acceptance. P9.4 is not
+  started.
 
 ### P9.4 Lock
 
@@ -277,7 +301,8 @@ After the P9.3 gate, freeze the 674-curve QC set.
 - `notes/reports/p9.2-qc-front-end.md` - P9.2 durable report.
 - `tmp/qc_yield/qc_front_end_check/summary.json`, `metrics.csv`, `REPORT.md` -
   P9.2 machine and review outputs (untracked).
-- `notes/reports/p9.3-qc-vri-level.md` - P9.3 level check (future).
+- `notes/reports/p9.3-qc-vri-check.md` - P9.3 level check (implemented
+  2026-12-06; awaiting review).
 - `notes/reports/p9.4-qc-curve-lock.md` - P9.4 lock (future).
 - `notes/reports/p9.5-closeout.md` - P9.5 closeout (future).
 - `planning/p9-national-vri-calibrated-yield.md` - this plan.
@@ -295,4 +320,13 @@ After the P9.3 gate, freeze the 674-curve QC set.
   14 fixed-join curves are labelled; 143 group-province target fallbacks are
   labelled; 47 stale embedded `metrics.valid` fields are reported but the
   authoritative `metrics.csv` and `tail_status` are valid. Raw QC catalogue
-  hash unchanged; no curve arrays written. Awaiting review; P9.3 not started.
+  hash unchanged; no curve arrays written. Awaiting review.
+- 2026-12-06: P9.3 QC VRI level check implemented. The 21M IEQM sample has
+  256,992 polygons / 1,747,151.9 ha; 189,818 positive `vmb_ha`; 119,243 matched
+  and eligible (672,425.7 ha, 46 unique curves). At-VRI-age median 2.2272,
+  p10 1.1151, p90 3.8647, area-weighted median 2.1845, total ratio 1.9899;
+  exact age-100 median 1.4537 (185 eligible), age-class 90 median 1.1962
+  (4,467), age-class 110 empty in the sample. Raw curve hashes unchanged; no
+  factor or basis conversion applied. Durable report:
+  `notes/reports/p9.3-qc-vri-check.md`. Awaiting user review; P9.4 lock not
+  started.

@@ -1,0 +1,1376 @@
+#!/usr/bin/env python3
+"""P9.3 QC VRI level check for the front-ended RSYC curves.
+
+This is a level check, not a calibration.  It joins the open Quebec 21M IEQM
+sample to the final 674 front-ended QC curves and reports
+
+    ratio_at_vri_age = VRI vmb_ha / chosen curve volume at the VRI age
+
+and, for the age-100 cohorts only,
+
+    ratio_v100 = VRI vmb_ha / chosen curve volume at age 100.
+
+No factor is applied to any curve, no curve is scaled, no curve array is
+written, and no VRI or curve volume is converted between bases.
+
+Join helpers
+------------
+The script deliberately reuses only the join helpers from the P9.2
+``workflows/national/vri_calibration/qc_pilot.py`` module:
+``load_ieqm``, ``load_curves``, ``load_catalog``, ``build_lookup``,
+``_load_stratum_classifier``, ``_ensure_gpkg``, and ``assign_curves``.  The
+basis conversion in that module is quarantined: ``convert_and_score``,
+``load_basis``, and every basis-conversion function are not imported, called,
+or reimplemented here.  The P9.2 Option A/BFEC-net/gross-QC/BC-proxy outputs
+are a diagnostic negative result and are not inputs to this check.
+
+Basis caveat
+------------
+QC VRI ``vmb_ha`` is gross merchantable (live commercial stems, 9.1 cm,
+bark included, before decay/defect/unusable deductions), while the RSYC curve
+is total volume.  The ratio mixes that basis difference and stocking.  It is
+a level check only, not a basis-corrected validation, and no conversion is
+applied.
+
+Inputs
+------
+- ``tmp/qc_yield/qc_tail_closure/curves.json`` (674 chosen curve arrays)
+- ``tmp/qc_yield/qc_tail_closure/metrics.csv``
+- ``tmp/qc_yield/qc_layer_prior/prior_crosswalk_type_eco.csv``
+- ``tmp/qc_yield/manual_decode/type_eco_domain_distribution.csv``
+- ``ui/public/data/yield_curves/province/QC.json`` (raw catalogue, hashed)
+- ``tmp/qc_yield/p9_qc_pilot/work/PRODUITS_IEQM_21M.gpkg`` (extracted from
+  ``data/raw/qc_inventory/2023-ieqm-eighth/per_feuillet_sample/
+  PRODUITS_IEQM_21M_GPKG.zip`` if absent)
+
+Outputs
+-------
+``tmp/qc_yield/qc_vri_level_check/qc_vri_join.parquet``
+``tmp/qc_yield/qc_vri_level_check/qc_vri_level_summary.json``
+``tmp/qc_yield/qc_vri_level_check/qc_vri_level_table.csv``
+``tmp/qc_yield/qc_vri_level_check/REPORT_qc_vri_level_check.md``
+``tmp/qc_yield/qc_vri_level_check/qc_vri_level_check_panels.png``
+``notes/reports/p9.3-qc-vri-check.md``
+
+Usage
+-----
+    .venv/bin/python workflows/national/vri_calibration/qc_vri_level_check.py
+"""
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from workflows.national.vri_calibration import qc_pilot
+
+CURVES_PATH = REPO_ROOT / "tmp/qc_yield/qc_tail_closure/curves.json"
+METRICS_PATH = REPO_ROOT / "tmp/qc_yield/qc_tail_closure/metrics.csv"
+PRIOR_PATH = REPO_ROOT / "tmp/qc_yield/qc_layer_prior/prior_crosswalk_type_eco.csv"
+TYPE_DIST_PATH = (
+    REPO_ROOT / "tmp/qc_yield/manual_decode/type_eco_domain_distribution.csv"
+)
+RAW_CATALOGUE_PATH = REPO_ROOT / "ui/public/data/yield_curves/province/QC.json"
+GPKG_PATH = REPO_ROOT / "tmp/qc_yield/p9_qc_pilot/work/PRODUITS_IEQM_21M.gpkg"
+GPKG_ZIP_PATH = (
+    REPO_ROOT
+    / "data/raw/qc_inventory/2023-ieqm-eighth/per_feuillet_sample/"
+    "PRODUITS_IEQM_21M_GPKG.zip"
+)
+OUTPUT_DIR = REPO_ROOT / "tmp/qc_yield/qc_vri_level_check"
+DURABLE_REPORT_PATH = REPO_ROOT / "notes/reports/p9.3-qc-vri-check.md"
+
+EXPECTED_CURVES = 674
+CURVE_POINTS = 200
+AGES = np.arange(1, CURVE_POINTS + 1, dtype=float)
+EXACT_AGE_MIN = 91
+EXACT_AGE_MAX = 110
+AGE_CLASS_MIDPOINTS = ("90", "110")
+EXACT_COHORT = "age_100_exact_91_110"
+CLASS_90_COHORT = "age_100_class_90"
+CLASS_110_COHORT = "age_100_class_110"
+GROUP_ORDER = ("spruce_fir", "pine", "deciduous", "larch", "conifer_mixed")
+EXCLUSION_ORDER = (
+    "no_volume",
+    "no_age",
+    "group_unmapped",
+    "bec_unmapped",
+    "type_missing",
+    "no_curve_candidate",
+    "age_out_of_range",
+    "curve_zero_at_age",
+)
+TABLE_FIELDS = (
+    "comparison",
+    "cohort",
+    "group",
+    "polygons",
+    "area_ha",
+    "median",
+    "p10",
+    "p90",
+    "mean",
+    "area_weighted_mean",
+    "area_weighted_median",
+    "vri_m3",
+    "curve_m3",
+    "total_ratio",
+)
+PLOT_RATIO_CLIP = (0.0, 3.0)
+CAVEAT = (
+    "VRI `vmb_ha` is gross merchantable; RSYC is total volume. The ratio is a "
+    "level check only, not a basis-corrected validation, and no conversion is "
+    "applied."
+)
+
+
+class LevelCheckError(RuntimeError):
+    """Raised when an input or intermediate state violates the check contract."""
+
+
+def _require(condition: bool, message: str) -> None:
+    if not condition:
+        raise LevelCheckError(message)
+
+
+def _display_path(path: Path) -> str:
+    try:
+        return str(path.relative_to(REPO_ROOT))
+    except ValueError:
+        return str(path)
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(4 * 1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _input_record(path: Path) -> dict[str, Any]:
+    _require(path.is_file(), f"missing input: {path}")
+    return {
+        "path": _display_path(path),
+        "sha256": _sha256(path),
+        "bytes": path.stat().st_size,
+    }
+
+
+def _finite_or_none(value: float | None) -> float | None:
+    if value is None:
+        return None
+    parsed = float(value)
+    return parsed if np.isfinite(parsed) else None
+
+
+def _weighted_quantile(
+    values: np.ndarray, weights: np.ndarray, quantile: float
+) -> float | None:
+    mask = (
+        np.isfinite(values)
+        & np.isfinite(weights)
+        & (weights > 0.0)
+    )
+    if not mask.any():
+        return None
+    kept_values = values[mask]
+    kept_weights = weights[mask]
+    order = np.argsort(kept_values)
+    kept_values = kept_values[order]
+    kept_weights = kept_weights[order]
+    cumulative = np.cumsum(kept_weights) / kept_weights.sum()
+    return float(np.interp(quantile, cumulative, kept_values))
+
+
+def _stats(frame: pd.DataFrame, ratio_column: str, curve_column: str) -> dict[str, Any]:
+    """Summarize one comparison cohort with and without area weights."""
+    ratios = pd.to_numeric(frame[ratio_column], errors="coerce").to_numpy(float)
+    areas = pd.to_numeric(frame["area_ha"], errors="coerce").to_numpy(float)
+    curves = pd.to_numeric(frame[curve_column], errors="coerce").to_numpy(float)
+    vri = pd.to_numeric(frame["vmb_ha"], errors="coerce").to_numpy(float)
+    keep = (
+        np.isfinite(ratios)
+        & np.isfinite(areas)
+        & (areas >= 0.0)
+        & np.isfinite(curves)
+        & (curves >= 0.0)
+        & np.isfinite(vri)
+        & (vri >= 0.0)
+    )
+    ratios = ratios[keep]
+    areas = areas[keep]
+    curves = curves[keep]
+    vri = vri[keep]
+    if ratios.size == 0:
+        return {
+            "polygons": 0,
+            "area_ha": 0.0,
+            "median": None,
+            "p10": None,
+            "p90": None,
+            "mean": None,
+            "area_weighted_mean": None,
+            "area_weighted_median": None,
+            "vri_m3": 0.0,
+            "curve_m3": 0.0,
+            "total_ratio": None,
+        }
+
+    area_ha = float(areas.sum())
+    vri_m3 = float(np.sum(vri * areas))
+    curve_m3 = float(np.sum(curves * areas))
+    return {
+        "polygons": int(ratios.size),
+        "area_ha": area_ha,
+        "median": float(np.median(ratios)),
+        "p10": float(np.quantile(ratios, 0.10)),
+        "p90": float(np.quantile(ratios, 0.90)),
+        "mean": float(np.mean(ratios)),
+        "area_weighted_mean": (
+            float(np.sum(ratios * areas) / area_ha) if area_ha > 0.0 else None
+        ),
+        "area_weighted_median": _weighted_quantile(ratios, areas, 0.50),
+        "vri_m3": vri_m3,
+        "curve_m3": curve_m3,
+        "total_ratio": vri_m3 / curve_m3 if curve_m3 > 0.0 else None,
+    }
+
+
+def _comparison_rows(
+    frame: pd.DataFrame,
+    comparison: str,
+    cohort: str,
+    ratio_column: str,
+    curve_column: str,
+) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for group in ("overall", *GROUP_ORDER):
+        part = frame if group == "overall" else frame.loc[frame["group"] == group]
+        if group != "overall" and part.empty:
+            continue
+        row = _stats(part, ratio_column, curve_column)
+        row.update(
+            {
+                "comparison": comparison,
+                "cohort": cohort,
+                "group": group,
+            }
+        )
+        rows.append(row)
+    return rows
+
+
+def _comparison_block(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "overall": next(row for row in rows if row["group"] == "overall"),
+        "by_group": [row for row in rows if row["group"] != "overall"],
+        "rows": rows,
+    }
+
+
+def _count_table(frame: pd.DataFrame, column: str) -> list[dict[str, Any]]:
+    if frame.empty:
+        return []
+    grouped = (
+        frame.groupby(column, dropna=False)
+        .agg(polygons=("geocode", "size"), area_ha=("area_ha", "sum"))
+        .reset_index()
+        .sort_values("polygons", ascending=False)
+    )
+    return [
+        {
+            column: str(row[column]),
+            "polygons": int(row["polygons"]),
+            "area_ha": float(row["area_ha"]),
+        }
+        for row in grouped.to_dict("records")
+    ]
+
+
+def _exclusion_table(frame: pd.DataFrame) -> list[dict[str, Any]]:
+    excluded = frame.loc[frame["exclusion_reason"] != "eligible"]
+    grouped = (
+        excluded.groupby("exclusion_reason")
+        .agg(polygons=("geocode", "size"), area_ha=("area_ha", "sum"))
+        .to_dict("index")
+    )
+    reasons = [
+        reason for reason in EXCLUSION_ORDER if reason in grouped
+    ] + sorted(set(grouped) - set(EXCLUSION_ORDER))
+    return [
+        {
+            "reason": reason,
+            "polygons": int(grouped[reason]["polygons"]),
+            "area_ha": float(grouped[reason]["area_ha"]),
+        }
+        for reason in reasons
+    ]
+
+
+def _age_class_text(value: Any) -> str:
+    if pd.isna(value):
+        return ""
+    text = str(value).strip()
+    return text.removesuffix(".0")
+
+
+def _assign_curve_volumes(
+    frame: pd.DataFrame, catalog: dict[str, Any]
+) -> tuple[np.ndarray, np.ndarray]:
+    curve_at_age = np.full(len(frame), np.nan, dtype=float)
+    curve_v100 = np.full(len(frame), np.nan, dtype=float)
+    ages = pd.to_numeric(frame["age_vri_years"], errors="coerce").to_numpy(float)
+    for uid, positions in frame.groupby("assigned_qc_uid", sort=False).indices.items():
+        key = str(uid).strip()
+        if not key or key not in catalog:
+            continue
+        chosen = catalog[key].chosen_volume
+        curve_at_age[positions] = np.interp(ages[positions], AGES, chosen)
+        curve_v100[positions] = float(chosen[CURVE_POINTS // 2 - 1])
+    return curve_at_age, curve_v100
+
+
+def _markdown_table(headers: list[str], rows: list[list[Any]]) -> str:
+    lines = [
+        "| " + " | ".join(headers) + " |",
+        "| " + " | ".join("---" for _ in headers) + " |",
+    ]
+    for row in rows:
+        lines.append("| " + " | ".join(str(value) for value in row) + " |")
+    return "\n".join(lines)
+
+
+def _number(value: float | None, digits: int = 4) -> str:
+    if value is None or not np.isfinite(value):
+        return "n/a"
+    return f"{value:,.{digits}f}"
+
+
+def _integer(value: float | None) -> str:
+    if value is None or not np.isfinite(value):
+        return "n/a"
+    return f"{value:,.0f}"
+
+
+def _stats_rows_for_report(rows: list[dict[str, Any]]) -> list[list[Any]]:
+    return [
+        [
+            row["group"],
+            f"{row['polygons']:,}",
+            _number(row["area_ha"], 1),
+            _number(row["median"]),
+            _number(row["p10"]),
+            _number(row["p90"]),
+            _number(row["mean"]),
+            _number(row["area_weighted_mean"]),
+            _number(row["area_weighted_median"]),
+            _integer(row["vri_m3"]),
+            _integer(row["curve_m3"]),
+            _number(row["total_ratio"]),
+        ]
+        for row in rows
+    ]
+
+
+def _build_report(summary: dict[str, Any]) -> str:
+    comparisons = summary["comparisons"]
+    sample = summary["sample"]
+    join = summary["join"]
+    inputs = summary["inputs"]
+    verification = summary["verification"]
+    exclusion_by_reason = {
+        row["reason"]: row for row in summary["exclusions"]["rows"]
+    }
+    no_volume = exclusion_by_reason.get("no_volume", {"polygons": 0})
+    no_age = exclusion_by_reason.get("no_age", {"polygons": 0})
+
+    input_rows = [
+        [
+            name,
+            f"`{info['path']}`",
+            f"`{info['sha256']}`",
+            f"{info['bytes']:,}",
+        ]
+        for name, info in inputs.items()
+    ]
+    sample_rows = [
+        ["all 21M polygons", f"{sample['polygons']:,}", _number(sample["area_ha"], 1)],
+        [
+            "positive `vmb_ha`",
+            f"{sample['volume_polygons']:,}",
+            _number(sample["volume_area_ha"], 1),
+        ],
+        [
+            "matched to one curve",
+            f"{sample['matched_polygons']:,}",
+            _number(sample["matched_area_ha"], 1),
+        ],
+        [
+            "eligible at VRI age",
+            f"{sample['eligible_polygons']:,}",
+            _number(sample["eligible_area_ha"], 1),
+        ],
+    ]
+    age_source_rows = [
+        [row["age_source"], f"{row['polygons']:,}", _number(row["area_ha"], 1)]
+        for row in join["age_sources"]
+    ]
+    level_rows = [
+        [row["match_level"], f"{row['polygons']:,}", _number(row["area_ha"], 1)]
+        for row in join["levels"]
+    ]
+    eligible_level_rows = [
+        [row["match_level"], f"{row['polygons']:,}", _number(row["area_ha"], 1)]
+        for row in join["eligible_levels"]
+    ]
+    exclusion_rows = [
+        [row["reason"], f"{row['polygons']:,}", _number(row["area_ha"], 1)]
+        for row in summary["exclusions"]["rows"]
+    ]
+    hash_rows = [
+        [
+            name,
+            f"`{info['before']}`",
+            f"`{info['after']}`",
+            "yes" if info["unchanged"] else "**NO**",
+        ]
+        for name, info in verification["hashes_before_after"].items()
+    ]
+
+    def stats_section(title: str, block: dict[str, Any], note: str) -> list[str]:
+        overall = block["overall"]
+        return [
+            f"## {title}",
+            "",
+            note,
+            "",
+            (
+                f"- Overall: **{overall['polygons']:,}** polygons, "
+                f"**{_number(overall['area_ha'], 1)} ha**; "
+                f"median **{_number(overall['median'])}**, "
+                f"p10 **{_number(overall['p10'])}**, "
+                f"p90 **{_number(overall['p90'])}**, "
+                f"mean **{_number(overall['mean'])}**; "
+                f"area-weighted mean **{_number(overall['area_weighted_mean'])}**, "
+                f"area-weighted median **{_number(overall['area_weighted_median'])}**."
+            ),
+            (
+                f"- Total VRI **{_integer(overall['vri_m3'])} m3**; "
+                f"total curve **{_integer(overall['curve_m3'])} m3**; "
+                f"total ratio **{_number(overall['total_ratio'])}**."
+            ),
+            "",
+            _markdown_table(
+                [
+                    "group",
+                    "polygons",
+                    "area_ha",
+                    "median",
+                    "p10",
+                    "p90",
+                    "mean",
+                    "area-w mean",
+                    "area-w median",
+                    "VRI m3",
+                    "curve m3",
+                    "total ratio",
+                ],
+                _stats_rows_for_report(block["rows"]),
+            ),
+            "",
+        ]
+
+    sections: list[str] = [
+        "# P9.3 QC VRI level check",
+        "",
+        f"Generated: {summary['generated_at']}",
+        f"Status: **{summary['status']}**",
+        "",
+        "This is a level check, not a calibration. No factor is applied, no",
+        "curve is scaled, no curve array is written, and no basis conversion is",
+        "performed.",
+        "",
+        "## Method",
+        "",
+        "- Join the QC 21M IEQM sample to the 674 front-ended selected curves with",
+        "  the existing hierarchy: exact BEC + group + type-ecologique, then",
+        "  BEC + group, then group, then group-province, using the closest target",
+        "  and estate-join tie-break (smallest target distance, then CMAI",
+        "  distance, then UID).",
+        "- `area_ha = superficie`; `vmb_ha` is the `cat_co_cmp = 'TOT'` VRI",
+        "  gross merchantable volume; `age` is `cl_age` 20-year class midpoint",
+        "  when valid, otherwise `2023 - an_origine`, recorded in `age_source`.",
+        "- At-VRI-age eligibility: assigned curve non-empty, `vmb_ha > 0`,",
+        "  `1 <= age <= 200`, and `curve_at_vri_age > 0`.",
+        "- `curve_at_vri_age = np.interp(age, 1..200, chosen_volume)`;",
+        "  `ratio_at_vri_age = vmb_ha / curve_at_vri_age`.",
+        "- Age-100 cohorts are reported separately and are not pooled with exact",
+        "  ages: **exact age** `age_source = an_origine_2023` and `91 <= age <=",
+        "  110`; **age-class 90** and **age-class 110**",
+        "  `age_source = cl_age_midpoint` with `cl_age` `90` / `110`.",
+        "- For cohort members only, `curve_v100 = chosen_volume[99]` and",
+        "  `ratio_v100 = vmb_ha / curve_v100`. Cohort members must also satisfy",
+        "  the at-VRI-age eligibility and `curve_v100 > 0`; members excluded by",
+        "  those conditions are counted. Outside the cohorts `ratio_v100` is",
+        "  deliberately null; VRI current volume is not compared with V100.",
+        "",
+        "## Basis caveat",
+        "",
+        f"> {CAVEAT}",
+        "",
+        "The ratio therefore contains both the merchantable-vs-total basis",
+        "difference and stocking. It is not a correction factor and must not be",
+        "applied to any curve.",
+        "",
+        "## Inputs and hashes",
+        "",
+        _markdown_table(["input", "path", "sha256", "bytes"], input_rows),
+        "",
+        "## Sample and join",
+        "",
+        _markdown_table(["item", "polygons", "area_ha"], sample_rows),
+        "",
+        f"- Selected unique curves: **{join['selected_curve_count']}**.",
+        (
+            f"- Candidate keys: exact **{join['candidate_summary']['exact_keys']}**, "
+            f"BEC+group **{join['candidate_summary']['bec_group_keys']}**, "
+            f"group **{join['candidate_summary']['group_keys']}**, "
+            f"group-province **{join['candidate_summary']['group_province_keys']}**."
+        ),
+        "",
+        "### Age source",
+        "",
+        _markdown_table(["age_source", "polygons", "area_ha"], age_source_rows),
+        "",
+        "### Join level (all polygons)",
+        "",
+        _markdown_table(["match_level", "polygons", "area_ha"], level_rows),
+        "",
+        "### Join level (eligible polygons)",
+        "",
+        _markdown_table(["match_level", "polygons", "area_ha"], eligible_level_rows),
+        "",
+        "### Exclusions from the at-VRI-age comparison",
+        "",
+        _markdown_table(["reason", "polygons", "area_ha"], exclusion_rows),
+        "",
+    ]
+
+    sections += stats_section(
+        "Comparison 1: at the VRI age",
+        comparisons["at_vri_age"],
+        "Ratio = VRI `vmb_ha` / chosen curve volume at the polygon's VRI age.",
+    )
+    sections += stats_section(
+        "Comparison 2a: exact age-100 cohort (91-110)",
+        comparisons["age_100_exact"],
+        "Exact ages from `an_origine_2023`; ratio = VRI current volume / chosen "
+        "curve volume at age 100.",
+    )
+    sections += stats_section(
+        "Comparison 2b: age-class 90 cohort",
+        comparisons["age_100_class_90"],
+        "`cl_age = 90` class midpoint; reported separately and not pooled with "
+        "exact ages or class 110.",
+    )
+    sections += stats_section(
+        "Comparison 2c: age-class 110 cohort",
+        comparisons["age_100_class_110"],
+        "`cl_age = 110` class midpoint; reported separately and not pooled with "
+        "exact ages or class 90.",
+    )
+
+    sections += [
+        "## Plots",
+        "",
+        f"`{summary['plots']['path']}`",
+        "",
+        "Panels: (1) VRI volume vs curve at the VRI age with the 1:1 line;",
+        "(2) VRI volume vs chosen V100 for the exact age-100 cohort with the",
+        "1:1 line; (3) ratio distribution by group for comparison 1.",
+        (
+            f"Panel 3 is display-clipped to {PLOT_RATIO_CLIP[0]:g}-"
+            f"{PLOT_RATIO_CLIP[1]:g}; {summary['plots']['clip_counts']['below']} "
+            f"points are below and {summary['plots']['clip_counts']['above']} "
+            f"above the displayed range "
+            f"({summary['plots']['clip_counts']['share_outside']:.3%} of eligible "
+            "polygons). The statistics are computed on the full unclipped values."
+        ),
+        "",
+        "## Limitations",
+        "",
+        "- The QC 21M IEQM input is a per-feuillet sample, not a census; the",
+        "  ratios describe this sample only.",
+        (
+            f"- Of the {sample['polygons']:,} sample polygons, "
+            f"{sample['volume_polygons']:,} have positive `vmb_ha`; "
+            f"{sample['matched_polygons']:,} of those matched a curve and "
+            f"{no_age['polygons']:,} have no usable age. "
+            f"{no_volume['polygons']:,} polygons have no positive `vmb_ha`. "
+            "No group, BEC, type-ecologique, or candidate exclusion remains "
+            "among the positive-volume/age polygons."
+        ),
+        (
+            f"- The sample selects {join['selected_curve_count']} of the 674 "
+            "curves. The check covers those selected curves directly; it does "
+            "not evaluate the other curves against VRI polygons."
+        ),
+        (
+            f"- The exact age-100 cohort is small: "
+            f"{summary['cohorts']['exact_age_100']['definition_polygons']:,} "
+            "polygons meet the exact-age definition, and "
+            f"{summary['cohorts']['exact_age_100']['polygons']:,} are eligible "
+            f"({summary['cohorts']['exact_age_100']['excluded_not_eligible']:,} "
+            "excluded for no positive volume or no eligible curve); the "
+            f"eligible rows cover "
+            f"{_number(summary['cohorts']['exact_age_100']['area_ha'], 1)} ha, "
+            "with ages "
+            + ", ".join(
+                f"{age} ({count})"
+                for age, count in summary["cohorts"]["exact_age_100"][
+                    "age_counts"
+                ].items()
+            )
+            + ". Exact ages only appear when `cl_age` is missing or invalid, "
+            "because the valid class midpoint takes precedence over "
+            "`an_origine`; the cluster is not a representative age-100 sample."
+        ),
+        (
+            f"- The age-class 110 cohort is empty: the sample has "
+            f"{summary['cohorts']['age_class_110']['sample_polygons']} polygons "
+            "with `cl_age = 110`. It is reported as zero and is not pooled "
+            "with exact ages or class 90."
+        ),
+        (
+            "- VRI `vmb_ha` is gross merchantable and the curve is RSYC total "
+            "volume; the ratio contains that basis difference and stocking. "
+            "No conversion or factor is applied."
+        ),
+        "",
+        "## Verification",
+        "",
+        _markdown_table(["file", "sha256 before", "sha256 after", "unchanged"], hash_rows),
+        "",
+        f"- IEQM polygon rows: **{verification['row_count']:,}**.",
+        f"- Assigned curve rows: **{verification['assigned_polygons']:,}**.",
+        f"- Eligible rows: **{verification['eligible_polygons']:,}**.",
+        (
+            "- Every assigned UID exists in the 674-curve catalogue: "
+            f"**{verification['assigned_uids_in_catalog']}**."
+        ),
+        f"- Curve arrays written: **{verification['curve_arrays_written']}**.",
+        "- Factor applied / basis converted: **no**.",
+        "",
+        "## Artifacts",
+        "",
+        f"- `{_display_path(OUTPUT_DIR / 'qc_vri_join.parquet')}`",
+        f"- `{_display_path(OUTPUT_DIR / 'qc_vri_level_summary.json')}`",
+        f"- `{_display_path(OUTPUT_DIR / 'qc_vri_level_table.csv')}`",
+        f"- `{_display_path(OUTPUT_DIR / 'REPORT_qc_vri_level_check.md')}`",
+        f"- `{summary['plots']['path']}`",
+        f"- `{_display_path(DURABLE_REPORT_PATH)}`",
+        "",
+        "## Caveat and gate",
+        "",
+        f"> {CAVEAT}",
+        "",
+        "P9.4 lock is **not** performed. The gate remains: the user reviews this",
+        "table and the plots and says \"looks ok\" before the QC curve set is",
+        "locked.",
+        "",
+    ]
+    return "\n".join(sections)
+
+
+def _write_panels(frame: pd.DataFrame, output_path: Path) -> dict[str, Any]:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    eligible = frame.loc[frame["eligible_at_vri_age"]].copy()
+    exact = frame.loc[frame["cohort_exact_age100"]].copy()
+
+    ink = "#1f2933"
+    muted = "#6b7280"
+    grid = "#d9d4cc"
+    background = "#fbfaf7"
+    accent = "#c8553d"
+    blue = "#1d3557"
+
+    figure, axes = plt.subplots(
+        1, 3, figsize=(16.5, 5.8), facecolor=background
+    )
+    figure.subplots_adjust(
+        left=0.055, right=0.985, top=0.83, bottom=0.12, wspace=0.28
+    )
+
+    def scatter_panel(
+        axis: Any,
+        values_x: np.ndarray,
+        values_y: np.ndarray,
+        title: str,
+        xlabel: str,
+        ylabel: str,
+    ) -> None:
+        if values_x.size > 20_000:
+            rng = np.random.default_rng(20261206)
+            sample = rng.choice(values_x.size, size=20_000, replace=False)
+            values_x = values_x[sample]
+            values_y = values_y[sample]
+        limit = float(max(np.max(values_x), np.max(values_y), 1.0)) * 1.04
+        axis.scatter(
+            values_x,
+            values_y,
+            s=3,
+            alpha=0.14,
+            color=blue,
+            linewidths=0,
+            rasterized=True,
+        )
+        axis.plot(
+            [0.0, limit],
+            [0.0, limit],
+            color=accent,
+            linewidth=1.4,
+            linestyle="--",
+            label="1:1",
+        )
+        axis.set_xlim(0.0, limit)
+        axis.set_ylim(0.0, limit)
+        axis.set_xlabel(xlabel)
+        axis.set_ylabel(ylabel)
+        axis.set_title(title, loc="left", color=ink, fontweight="bold")
+        axis.grid(color=grid, linewidth=0.7, alpha=0.6)
+        axis.set_axisbelow(True)
+        axis.legend(frameon=False, fontsize=8, loc="upper left")
+
+    axis = axes[0]
+    values_x = eligible["curve_at_vri_age"].to_numpy(float)
+    values_y = eligible["vmb_ha"].to_numpy(float)
+    median = float(np.median(eligible["ratio_at_vri_age"].to_numpy(float)))
+    scatter_panel(
+        axis,
+        values_x,
+        values_y,
+        f"A. At VRI age (n={len(eligible):,}; median ratio {median:.2f})",
+        "chosen curve volume (m3/ha)",
+        "VRI vmb_ha (m3/ha)",
+    )
+
+    axis = axes[1]
+    if exact.empty:
+        axis.text(
+            0.5,
+            0.5,
+            "no exact age-100 cohort polygons",
+            ha="center",
+            va="center",
+            transform=axis.transAxes,
+            color=muted,
+        )
+        axis.set_title("B. Exact age 91-110 (n=0)", loc="left", color=ink)
+    else:
+        values_x = exact["curve_v100"].to_numpy(float)
+        values_y = exact["vmb_ha"].to_numpy(float)
+        median = float(np.median(exact["ratio_v100"].to_numpy(float)))
+        scatter_panel(
+            axis,
+            values_x,
+            values_y,
+            f"B. Exact age 91-110 (n={len(exact):,}; median ratio {median:.2f})",
+            "chosen curve V100 (m3/ha)",
+            "VRI vmb_ha (m3/ha)",
+        )
+
+    axis = axes[2]
+    groups = [
+        group for group in GROUP_ORDER if group in set(eligible["group"])
+    ]
+    data = [
+        eligible.loc[eligible["group"] == group, "ratio_at_vri_age"].to_numpy(float)
+        for group in groups
+    ]
+    if data:
+        boxplot = axis.boxplot(
+            data,
+            whis=(5, 95),
+            showfliers=False,
+            patch_artist=True,
+            widths=0.55,
+            medianprops={"color": accent, "linewidth": 1.6},
+            whiskerprops={"color": ink, "linewidth": 0.9},
+            capprops={"color": ink, "linewidth": 0.9},
+            boxprops={"edgecolor": ink, "linewidth": 0.9},
+        )
+        for patch in boxplot["boxes"]:
+            patch.set_facecolor("#cfe3df")
+            patch.set_alpha(0.9)
+        weighted_medians = [
+            _weighted_quantile(
+                part["ratio_at_vri_age"].to_numpy(float),
+                part["area_ha"].to_numpy(float),
+                0.50,
+            )
+            for part in (
+                eligible.loc[eligible["group"] == group] for group in groups
+            )
+        ]
+        axis.plot(
+            np.arange(1, len(groups) + 1),
+            weighted_medians,
+            linestyle="none",
+            marker="D",
+            markersize=5,
+            color=blue,
+            label="area-weighted median",
+        )
+        labels = [
+            f"{group.replace('_', ' ')}\n(n={len(part):,})"
+            for group, part in zip(groups, data, strict=True)
+        ]
+        axis.set_xticks(np.arange(1, len(groups) + 1), labels)
+        axis.legend(frameon=False, fontsize=8, loc="upper right")
+    all_ratios = eligible["ratio_at_vri_age"].to_numpy(float)
+    below = int((all_ratios < PLOT_RATIO_CLIP[0]).sum())
+    above = int((all_ratios > PLOT_RATIO_CLIP[1]).sum())
+    share_outside = (below + above) / all_ratios.size if all_ratios.size else 0.0
+    axis.axhline(1.0, color=accent, linewidth=1.2, linestyle="--", alpha=0.8)
+    axis.set_xlim(0.4, len(groups) + 0.6)
+    axis.set_ylim(PLOT_RATIO_CLIP[0], PLOT_RATIO_CLIP[1])
+    axis.set_ylabel("VRI / curve at VRI age")
+    axis.set_xlabel(
+        f"display clip {PLOT_RATIO_CLIP[0]:g}-{PLOT_RATIO_CLIP[1]:g}: "
+        f"{below} below, {above} above ({share_outside:.1%})",
+        fontsize=8,
+        color=muted,
+    )
+    axis.set_title(
+        f"C. Ratio by group (clipped {PLOT_RATIO_CLIP[0]:g}-{PLOT_RATIO_CLIP[1]:g})",
+        loc="left",
+        color=ink,
+        fontweight="bold",
+    )
+    axis.grid(axis="y", color=grid, linewidth=0.7, alpha=0.6)
+    axis.set_axisbelow(True)
+
+    figure.suptitle(
+        "P9.3 QC VRI level check | QC 21M IEQM vs 674 front-ended RSYC curves",
+        x=0.055,
+        ha="left",
+        fontsize=14,
+        color=ink,
+        fontweight="bold",
+    )
+    figure.text(
+        0.055,
+        0.885,
+        "VRI vmb_ha is gross merchantable; RSYC is total volume. "
+        "Ratio is a level check only; no conversion applied.",
+        ha="left",
+        fontsize=9,
+        color=muted,
+    )
+    figure.savefig(
+        output_path,
+        dpi=150,
+        facecolor=background,
+        bbox_inches="tight",
+    )
+    plt.close(figure)
+    return {
+        "below": below,
+        "above": above,
+        "share_outside": float(share_outside),
+    }
+
+
+def _format_table_value(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, (float, np.floating)):
+        if not np.isfinite(value):
+            return ""
+        return f"{float(value):.10g}"
+    return str(value)
+
+
+def _write_table(path: Path, rows: list[dict[str, Any]]) -> None:
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=TABLE_FIELDS)
+        writer.writeheader()
+        for row in rows:
+            writer.writerow(
+                {
+                    field: _format_table_value(row.get(field))
+                    for field in TABLE_FIELDS
+                }
+            )
+
+
+def main() -> int:
+    _require(
+        qc_pilot.METRICS_PATH == METRICS_PATH,
+        f"qc_pilot metrics path changed: {qc_pilot.METRICS_PATH}",
+    )
+    _require(
+        qc_pilot.PRIOR_PATH == PRIOR_PATH,
+        f"qc_pilot prior path changed: {qc_pilot.PRIOR_PATH}",
+    )
+    _require(
+        qc_pilot.TYPE_DIST_PATH == TYPE_DIST_PATH,
+        f"qc_pilot type-distribution path changed: {qc_pilot.TYPE_DIST_PATH}",
+    )
+
+    curves_hash_before = _sha256(CURVES_PATH)
+    raw_hash_before = _sha256(RAW_CATALOGUE_PATH)
+
+    gpkg_path = qc_pilot._ensure_gpkg(GPKG_PATH, GPKG_ZIP_PATH)
+    inputs = {
+        "curves": _input_record(CURVES_PATH),
+        "metrics": _input_record(METRICS_PATH),
+        "prior_crosswalk": _input_record(PRIOR_PATH),
+        "type_eco_distribution": _input_record(TYPE_DIST_PATH),
+        "raw_qc_catalogue": _input_record(RAW_CATALOGUE_PATH),
+        "ieqm_gpkg": _input_record(gpkg_path),
+    }
+
+    curves = qc_pilot.load_curves(CURVES_PATH)
+    catalog, catalog_frame = qc_pilot.load_catalog(curves)
+    lookup = qc_pilot.build_lookup(catalog)
+    classifier = qc_pilot._load_stratum_classifier()
+    ieqm = qc_pilot.load_ieqm(gpkg_path)
+    frame = qc_pilot.assign_curves(ieqm, catalog, lookup, classifier)
+
+    frame = frame.copy()
+    frame["area_ha"] = pd.to_numeric(frame["superficie"], errors="coerce").fillna(0.0)
+    frame["vmb_ha"] = pd.to_numeric(frame["vmb_ha"], errors="coerce")
+    ages = pd.to_numeric(frame["age_vri_years"], errors="coerce").to_numpy(float)
+
+    assigned = frame["assigned_qc_uid"].fillna("").astype(str)
+    assigned_mask = assigned.ne("").to_numpy()
+    vmb = frame["vmb_ha"].to_numpy(float)
+    valid_volume = np.isfinite(vmb) & (vmb > 0.0)
+    valid_age = np.isfinite(ages) & (ages >= 1.0) & (ages <= CURVE_POINTS)
+
+    curve_at_vri_age, curve_v100 = _assign_curve_volumes(frame, catalog)
+    curve_positive = np.isfinite(curve_at_vri_age) & (curve_at_vri_age > 0.0)
+    eligible = assigned_mask & valid_volume & valid_age & curve_positive
+
+    ratio_at_vri_age = np.full(len(frame), np.nan, dtype=float)
+    ratio_at_vri_age[eligible] = vmb[eligible] / curve_at_vri_age[eligible]
+
+    age_source = frame["age_source"].fillna("").astype(str)
+    age_class = frame["cl_age"].map(_age_class_text)
+    exact_definition = (
+        (age_source == "an_origine_2023").to_numpy()
+        & (ages >= EXACT_AGE_MIN)
+        & (ages <= EXACT_AGE_MAX)
+    )
+    class_90_definition = (
+        (age_source == "cl_age_midpoint").to_numpy()
+        & age_class.eq(AGE_CLASS_MIDPOINTS[0]).to_numpy()
+    )
+    class_110_definition = (
+        (age_source == "cl_age_midpoint").to_numpy()
+        & age_class.eq(AGE_CLASS_MIDPOINTS[1]).to_numpy()
+    )
+    v100_positive = np.isfinite(curve_v100) & (curve_v100 > 0.0)
+    exact_age = exact_definition & eligible & v100_positive
+    class_90 = class_90_definition & eligible & v100_positive
+    class_110 = class_110_definition & eligible & v100_positive
+    cohort_member = exact_age | class_90 | class_110
+    ratio_v100 = np.full(len(frame), np.nan, dtype=float)
+    ratio_v100[cohort_member] = vmb[cohort_member] / curve_v100[cohort_member]
+
+    frame["vmb_ha"] = vmb
+    frame["curve_at_vri_age"] = curve_at_vri_age
+    frame["ratio_at_vri_age"] = ratio_at_vri_age
+    frame["curve_v100"] = curve_v100
+    frame["ratio_v100"] = ratio_v100
+    frame["eligible_at_vri_age"] = eligible
+    frame["cohort_exact_age100"] = exact_age
+    frame["cohort_age_class"] = np.select(
+        [class_90, class_110],
+        ["cl_age_90", "cl_age_110"],
+        default="",
+    )
+    frame["cohort_label"] = np.select(
+        [exact_age, class_90, class_110],
+        [EXACT_COHORT, CLASS_90_COHORT, CLASS_110_COHORT],
+        default="",
+    )
+    frame["curve_group"] = frame["assigned_qc_uid"].fillna("").astype(str).map(
+        lambda uid: catalog[uid].group if uid in catalog else ""
+    )
+    frame["target_cmai_age_years"] = pd.to_numeric(
+        frame["target_cmai_age_years"], errors="coerce"
+    )
+    frame["curve_cmai_age_years"] = frame["assigned_qc_uid"].fillna("").astype(str).map(
+        lambda uid: catalog[uid].cmai_age if uid in catalog else np.nan
+    )
+
+    exclusion_reason = pd.Series("eligible", index=frame.index, dtype=object)
+    exclusion_reason.loc[~assigned_mask] = frame.loc[
+        ~assigned_mask, "match_level"
+    ].astype(str)
+    exclusion_reason.loc[assigned_mask & ~valid_volume] = "no_volume"
+    exclusion_reason.loc[
+        assigned_mask & valid_volume & ~valid_age
+    ] = "age_out_of_range"
+    exclusion_reason.loc[
+        assigned_mask & valid_volume & valid_age & ~curve_positive
+    ] = "curve_zero_at_age"
+    frame["exclusion_reason"] = exclusion_reason
+
+    comparisons = {
+        "at_vri_age": _comparison_block(
+            _comparison_rows(
+                frame.loc[eligible],
+                "at_vri_age",
+                "all_eligible",
+                "ratio_at_vri_age",
+                "curve_at_vri_age",
+            )
+        ),
+        "age_100_exact": _comparison_block(
+            _comparison_rows(
+                frame.loc[exact_age],
+                "age_100_exact",
+                EXACT_COHORT,
+                "ratio_v100",
+                "curve_v100",
+            )
+        ),
+        "age_100_class_90": _comparison_block(
+            _comparison_rows(
+                frame.loc[class_90],
+                "age_100_class",
+                CLASS_90_COHORT,
+                "ratio_v100",
+                "curve_v100",
+            )
+        ),
+        "age_100_class_110": _comparison_block(
+            _comparison_rows(
+                frame.loc[class_110],
+                "age_100_class",
+                CLASS_110_COHORT,
+                "ratio_v100",
+                "curve_v100",
+            )
+        ),
+    }
+
+    eligible_frame = frame.loc[eligible]
+    matched_frame = frame.loc[assigned_mask]
+    volume_frame = frame.loc[valid_volume]
+    exclusion_rows = _exclusion_table(frame)
+    selected_uids = set(eligible_frame["assigned_qc_uid"])
+    _require(
+        all(uid in catalog for uid in selected_uids),
+        "an eligible assigned UID is missing from the curve catalogue",
+    )
+    _require(
+        not np.isfinite(ratio_v100[~cohort_member]).any(),
+        "ratio_v100 was populated outside the age-100 cohorts",
+    )
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    plot_path = OUTPUT_DIR / "qc_vri_level_check_panels.png"
+    clip_counts = _write_panels(frame, plot_path)
+
+    curves_hash_after = _sha256(CURVES_PATH)
+    raw_hash_after = _sha256(RAW_CATALOGUE_PATH)
+    _require(
+        curves_hash_before == curves_hash_after,
+        "tmp/qc_yield/qc_tail_closure/curves.json changed during the run",
+    )
+    _require(
+        raw_hash_before == raw_hash_after,
+        "ui/public/data/yield_curves/province/QC.json changed during the run",
+    )
+
+    table_rows: list[dict[str, Any]] = []
+    for key in (
+        "at_vri_age",
+        "age_100_exact",
+        "age_100_class_90",
+        "age_100_class_110",
+    ):
+        table_rows.extend(comparisons[key]["rows"])
+
+    summary: dict[str, Any] = {
+        "artifact": "qc_vri_level_check_v1",
+        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "status": "level_check_only_no_factor_no_conversion",
+        "caveat": CAVEAT,
+        "inputs": inputs,
+        "sample": {
+            "polygons": len(frame),
+            "area_ha": float(frame["area_ha"].sum()),
+            "volume_polygons": int(valid_volume.sum()),
+            "volume_area_ha": float(volume_frame["area_ha"].sum()),
+            "matched_polygons": int(assigned_mask.sum()),
+            "matched_area_ha": float(matched_frame["area_ha"].sum()),
+            "eligible_polygons": int(eligible.sum()),
+            "eligible_area_ha": float(eligible_frame["area_ha"].sum()),
+            "eligible_area_share_of_total": (
+                float(eligible_frame["area_ha"].sum() / frame["area_ha"].sum())
+                if frame["area_ha"].sum() > 0.0
+                else None
+            ),
+            "zero_area_polygons": int((frame["area_ha"] <= 0.0).sum()),
+        },
+        "join": {
+            "hierarchy": [
+                "exact_bec_group_type",
+                "bec_group",
+                "group",
+                "group_province",
+                "no_curve_candidate",
+            ],
+            "levels": _count_table(frame, "match_level"),
+            "eligible_levels": _count_table(eligible_frame, "match_level"),
+            "age_sources": _count_table(frame, "age_source"),
+            "eligible_age_sources": _count_table(eligible_frame, "age_source"),
+            "candidate_summary": {
+                "exact_keys": len(lookup.exact),
+                "bec_group_keys": len(lookup.bec_group),
+                "group_keys": len(lookup.group),
+                "group_province_keys": len(lookup.group_province),
+                "max_candidates_exact": int(
+                    max((len(uids) for uids in lookup.exact.values()), default=0)
+                ),
+                "max_candidates_bec_group": int(
+                    max((len(uids) for uids in lookup.bec_group.values()), default=0)
+                ),
+                "max_candidates_group": int(
+                    max((len(uids) for uids in lookup.group.values()), default=0)
+                ),
+            },
+            "selected_curve_count": int(eligible_frame["assigned_qc_uid"].nunique()),
+            "eligible_match_candidate_count_median": (
+                float(eligible_frame["match_candidate_count"].median())
+                if len(eligible_frame)
+                else None
+            ),
+            "eligible_ambiguity_count_median": (
+                float(eligible_frame["ambiguity_count"].median())
+                if len(eligible_frame)
+                else None
+            ),
+        },
+        "exclusions": {
+            "polygons": int(len(frame) - int(eligible.sum())),
+            "area_ha": float(
+                frame.loc[~eligible, "area_ha"].sum()
+            ),
+            "rows": exclusion_rows,
+        },
+        "cohorts": {
+            "exact_age_100": {
+                "label": EXACT_COHORT,
+                "definition": (
+                    "age_source = an_origine_2023 and 91 <= age <= 110"
+                ),
+                "definition_polygons": int(exact_definition.sum()),
+                "polygons": int(exact_age.sum()),
+                "area_ha": float(frame.loc[exact_age, "area_ha"].sum()),
+                "excluded_not_eligible": int(
+                    exact_definition.sum() - exact_age.sum()
+                ),
+                "age_counts": {
+                    str(int(age)): int(count)
+                    for age, count in frame.loc[exact_age, "age_vri_years"]
+                    .value_counts()
+                    .sort_index()
+                    .items()
+                },
+            },
+            "age_class_90": {
+                "label": CLASS_90_COHORT,
+                "definition": "age_source = cl_age_midpoint and cl_age = 90",
+                "definition_polygons": int(class_90_definition.sum()),
+                "polygons": int(class_90.sum()),
+                "area_ha": float(frame.loc[class_90, "area_ha"].sum()),
+                "excluded_not_eligible": int(
+                    class_90_definition.sum() - class_90.sum()
+                ),
+                "sample_polygons": int(age_class.eq("90").sum()),
+            },
+            "age_class_110": {
+                "label": CLASS_110_COHORT,
+                "definition": "age_source = cl_age_midpoint and cl_age = 110",
+                "definition_polygons": int(class_110_definition.sum()),
+                "polygons": int(class_110.sum()),
+                "area_ha": float(frame.loc[class_110, "area_ha"].sum()),
+                "excluded_not_eligible": int(
+                    class_110_definition.sum() - class_110.sum()
+                ),
+                "sample_polygons": int(age_class.eq("110").sum()),
+                "note": (
+                    "The 21M sample contains zero polygons with cl_age = 110; "
+                    "the cohort is empty and is reported as zero, not pooled."
+                ),
+            },
+        },
+        "comparisons": comparisons,
+        "plots": {
+            "path": _display_path(plot_path),
+            "panels": [
+                "VRI volume vs curve at VRI age, 1:1",
+                "VRI volume vs curve V100, exact age 91-110, 1:1",
+                "ratio by group, display-clipped",
+            ],
+            "ratio_clip": list(PLOT_RATIO_CLIP),
+            "clip_counts": clip_counts,
+        },
+        "verification": {
+            "row_count": len(frame),
+            "assigned_polygons": int(assigned_mask.sum()),
+            "eligible_polygons": int(eligible.sum()),
+            "assigned_uids_in_catalog": True,
+            "curve_arrays_written": False,
+            "curve_arrays_unchanged": curves_hash_before == curves_hash_after,
+            "raw_catalogue_unchanged": raw_hash_before == raw_hash_after,
+            "factor_applied": False,
+            "basis_conversion_applied": False,
+            "hashes_before_after": {
+                "qc_tail_closure_curves_json": {
+                    "before": curves_hash_before,
+                    "after": curves_hash_after,
+                    "unchanged": curves_hash_before == curves_hash_after,
+                },
+                "raw_qc_catalogue_json": {
+                    "before": raw_hash_before,
+                    "after": raw_hash_after,
+                    "unchanged": raw_hash_before == raw_hash_after,
+                },
+            },
+        },
+    }
+    _require(
+        summary["sample"]["eligible_polygons"] == summary["verification"]["eligible_polygons"],
+        "eligible count mismatch",
+    )
+    _require(
+        summary["sample"]["matched_polygons"] == summary["verification"]["assigned_polygons"],
+        "assigned count mismatch",
+    )
+
+    _write_table(OUTPUT_DIR / "qc_vri_level_table.csv", table_rows)
+
+    parquet_columns = [
+        "geocode",
+        "area_ha",
+        "group",
+        "bec",
+        "type_eco",
+        "cl_age",
+        "age_vri_years",
+        "age_source",
+        "assigned_qc_uid",
+        "curve_group",
+        "match_level",
+        "match_candidate_count",
+        "ambiguity_count",
+        "target_cmai_age_years",
+        "curve_cmai_age_years",
+        "vmb_ha",
+        "curve_at_vri_age",
+        "ratio_at_vri_age",
+        "curve_v100",
+        "ratio_v100",
+        "eligible_at_vri_age",
+        "exclusion_reason",
+        "cohort_exact_age100",
+        "cohort_age_class",
+        "cohort_label",
+    ]
+    frame.loc[:, parquet_columns].to_parquet(
+        OUTPUT_DIR / "qc_vri_join.parquet", index=False
+    )
+
+    summary_path = OUTPUT_DIR / "qc_vri_level_summary.json"
+    summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    report = _build_report(summary)
+    (OUTPUT_DIR / "REPORT_qc_vri_level_check.md").write_text(
+        report, encoding="utf-8"
+    )
+    DURABLE_REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    DURABLE_REPORT_PATH.write_text(report, encoding="utf-8")
+
+    at_age = comparisons["at_vri_age"]["overall"]
+    exact = comparisons["age_100_exact"]["overall"]
+    class_90 = comparisons["age_100_class_90"]["overall"]
+    class_110 = comparisons["age_100_class_110"]["overall"]
+    print(
+        f"polygons={len(frame):,} volume={int(valid_volume.sum()):,} "
+        f"matched={int(assigned_mask.sum()):,} eligible={int(eligible.sum()):,} "
+        f"selected_curves={eligible_frame['assigned_qc_uid'].nunique()} "
+        f"curves={len(catalog_frame)}"
+    )
+    print(
+        "at_vri_age: "
+        f"n={at_age['polygons']:,} area={at_age['area_ha']:,.0f} "
+        f"median={_number(at_age['median'])} p10={_number(at_age['p10'])} "
+        f"p90={_number(at_age['p90'])} "
+        f"aw_mean={_number(at_age['area_weighted_mean'])} "
+        f"aw_median={_number(at_age['area_weighted_median'])} "
+        f"total_ratio={_number(at_age['total_ratio'])}"
+    )
+    print(
+        "age100_exact: "
+        f"n={exact['polygons']:,} area={exact['area_ha']:,.0f} "
+        f"median={_number(exact['median'])} p10={_number(exact['p10'])} "
+        f"p90={_number(exact['p90'])} "
+        f"aw_mean={_number(exact['area_weighted_mean'])} "
+        f"aw_median={_number(exact['area_weighted_median'])} "
+        f"total_ratio={_number(exact['total_ratio'])}"
+    )
+    print(
+        "age_class_90: "
+        f"n={class_90['polygons']:,} area={class_90['area_ha']:,.0f} "
+        f"median={_number(class_90['median'])} p10={_number(class_90['p10'])} "
+        f"p90={_number(class_90['p90'])} "
+        f"aw_median={_number(class_90['area_weighted_median'])} "
+        f"total_ratio={_number(class_90['total_ratio'])}"
+    )
+    print(
+        "age_class_110: "
+        f"n={class_110['polygons']:,} area={class_110['area_ha']:,.0f} "
+        f"median={_number(class_110['median'])} p10={_number(class_110['p10'])} "
+        f"p90={_number(class_110['p90'])} "
+        f"aw_median={_number(class_110['area_weighted_median'])} "
+        f"total_ratio={_number(class_110['total_ratio'])}"
+    )
+    print(
+        "exclusions: "
+        + ", ".join(
+            f"{row['reason']}={row['polygons']:,}" for row in exclusion_rows
+        )
+    )
+    print(
+        "hashes unchanged: "
+        f"curves={curves_hash_before == curves_hash_after} "
+        f"raw_catalogue={raw_hash_before == raw_hash_after}"
+    )
+    print(f"outputs: {OUTPUT_DIR}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

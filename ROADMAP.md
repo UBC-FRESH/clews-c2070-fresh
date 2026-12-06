@@ -5,7 +5,7 @@
 | Phase | Parent issue | Branch | Status |
 | --- | --- | --- | --- |
 | P4 BC/QC yield-curve sufficiency | #32 (closed 2026-12-06) | `feature/p4-bc-qc-yield-curve` (deleted after merge) | complete (PR #38 squash-merged as `8c52cec` on 2026-12-06; no tag/release) |
-| P9 National VRI-calibrated yield layer | #40 (open) | `feature/p9-national-vri-calibrated-yield` | active (P9.1 accepted 2026-12-06; P9.2 reset to QC front-end verification and verified 2026-12-06, awaiting review; P9.3 QC VRI level check; P9.4 lock; P9.5 closeout; no Option A calibration, basis conversion, scaling, tag, or merge) |
+| P9 National VRI-calibrated yield layer | #40 (open) | `feature/p9-national-vri-calibrated-yield` | active (P9.1 accepted 2026-12-06; P9.2 reset to QC front-end verification and verified 2026-12-06, awaiting review; P9.3 QC VRI level check implemented 2026-12-06, awaiting user review; P9.4 lock not started; P9.5 closeout; no Option A calibration, basis conversion, scaling, tag, or merge) |
 
 This map covers phases on the UBC-FRESH phase/task workflow surface. Legacy
 phases below keep their historical inline parent and branch metadata.
@@ -363,9 +363,10 @@ Parent issue: #40 (open)
 Branch: `feature/p9-national-vri-calibrated-yield`
 Planning: `planning/p9-national-vri-calibrated-yield.md`
 Status: active (P9.1 accepted 2026-12-06; P9.2 reset to QC front-end
-verification and verified 2026-12-06, awaiting review; P9.3 QC VRI level check;
-P9.4 lock; P9.5 closeout. No Option A per-polygon calibration, no basis
-conversion, no scaling, no tag or merge.)
+verification and verified 2026-12-06, awaiting review; P9.3 QC VRI level check
+implemented 2026-12-06, awaiting user review; P9.4 lock not started; P9.5
+closeout. No Option A per-polygon calibration, no basis conversion, no scaling,
+no tag or merge.)
 
 Goal: replicate the BC front-ended RSYC method for Quebec. Fit the existing QC
 smoothstep front end to the 674 raw QC RSYC curves so each curve's CMAI age
@@ -411,16 +412,25 @@ P9.4.
   `tmp/qc_yield/qc_front_end_check/`. Awaiting review. The earlier
   `qc_pilot.py`/BFEC-net/gross-QC/BC-proxy outputs are a quarantined diagnostic
   negative result, not calibration.
-- [ ] P9.3 QC VRI level check. Join the QC 21M IEQM sample to the 674 curve keys
-  with the existing hierarchy (tile/BEC/group/species, exact type-ecologique
-  where available, then BEC+group, group, group-province), assign one curve per
-  polygon by closest target and the estate-join tie-break, and report the
-  at-VRI-age ratio (BC-comparable) plus the age-100 cohort (exact VRI age
-  91-110; age-class 90/110 reported separately). Report median/p10/p90,
-  area-weighted ratio, sample size, and 1:1 plots. Label the VRI gross
-  merchantable vs RSYC total-volume difference as a level-check caveat, not a
-  conversion. Gate: user reviews the table and plots and says "looks ok" before
-  P9.4 lock.
+- [x] P9.3 QC VRI level check (implemented 2026-12-06; awaiting user review).
+  Join the QC 21M IEQM sample to the 674 curve keys with the existing
+  `qc_pilot` hierarchy (exact BEC + group + type-ecologique where available,
+  then BEC + group, group, group-province), assign one curve per polygon by
+  closest target and the estate-join tie-break, and report the at-VRI-age
+  ratio (BC-comparable) plus the age-100 cohort (exact VRI age 91-110;
+  age-class 90/110 reported separately). Result: 256,992 polygons /
+  1,747,151.9 ha; 189,818 positive `vmb_ha`; 119,243 matched and eligible
+  (672,425.7 ha, 46 unique curves); 67,174 `no_volume` and 70,575 `no_age`
+  exclusions. At-VRI-age median 2.2272, p10 1.1151, p90 3.8647, mean 2.4981,
+  area-weighted mean 2.4339, area-weighted median 2.1845, total ratio 1.9899.
+  Exact age-100: 185 eligible (of 215 meeting the definition), median 1.4537,
+  p10 0.9934, p90 1.9052, total ratio 1.4018. Age-class 90: 4,467 polygons,
+  median 1.1962, p10 0.6449, p90 1.8503, total ratio 1.1919. Age-class 110:
+  zero polygons in the sample; empty cohort reported, not pooled. 1:1 plots
+  and per-polygon join written under `tmp/qc_yield/qc_vri_level_check/`.
+  Raw curve hashes unchanged; no factor, scaling, or basis conversion. Durable
+  report: `notes/reports/p9.3-qc-vri-check.md`. Gate: user reviews the table and
+  plots and says "looks ok" before P9.4 lock; P9.4 is not started.
 - [ ] P9.4 Lock. Freeze the 674-curve QC set after the P9.3 gate; record the
   curve payload SHA-256, raw catalogue hash, curve count, and accepted evidence
   in `notes/reports/p9.4-qc-curve-lock.md` and
