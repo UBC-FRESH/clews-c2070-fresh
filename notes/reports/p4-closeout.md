@@ -232,16 +232,16 @@ is not claimed green.
   was created later and is a native sub-issue of #32.
 - **Branch from `main`:** deviation. The P4 branch was created from
   `feature/osecan-zonal-bc-supply` at `1cdf9a7`, not from `main`, to preserve
-  the prepared v4.17 state. The merge base with `main` is `717a969`; after the
-  `origin/main` merge the branch is 539 commits ahead of `main` and 0 behind.
-  ADR 0010 section 4 records the decision. The branch was not rewritten and no
-  force push was used.
+  the prepared v4.17 state. The merge base with `main` is `717a969`; merge
+  commit `18d5fd0` is 539 commits ahead of `main` and 0 behind, and the
+  closeout docs commit sits on top. ADR 0010 section 4 records the decision.
+  The branch was not rewritten and no force push was used.
 - **Main merge:** `origin/main` at `71b3d45` was merged into the branch as
   `18d5fd0`. The only conflict was `docs/data-repository-runbook.md`; the
   resolution takes main's Arbutus project-id `publicurl` and keeps the
   branch's new-cloud addressing note.
-- **Commit messages that start with task IDs:** 43 of the 43 P4 task commits
-  in `1cdf9a7..HEAD` start with `P4.0`-`P4.6`. The only non-P4 commits in that
+- **Commit messages that start with task IDs:** every P4 task commit in
+  `1cdf9a7..HEAD` starts with `P4.0`-`P4.6`. The only non-P4 commits in that
   range are the merged `main` commit `71b3d45` and merge commit `18d5fd0`.
 - **Gates for each commit:** sections 3 and 8.
 - **Roadmap and changelog in step:** P4.0-P4.6 update `ROADMAP.md`,
