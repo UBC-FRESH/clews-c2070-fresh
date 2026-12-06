@@ -6,9 +6,14 @@ sample to the final 674 front-ended QC curves and reports
 
     ratio_at_vri_age = VRI vmb_ha / chosen curve volume at the VRI age
 
-and, for the age-100 cohorts only,
+and, for the exact age-100 cohort only,
 
     ratio_v100 = VRI vmb_ha / chosen curve volume at age 100.
+
+The age-class 90 and age-class 110 cohorts are **not** age-100 cohorts.  They
+are compared at their own class midpoints:
+
+    ratio_at_class_age = VRI vmb_ha / chosen curve volume at age 90 or 110.
 
 No factor is applied to any curve, no curve is scaled, no curve array is
 written, and no VRI or curve volume is converted between bases.
@@ -98,8 +103,8 @@ EXACT_AGE_MIN = 91
 EXACT_AGE_MAX = 110
 AGE_CLASS_MIDPOINTS = ("90", "110")
 EXACT_COHORT = "age_100_exact_91_110"
-CLASS_90_COHORT = "age_100_class_90"
-CLASS_110_COHORT = "age_100_class_110"
+CLASS_90_COHORT = "age_class_90_midpoint_90"
+CLASS_110_COHORT = "age_class_110_midpoint_110"
 GROUP_ORDER = ("spruce_fir", "pine", "deciduous", "larch", "conifer_mixed")
 EXCLUSION_ORDER = (
     "no_volume",
@@ -516,15 +521,18 @@ def _build_report(summary: dict[str, Any]) -> str:
         "  `1 <= age <= 200`, and `curve_at_vri_age > 0`.",
         "- `curve_at_vri_age = np.interp(age, 1..200, chosen_volume)`;",
         "  `ratio_at_vri_age = vmb_ha / curve_at_vri_age`.",
-        "- Age-100 cohorts are reported separately and are not pooled with exact",
-        "  ages: **exact age** `age_source = an_origine_2023` and `91 <= age <=",
-        "  110`; **age-class 90** and **age-class 110**",
-        "  `age_source = cl_age_midpoint` with `cl_age` `90` / `110`.",
-        "- For cohort members only, `curve_v100 = chosen_volume[99]` and",
-        "  `ratio_v100 = vmb_ha / curve_v100`. Cohort members must also satisfy",
-        "  the at-VRI-age eligibility and `curve_v100 > 0`; members excluded by",
-        "  those conditions are counted. Outside the cohorts `ratio_v100` is",
-        "  deliberately null; VRI current volume is not compared with V100.",
+        "- Exact age-100 cohort: `age_source = an_origine_2023` and",
+        "  `91 <= age <= 110`; compared with `chosen_volume[99]` (V100), with",
+        "  fields `curve_v100` and `ratio_v100`.",
+        "- Age-class cohorts are **not** age-100 ratios: class 90",
+        "  (`age_source = cl_age_midpoint`, `cl_age = 90`) is compared with the",
+        "  chosen curve at age 90, and class 110 at age 110, with fields",
+        "  `curve_at_class_age` and `ratio_at_class_age`. They are reported",
+        "  separately and are not pooled with exact ages or with each other.",
+        "- Cohort members must satisfy the at-VRI-age eligibility; the exact",
+        "  cohort also requires `curve_v100 > 0`, and each class cohort requires",
+        "  a positive curve at its own midpoint. Excluded members are counted.",
+        "  Ratios are null outside the relevant cohort.",
         "",
         "## Basis caveat",
         "",
@@ -580,16 +588,18 @@ def _build_report(summary: dict[str, Any]) -> str:
         "curve volume at age 100.",
     )
     sections += stats_section(
-        "Comparison 2b: age-class 90 cohort",
-        comparisons["age_100_class_90"],
-        "`cl_age = 90` class midpoint; reported separately and not pooled with "
-        "exact ages or class 110.",
+        "Comparison 2b: age-class 90 at midpoint 90 (not age-100)",
+        comparisons["age_class_90_at_90"],
+        "Ratio = VRI `vmb_ha` / chosen curve volume at age 90, the class "
+        "midpoint. This is not an age-100 ratio and is not pooled with exact "
+        "ages or class 110.",
     )
     sections += stats_section(
-        "Comparison 2c: age-class 110 cohort",
-        comparisons["age_100_class_110"],
-        "`cl_age = 110` class midpoint; reported separately and not pooled with "
-        "exact ages or class 90.",
+        "Comparison 2c: age-class 110 at midpoint 110 (not age-100)",
+        comparisons["age_class_110_at_110"],
+        "Ratio = VRI `vmb_ha` / chosen curve volume at age 110, the class "
+        "midpoint. This is not an age-100 ratio and is not pooled with exact "
+        "ages or class 90.",
     )
 
     sections += [
@@ -648,10 +658,15 @@ def _build_report(summary: dict[str, Any]) -> str:
             "`an_origine`; the cluster is not a representative age-100 sample."
         ),
         (
+            "- Age-class 90 and age-class 110 are compared at their own "
+            "midpoints (90 and 110), not at age 100. They are not age-100 "
+            "proxies and are not pooled with exact ages or with each other."
+        ),
+        (
             f"- The age-class 110 cohort is empty: the sample has "
-            f"{summary['cohorts']['age_class_110']['sample_polygons']} polygons "
-            "with `cl_age = 110`. It is reported as zero and is not pooled "
-            "with exact ages or class 90."
+            f"{summary['cohorts']['age_class_110_at_110']['sample_polygons']} "
+            "polygons with `cl_age = 110`. It is reported as zero and is not "
+            "pooled with exact ages or class 90."
         ),
         (
             "- VRI `vmb_ha` is gross merchantable and the curve is RSYC total "
@@ -989,17 +1004,25 @@ def main() -> int:
     )
     v100_positive = np.isfinite(curve_v100) & (curve_v100 > 0.0)
     exact_age = exact_definition & eligible & v100_positive
-    class_90 = class_90_definition & eligible & v100_positive
-    class_110 = class_110_definition & eligible & v100_positive
-    cohort_member = exact_age | class_90 | class_110
+    class_90 = class_90_definition & eligible
+    class_110 = class_110_definition & eligible
+    class_member = class_90 | class_110
+
     ratio_v100 = np.full(len(frame), np.nan, dtype=float)
-    ratio_v100[cohort_member] = vmb[cohort_member] / curve_v100[cohort_member]
+    ratio_v100[exact_age] = vmb[exact_age] / curve_v100[exact_age]
+
+    curve_at_class_age = np.full(len(frame), np.nan, dtype=float)
+    ratio_at_class_age = np.full(len(frame), np.nan, dtype=float)
+    curve_at_class_age[class_member] = curve_at_vri_age[class_member]
+    ratio_at_class_age[class_member] = ratio_at_vri_age[class_member]
 
     frame["vmb_ha"] = vmb
     frame["curve_at_vri_age"] = curve_at_vri_age
     frame["ratio_at_vri_age"] = ratio_at_vri_age
-    frame["curve_v100"] = curve_v100
+    frame["curve_v100"] = np.where(exact_age, curve_v100, np.nan)
     frame["ratio_v100"] = ratio_v100
+    frame["curve_at_class_age"] = curve_at_class_age
+    frame["ratio_at_class_age"] = ratio_at_class_age
     frame["eligible_at_vri_age"] = eligible
     frame["cohort_exact_age100"] = exact_age
     frame["cohort_age_class"] = np.select(
@@ -1054,22 +1077,22 @@ def main() -> int:
                 "curve_v100",
             )
         ),
-        "age_100_class_90": _comparison_block(
+        "age_class_90_at_90": _comparison_block(
             _comparison_rows(
                 frame.loc[class_90],
-                "age_100_class",
+                "age_class_90_at_midpoint",
                 CLASS_90_COHORT,
-                "ratio_v100",
-                "curve_v100",
+                "ratio_at_class_age",
+                "curve_at_class_age",
             )
         ),
-        "age_100_class_110": _comparison_block(
+        "age_class_110_at_110": _comparison_block(
             _comparison_rows(
                 frame.loc[class_110],
-                "age_100_class",
+                "age_class_110_at_midpoint",
                 CLASS_110_COHORT,
-                "ratio_v100",
-                "curve_v100",
+                "ratio_at_class_age",
+                "curve_at_class_age",
             )
         ),
     }
@@ -1084,8 +1107,19 @@ def main() -> int:
         "an eligible assigned UID is missing from the curve catalogue",
     )
     _require(
-        not np.isfinite(ratio_v100[~cohort_member]).any(),
-        "ratio_v100 was populated outside the age-100 cohorts",
+        not np.isfinite(ratio_v100[~exact_age]).any(),
+        "ratio_v100 was populated outside the exact age-100 cohort",
+    )
+    _require(
+        not np.isfinite(ratio_at_class_age[~class_member]).any(),
+        "ratio_at_class_age was populated outside the age-class cohorts",
+    )
+    _require(
+        np.allclose(
+            ratio_at_class_age[class_member],
+            ratio_at_vri_age[class_member],
+        ),
+        "age-class ratio does not equal the ratio at the class midpoint age",
     )
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -1107,13 +1141,13 @@ def main() -> int:
     for key in (
         "at_vri_age",
         "age_100_exact",
-        "age_100_class_90",
-        "age_100_class_110",
+        "age_class_90_at_90",
+        "age_class_110_at_110",
     ):
         table_rows.extend(comparisons[key]["rows"])
 
     summary: dict[str, Any] = {
-        "artifact": "qc_vri_level_check_v1",
+        "artifact": "qc_vri_level_check_v2",
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "status": "level_check_only_no_factor_no_conversion",
         "caveat": CAVEAT,
@@ -1186,6 +1220,10 @@ def main() -> int:
                 "definition": (
                     "age_source = an_origine_2023 and 91 <= age <= 110"
                 ),
+                "comparison_age_years": 100,
+                "curve_field": "curve_v100",
+                "ratio_field": "ratio_v100",
+                "not_age_100": False,
                 "definition_polygons": int(exact_definition.sum()),
                 "polygons": int(exact_age.sum()),
                 "area_ha": float(frame.loc[exact_age, "area_ha"].sum()),
@@ -1200,9 +1238,13 @@ def main() -> int:
                     .items()
                 },
             },
-            "age_class_90": {
+            "age_class_90_at_90": {
                 "label": CLASS_90_COHORT,
                 "definition": "age_source = cl_age_midpoint and cl_age = 90",
+                "comparison_age_years": 90,
+                "curve_field": "curve_at_class_age",
+                "ratio_field": "ratio_at_class_age",
+                "not_age_100": True,
                 "definition_polygons": int(class_90_definition.sum()),
                 "polygons": int(class_90.sum()),
                 "area_ha": float(frame.loc[class_90, "area_ha"].sum()),
@@ -1211,9 +1253,13 @@ def main() -> int:
                 ),
                 "sample_polygons": int(age_class.eq("90").sum()),
             },
-            "age_class_110": {
+            "age_class_110_at_110": {
                 "label": CLASS_110_COHORT,
                 "definition": "age_source = cl_age_midpoint and cl_age = 110",
+                "comparison_age_years": 110,
+                "curve_field": "curve_at_class_age",
+                "ratio_field": "ratio_at_class_age",
+                "not_age_100": True,
                 "definition_polygons": int(class_110_definition.sum()),
                 "polygons": int(class_110.sum()),
                 "area_ha": float(frame.loc[class_110, "area_ha"].sum()),
@@ -1294,6 +1340,8 @@ def main() -> int:
         "ratio_at_vri_age",
         "curve_v100",
         "ratio_v100",
+        "curve_at_class_age",
+        "ratio_at_class_age",
         "eligible_at_vri_age",
         "exclusion_reason",
         "cohort_exact_age100",
@@ -1315,8 +1363,8 @@ def main() -> int:
 
     at_age = comparisons["at_vri_age"]["overall"]
     exact = comparisons["age_100_exact"]["overall"]
-    class_90 = comparisons["age_100_class_90"]["overall"]
-    class_110 = comparisons["age_100_class_110"]["overall"]
+    class_90 = comparisons["age_class_90_at_90"]["overall"]
+    class_110 = comparisons["age_class_110_at_110"]["overall"]
     print(
         f"polygons={len(frame):,} volume={int(valid_volume.sum()):,} "
         f"matched={int(assigned_mask.sum()):,} eligible={int(eligible.sum()):,} "
@@ -1342,7 +1390,7 @@ def main() -> int:
         f"total_ratio={_number(exact['total_ratio'])}"
     )
     print(
-        "age_class_90: "
+        "age_class_90_at_90: "
         f"n={class_90['polygons']:,} area={class_90['area_ha']:,.0f} "
         f"median={_number(class_90['median'])} p10={_number(class_90['p10'])} "
         f"p90={_number(class_90['p90'])} "
@@ -1350,7 +1398,7 @@ def main() -> int:
         f"total_ratio={_number(class_90['total_ratio'])}"
     )
     print(
-        "age_class_110: "
+        "age_class_110_at_110: "
         f"n={class_110['polygons']:,} area={class_110['area_ha']:,.0f} "
         f"median={_number(class_110['median'])} p10={_number(class_110['p10'])} "
         f"p90={_number(class_110['p90'])} "

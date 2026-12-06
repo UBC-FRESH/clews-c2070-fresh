@@ -201,10 +201,11 @@ with VRI as a level check. This is not a calibration and produces no factor.
   curve volume, `R_age = VRI volume at VRI age / chosen curve volume at VRI
   age`. This mirrors the BC factor ratio before any clipping, but it is a
   level check only.
-- Age-100 cohort: use polygons with exact VRI age 91-110 and evaluate
-  `R_100 = VRI volume / chosen curve volume at age 100`. Report the VRI
-  age-class 90 and age-class 110 cohorts separately; do not pool class
-  midpoints with exact ages.
+- Age-100 exact cohort: use polygons with exact VRI age 91-110 and evaluate
+  `R_100 = VRI volume / chosen curve volume at age 100` (V100). The age-class
+  90 and age-class 110 cohorts are **not** age-100: compare VRI volume with the
+  chosen curve at their own class midpoint, age 90 or age 110, and report them
+  separately. Do not pool class midpoints with exact ages or with each other.
 - Report median, p10, p90, mean, area-weighted mean, area-weighted median,
   total VRI m3, total curve m3, total ratio
   (`sum(VRI volume * area) / sum(curve volume * area)`), sample size, and 1:1
@@ -227,10 +228,13 @@ with VRI as a level check. This is not a calibration and produces no factor.
 - Exact age-100 cohort: 215 polygons meet the exact-age definition, 185 are
   eligible (1,124.2 ha); median 1.4537, p10 0.9934, p90 1.9052,
   area-weighted mean 1.4466, area-weighted median 1.4537; total ratio 1.4018.
-- Age-class 90: 4,467 polygons (27,183.6 ha); median 1.1962, p10 0.6449,
-  p90 1.8503, area-weighted median 1.2058; total ratio 1.1919.
-- Age-class 110: zero polygons in the 21M sample; the empty cohort is reported
-  as zero and is not pooled with exact ages or class 90.
+- Age-class 90 at midpoint 90 (not age-100): 4,467 polygons (27,183.6 ha);
+  median 1.3182, p10 0.6937, p90 2.0421, area-weighted mean 1.3643,
+  area-weighted median 1.3295; total ratio 1.2973. The curve is evaluated at
+  age 90, not V100.
+- Age-class 110 at midpoint 110 (not age-100): zero polygons in the 21M
+  sample; the empty cohort is reported as zero and is not pooled with exact
+  ages or class 90.
 - Raw curve hashes unchanged; no curve arrays written; no factor applied and
   no basis conversion. The result is a level check with the gross-merchantable
   vs total-volume caveat, not a calibration.
@@ -272,10 +276,11 @@ After the P9.3 gate, freeze the 674-curve QC set.
 - P9.2 reports the 61 inflection proxy flags, the 14 fixed-join curves, V100
   chosen/raw, and the CMAI target error; raw curve hash is unchanged and no
   curve array is written.
-- P9.3 joins the QC 21M VRI with the existing hierarchy, reports at-VRI-age and
-  age-100 ratios (median/p10/p90/area-weighted, sample size, 1:1 plots), labels
-  the VRI-merchantable vs RSYC-total basis difference as a caveat, and receives
-  "looks ok" from the user before lock.
+- P9.3 joins the QC 21M VRI with the existing hierarchy and reports at-VRI-age
+  ratios, the exact age-100 ratio, and age-class-90/110 ratios at their own
+  midpoint ages (median/p10/p90/area-weighted, sample size, 1:1 plots); it
+  labels the VRI-merchantable vs RSYC-total basis difference as a caveat and
+  receives "looks ok" from the user before lock.
 - P9.4 records a reproducible lock hash and does not edit the curve arrays after
   lock.
 - P9.5 reconciles documentation and issues; no merge, tag, release, or issue
@@ -325,8 +330,10 @@ After the P9.3 gate, freeze the 674-curve QC set.
   256,992 polygons / 1,747,151.9 ha; 189,818 positive `vmb_ha`; 119,243 matched
   and eligible (672,425.7 ha, 46 unique curves). At-VRI-age median 2.2272,
   p10 1.1151, p90 3.8647, area-weighted median 2.1845, total ratio 1.9899;
-  exact age-100 median 1.4537 (185 eligible), age-class 90 median 1.1962
-  (4,467), age-class 110 empty in the sample. Raw curve hashes unchanged; no
-  factor or basis conversion applied. Durable report:
+  exact age-100 median 1.4537 (185 eligible), age-class 90 at midpoint 90
+  median 1.3182 (4,467), age-class 110 at midpoint 110 empty in the sample.
+  The class cohorts are evaluated at their own midpoint ages, not V100. Raw
+  curve hashes unchanged; no factor or basis conversion applied. Durable
+  report:
   `notes/reports/p9.3-qc-vri-check.md`. Awaiting user review; P9.4 lock not
   started.

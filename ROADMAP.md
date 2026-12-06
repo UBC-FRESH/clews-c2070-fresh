@@ -417,16 +417,18 @@ P9.4.
   `qc_pilot` hierarchy (exact BEC + group + type-ecologique where available,
   then BEC + group, group, group-province), assign one curve per polygon by
   closest target and the estate-join tie-break, and report the at-VRI-age
-  ratio (BC-comparable) plus the age-100 cohort (exact VRI age 91-110;
-  age-class 90/110 reported separately). Result: 256,992 polygons /
+  ratio (BC-comparable) plus the exact age-100 cohort (VRI age 91-110, V100
+  curve). Age-class 90/110 are evaluated at their own midpoints 90/110, not
+  V100, and are reported separately. Result: 256,992 polygons /
   1,747,151.9 ha; 189,818 positive `vmb_ha`; 119,243 matched and eligible
   (672,425.7 ha, 46 unique curves); 67,174 `no_volume` and 70,575 `no_age`
   exclusions. At-VRI-age median 2.2272, p10 1.1151, p90 3.8647, mean 2.4981,
   area-weighted mean 2.4339, area-weighted median 2.1845, total ratio 1.9899.
   Exact age-100: 185 eligible (of 215 meeting the definition), median 1.4537,
-  p10 0.9934, p90 1.9052, total ratio 1.4018. Age-class 90: 4,467 polygons,
-  median 1.1962, p10 0.6449, p90 1.8503, total ratio 1.1919. Age-class 110:
-  zero polygons in the sample; empty cohort reported, not pooled. 1:1 plots
+  p10 0.9934, p90 1.9052, total ratio 1.4018. Age-class 90 at midpoint 90:
+  4,467 polygons, median 1.3182, p10 0.6937, p90 2.0421, area-weighted median
+  1.3295, total ratio 1.2973. Age-class 110 at midpoint 110: zero polygons in
+  the sample; empty cohort reported, not pooled. 1:1 plots
   and per-polygon join written under `tmp/qc_yield/qc_vri_level_check/`.
   Raw curve hashes unchanged; no factor, scaling, or basis conversion. Durable
   report: `notes/reports/p9.3-qc-vri-check.md`. Gate: user reviews the table and
@@ -453,9 +455,10 @@ Acceptance criteria:
   present and the 143 group-province fallbacks are labelled. The 61 proxy flags,
   14 fixed joins, V100 chosen/raw, and CMAI target error are reported; raw
   curve hash is unchanged and no curve array is written.
-- P9.3 joins the QC 21M VRI, reports at-VRI-age and age-100 ratios
-  (median/p10/p90/area-weighted, sample size, 1:1 plots), labels the
-  VRI-merchantable vs RSYC-total basis difference as a caveat, and receives
+- P9.3 joins the QC 21M VRI and reports at-VRI-age ratios, the exact age-100
+  ratio, and age-class-90/110 ratios at their own midpoint ages
+  (median/p10/p90/area-weighted, sample size, 1:1 plots); it labels the
+  VRI-merchantable vs RSYC-total basis difference as a caveat and receives
   "looks ok" from the user before lock.
 - P9.4 records a reproducible lock hash and does not edit the curve arrays after
   lock.
