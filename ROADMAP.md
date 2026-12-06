@@ -5,6 +5,7 @@
 | Phase | Parent issue | Branch | Status |
 | --- | --- | --- | --- |
 | P4 BC/QC yield-curve sufficiency | #32 (closed 2026-12-06) | `feature/p4-bc-qc-yield-curve` (deleted after merge) | complete (PR #38 squash-merged as `8c52cec` on 2026-12-06; no tag/release) |
+| P9 National VRI-calibrated yield layer | #40 (open) | `feature/p9-national-vri-calibrated-yield` | active (P9.1 inventory complete 2026-12-06, awaiting review; P9.2-P9.5 not started) |
 
 This map covers phases on the UBC-FRESH phase/task workflow surface. Legacy
 phases below keep their historical inline parent and branch metadata.
@@ -355,6 +356,63 @@ Closeout (2026-12-06): PR #38 squash-merged to `main` as
 P4.6 child #39 closed; feature branch deleted locally and on origin; docs
 reconciled on `main`; no tag or release. Residual red: 4 pre-existing
 full-suite failures and no CI workflows/runs.
+
+## Phase 9: National VRI-Calibrated Yield Layer
+
+Parent issue: #40 (open)
+Branch: `feature/p9-national-vri-calibrated-yield`
+Planning: `planning/p9-national-vri-calibrated-yield.md`
+Status: active (P9.1 inventory complete 2026-12-06 and awaiting review; P9.2-P9.5
+not started)
+
+Goal: extend the accepted Option A stand-level calibration to every Canadian
+jurisdiction with a usable Vegetation Resources Inventory (VRI), using the
+national RSYC curve set as-is. No province-specific PSP/curve fitting. The
+scaler is `clip(VRI net merchantable 12.5 cm / curve net merchantable 12.5 cm at
+VRI age, 0, 10)`, applied at the stand/polygon level in the WS4/estate only.
+
+Context: P4 closed via PR #38, squash-merged to `main` as
+`8c52cec504422aec76a8c1322112554cc4a66c2e` on 2026-12-06. Option A was accepted
+2026-12-06; the BC layer is final at 1,647 keys / 598 curves / 100% RYSC
+(4,240,756 polygons / 47,523,330.7 ha; factor median 1.545744; 36.5759% of area
+above 2; scaled/VRI 0.9928 at the VRI age). P9 reuses that contract and does not
+reopen P4 acceptance or change the BC payload.
+
+- [x] P9.1 Inventory provincial/territorial VRI volume fields (#41). Inventory
+  complete 2026-12-06 and awaiting review. All 13 jurisdictions are recorded in
+  `notes/reports/p9.1-vri-inventory.md`; no downloads. BC is the only
+  jurisdiction with the exact net merchantable 12.5 cm basis and stand age in
+  the repository evidence. QC (`vmb_ha`), SK (`GMVOL8`), and NS (`TOTMRVOL`) are
+  merchantable but non-conforming; PE (`gtv`) is gross total; AB, MB, NL, and
+  NT lack stand-level volume; ON is access-gated; NB and YT are referenced but
+  not inventoried; NU has no territorial inventory. No model, portal, WS4,
+  chain, OSeCAN, or data-submodule change.
+- [ ] P9.2 One-province pilot. Do not start until P9.1 is reviewed and a
+  jurisdiction/basis decision is recorded on #41/#40. Build and review the join,
+  apply the bounded factor, and keep raw curve arrays unchanged.
+- [ ] P9.3 Scale to all jurisdictions with usable VRI; record excluded
+  jurisdictions and reasons.
+- [ ] P9.4 National page + WS4/chain integration; label `model_estimate` where
+  applicable; do not move frozen chain v5.1 or official OSeCAN.
+- [ ] P9.5 Verification and closeout; in-scope tests, documentation/issue
+  reconciliation, close-out report approved before merge, close, tag, or
+  release.
+
+Acceptance criteria:
+
+- P9.1 covers all 13 provinces/territories, names every missing jurisdiction,
+  and records layer/path, format, volume field, year, license/access, coverage,
+  and usability.
+- The P9.2 pilot uses the exact Option A contract or an explicitly approved
+  alternative; raw curves are unchanged; the factor is bounded 0-10.
+- P9.3 covers every jurisdiction with usable VRI and records exclusions with
+  explicit reasons.
+- P9.4 national page and WS4/chain integration are labelled and do not modify
+  frozen chain v5.1 or official OSeCAN.
+- P9.5 in-scope tests pass or residual failures are explicitly accepted out of
+  scope; `ROADMAP.md`, `CHANGE_LOG.md`, planning, and issues are reconciled;
+  close-out is approved before merge, close, tag, or release.
+- Open data only; no DUA; no tag or release without maintainer approval.
 
 ## Phase 1: Foundation and Model Development
 

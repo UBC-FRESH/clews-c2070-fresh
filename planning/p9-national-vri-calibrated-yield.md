@@ -1,0 +1,197 @@
+# P9: National VRI-calibrated yield layer
+
+| Field | Value |
+| --- | --- |
+| Phase | P9 |
+| Parent issue | #40 (open) |
+| Branch | `feature/p9-national-vri-calibrated-yield` |
+| Status | active; P9.1 inventory complete and awaiting review; P9.2-P9.5 not started |
+| Predecessor | P4 BC/QC yield-curve sufficiency (closed; PR #38 squash-merged as `8c52cec`) |
+| Governing decision | Option A stand-level calibration accepted 2026-12-06 |
+
+## 1. Purpose
+
+Extend the accepted Option A stand-level calibration from British Columbia to
+every Canadian jurisdiction with a usable Vegetation Resources Inventory (VRI)
+or equivalent provincial/territorial forest inventory, using the national RSYC
+curve set as-is. The phase does not fit province-specific PSP curves, does not
+reshape RSYC curves, and does not replace the P4 BC layer.
+
+## 2. Calibration contract
+
+For each eligible stand/polygon:
+
+```
+factor = VRI net merchantable volume at 12.5 cm
+         / curve net merchantable volume at 12.5 cm at the VRI age
+factor = clip(factor, 0, 10)
+scaled_volume = raw_curve_volume * factor
+```
+
+- `VRI net merchantable volume at 12.5 cm` is the observed inventory volume on
+  the polygon. In BC this is `LIVE_STAND_VOLUME_125` (net 12.5 cm, 30 cm stump,
+  10 cm top, BEC decay/waste/breakage).
+- `curve net merchantable volume at 12.5 cm at the VRI age` is the RSYC curve
+  converted to the same merchantable basis at the polygon's inventory age.
+- The factor is applied at the stand/polygon level in the WS4/estate layer only.
+  Raw curve arrays remain exact.
+- Factors above 2 are explicit and monitored; the cap is 10.
+- No province-specific PSP fitting, curve refit, or curve-shape replacement is
+  permitted. A jurisdiction either supplies the observed volume basis or it is
+  excluded with an explicit reason.
+
+## 3. BC baseline (P4, already delivered)
+
+- 1,647 keys / 598 curves / 100% RYSC.
+- 4,240,756 eligible polygons / 47,523,330.7 ha.
+- Area-weighted factor median 1.545744; 36.5759% of area above 2, 18.3793%
+  above 3, 1.9165% at the 10 cap.
+- Scaled estate merchantable 9,574.549 Mm3 at the VRI age vs. VRI 9,644.462 Mm3
+  (scaled/VRI 0.9928); 12,165.506 Mm3 at the WS4 rotation (1.2614x VRI).
+- Evidence: `planning/bc-yield-curve-v3.md` sections 9 and 14;
+  `tmp/bc_all/vri_full_join/final/final_verification.json`.
+
+P9 reuses the contract and machinery; it does not reopen P4 acceptance or
+change the BC payload.
+
+## 4. Tasks
+
+### P9.1 Inventory provincial/territorial VRI volume fields
+
+Child issue: #41. Status: inventory complete 2026-12-06, awaiting review.
+
+- Search `data/`, `data/manifests/`, `metadata/source-inventory.csv`, `docs/`,
+  and `planning/` for VRI or provincial/territorial forest-inventory layers.
+- Record jurisdiction, layer/path, format, volume field, year, license/access,
+  coverage, and usability for all 13 jurisdictions.
+- Name every missing jurisdiction and every non-conforming volume basis.
+- No downloads. No data-submodule, model, portal, WS4, chain, or OSeCAN change.
+- Deliverable: `notes/reports/p9.1-vri-inventory.md`.
+- Gate: P9.1 must be reviewed before P9.2 starts.
+
+### P9.2 One-province pilot
+
+- Select one non-BC jurisdiction from the P9.1 review. The first choice is a
+  jurisdiction whose inventory already provides net merchantable 12.5 cm volume
+  and a usable stand age.
+- If no non-BC jurisdiction meets the exact contract, do not silently
+  substitute a gross or different-top-diameter field. Record the basis gap and
+  obtain an explicit decision on either (a) a documented national basis
+  conversion, (b) acquisition of a conforming layer, or (c) a BC method-control
+  pilot instead.
+- Build the join, apply `clip(VRI/curve, 0, 10)`, and verify raw curve arrays
+  are unchanged.
+- Deliverables: pilot join, summary statistics, validation checks, and a short
+  pilot report. No page or chain integration yet.
+
+### P9.3 Scale to all jurisdictions with usable VRI
+
+- Extend the pilot to every jurisdiction accepted at P9.2.
+- Record excluded jurisdictions and the exact reason (no inventory, no volume,
+  wrong basis, access-gated, no age, etc.).
+- Keep one national key/catalog contract; do not create province-specific curve
+  equations.
+
+### P9.4 National page and WS4/chain integration
+
+- Publish the national layer summary on the national page with explicit
+  `model_estimate` labels where applicable.
+- Connect the calibrated layer to the WS4/estate and chain handoff.
+- Do not move frozen chain v5.1 or official OSeCAN.
+- Preserve the P4 BC layer and its published labels.
+
+### P9.5 Verification and closeout
+
+- Run the in-scope test set, the national join audit, and a no-unexpected-change
+  check on frozen artifacts.
+- Reconcile `ROADMAP.md`, `CHANGE_LOG.md`, planning, parent/child issues, and the
+  close-out report.
+- No merge, tag, release, or parent close until the close-out report is
+  approved.
+
+## 5. P9.1 inventory method
+
+Evidence surfaces, in order:
+
+1. `metadata/source-inventory.csv` for the aggregate
+   `provincial_forest_inventories` candidate and any per-jurisdiction rows.
+2. `data/derived/national/inventory/provincial_open_inventory_audit_v1/` for
+   the nine-jurisdiction audit (`source_table.csv`, `field_coverage.csv`,
+   `gaps.csv`, samples).
+3. `data/derived/national/inventory/provincial_open_inventory_density_v1/` and
+   `..._distributions_v1/` for field-level volume evidence.
+4. `data/manifests/qc-inventory-2023.csv` and
+   `data/raw/qc_inventory/2023-ieqm-eighth/ACQUISITION.md` for QC.
+5. `planning/bc-yield-curve-v3.md` and
+   `tmp/bc_all/vri_full_join/final/final_verification.json` for BC.
+6. `planning/national_expansion_plan.md`, `planning/bc_qc_pipeline_strategy.md`,
+   and `metadata/source-reviews/casfri_v5_schema.md` for referenced but
+   unarchived NB, YT, NL02, and ON sources.
+
+A row is `usable = yes` only when the repository evidence names a
+polygon-level net merchantable 12.5 cm volume field, a usable stand age, an open
+license, and a layer that is present or already calibrated. Everything else is
+`no`, with the reason recorded.
+
+## 6. P9.1 result and P9.2 gate
+
+The inventory is recorded in `notes/reports/p9.1-vri-inventory.md`.
+
+Result: BC is the only jurisdiction with the exact Option A basis in the
+repository evidence (net merchantable 12.5 cm plus stand age). No additional
+jurisdiction currently meets the exact contract. QC (`vmb_ha`), SK (`GMVOL8`),
+and NS (`TOTMRVOL`) expose merchantable volume on non-conforming bases; PE
+(`gtv`) is gross total. AB, MB, NL, and NT lack stand-level volume; ON is
+access-gated; NB and YT are referenced but not inventoried in the repository;
+NU has no territorial forest inventory.
+
+**P9.2 does not start from this inventory alone.** The next step is a review
+decision on one of:
+
+- approve a documented, non-province-specific basis conversion for a candidate
+  such as QC, SK, or NS;
+- acquire a conforming open layer for a jurisdiction that is referenced but not
+  yet archived; or
+- run a BC method-control pilot and defer national scaling until a conforming
+  non-BC layer is available.
+
+The decision must be recorded on #41/#40 before P9.2 work begins.
+
+## 7. Acceptance criteria
+
+- P9.1 covers all 13 jurisdictions and names every missing or non-conforming
+  case.
+- P9.2 pilot uses the exact Option A contract or an explicitly approved
+  alternative; raw curves are unchanged; factor is bounded 0-10.
+- P9.3 covers every jurisdiction accepted for scaling and records exclusions.
+- P9.4 national page/WS4/chain integration is labelled and does not move frozen
+  chain v5.1 or official OSeCAN.
+- P9.5 in-scope tests pass or residual failures are accepted out of scope;
+  documentation and issues are reconciled; close-out is approved before merge,
+  close, tag, or release.
+- All inputs are open data; no DUA-restricted data is used.
+
+## 8. Constraints
+
+- Open data only; no DUA.
+- No tag or release without maintainer approval.
+- One phase, one parent issue (#40), one branch, native sub-issues.
+- Do not start P9.2 until P9.1 is reviewed.
+- Do not modify the P4 BC layer, the 1,647-key/598-curve payload, frozen chain
+  v5.1, official OSeCAN, or the `data` submodule.
+- No province-specific PSP/curve fitting.
+- Heavy provincial inventories stay in `data/` or ignored `tmp/`; the parent
+  repo tracks code, metadata, manifests, and lightweight audits.
+
+## 9. Artifacts
+
+- `notes/reports/p9.1-vri-inventory.md` - inventory and usability gate.
+- `planning/p9-national-vri-calibrated-yield.md` - this plan.
+- `ROADMAP.md`, `CHANGE_LOG.md` - phase status and audit trail.
+- Future P9.2-P9.5 artifacts to be named in their child issues.
+
+## 10. Status log
+
+- 2026-12-06: P9 activated; parent #40 and child #41 created; branch
+  `feature/p9-national-vri-calibrated-yield` opened; P9.1 inventory completed
+  and awaiting review; P9.2 not started.

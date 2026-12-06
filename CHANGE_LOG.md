@@ -2,6 +2,30 @@
 
 ## 2026-12-06
 
+- **P9 activated: national VRI-calibrated yield layer (2026-12-06).** Parent
+  issue #40 and child issue #41 (P9.1) were created; branch
+  `feature/p9-national-vri-calibrated-yield` was opened from `main`. P9 extends
+  the accepted Option A stand-level calibration to every Canadian jurisdiction
+  with a usable VRI, using the national RSYC curve set as-is and no
+  province-specific PSP/curve fitting. The scaler is
+  `clip(VRI net merchantable 12.5 cm / curve net merchantable 12.5 cm at VRI
+  age, 0, 10)` applied in the WS4/estate only. Planning:
+  `planning/p9-national-vri-calibrated-yield.md`; roadmap section
+  "Phase 9: National VRI-Calibrated Yield Layer". No model, portal, WS4, chain,
+  OSeCAN, or data-submodule change; no tag or release.
+- **P9.1 VRI inventory completed (2026-12-06).** `notes/reports/p9.1-vri-inventory.md`
+  records all 13 jurisdictions and their VRI/forest-inventory layers, volume
+  fields, years, licenses, coverage, and Option A usability. BC is the only
+  jurisdiction with the exact net merchantable 12.5 cm basis and stand age in
+  the repository evidence (P4 baseline: 1,647 keys / 598 curves). QC
+  (`vmb_ha`) is gross merchantable at 9.1 cm; SK (`GMVOL8`) is gross
+  merchantable at 8 cm; NS (`TOTMRVOL`) is merchantable with no documented
+  net/top-diameter basis and no age; PE (`gtv`) is gross total. AB, MB, NL, and
+  NT lack stand-level volume; ON is access-gated; NB and YT are referenced but
+  not inventoried in the repository; NU has no territorial inventory. No
+  downloads and no model, portal, WS4, chain, OSeCAN, or data-submodule change.
+  P9.2 remains blocked pending P9.1 review and a jurisdiction/basis decision.
+
 - **P4 merged and closed (2026-12-06).** PR #38 squash-merged to `main` as
   `8c52cec504422aec76a8c1322112554cc4a66c2e` (P4.5 + P4.6). The merged scope
   is BC v4.21 485/485 operational, QC unchanged at v4.16 156/362/156, the
