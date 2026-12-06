@@ -5,7 +5,7 @@
 | Phase | Parent issue | Branch | Status |
 | --- | --- | --- | --- |
 | P4 BC/QC yield-curve sufficiency | #32 (closed 2026-12-06) | `feature/p4-bc-qc-yield-curve` (deleted after merge) | complete (PR #38 squash-merged as `8c52cec` on 2026-12-06; no tag/release) |
-| P9 National VRI-calibrated yield layer | #40 (open) | `feature/p9-national-vri-calibrated-yield` | active (P9.1 reviewed and accepted 2026-12-06; P9.2 QC basis-conversion pilot complete with a QC-derived gross 12.5 cm DBH-threshold ratio; net 12.5 cm field audit negative, `qc_net_12_5` not run; awaiting review; P9.3-P9.5 not started) |
+| P9 National VRI-calibrated yield layer | #40 (open) | `feature/p9-national-vri-calibrated-yield` | active (P9.1 reviewed and accepted 2026-12-06; P9.2 QC pilot rerun with the QC-specific BFEC net/gross basis; top-diameter and curve-payload basis flags open; gross-QC and BC proxy comparison runs retained; awaiting review; P9.3-P9.5 not started) |
 
 This map covers phases on the UBC-FRESH phase/task workflow surface. Legacy
 phases below keep their historical inline parent and branch metadata.
@@ -391,17 +391,23 @@ reopen P4 acceptance or change the BC payload.
 - [x] P9.2 One-province pilot. Reviewed and approved under Option 1: documented
   non-province-specific basis conversion, QC first. QC 21M IEQM sample joined
   to the final 674 QC curves by BEC/species group/type_ecologique/age. The
-  basis ratio is now derived from the IEQM tree table
-  (`dendro_pee_tiges_ori`, `cat_co_cmp = 'ESS'`): gross 9.1+ volume held by
-  trees with DBH >= 12.5 cm, by species group and volume class. It is a gross
-  DBH-threshold share, not a net 12.5 cm top/defect conversion; the tree table
-  has no defect/net field. A 2026-12-06 audit of all 21M IEQM layers, the PEP
-  GeoPackage, and the BFEC `.yld`/`.con` sources found no populated
-  net-volume or top-diameter field: `qc_net_12_5` was not run and no net ratio
-  was derived. Factor is bounded 0-10; raw curve arrays are unchanged. Pilot
-  complete 2026-12-06 with `basis_source = qc_derived_12_5`; the BC proxy run
-  is retained as comparison. Outputs: `tmp/qc_yield/p9_qc_pilot/`; committed
-  report: `notes/reports/p9.2-qc-pilot.md`; QC ratio table:
+  rerun uses the QC-specific BFEC net/gross basis
+  (`basis_source = qc_bfec_net_gross`): `VRI_net = vmb_ha / 1.06383`
+  (`FCT_RED_* = 1.06383`, 4% decay + 2% non-use; curve treated as BFEC net
+  and used as-is; BC 12.5/7.5 ratio not applied). Result: factor median 2.053,
+  p90 3.567, 52.5% above 2, 16.7% above 3, 0.86% at the 10 cap; VRI net
+  80.077 Mm3; scaled 79.911 Mm3 at the VRI age and 129.420 Mm3 at rotation.
+  **Open flags:** the BFEC net top diameter is undocumented (VRI gross 9.1 cm;
+  the 6% is net/gross, not a top conversion; not net 12.5 cm), and the 46
+  curves selected by this sample are local PEP total-volume curves
+  (`bfec_merchantable_prior=false`), so the run compares VRI net merchantable
+  with curve total volume and is a basis-mismatch diagnostic. Gross-QC
+  comparison (median 2.251, p90 4.052, VRI 84.847 Mm3) and BC proxy comparison
+  (median 2.650, p90 5.810, VRI 55.659 Mm3) retained; a 2026-12-06 field audit
+  found no populated QC net-volume or top-diameter field. Factor is bounded
+  0-10; raw curve arrays are unchanged. Outputs:
+  `tmp/qc_yield/p9_qc_pilot_bfec/`; committed report:
+  `notes/reports/p9.2-qc-pilot.md`; QC ratio table:
   `notes/reports/p9.2-qc-ratio-table.csv`; net audit:
   `notes/reports/p9.2-qc-net-field-audit.{json,csv}`. No model, portal, WS4,
   chain, OSeCAN, or data-submodule change.

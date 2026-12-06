@@ -2,6 +2,29 @@
 
 ## 2026-12-06
 
+- **P9.2 QC pilot rerun on the BFEC net/gross basis (2026-12-06).** The QC
+  path now uses `basis_source = qc_bfec_net_gross` instead of the BC 12.5/7.5
+  proxy. QC `vmb_ha` is gross merchantable 9.1 cm before defect; BFEC `.con`
+  fixes `FCT_RED_* = 1.06383` (4% decay + 2% non-use; `gross = net / 0.94`),
+  so `VRI_net = vmb_ha / 1.06383`. The curve is treated as BFEC net
+  merchantable and used as-is; the BC 12.5/7.5 ratio is not applied. Result:
+  factor median 2.053, p90 3.567, 52.5% above 2, 16.7% above 3, 0.86% at the
+  10 cap; VRI net 80.077 Mm3; curve unscaled 42.811 Mm3, scaled 79.911 Mm3 at
+  the VRI age and 129.420 Mm3 at rotation. Comparison runs: gross-QC median
+  2.251 / p90 4.052 / VRI 84.847 Mm3; BC proxy median 2.650 / p90 5.810 /
+  VRI 55.659 Mm3. **Open basis flags:** the BFEC net top diameter is
+  undocumented (VRI gross 9.1 cm; the 6% is net/gross, not a top conversion;
+  not net 12.5 cm), and the 46 curves selected by this sample are local PEP
+  total-volume curves (`bfec_merchantable_prior=false`), so the run compares
+  VRI net merchantable with curve total volume and is a basis-mismatch
+  diagnostic. Raw QC curve SHA-256 is unchanged; ruff and py_compile pass.
+  Implementation: `workflows/national/vri_calibration/qc_pilot.py`; outputs:
+  `tmp/qc_yield/p9_qc_pilot_bfec/`; committed report:
+  `notes/reports/p9.2-qc-pilot.md`; committed summary:
+  `notes/reports/p9.2-qc-pilot-summary.json`; committed ratio table:
+  `notes/reports/p9.2-qc-ratio-table.csv`. No model, portal, WS4, chain,
+  OSeCAN, or data-submodule change; no tag or release. P9.3-P9.5 not started.
+
 - **P9.2 QC net 12.5 cm field audit (2026-12-06).** The 21M IEQM GeoPackage
   (13 attribute tables, 3 feature tables, 12 views), the PEP GeoPackage (20
   attribute tables, 3 feature tables), all 53 BFEC `.yld`/`.con` files, and the

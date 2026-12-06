@@ -5,7 +5,7 @@
 | Phase | P9 |
 | Parent issue | #40 (open) |
 | Branch | `feature/p9-national-vri-calibrated-yield` |
-| Status | active; P9.1 reviewed and accepted 2026-12-06; P9.2 QC pilot complete with a QC-derived gross 12.5 cm DBH-threshold ratio; net 12.5 cm field audit negative (`qc_net_12_5` not run); awaiting review; P9.3-P9.5 not started |
+| Status | active; P9.1 reviewed and accepted 2026-12-06; P9.2 QC pilot rerun with the QC-specific BFEC net/gross basis; top-diameter and curve-payload basis flags open; gross-QC and BC proxy comparison runs retained; awaiting review; P9.3-P9.5 not started |
 | Predecessor | P4 BC/QC yield-curve sufficiency (closed; PR #38 squash-merged as `8c52cec`) |
 | Governing decision | Option A stand-level calibration accepted 2026-12-06 |
 
@@ -74,6 +74,8 @@ Child issue: #41. Status: inventory complete and reviewed 2026-12-06.
 
 Status: complete 2026-12-06 and awaiting review. Decision: Option 1
 (documented, non-province-specific basis conversion) approved; QC first.
+The QC-specific BFEC net/gross basis is the active run; the gross-QC and BC
+proxy runs are comparison runs.
 
 - Select one non-BC jurisdiction from the P9.1 review. The first choice is a
   jurisdiction whose inventory already provides net merchantable 12.5 cm volume
@@ -88,29 +90,44 @@ Status: complete 2026-12-06 and awaiting review. Decision: Option 1
 - Deliverables: pilot join, summary statistics, validation checks, and a short
   pilot report. No page or chain integration yet.
 - Implementation: `workflows/national/vri_calibration/qc_tree_ratio.py` and
-  `workflows/national/vri_calibration/qc_pilot.py`.
-  Outputs: `tmp/qc_yield/p9_qc_pilot/` (`qc_pilot_join.parquet`,
-  `qc_pilot_summary.json`, `qc_ratio_table.csv`, `qc_derived_12_5_ratio.csv`,
-  `qc_derived_12_5_validation.json`, `REPORT_qc_pilot.md`,
-  `qc_pilot_panels.png`). Committed report:
+  `workflows/national/vri_calibration/qc_pilot.py` (basis sources
+  `qc_bfec_net_gross`, `qc_derived_12_5`, `bc_psp_proxy`).
+  Outputs: `tmp/qc_yield/p9_qc_pilot_bfec/` (BFEC run),
+  `tmp/qc_yield/p9_qc_pilot/` (gross-QC run), and
+  `tmp/qc_yield/p9_qc_pilot_proxy/` (BC proxy run); each contains
+  `qc_pilot_join.parquet`, `qc_pilot_summary.json`, `qc_ratio_table.csv`,
+  `REPORT_qc_pilot.md`, and `qc_pilot_panels.png`. Committed report:
   `notes/reports/p9.2-qc-pilot.md`; QC ratio table:
   `notes/reports/p9.2-qc-ratio-table.csv`; validation:
   `notes/reports/p9.2-qc-ratio-validation.json`.
-- Basis derivation: IEQM `dendro_pee_tiges_ori` rows with
-  `cat_co_cmp = 'ESS'`, exact `dhpq`, `tige_ha`, `vmb_tige` / `vmb_ha`.
-  Ratio = area-weighted gross 9.1+ volume held by trees with DBH >= 12.5 cm,
-  by species group and BC volume class. It is a gross DBH-threshold share,
-  not a net 12.5 cm top/defect conversion; the tree table has no defect/net
-  field. 52 cells (20 observed, 2 low-support, 30 empty carried forward);
-  683,187 polygon-group rows / 1,848,321 tree records; all-species pooled
-  ratio 0.9767.
-- Pilot result (`qc_derived_12_5`): 256,992 polygons / 1,747,151.9 ha sample;
-  119,243 eligible polygons / 672,425.7 ha (60.4% of the volume-bearing area);
-  factor median 2.251, p90 4.052, 60.3% of eligible area above 2, 23.5% above
-  3, 0.93% at the 10 cap; VRI 12.5 basis 84.847 Mm3; scaled 84.618 Mm3 at the
-  VRI age and 140.624 Mm3 at rotation. BC proxy comparison run: factor median
-  2.650, p90 5.810, VRI 55.659 Mm3, scaled 55.179 Mm3 at age and 105.730 Mm3
-  at rotation. Raw curve hash unchanged.
+- BFEC basis: QC `vmb_ha` is gross merchantable 9.1 cm before defect; BFEC
+  `.con` fixes `FCT_RED_* = 1.06383` (4% decay + 2% non-use; gross = net /
+  0.94), so `VRI_net = vmb_ha / 1.06383`. The curve is treated as BFEC net
+  merchantable managed/AAC and used as-is; the BC 12.5/7.5 ratio is not
+  applied. **Flags:** the BFEC net top diameter is undocumented (VRI gross
+  9.1 cm; the 6% is net/gross, not a top conversion; not net 12.5 cm), and
+  the 674-curve payload is PEP total volume for the local curves. All 46
+  curves selected by this sample are local PEP total-volume curves
+  (`bfec_merchantable_prior=false`), so the run compares VRI net merchantable
+  with curve total volume and is a basis-mismatch diagnostic.
+- BFEC pilot result (`qc_bfec_net_gross`): 256,992 polygons / 1,747,151.9 ha;
+  119,243 eligible polygons / 672,425.7 ha (60.4% of the volume-bearing
+  area); factor median 2.053, p90 3.567, 52.5% of eligible area above 2,
+  16.7% above 3, 0.86% at the 10 cap; VRI net 80.077 Mm3; curve unscaled
+  42.811 Mm3, scaled 79.911 Mm3 at the VRI age and 129.420 Mm3 at rotation.
+  Comparison: BC proxy median 2.650 / p90 5.810; gross-QC median 2.251 /
+  p90 4.052. Raw curve hash unchanged.
+- Gross-QC basis (`qc_derived_12_5`, comparison run): IEQM
+  `dendro_pee_tiges_ori` rows with `cat_co_cmp = 'ESS'`, exact `dhpq`,
+  `tige_ha`, `vmb_tige` / `vmb_ha`; ratio = area-weighted gross 9.1+ volume
+  held by trees with DBH >= 12.5 cm, by species group and volume class. It is
+  a gross DBH-threshold share, not a net 12.5 cm top/defect conversion; the
+  tree table has no defect/net field. 52 cells (20 observed, 2 low-support,
+  30 empty carried forward); 683,187 polygon-group rows / 1,848,321 tree
+  records; all-species pooled ratio 0.9767. Gross-QC result: factor median
+  2.251, p90 4.052, VRI 84.847 Mm3, scaled 84.618 Mm3 at age and 140.624 Mm3
+  at rotation. BC proxy result: median 2.650, p90 5.810, VRI 55.659 Mm3,
+  scaled 55.179 Mm3 at age and 105.730 Mm3 at rotation.
 
 ### P9.3 Scale to all jurisdictions with usable VRI
 

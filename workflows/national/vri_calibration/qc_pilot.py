@@ -4,24 +4,32 @@
 The pilot joins the open Quebec 21M IEQM sample to the final 674 QC curves and
 applies the Option A stand-level factor
 
-    factor = clip(VRI 12.5 cm basis volume
-                  / curve 12.5 cm basis volume at the VRI age, 0, 10).
+    factor = clip(VRI basis volume / curve basis volume at the VRI age, 0, 10).
 
-Two basis sources are supported:
+Three basis sources are supported:
+
+``qc_bfec_net_gross``
+    The QC basis requested for the P9.2 rerun.  ``vmb_ha`` is gross
+    merchantable 9.1 cm (live commercial stems, bark included, before defect).
+    The BFEC ``.con`` files fix ``FCT_RED_* = 1.06383``, a 4% decay + 2%
+    non-use net-to-gross constant (``gross = net / 0.94``), so
+    ``VRI_net = vmb_ha / 1.06383``.  The curve is treated as already being on
+    the BFEC net merchantable managed/AAC basis and is used as-is.  The BFEC
+    net top diameter is **undocumented**; the 6% is a net/gross constant, not
+    a 12.5 cm top conversion, and this basis must not be called net 12.5 cm.
 
 ``qc_derived_12_5``
     The QC tree table ``dendro_pee_tiges_ori`` is used to derive the share of
     gross merchantable 9.1 cm volume held by trees with DBH >= 12.5 cm, by
-    species group and volume class (``qc_tree_ratio.py``).  ``vmb_ha`` is
-    gross merchantable volume (live commercial stems, DBH >= 9.1 cm, bark
-    included, before defect), so this is a **gross DBH-threshold** ratio, not
-    a net 12.5 cm top-diameter conversion.  The IEQM tree table has no
-    defect/net volume field.
+    species group and volume class (``qc_tree_ratio.py``).  This is a **gross
+    DBH-threshold** ratio, not a net 12.5 cm top-diameter conversion.  The
+    IEQM tree table has no defect/net volume field.  Retained as the
+    gross-QC comparison run.
 
 ``bc_psp_proxy``
     The observed BC PSP basis ratio
     ``VHA_DWB_LIV(12.5) / VHA_WSV_LIV(7.5)`` is applied as a flagged proxy.
-    This is retained for the P9.2 comparison run only.
+    It is not applicable to QC and is retained only as the BC comparison run.
 
 Raw curve arrays are never written.  The pilot reads the accepted final QC
 curve payload and hashes it before and after the run.
@@ -29,7 +37,7 @@ curve payload and hashes it before and after the run.
 Usage
 -----
     .venv/bin/python workflows/national/vri_calibration/qc_pilot.py \
-        --basis-source qc_derived_12_5 \
+        --basis-source qc_bfec_net_gross \
         --gpkg tmp/qc_yield/p9_qc_pilot/work/PRODUITS_IEQM_21M.gpkg
 
 If ``--gpkg`` is omitted, the script extracts the archived 21M GeoPackage from
@@ -96,9 +104,31 @@ STOCKING_YEAR = 2023
 ROTATION_MIN = 40
 ROTATION_MAX = 200
 FACTOR_CAP = 10.0
-BASIS_CHOICES = ("qc_derived_12_5", "bc_psp_proxy")
+BASIS_CHOICES = ("qc_bfec_net_gross", "qc_derived_12_5", "bc_psp_proxy")
+BASIS_SOURCE_BFEC = "qc_bfec_net_gross"
 BASIS_SOURCE_QC = "qc_derived_12_5"
 BASIS_SOURCE_BC = "bc_psp_proxy"
+BFEC_GROSSUP_FACTOR = 1.06383
+BFEC_NET_GROSS_RATIO = 1.0 / BFEC_GROSSUP_FACTOR
+BFEC_CONSTANT_SOURCE = (
+    "BFEC .con FCT_RED_* = 1.06383 "
+    "(4% decay + 2% non-use; gross = net / 0.94)"
+)
+BASIS_LIMITATION_BFEC = (
+    "QC vmb_ha is gross merchantable (live commercial stems, DBH >= 9.1 cm, "
+    "bark included, before defect). VRI gross is converted to net with the "
+    "BFEC .con constant FCT_RED_* = 1.06383 (4% decay + 2% non-use; "
+    "gross = net / 0.94), so VRI_net = vmb_ha / 1.06383. The curve is treated "
+    "as BFEC net merchantable managed/AAC and used as-is. The BFEC net top "
+    "diameter is undocumented; the 6% is a net/gross constant, not a "
+    "top-diameter conversion. VRI gross is 9.1 cm, so this basis must not be "
+    "described as net 12.5 cm. The 674-curve payload is documented as PEP "
+    "total volume for the local curves and BFEC merchantable prior for 156 "
+    "curves; the curves selected by this 21M sample are all local PEP "
+    "total-volume curves (bfec_merchantable_prior=false), so the run compares "
+    "VRI net merchantable with curve total volume and is a basis-mismatch "
+    "diagnostic, not an accepted calibration."
+)
 BASIS_LIMITATION_QC = (
     "QC vmb_ha is gross merchantable (live commercial stems, DBH >= 9.1 cm, "
     "bark included, before defect). The QC-derived ratio is the share of gross "
@@ -153,20 +183,20 @@ NUMERIC_OUTPUT_COLUMNS = (
     "area_ha",
     "age_vri_years",
     "vmb_gross_9_1_m3ha",
-    "vri_net_12_5_m3ha",
+    "vri_basis_m3ha",
     "curve_total_m3ha_at_age",
-    "curve_net_12_5_m3ha_at_age",
+    "curve_basis_m3ha_at_age",
     "factor",
-    "scaled_curve_net_12_5_m3ha_at_age",
+    "scaled_curve_basis_m3ha_at_age",
     "rotation_age_years",
     "curve_total_m3ha_at_rotation",
-    "curve_net_12_5_m3ha_at_rotation",
-    "scaled_curve_net_12_5_m3ha_at_rotation",
-    "vri_net_12_5_m3",
-    "curve_net_12_5_m3_at_age",
-    "scaled_curve_net_12_5_m3_at_age",
-    "curve_net_12_5_m3_at_rotation",
-    "scaled_curve_net_12_5_m3_at_rotation",
+    "curve_basis_m3ha_at_rotation",
+    "scaled_curve_basis_m3ha_at_rotation",
+    "vri_basis_m3",
+    "curve_basis_m3_at_age",
+    "scaled_curve_basis_m3_at_age",
+    "curve_basis_m3_at_rotation",
+    "scaled_curve_basis_m3_at_rotation",
 )
 
 
@@ -226,23 +256,44 @@ class Lookup:
 
 @dataclass(frozen=True, slots=True)
 class BasisTable:
-    """One loaded basis-ratio table and its interpolation curves."""
+    """One loaded basis conversion and its interpolation curves.
+
+    ``constant_ratio`` is set for a flat net/gross conversion such as the BFEC
+    ``FCT_RED_*`` constant.  ``curve_is_net`` records whether the curve payload
+    is already on the converted basis and must not be converted again.
+    """
 
     source: str
-    path: Path
+    path: Path | None
     table: pd.DataFrame
     curves: Mapping[str, tuple[np.ndarray, np.ndarray]]
     summary: Mapping[str, Any]
     limitation: str
+    constant_ratio: float | None = None
+    curve_is_net: bool = False
 
     def ratio_for_volume(self, volume: float, group: str) -> float:
-        """Return the interpolated basis ratio for one volume and group."""
+        """Return the basis ratio for one volume and group."""
         value = float(volume)
         _require(np.isfinite(value), f"basis volume must be finite, got {volume!r}")
         _require(value >= 0.0, f"basis volume must be non-negative, got {volume!r}")
         _require(group in self.curves, f"no basis ratio group {group!r}")
+        if self.constant_ratio is not None:
+            return self.constant_ratio
         x, y = self.curves[group]
         return float(np.interp(value, x, y))
+
+    def vri_basis_volume(self, gross: float, group: str) -> tuple[float, float]:
+        """Return ``(basis volume, applied ratio)`` for one VRI polygon."""
+        ratio = self.ratio_for_volume(gross, group) if gross > 0.0 else 0.0
+        return gross * ratio, ratio
+
+    def curve_basis_volume(self, total: float, group: str) -> tuple[float, float]:
+        """Return ``(basis volume, applied ratio)`` for one curve point."""
+        if self.curve_is_net:
+            return total, (1.0 if total > 0.0 else 0.0)
+        ratio = self.ratio_for_volume(total, group) if total > 0.0 else 0.0
+        return total * ratio, ratio
 
 
 def _build_basis_curves(
@@ -290,9 +341,73 @@ def _build_basis_curves(
     return curves
 
 
+def _load_bfec_basis() -> BasisTable:
+    """Build the flat BFEC net/gross conversion from ``FCT_RED_*``."""
+    ratio = BFEC_NET_GROSS_RATIO
+    table = pd.DataFrame(
+        {
+            "species_group": list(RATIO_GROUP_ORDER),
+            "volume_min_m3ha": [0.0] * len(RATIO_GROUP_ORDER),
+            "volume_max_m3ha": [0.0] * len(RATIO_GROUP_ORDER),
+            "ratio": [ratio] * len(RATIO_GROUP_ORDER),
+            "net_gross_ratio": [ratio] * len(RATIO_GROUP_ORDER),
+            "grossup_factor": [BFEC_GROSSUP_FACTOR] * len(RATIO_GROUP_ORDER),
+            "basis": ["bfec_net_to_gross_constant"] * len(RATIO_GROUP_ORDER),
+            "vri_conversion": ["vmb_ha / 1.06383"] * len(RATIO_GROUP_ORDER),
+            "curve_conversion": ["none (curve used as-is)"] * len(RATIO_GROUP_ORDER),
+            "top_diameter_basis": ["undocumented"] * len(RATIO_GROUP_ORDER),
+            "n_polygons": [0] * len(RATIO_GROUP_ORDER),
+        }
+    )
+    curves = {
+        str(group): (np.asarray([0.0, 1.0]), np.asarray([ratio, ratio]))
+        for group in RATIO_GROUP_ORDER
+    }
+    groups = {
+        str(group): {
+            "cells": 1,
+            "n_units": 1,
+            "ratio_min": ratio,
+            "ratio_median": ratio,
+            "ratio_max": ratio,
+        }
+        for group in RATIO_GROUP_ORDER
+    }
+    summary = {
+        "source": BFEC_CONSTANT_SOURCE,
+        "basis_source": BASIS_SOURCE_BFEC,
+        "proxy": False,
+        "rows": len(table),
+        "unit_label": "rules",
+        "n_units_total": len(RATIO_GROUP_ORDER),
+        "groups": groups,
+        "limitation": BASIS_LIMITATION_BFEC,
+        "validation": None,
+        "constant_ratio": ratio,
+        "grossup_factor": BFEC_GROSSUP_FACTOR,
+        "derivation": "4% decay + 2% non-use net-to-gross constant; gross = net / 0.94",
+        "curve_basis": "BFEC net merchantable managed/AAC (curve used as-is)",
+        "top_diameter_basis": "undocumented",
+        "bc_12_5_ratio_applied": False,
+    }
+    return BasisTable(
+        source=BASIS_SOURCE_BFEC,
+        path=None,
+        table=table,
+        curves=curves,
+        summary=summary,
+        limitation=BASIS_LIMITATION_BFEC,
+        constant_ratio=ratio,
+        curve_is_net=True,
+    )
+
+
 def load_basis(source: str, path: Path | None = None) -> BasisTable:
-    """Load the QC-derived or BC proxy ratio table and validate it."""
+    """Load the BFEC, QC-derived, or BC proxy basis conversion."""
     _require(source in BASIS_CHOICES, f"unknown basis source {source!r}")
+    if source == BASIS_SOURCE_BFEC:
+        _require(path is None, "the BFEC basis is a constant; --ratio-table is not used")
+        return _load_bfec_basis()
     if source == BASIS_SOURCE_QC:
         table_path = Path(path) if path is not None else QC_DERIVED_RATIO_PATH
         limitation = BASIS_LIMITATION_QC
@@ -868,58 +983,53 @@ def convert_and_score(
             scaled_curve_net_at_rotation.append(0.0)
             continue
 
-        ratio_observed = (
-            basis.ratio_for_volume(gross, curve.ratio_group) if gross > 0.0 else 0.0
+        basis_observed, ratio_observed = basis.vri_basis_volume(
+            gross, curve.ratio_group
         )
-        net_observed = gross * ratio_observed
         total_at_age = float(np.interp(age, ages, curve.chosen_volume))
-        ratio_curve_value = (
-            basis.ratio_for_volume(total_at_age, curve.ratio_group)
-            if total_at_age > 0.0
-            else 0.0
+        basis_at_age, ratio_curve_value = basis.curve_basis_volume(
+            total_at_age, curve.ratio_group
         )
-        net_at_age = total_at_age * ratio_curve_value
 
-        if net_at_age <= 0.0 or net_observed <= 0.0:
+        if basis_at_age <= 0.0 or basis_observed <= 0.0:
             factor_value = 0.0
-            status = "vri_zero" if net_observed <= 0.0 else "curve_zero"
+            status = "vri_zero" if basis_observed <= 0.0 else "curve_zero"
         else:
-            factor_value = float(np.clip(net_observed / net_at_age, 0.0, FACTOR_CAP))
+            factor_value = float(
+                np.clip(basis_observed / basis_at_age, 0.0, FACTOR_CAP)
+            )
             status = "ok" if factor_value < FACTOR_CAP else "capped_at_10"
 
         rotation = rotations[uid]
         total_at_rotation = float(np.interp(rotation, ages, curve.chosen_volume))
-        ratio_rotation = (
-            basis.ratio_for_volume(total_at_rotation, curve.ratio_group)
-            if total_at_rotation > 0.0
-            else 0.0
+        basis_at_rotation, _ = basis.curve_basis_volume(
+            total_at_rotation, curve.ratio_group
         )
-        net_at_rotation = total_at_rotation * ratio_rotation
 
-        vri_net_m3ha.append(net_observed)
+        vri_net_m3ha.append(basis_observed)
         ratio_vri.append(ratio_observed)
         curve_total_at_age.append(total_at_age)
-        curve_net_at_age.append(net_at_age)
+        curve_net_at_age.append(basis_at_age)
         ratio_curve.append(ratio_curve_value)
         factor.append(factor_value)
         factor_status.append(status)
-        scaled_curve_net_at_age.append(net_at_age * factor_value)
+        scaled_curve_net_at_age.append(basis_at_age * factor_value)
         curve_total_at_rotation.append(total_at_rotation)
-        curve_net_at_rotation.append(net_at_rotation)
-        scaled_curve_net_at_rotation.append(net_at_rotation * factor_value)
+        curve_net_at_rotation.append(basis_at_rotation)
+        scaled_curve_net_at_rotation.append(basis_at_rotation * factor_value)
 
     work["ratio_vri"] = ratio_vri
-    work["vri_net_12_5_m3ha"] = vri_net_m3ha
+    work["vri_basis_m3ha"] = vri_net_m3ha
     work["curve_total_m3ha_at_age"] = curve_total_at_age
     work["ratio_curve"] = ratio_curve
-    work["curve_net_12_5_m3ha_at_age"] = curve_net_at_age
+    work["curve_basis_m3ha_at_age"] = curve_net_at_age
     work["factor"] = factor
     work["factor_status"] = factor_status
-    work["scaled_curve_net_12_5_m3ha_at_age"] = scaled_curve_net_at_age
+    work["scaled_curve_basis_m3ha_at_age"] = scaled_curve_net_at_age
     work["rotation_age_years"] = work["assigned_qc_uid"].map(rotations).fillna(0).astype(int)
     work["curve_total_m3ha_at_rotation"] = curve_total_at_rotation
-    work["curve_net_12_5_m3ha_at_rotation"] = curve_net_at_rotation
-    work["scaled_curve_net_12_5_m3ha_at_rotation"] = scaled_curve_net_at_rotation
+    work["curve_basis_m3ha_at_rotation"] = curve_net_at_rotation
+    work["scaled_curve_basis_m3ha_at_rotation"] = scaled_curve_net_at_rotation
     return work
 
 
@@ -935,18 +1045,18 @@ def finalize_output(
     work["vmb_gross_9_1_m3ha"] = work["vmb_ha"].fillna(0.0).astype(float)
     work["has_volume"] = work["vmb_gross_9_1_m3ha"] > 0.0
     work["eligible"] = work["assigned_qc_uid"].astype(str).ne("") & (work["factor"] > 0.0)
-    work["vri_net_12_5_m3"] = work["vri_net_12_5_m3ha"] * work["area_ha"]
-    work["curve_net_12_5_m3_at_age"] = (
-        work["curve_net_12_5_m3ha_at_age"] * work["area_ha"]
+    work["vri_basis_m3"] = work["vri_basis_m3ha"] * work["area_ha"]
+    work["curve_basis_m3_at_age"] = (
+        work["curve_basis_m3ha_at_age"] * work["area_ha"]
     )
-    work["scaled_curve_net_12_5_m3_at_age"] = (
-        work["scaled_curve_net_12_5_m3ha_at_age"] * work["area_ha"]
+    work["scaled_curve_basis_m3_at_age"] = (
+        work["scaled_curve_basis_m3ha_at_age"] * work["area_ha"]
     )
-    work["curve_net_12_5_m3_at_rotation"] = (
-        work["curve_net_12_5_m3ha_at_rotation"] * work["area_ha"]
+    work["curve_basis_m3_at_rotation"] = (
+        work["curve_basis_m3ha_at_rotation"] * work["area_ha"]
     )
-    work["scaled_curve_net_12_5_m3_at_rotation"] = (
-        work["scaled_curve_net_12_5_m3ha_at_rotation"] * work["area_ha"]
+    work["scaled_curve_basis_m3_at_rotation"] = (
+        work["scaled_curve_basis_m3ha_at_rotation"] * work["area_ha"]
     )
 
     for column in NUMERIC_OUTPUT_COLUMNS:
@@ -991,8 +1101,8 @@ def finalize_output(
         "has_volume",
         "eligible",
         "vmb_gross_9_1_m3ha",
-        "vri_net_12_5_m3ha",
-        "vri_net_12_5_m3",
+        "vri_basis_m3ha",
+        "vri_basis_m3",
         "assigned_qc_uid",
         "match_level",
         "match_candidate_count",
@@ -1006,18 +1116,18 @@ def finalize_output(
         "ratio_vri",
         "curve_total_m3ha_at_age",
         "ratio_curve",
-        "curve_net_12_5_m3ha_at_age",
+        "curve_basis_m3ha_at_age",
         "factor",
         "factor_status",
-        "scaled_curve_net_12_5_m3ha_at_age",
+        "scaled_curve_basis_m3ha_at_age",
         "rotation_age_years",
         "curve_total_m3ha_at_rotation",
-        "curve_net_12_5_m3ha_at_rotation",
-        "scaled_curve_net_12_5_m3ha_at_rotation",
-        "curve_net_12_5_m3_at_age",
-        "scaled_curve_net_12_5_m3_at_age",
-        "curve_net_12_5_m3_at_rotation",
-        "scaled_curve_net_12_5_m3_at_rotation",
+        "curve_basis_m3ha_at_rotation",
+        "scaled_curve_basis_m3ha_at_rotation",
+        "curve_basis_m3_at_age",
+        "scaled_curve_basis_m3_at_age",
+        "curve_basis_m3_at_rotation",
+        "scaled_curve_basis_m3_at_rotation",
         "raw_curve_hash_before",
         "raw_curve_hash_after",
     ]
@@ -1090,9 +1200,9 @@ def _group_table(
         )
         stats["group"] = str(group)
         stats["gross_m3ha_median"] = float(part["vmb_gross_9_1_m3ha"].median())
-        stats["vri_net_m3ha_median"] = float(part["vri_net_12_5_m3ha"].median())
-        stats["curve_net_m3ha_median"] = float(
-            part["curve_net_12_5_m3ha_at_age"].median()
+        stats["vri_basis_m3ha_median"] = float(part["vri_basis_m3ha"].median())
+        stats["curve_basis_m3ha_median"] = float(
+            part["curve_basis_m3ha_at_age"].median()
         )
         rows.append(stats)
     return rows
@@ -1101,18 +1211,18 @@ def _group_table(
 def _volume_summary(frame: pd.DataFrame) -> dict[str, float]:
     eligible = frame.loc[frame["eligible"]]
     area = float(eligible["area_ha"].sum())
-    vri = float(eligible["vri_net_12_5_m3"].sum())
-    curve_age = float(eligible["curve_net_12_5_m3_at_age"].sum())
-    scaled_age = float(eligible["scaled_curve_net_12_5_m3_at_age"].sum())
-    curve_rotation = float(eligible["curve_net_12_5_m3_at_rotation"].sum())
-    scaled_rotation = float(eligible["scaled_curve_net_12_5_m3_at_rotation"].sum())
+    vri = float(eligible["vri_basis_m3"].sum())
+    curve_age = float(eligible["curve_basis_m3_at_age"].sum())
+    scaled_age = float(eligible["scaled_curve_basis_m3_at_age"].sum())
+    curve_rotation = float(eligible["curve_basis_m3_at_rotation"].sum())
+    scaled_rotation = float(eligible["scaled_curve_basis_m3_at_rotation"].sum())
     return {
         "eligible_area_ha": area,
-        "vri_net_12_5_m3": vri,
-        "curve_net_12_5_m3_at_age": curve_age,
-        "scaled_curve_net_12_5_m3_at_age": scaled_age,
-        "curve_net_12_5_m3_at_rotation": curve_rotation,
-        "scaled_curve_net_12_5_m3_at_rotation": scaled_rotation,
+        "vri_basis_m3": vri,
+        "curve_basis_m3_at_age": curve_age,
+        "scaled_curve_basis_m3_at_age": scaled_age,
+        "curve_basis_m3_at_rotation": curve_rotation,
+        "scaled_curve_basis_m3_at_rotation": scaled_rotation,
         "change_m3_at_age": scaled_age - curve_age,
         "change_m3_at_rotation": scaled_rotation - curve_rotation,
         "scaled_over_vri_at_age": scaled_age / vri if vri > 0.0 else 0.0,
@@ -1250,7 +1360,7 @@ def build_summary(
         "gross_volume_output_m3": float(
             (frame["vmb_gross_9_1_m3ha"] * frame["area_ha"]).sum()
         ),
-        "vri_net_volume_m3": float(frame["vri_net_12_5_m3"].sum()),
+        "vri_basis_volume_m3": float(frame["vri_basis_m3"].sum()),
         "assigned_uids_in_catalog": bool(
             frame.loc[frame["assigned_qc_uid"].astype(str).ne(""), "assigned_qc_uid"]
             .astype(str)
@@ -1259,14 +1369,14 @@ def build_summary(
         ),
         "scaled_le_cap_at_age": bool(
             (
-                frame["scaled_curve_net_12_5_m3ha_at_age"]
-                <= FACTOR_CAP * frame["curve_net_12_5_m3ha_at_age"] + 1e-9
+                frame["scaled_curve_basis_m3ha_at_age"]
+                <= FACTOR_CAP * frame["curve_basis_m3ha_at_age"] + 1e-9
             ).all()
         ),
         "scaled_le_cap_at_rotation": bool(
             (
-                frame["scaled_curve_net_12_5_m3ha_at_rotation"]
-                <= FACTOR_CAP * frame["curve_net_12_5_m3ha_at_rotation"] + 1e-9
+                frame["scaled_curve_basis_m3ha_at_rotation"]
+                <= FACTOR_CAP * frame["curve_basis_m3ha_at_rotation"] + 1e-9
             ).all()
         ),
         "all_674_curves_in_catalog": len(catalog_frame) == EXPECTED_CURVES,
@@ -1288,18 +1398,75 @@ def build_summary(
     basis_source = str(ratio_summary["basis_source"])
     basis_limitation = str(ratio_summary["limitation"])
     contract = (
-        "factor = clip(VRI_12_5_basis / curve_12_5_basis_at_vri_age, 0, 10); "
+        "factor = clip(VRI_basis / curve_basis_at_vri_age, 0, 10); "
         "scaled_volume = curve_volume * factor"
     )
-    if basis_source == BASIS_SOURCE_QC:
+    basis_fields: dict[str, Any] = {
+        "vri_gross_field": "dendro_pee_tiges_ori.vmb_ha (cat_co_cmp='TOT')",
+        "vri_gross_top_diameter_cm": 9.1,
+        "vri_gross_before_defect": True,
+        "bc_12_5_ratio_applied": False,
+    }
+    if basis_source == BASIS_SOURCE_BFEC:
+        contract += (
+            "; VRI_net = vmb_ha / 1.06383; the curve is treated as BFEC net "
+            "merchantable and used as-is"
+        )
+        basis_fields.update(
+            {
+                "vri_net_conversion": "vmb_ha / 1.06383",
+                "net_gross_ratio": BFEC_NET_GROSS_RATIO,
+                "grossup_factor": BFEC_GROSSUP_FACTOR,
+                "grossup_derivation": (
+                    "4% decay + 2% non-use; gross = net / 0.94"
+                ),
+                "curve_basis": "BFEC net merchantable managed/AAC (used as-is)",
+                "curve_top_diameter_cm": None,
+                "curve_top_diameter_status": "undocumented",
+                "top_diameter_conversion_applied": False,
+                "claimed_net_12_5_cm": False,
+                "curve_payload_flag": (
+                    "The 674-curve payload is PEP total volume for the local "
+                    "curves and BFEC merchantable prior for 156 curves; the "
+                    "46 curves selected by this sample are all local PEP "
+                    "total-volume curves (bfec_merchantable_prior=false)."
+                ),
+            }
+        )
+    elif basis_source == BASIS_SOURCE_QC:
         contract += (
             "; the 12.5 cm basis is the QC-derived gross DBH-threshold share"
+        )
+        basis_fields.update(
+            {
+                "vri_basis_conversion": "gross 12.5 cm DBH-threshold share",
+                "curve_basis": "curve total volume x same gross DBH-threshold share",
+                "curve_top_diameter_cm": None,
+                "curve_top_diameter_status": "gross DBH threshold only",
+                "top_diameter_conversion_applied": False,
+                "claimed_net_12_5_cm": False,
+            }
+        )
+    else:
+        contract += (
+            "; the 12.5 cm basis is the BC PSP 12.5/7.5 proxy ratio"
+        )
+        basis_fields.update(
+            {
+                "vri_basis_conversion": "BC PSP 12.5/7.5 proxy ratio",
+                "curve_basis": "curve total volume x same BC PSP proxy ratio",
+                "curve_top_diameter_cm": 12.5,
+                "curve_top_diameter_status": "BC PSP proxy basis",
+                "top_diameter_conversion_applied": True,
+                "claimed_net_12_5_cm": True,
+            }
         )
     return {
         "artifact": "p9_2_qc_pilot_v2",
         "generated_utc": datetime.now(UTC).isoformat(),
         "basis_source": basis_source,
         "basis_limitation": basis_limitation,
+        "basis": basis_fields,
         "contract": contract,
         "age_basis": (
             "cl_age 20-year class midpoint; otherwise 2023 - an_origine when "
@@ -1363,6 +1530,20 @@ def build_summary(
             },
             "qc_derived": ratio_summary.get("validation"),
             "qc_dbh_threshold_check": dbh_check,
+            "bfec_net_gross": (
+                {
+                    "constant_ratio": ratio_summary.get("constant_ratio"),
+                    "grossup_factor": ratio_summary.get("grossup_factor"),
+                    "derivation": ratio_summary.get("derivation"),
+                    "curve_basis": ratio_summary.get("curve_basis"),
+                    "top_diameter_basis": ratio_summary.get(
+                        "top_diameter_basis"
+                    ),
+                    "bc_12_5_ratio_applied": False,
+                }
+                if basis_source == BASIS_SOURCE_BFEC
+                else None
+            ),
         },
         "factor": {
             "area_weighted": factor_stats,
@@ -1473,12 +1654,12 @@ def write_panels(
     ax.set_axisbelow(True)
 
     ax = axes[1, 1]
-    vri = eligible["vri_net_12_5_m3"].sum() / 1e6
-    unscaled_age = eligible["curve_net_12_5_m3_at_age"].sum() / 1e6
-    scaled_age = eligible["scaled_curve_net_12_5_m3_at_age"].sum() / 1e6
-    unscaled_rot = eligible["curve_net_12_5_m3_at_rotation"].sum() / 1e6
-    scaled_rot = eligible["scaled_curve_net_12_5_m3_at_rotation"].sum() / 1e6
-    labels = ["VRI net\n12.5", "curve @VRI\nunscaled", "curve @VRI\nscaled",
+    vri = eligible["vri_basis_m3"].sum() / 1e6
+    unscaled_age = eligible["curve_basis_m3_at_age"].sum() / 1e6
+    scaled_age = eligible["scaled_curve_basis_m3_at_age"].sum() / 1e6
+    unscaled_rot = eligible["curve_basis_m3_at_rotation"].sum() / 1e6
+    scaled_rot = eligible["scaled_curve_basis_m3_at_rotation"].sum() / 1e6
+    labels = ["VRI\nbasis", "curve @VRI\nunscaled", "curve @VRI\nscaled",
               "curve @rot.\nunscaled", "curve @rot.\nscaled"]
     values = [vri, unscaled_age, scaled_age, unscaled_rot, scaled_rot]
     colors = [muted, blue, teal, blue, teal]
@@ -1491,11 +1672,12 @@ def write_panels(
     ax.grid(axis="y", color=grid, linewidth=0.7, alpha=0.6)
     ax.set_axisbelow(True)
 
-    basis_label = (
-        "QC-derived gross 12.5 cm DBH threshold"
-        if basis_source == BASIS_SOURCE_QC
-        else "BC PSP 12.5/7.5 proxy"
-    )
+    if basis_source == BASIS_SOURCE_BFEC:
+        basis_label = "BFEC net/gross constant (top diameter undocumented)"
+    elif basis_source == BASIS_SOURCE_QC:
+        basis_label = "QC-derived gross 12.5 cm DBH threshold"
+    else:
+        basis_label = "BC PSP 12.5/7.5 proxy"
     figure.suptitle(
         f"P9.2 QC basis-conversion pilot | gross 9.1 cm to {basis_label}",
         x=0.08,
@@ -1538,9 +1720,10 @@ def write_report(summary: dict[str, Any], output_path: Path) -> None:
     ratio = summary["ratio"]
     verification = summary["verification"]
     basis_source = summary["basis_source"]
+    is_bfec = basis_source == BASIS_SOURCE_BFEC
     is_qc = basis_source == BASIS_SOURCE_QC
     qc_validation = summary["ratio_validation"].get("qc_derived") or {}
-    comparison = summary.get("comparison_to_bc_proxy")
+    comparisons = summary.get("comparisons") or []
     unit_label = str(ratio.get("unit_label", "units"))
     n_units_total = int(ratio.get("n_units_total", 0))
     dbh_check = summary["ratio_validation"]["qc_dbh_threshold_check"]
@@ -1596,7 +1779,76 @@ def write_report(summary: dict[str, Any], output_path: Path) -> None:
         for row in summary["join"]["no_source_reasons"]
     ]
 
-    if is_qc:
+    if is_bfec:
+        basis_scope = (
+            "The pilot uses the BFEC net/gross conversion. `vmb_ha` is gross "
+            "merchantable 9.1 cm; BFEC `.con` files fix "
+            "`FCT_RED_* = 1.06383` (4% decay + 2% non-use; "
+            "`gross = net / 0.94`), so `VRI_net = vmb_ha / 1.06383`. The "
+            "curve is treated as BFEC net merchantable managed/AAC and used "
+            "as-is. No BC 12.5/7.5 ratio is applied on this path."
+        )
+        basis_search = (
+            "**Basis flags.**\n\n"
+            "- **Top diameter is undocumented.** The BFEC net top diameter "
+            "is not documented in the repository evidence; the VRI gross is "
+            "9.1 cm. The 6% is a net/gross constant, not a top-diameter "
+            "conversion. This basis must not be described as net 12.5 cm.\n"
+            "- **Curve payload mismatch.** The 674-curve payload is "
+            "documented as PEP total volume for the local curves and BFEC "
+            "merchantable prior for 156 curves. The 46 curves selected by "
+            "this 21M sample are all local PEP total-volume curves "
+            "(`bfec_merchantable_prior=false`), so the factor compares VRI "
+            "net merchantable with curve total volume. Treat this run as a "
+            "basis diagnostic, not an accepted calibration.\n"
+            "- **BC ratio dropped.** The BC PSP "
+            "`VHA_DWB_LIV(12.5)/VHA_WSV_LIV(7.5)` ratio is not applicable to "
+            "QC and is not used on this path; it is retained only as the BC "
+            "comparison run."
+        )
+        conversion_text = (
+            "`VRI_net = vmb_ha / 1.06383`; the curve `chosen_volume` at the "
+            "VRI age is treated as BFEC net merchantable, so no curve "
+            "conversion is applied. The factor is "
+            "`clip(VRI_net / curve_net_at_age, 0, 10)`."
+        )
+        ratio_caption = "BFEC net/gross constant (`FCT_RED_* = 1.06383`)"
+        volume_basis_text = (
+            "All volumes use the BFEC net/gross basis: the VRI side is gross "
+            "9.1 cm divided by 1.06383; the curve side is BFEC net "
+            "merchantable used as-is."
+        )
+        caveats = """1. **Top-diameter basis is unknown.** The BFEC net top
+   diameter is not documented. The VRI gross is 9.1 cm and the 6% is a
+   net/gross constant, not a top conversion. This run must not be called a
+   net 12.5 cm basis.
+2. **Curve payload is PEP total volume for this sample.** The 674-curve
+   payload is PEP total volume for the local curves and BFEC merchantable
+   prior for 156 curves; all 46 curves selected here are local PEP
+   total-volume curves. The factor therefore compares VRI net merchantable
+   with curve total volume and is a basis-mismatch diagnostic.
+3. **One feuillet only.** The 21M sample is ~1.75 Mha, not the ~63 Mha
+   provincial product. Counts and volumes are pilot evidence, not a QC total.
+4. **Age is a class midpoint or origin year.** `cl_age` is a 20-year class;
+   irregular stands without a numeric class or origin year are excluded.
+5. **Partial-cut and residual stands.** `origine` values such as `CPR` may
+   describe a treatment year while `vmb_ha` includes residual volume; the VRI
+   age and the volume may not describe the same cohort. This is reported, not
+   corrected.
+6. **Curve assignment is an attribute join.** It uses BEC, species group,
+   type_ecologique, and age; it does not use a polygon-level BFEC crosswalk or
+   a spatial join.
+7. **`conifer_mixed` ratio mapping.** The 15 `conifer_mixed` curves use the
+   `other_conifer` ratio group; this is a mapping assumption."""
+        blocker = (
+            "**Blocker for P9.3:** the BFEC net/gross run is a basis "
+            "diagnostic. The BFEC top diameter is undocumented, and the "
+            "selected QC curve payload is PEP total volume, not BFEC net "
+            "merchantable. Review both basis gaps before any province-wide "
+            "scaling. No BC P4 payload, WS4, chain v5.1, OSeCAN, or `data` "
+            "submodule change was made."
+        )
+    elif is_qc:
         basis_scope = (
             "The pilot uses a QC-derived gross 12.5 cm DBH-threshold ratio from "
             "the IEQM tree table. The tree table supplies exact DBH (`dhpq`), "
@@ -1627,7 +1879,7 @@ def write_report(summary: dict[str, Any], output_path: Path) -> None:
             "DBH-threshold basis with the derived species-group/volume-class "
             "ratio. The curve `chosen_volume` at the VRI age is converted with "
             "the same QC table at the curve volume class. The factor is "
-            "`clip(VRI_12_5_basis / curve_12_5_basis_at_age, 0, 10)`."
+            "`clip(VRI_basis / curve_basis_at_age, 0, 10)`."
         )
         ratio_caption = "QC-derived gross 12.5 cm DBH-threshold ratio"
         volume_basis_text = (
@@ -1690,7 +1942,7 @@ def write_report(summary: dict[str, Any], output_path: Path) -> None:
             "interpolated by ratio group and volume class. The curve "
             "`chosen_volume` at the VRI age is converted with the same ratio "
             "table at the curve volume class. The factor is "
-            "`clip(VRI_12_5_basis / curve_12_5_basis_at_age, 0, 10)`."
+            "`clip(VRI_basis / curve_basis_at_age, 0, 10)`."
         )
         ratio_caption = "BC PSP proxy (not QC-derived)"
         volume_basis_text = "All volumes use the BC PSP proxy conversion."
@@ -1784,67 +2036,89 @@ section 4A).
 
 The full table with cell counts, volumes, support flags, and the BC proxy
 comparison is `qc_derived_12_5_ratio.csv`."""
+    elif is_bfec:
+        qc_summary_text = (
+            "The BFEC conversion is a single net/gross constant, not a "
+            "volume-class table: **1.06383** gross-up (net/gross "
+            f"**{BFEC_NET_GROSS_RATIO:.4f}**) applied to every ratio group, "
+            "with **no** curve-side conversion. The 6% is 4% decay plus 2% "
+            "non-use; it is not a top-diameter conversion."
+        )
     else:
         qc_summary_text = (
             f"The BC PSP validation sample is **{n_units_total:,}** visits "
             f"across **{ratio['rows']}** group/volume cells."
         )
 
-    comparison_text = ""
-    if comparison:
-        proxy_factor = comparison["factor"]["proxy"]
-        qc_factor = comparison["factor"]["qc"]
-        proxy_volume = comparison["volume"]["proxy"]
-        qc_volume = comparison["volume"]["qc"]
-        comparison_text = f"""## 4A. Comparison to the BC PSP proxy run
+    comparison_blocks: list[str] = []
+    for index, comparison in enumerate(comparisons):
+        ref_factor = comparison["factor"]["reference"]
+        act_factor = comparison["factor"]["active"]
+        ref_volume = comparison["volume"]["reference"]
+        act_volume = comparison["volume"]["active"]
+        section = chr(ord("A") + index)
+        ref_label = comparison["reference_label"]
+        act_label = comparison["active_label"]
+        note = comparison["note"]
+        comparison_blocks.append(
+            f"""## 4{section}. Comparison to the {ref_label} run
 
-Proxy run: `{comparison['proxy_summary']}`. The sample, curve assignment, and
-coverage are identical; only the basis table changes.
+Reference run: `{comparison['reference_summary']}`. The sample, curve
+assignment, and coverage are identical; only the basis conversion changes.
 
-| metric | BC proxy | QC-derived | delta |
-| --- | --- | --- | --- |
-| factor median | {_fmt(proxy_factor['median'], 3)} | {_fmt(qc_factor['median'], 3)} | {qc_factor['median'] - proxy_factor['median']:+.3f} |
-| factor mean | {_fmt(proxy_factor['mean'], 3)} | {_fmt(qc_factor['mean'], 3)} | {qc_factor['mean'] - proxy_factor['mean']:+.3f} |
-| factor p90 | {_fmt(proxy_factor['p90'], 3)} | {_fmt(qc_factor['p90'], 3)} | {qc_factor['p90'] - proxy_factor['p90']:+.3f} |
-| share > 2 | {100 * proxy_factor['share_gt_2']:.1f}% | {100 * qc_factor['share_gt_2']:.1f}% | {100 * (qc_factor['share_gt_2'] - proxy_factor['share_gt_2']):+.1f} pp |
-| share > 3 | {100 * proxy_factor['share_gt_3']:.1f}% | {100 * qc_factor['share_gt_3']:.1f}% | {100 * (qc_factor['share_gt_3'] - proxy_factor['share_gt_3']):+.1f} pp |
-| share at 10 cap | {100 * proxy_factor['share_at_cap']:.1f}% | {100 * qc_factor['share_at_cap']:.1f}% | {100 * (qc_factor['share_at_cap'] - proxy_factor['share_at_cap']):+.1f} pp |
+| metric | {ref_label} | {act_label} | delta |
+| --- | ---: | ---: | ---: |
+| factor median | {_fmt(ref_factor['median'], 3)} | {_fmt(act_factor['median'], 3)} | {act_factor['median'] - ref_factor['median']:+.3f} |
+| factor mean | {_fmt(ref_factor['mean'], 3)} | {_fmt(act_factor['mean'], 3)} | {act_factor['mean'] - ref_factor['mean']:+.3f} |
+| factor p90 | {_fmt(ref_factor['p90'], 3)} | {_fmt(act_factor['p90'], 3)} | {act_factor['p90'] - ref_factor['p90']:+.3f} |
+| share > 2 | {100 * ref_factor['share_gt_2']:.1f}% | {100 * act_factor['share_gt_2']:.1f}% | {100 * (act_factor['share_gt_2'] - ref_factor['share_gt_2']):+.1f} pp |
+| share > 3 | {100 * ref_factor['share_gt_3']:.1f}% | {100 * act_factor['share_gt_3']:.1f}% | {100 * (act_factor['share_gt_3'] - ref_factor['share_gt_3']):+.1f} pp |
+| share at 10 cap | {100 * ref_factor['share_at_cap']:.1f}% | {100 * act_factor['share_at_cap']:.1f}% | {100 * (act_factor['share_at_cap'] - ref_factor['share_at_cap']):+.1f} pp |
 
-| volume (Mm3) | BC proxy | QC-derived | delta |
-| --- | --- | --- | --- |
-| VRI 12.5 basis | {_fmt(proxy_volume['vri_net_12_5_m3'] / 1e6, 3)} | {_fmt(qc_volume['vri_net_12_5_m3'] / 1e6, 3)} | {_fmt((qc_volume['vri_net_12_5_m3'] - proxy_volume['vri_net_12_5_m3']) / 1e6, 3)} |
-| curve @VRI age, unscaled | {_fmt(proxy_volume['curve_net_12_5_m3_at_age'] / 1e6, 3)} | {_fmt(qc_volume['curve_net_12_5_m3_at_age'] / 1e6, 3)} | {_fmt((qc_volume['curve_net_12_5_m3_at_age'] - proxy_volume['curve_net_12_5_m3_at_age']) / 1e6, 3)} |
-| curve @VRI age, scaled | {_fmt(proxy_volume['scaled_curve_net_12_5_m3_at_age'] / 1e6, 3)} | {_fmt(qc_volume['scaled_curve_net_12_5_m3_at_age'] / 1e6, 3)} | {_fmt((qc_volume['scaled_curve_net_12_5_m3_at_age'] - proxy_volume['scaled_curve_net_12_5_m3_at_age']) / 1e6, 3)} |
-| curve @rotation, unscaled | {_fmt(proxy_volume['curve_net_12_5_m3_at_rotation'] / 1e6, 3)} | {_fmt(qc_volume['curve_net_12_5_m3_at_rotation'] / 1e6, 3)} | {_fmt((qc_volume['curve_net_12_5_m3_at_rotation'] - proxy_volume['curve_net_12_5_m3_at_rotation']) / 1e6, 3)} |
-| curve @rotation, scaled | {_fmt(proxy_volume['scaled_curve_net_12_5_m3_at_rotation'] / 1e6, 3)} | {_fmt(qc_volume['scaled_curve_net_12_5_m3_at_rotation'] / 1e6, 3)} | {_fmt((qc_volume['scaled_curve_net_12_5_m3_at_rotation'] - proxy_volume['scaled_curve_net_12_5_m3_at_rotation']) / 1e6, 3)} |
-| scaled/VRI at age | {proxy_volume['scaled_over_vri_at_age']:.3f} | {qc_volume['scaled_over_vri_at_age']:.3f} | {qc_volume['scaled_over_vri_at_age'] - proxy_volume['scaled_over_vri_at_age']:+.3f} |
-| scaled/VRI at rotation | {proxy_volume['scaled_over_vri_at_rotation']:.3f} | {qc_volume['scaled_over_vri_at_rotation']:.3f} | {qc_volume['scaled_over_vri_at_rotation'] - proxy_volume['scaled_over_vri_at_rotation']:+.3f} |
+| volume (Mm3) | {ref_label} | {act_label} | delta |
+| --- | ---: | ---: | ---: |
+| VRI basis | {_fmt(ref_volume['vri_basis_m3'] / 1e6, 3)} | {_fmt(act_volume['vri_basis_m3'] / 1e6, 3)} | {_fmt((act_volume['vri_basis_m3'] - ref_volume['vri_basis_m3']) / 1e6, 3)} |
+| curve @VRI age, unscaled | {_fmt(ref_volume['curve_basis_m3_at_age'] / 1e6, 3)} | {_fmt(act_volume['curve_basis_m3_at_age'] / 1e6, 3)} | {_fmt((act_volume['curve_basis_m3_at_age'] - ref_volume['curve_basis_m3_at_age']) / 1e6, 3)} |
+| curve @VRI age, scaled | {_fmt(ref_volume['scaled_curve_basis_m3_at_age'] / 1e6, 3)} | {_fmt(act_volume['scaled_curve_basis_m3_at_age'] / 1e6, 3)} | {_fmt((act_volume['scaled_curve_basis_m3_at_age'] - ref_volume['scaled_curve_basis_m3_at_age']) / 1e6, 3)} |
+| curve @rotation, unscaled | {_fmt(ref_volume['curve_basis_m3_at_rotation'] / 1e6, 3)} | {_fmt(act_volume['curve_basis_m3_at_rotation'] / 1e6, 3)} | {_fmt((act_volume['curve_basis_m3_at_rotation'] - ref_volume['curve_basis_m3_at_rotation']) / 1e6, 3)} |
+| curve @rotation, scaled | {_fmt(ref_volume['scaled_curve_basis_m3_at_rotation'] / 1e6, 3)} | {_fmt(act_volume['scaled_curve_basis_m3_at_rotation'] / 1e6, 3)} | {_fmt((act_volume['scaled_curve_basis_m3_at_rotation'] - ref_volume['scaled_curve_basis_m3_at_rotation']) / 1e6, 3)} |
+| scaled/VRI at age | {ref_volume['scaled_over_vri_at_age']:.3f} | {act_volume['scaled_over_vri_at_age']:.3f} | {act_volume['scaled_over_vri_at_age'] - ref_volume['scaled_over_vri_at_age']:+.3f} |
+| scaled/VRI at rotation | {ref_volume['scaled_over_vri_at_rotation']:.3f} | {act_volume['scaled_over_vri_at_rotation']:.3f} | {act_volume['scaled_over_vri_at_rotation'] - ref_volume['scaled_over_vri_at_rotation']:+.3f} |
 
-The factor falls because the QC ratio is close to 1 at both the VRI and curve
-volumes, so it largely cancels in the ratio. The BC proxy applies a smaller
-ratio at the typically lower curve volume, which raises the factor. The
-scaled/VRI ratio remains near 1 at the VRI age in both runs by construction;
-the rotation volume differs because the factor is applied to a different point
-on the curve."""
+{note}"""
+        )
+    comparison_text = "\n\n".join(comparison_blocks)
 
+    output_dir = _display_path(output_path.parent)
     artifacts = [
-        "- `tmp/qc_yield/p9_qc_pilot/qc_pilot_join.parquet` - one row per 21M polygon.",
-        "- `tmp/qc_yield/p9_qc_pilot/qc_pilot_summary.json` - counts, factor tables,",
+        f"- `{output_dir}/qc_pilot_join.parquet` - one row per 21M polygon.",
+        f"- `{output_dir}/qc_pilot_summary.json` - counts, factor tables,",
         "  volume table, verification.",
-        "- `tmp/qc_yield/p9_qc_pilot/qc_ratio_table.csv` - active basis ratio by",
-        "  species group/volume class and the mapping to QC curve groups.",
-        "- `tmp/qc_yield/p9_qc_pilot/qc_pilot_panels.png` - factor and volume",
+        f"- `{output_dir}/qc_ratio_table.csv` - active basis conversion by",
+        "  species group and the mapping to QC curve groups.",
+        f"- `{output_dir}/qc_pilot_panels.png` - factor and volume",
         "  diagnostics.",
         "- `notes/reports/p9.2-qc-pilot.md` - committed summary copy.",
         "- `workflows/national/vri_calibration/qc_pilot.py` - implementation.",
     ]
-    if is_qc:
+    if is_bfec:
         artifacts.extend(
             [
-                "- `tmp/qc_yield/p9_qc_pilot/qc_derived_12_5_ratio.csv` -",
+                "- `notes/reports/p9.2-qc-ratio-table.csv` - committed BFEC",
+                "  net/gross constant table with the top-diameter flag.",
+                "- `tmp/qc_yield/p9_qc_pilot/qc_pilot_summary.json` - gross-QC",
+                "  comparison run.",
+                "- `tmp/qc_yield/p9_qc_pilot_proxy/qc_pilot_summary.json` -",
+                "  BC PSP proxy comparison run.",
+            ]
+        )
+    elif is_qc:
+        artifacts.extend(
+            [
+                f"- `{output_dir}/qc_derived_12_5_ratio.csv` -",
                 "  QC-derived ratio table with cell counts, volumes, support",
                 "  flags, and BC proxy comparison.",
-                "- `tmp/qc_yield/p9_qc_pilot/qc_derived_12_5_validation.json` -",
+                f"- `{output_dir}/qc_derived_12_5_validation.json` -",
                 "  derivation validation and ratio distribution.",
                 "- `notes/reports/p9.2-qc-ratio-table.csv` - committed QC ratio",
                 "  table.",
@@ -1852,6 +2126,62 @@ on the curve."""
                 "  derivation validation.",
                 "- `workflows/national/vri_calibration/qc_tree_ratio.py` -",
                 "  derivation implementation.",
+            ]
+        )
+
+    basis_fields = summary["basis"]
+    if is_bfec:
+        vri_volume_label = "VRI net (gross / 1.06383)"
+        curve_volume_label = "curve BFEC net"
+    elif is_qc:
+        vri_volume_label = "VRI gross 12.5 cm DBH threshold"
+        curve_volume_label = "curve gross 12.5 cm DBH threshold"
+    else:
+        vri_volume_label = "VRI net 12.5 proxy"
+        curve_volume_label = "curve net 12.5 proxy"
+
+    basis_rows: list[list[Any]] = [
+        ["VRI gross field", basis_fields["vri_gross_field"]],
+        ["VRI gross top diameter (cm)", basis_fields["vri_gross_top_diameter_cm"]],
+        ["VRI gross before defect", basis_fields["vri_gross_before_defect"]],
+    ]
+    if is_bfec:
+        basis_rows.extend(
+            [
+                ["VRI net conversion", basis_fields["vri_net_conversion"]],
+                ["Net/gross ratio", f"{basis_fields['net_gross_ratio']:.6f}"],
+                ["Gross-up factor", f"{basis_fields['grossup_factor']:.5f}"],
+                ["Gross-up derivation", basis_fields["grossup_derivation"]],
+                ["Curve basis", basis_fields["curve_basis"]],
+                [
+                    "Curve top diameter (cm)",
+                    "undocumented"
+                    if basis_fields["curve_top_diameter_cm"] is None
+                    else basis_fields["curve_top_diameter_cm"],
+                ],
+                ["Top-diameter conversion applied", "no"],
+                ["BC 12.5/7.5 ratio applied", "no"],
+                ["Claimed net 12.5 cm", "no"],
+                ["Curve payload flag", basis_fields["curve_payload_flag"]],
+            ]
+        )
+    else:
+        basis_rows.extend(
+            [
+                ["VRI basis conversion", basis_fields["vri_basis_conversion"]],
+                ["Curve basis", basis_fields["curve_basis"]],
+                [
+                    "Curve top diameter (cm)",
+                    basis_fields["curve_top_diameter_cm"]
+                    if basis_fields["curve_top_diameter_cm"] is not None
+                    else "not established",
+                ],
+                ["Top-diameter conversion applied",
+                 "yes" if basis_fields["top_diameter_conversion_applied"] else "no"],
+                ["BC 12.5/7.5 ratio applied",
+                 "yes" if basis_fields["bc_12_5_ratio_applied"] else "no"],
+                ["Claimed net 12.5 cm",
+                 "yes" if basis_fields["claimed_net_12_5_cm"] else "no"],
             ]
         )
 
@@ -1883,7 +2213,7 @@ the first pilot jurisdiction.
   `metrics.csv`; targets/type support:
   `tmp/qc_yield/qc_layer_prior/prior_crosswalk_type_eco.csv` and
   `tmp/qc_yield/manual_decode/type_eco_domain_distribution.csv`.
-- Active basis ratio: `{ratio['source']}`.
+- Active basis conversion: `{ratio['source']}`.
 
 {basis_scope}
 
@@ -1935,6 +2265,10 @@ Age source counts:
 
 {conversion_text}
 
+**Basis fields:**
+
+{_table(["field", "value"], basis_rows)}
+
 **Ratio by group ({ratio_caption}):**
 
 {_table(
@@ -1944,11 +2278,12 @@ Age source counts:
 
 {qc_summary_text}
 
-A QC check of the IEQM DBH-class table gives a median gross
+An independent QC check of the IEQM DBH-class table gives a median gross
 `DBH class 012+ (approximately 12.5 cm) / all classes` volume share of
 `{dbh_check['median']:.3f}` (p10 `{dbh_check['p10']:.3f}`,
 p90 `{dbh_check['p90']:.3f}`, n `{dbh_check['n']:,}`). This is a gross
-DBH-threshold check only; it is not a net 12.5 cm top conversion.
+DBH-threshold check only; it is not a net 12.5 cm top conversion and is not
+used in the BFEC factor.
 
 **Factor distribution (area-weighted):**
 
@@ -1986,11 +2321,11 @@ DBH-threshold check only; it is not a net 12.5 cm top conversion.
 
 | volume | m3 | Mm3 |
 | --- | --- | --- |
-| VRI 12.5 basis | {_fmt(volume['vri_net_12_5_m3'], 1)} | {_fmt(volume['vri_net_12_5_m3'] / 1e6, 3)} |
-| curve @VRI age, unscaled | {_fmt(volume['curve_net_12_5_m3_at_age'], 1)} | {_fmt(volume['curve_net_12_5_m3_at_age'] / 1e6, 3)} |
-| curve @VRI age, scaled | {_fmt(volume['scaled_curve_net_12_5_m3_at_age'], 1)} | {_fmt(volume['scaled_curve_net_12_5_m3_at_age'] / 1e6, 3)} |
-| curve @rotation, unscaled | {_fmt(volume['curve_net_12_5_m3_at_rotation'], 1)} | {_fmt(volume['curve_net_12_5_m3_at_rotation'] / 1e6, 3)} |
-| curve @rotation, scaled | {_fmt(volume['scaled_curve_net_12_5_m3_at_rotation'], 1)} | {_fmt(volume['scaled_curve_net_12_5_m3_at_rotation'] / 1e6, 3)} |
+| {vri_volume_label} | {_fmt(volume['vri_basis_m3'], 1)} | {_fmt(volume['vri_basis_m3'] / 1e6, 3)} |
+| {curve_volume_label} @VRI age, unscaled | {_fmt(volume['curve_basis_m3_at_age'], 1)} | {_fmt(volume['curve_basis_m3_at_age'] / 1e6, 3)} |
+| {curve_volume_label} @VRI age, scaled | {_fmt(volume['scaled_curve_basis_m3_at_age'], 1)} | {_fmt(volume['scaled_curve_basis_m3_at_age'] / 1e6, 3)} |
+| {curve_volume_label} @rotation, unscaled | {_fmt(volume['curve_basis_m3_at_rotation'], 1)} | {_fmt(volume['curve_basis_m3_at_rotation'] / 1e6, 3)} |
+| {curve_volume_label} @rotation, scaled | {_fmt(volume['scaled_curve_basis_m3_at_rotation'], 1)} | {_fmt(volume['scaled_curve_basis_m3_at_rotation'] / 1e6, 3)} |
 
 | comparison | at VRI age | at rotation |
 | --- | --- | --- |
@@ -2035,6 +2370,7 @@ factor.
 - Area reconciliation: delta **{verification['area_delta_ha']:.9f} ha**.
 - Gross VRI volume reconciliation: input **{_fmt(verification['gross_volume_input_m3'], 1)} m3**,
   output **{_fmt(verification['gross_volume_output_m3'], 1)} m3**.
+- VRI basis volume: **{_fmt(verification['vri_basis_volume_m3'], 1)} m3**.
 - Scaled volumes respect the 10 cap at the VRI age and rotation:
   **{verification['scaled_le_cap_at_age']}** /
   **{verification['scaled_le_cap_at_rotation']}**.
@@ -2062,94 +2398,131 @@ def _display_path(path: Path) -> str:
         return str(path)
 
 
+BASIS_LABELS = {
+    BASIS_SOURCE_BFEC: "QC BFEC net/gross",
+    BASIS_SOURCE_QC: "QC gross 12.5 cm DBH threshold",
+    BASIS_SOURCE_BC: "BC PSP proxy",
+}
+
+BASIS_NOTES = {
+    BASIS_SOURCE_BC: (
+        "The BC proxy applies a net 7.5->12.5 basis conversion; it is not a "
+        "QC observation."
+    ),
+    BASIS_SOURCE_QC: (
+        "The gross-QC run applies a gross DBH-threshold share; it is not a net "
+        "conversion."
+    ),
+    BASIS_SOURCE_BFEC: (
+        "The BFEC run divides VRI gross 9.1 cm by 1.06383 and treats the curve "
+        "as BFEC net; the BFEC top diameter is undocumented and the selected "
+        "curve payload is PEP total volume."
+    ),
+}
+
+_FACTOR_KEYS = (
+    "n",
+    "area_ha",
+    "min",
+    "p10",
+    "median",
+    "mean",
+    "p90",
+    "max",
+    "share_gt_2",
+    "share_gt_3",
+    "share_at_cap",
+)
+
+
 def _load_comparison(
-    proxy_path: Path, qc_summary: Mapping[str, Any]
+    reference_path: Path, active_summary: Mapping[str, Any]
 ) -> dict[str, Any]:
-    """Build the aggregate proxy-vs-QC comparison embedded in the report."""
-    _require(proxy_path.is_file(), f"missing proxy summary: {proxy_path}")
-    proxy = json.loads(proxy_path.read_text(encoding="utf-8"))
+    """Build one aggregate reference-vs-active comparison for the report."""
+    _require(reference_path.is_file(), f"missing comparison summary: {reference_path}")
+    reference = json.loads(reference_path.read_text(encoding="utf-8"))
+    reference_source = reference.get("basis_source")
+    active_source = active_summary.get("basis_source")
     _require(
-        proxy.get("basis_source") == BASIS_SOURCE_BC,
-        f"{proxy_path} is not a {BASIS_SOURCE_BC} run",
+        reference_source in BASIS_CHOICES,
+        f"{reference_path} has unknown basis source {reference_source!r}",
     )
     _require(
-        qc_summary.get("basis_source") == BASIS_SOURCE_QC,
-        "comparison requires a QC-derived run",
+        active_source in BASIS_CHOICES,
+        "comparison requires a valid active basis source",
     )
     _require(
-        proxy["sample"]["polygons"] == qc_summary["sample"]["polygons"],
-        "proxy and QC samples have different polygon counts",
+        reference_source != active_source,
+        "comparison requires different reference and active basis sources",
     )
-    proxy_factor = proxy["factor"]["area_weighted"]
-    qc_factor = qc_summary["factor"]["area_weighted"]
-    proxy_groups = {
-        row["group"]: row for row in proxy["factor"]["by_group"]
+    _require(
+        reference["sample"]["polygons"] == active_summary["sample"]["polygons"],
+        "reference and active samples have different polygon counts",
+    )
+    _require(
+        abs(
+            reference["sample"]["area_ha"]
+            - active_summary["sample"]["area_ha"]
+        )
+        < 1e-6,
+        "reference and active samples have different areas",
+    )
+
+    reference_groups = {
+        row["group"]: row for row in reference["factor"]["by_group"]
     }
-    qc_groups = {
-        row["group"]: row for row in qc_summary["factor"]["by_group"]
+    active_groups = {
+        row["group"]: row for row in active_summary["factor"]["by_group"]
     }
     by_group = []
     for group in CURVE_GROUP_ORDER:
-        if group not in proxy_groups or group not in qc_groups:
+        if group not in reference_groups or group not in active_groups:
             continue
         by_group.append(
             {
                 "group": group,
-                "proxy_median": float(proxy_groups[group]["median"]),
-                "qc_median": float(qc_groups[group]["median"]),
+                "reference_median": float(reference_groups[group]["median"]),
+                "active_median": float(active_groups[group]["median"]),
                 "delta_median": float(
-                    qc_groups[group]["median"] - proxy_groups[group]["median"]
+                    active_groups[group]["median"]
+                    - reference_groups[group]["median"]
                 ),
             }
         )
+    note = (
+        f"{BASIS_NOTES[reference_source]} "
+        f"{BASIS_NOTES[active_source]} "
+        "The scaled/VRI ratio remains near 1 at the VRI age by construction; "
+        "the rotation volume differs because the factor is applied to a "
+        "different point on the curve."
+    )
     return {
-        "proxy_summary": _display_path(proxy_path),
-        "proxy_generated_utc": proxy.get("generated_utc"),
-        "proxy_basis_source": proxy["basis_source"],
-        "qc_basis_source": qc_summary["basis_source"],
+        "reference_summary": _display_path(reference_path),
+        "reference_generated_utc": reference.get("generated_utc"),
+        "reference_basis_source": reference_source,
+        "reference_label": BASIS_LABELS[reference_source],
+        "active_basis_source": active_source,
+        "active_label": BASIS_LABELS[active_source],
         "factor": {
-            "proxy": {
-                key: proxy_factor[key]
-                for key in (
-                    "n",
-                    "area_ha",
-                    "min",
-                    "p10",
-                    "median",
-                    "mean",
-                    "p90",
-                    "max",
-                    "share_gt_2",
-                    "share_gt_3",
-                    "share_at_cap",
-                )
+            "reference": {
+                key: reference["factor"]["area_weighted"][key]
+                for key in _FACTOR_KEYS
             },
-            "qc": {
-                key: qc_factor[key]
-                for key in (
-                    "n",
-                    "area_ha",
-                    "min",
-                    "p10",
-                    "median",
-                    "mean",
-                    "p90",
-                    "max",
-                    "share_gt_2",
-                    "share_gt_3",
-                    "share_at_cap",
-                )
+            "active": {
+                key: active_summary["factor"]["area_weighted"][key]
+                for key in _FACTOR_KEYS
             },
         },
         "volume": {
-            "proxy": proxy["volume_m3"],
-            "qc": qc_summary["volume_m3"],
+            "reference": reference["volume_m3"],
+            "active": active_summary["volume_m3"],
         },
         "coverage": {
-            "proxy": proxy["sample"],
-            "qc": qc_summary["sample"],
+            "reference": reference["sample"],
+            "active": active_summary["sample"],
         },
         "by_group": by_group,
+        "note": note,
     }
 
 
@@ -2176,20 +2549,31 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--basis-source",
         choices=BASIS_CHOICES,
-        default=BASIS_SOURCE_QC,
-        help="basis ratio source (default: qc_derived_12_5)",
+        default=BASIS_SOURCE_BFEC,
+        help=(
+            "basis conversion source (default: qc_bfec_net_gross; the BC and "
+            "gross-QC sources are comparison runs)"
+        ),
     )
     parser.add_argument(
         "--ratio-table",
         type=Path,
         default=None,
-        help="override the basis ratio CSV; defaults depend on --basis-source",
+        help=(
+            "override the basis ratio CSV for qc_derived_12_5 or bc_psp_proxy; "
+            "not used by qc_bfec_net_gross"
+        ),
     )
     parser.add_argument(
         "--comparison-summary",
+        dest="comparison_summaries",
         type=Path,
+        action="append",
         default=None,
-        help="optional BC proxy qc_pilot_summary.json for the report comparison",
+        help=(
+            "qc_pilot_summary.json of a reference run to compare (repeatable; "
+            "for example the BC proxy and gross-QC summaries)"
+        ),
     )
     parser.add_argument(
         "--skip-panels",
@@ -2228,10 +2612,11 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         curve_hash_before,
         curve_hash_after,
     )
-    if args.comparison_summary:
-        summary["comparison_to_bc_proxy"] = _load_comparison(
-            Path(args.comparison_summary), summary
-        )
+    if args.comparison_summaries:
+        summary["comparisons"] = [
+            _load_comparison(Path(path), summary)
+            for path in args.comparison_summaries
+        ]
 
     join_path = output_dir / "qc_pilot_join.parquet"
     frame.to_parquet(join_path, index=False)
