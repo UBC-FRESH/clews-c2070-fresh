@@ -2,6 +2,16 @@
 
 ## 2026-12-06
 
+- **P4 merged and closed (2026-12-06).** PR #38 squash-merged to `main` as
+  `8c52cec504422aec76a8c1322112554cc4a66c2e` (P4.5 + P4.6). The merged scope
+  is BC v4.21 485/485 operational, QC unchanged at v4.16 156/362/156, the
+  final BC RYSC layer 1,647 keys / 598 curves, the accepted Option A
+  stand-level scaler, the 9-TSA gap layer (262 keys: 239 resolved / 23
+  no-source), 62 above-raw-max CMAI targets (6 resolved / 56 unreachable), and
+  133 `no_stocked_subset` keys. Parent #32 was closed as completed and the
+  feature branch was deleted locally and on origin. Docs reconciled in
+  `ROADMAP.md`. Residual red is unchanged: 4 pre-existing full-suite failures
+  and no CI workflows/runs. No tag or release.
 - **P4.6 open items closed (2026-12-06).** Four follow-on gaps are now
   explicit. (1) The 133 keys with no stocked VRI subset carry
   `stocked_status=no_stocked_subset`, `stocked_area_ha=0`, and

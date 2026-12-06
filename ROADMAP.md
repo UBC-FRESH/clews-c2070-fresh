@@ -4,7 +4,7 @@
 
 | Phase | Parent issue | Branch | Status |
 | --- | --- | --- | --- |
-| P4 BC/QC yield-curve sufficiency | #32 | `feature/p4-bc-qc-yield-curve` | active (P4.6 in progress; PR #38 open/conflicting; no merge/tag) |
+| P4 BC/QC yield-curve sufficiency | #32 (closed 2026-12-06) | `feature/p4-bc-qc-yield-curve` (deleted after merge) | complete (PR #38 squash-merged as `8c52cec` on 2026-12-06; no tag/release) |
 
 This map covers phases on the UBC-FRESH phase/task workflow surface. Legacy
 phases below keep their historical inline parent and branch metadata.
@@ -133,11 +133,10 @@ labelled; frozen chain v5.1 and official OSeCAN are unchanged.
 
 ## Phase 4: BC/QC Yield-Curve Sufficiency
 
-Parent issue: #32
-Branch: `feature/p4-bc-qc-yield-curve`
-Status: active (PR #38 CONFLICTING on `docs/data-repository-runbook.md`;
-P4.5 acceptance recorded 2026-11-30; P4.6 BC yield-curve v3 layer in progress;
-no merge/tag)
+Parent issue: #32 (closed 2026-12-06 as completed)
+Branch: `feature/p4-bc-qc-yield-curve` (deleted locally and on origin after merge)
+Status: complete (PR #38 squash-merged to `main` as
+`8c52cec504422aec76a8c1322112554cc4a66c2e` on 2026-12-06; no tag/release)
 
 Goal: freeze and explain the BC and QC yield-curve surfaces from the prepared
 v4.17 state, BC first, without publishing the staged QC demotions early and
@@ -217,7 +216,7 @@ historical.
   bundle audit PASS; 80 targeted tests pass; cloud-fit remains accepted
   out-of-scope (1 failed / 5 passed). No model, portal, WS4, OSeCAN, chain,
   data, tag, or merge change.
-- [ ] P4.6 Build and review the BC yield-curve v3 layer (#39; follow-on to
+- [x] P4.6 Build and review the BC yield-curve v3 layer (#39; follow-on to
   P4.5, does not reopen P4.0-P4.5 acceptance). The v3 work replaces the raw
   CMAI 2/20/24 defect with a plausible per-stand-type target and a smooth
   front-end splice. v3/v3.1/v3.2 are rejected (raw retention / hybrid
@@ -303,7 +302,12 @@ historical.
   live BC v4.21. Artifacts:
   `tmp/bc_all/vri_full_join/nine_tsa_gap/`,
   `notes/reports/p4.6-cmai-target-disposition.md`,
-  `notes/reports/p4.6-missing-tsas.md`. No completion claim.
+  `notes/reports/p4.6-missing-tsas.md`.
+  **2026-12-06 completed and merged:** PR #38 squash-merged as `8c52cec`;
+  delivered final layer 1,647 keys / 598 curves; Option A accepted; 9-TSA gap
+  239 resolved / 23 no-source keys; 62 above-raw-max targets (6 resolved /
+  56 unreachable); 133 no-stocked keys; residual full-suite 4 failures remain
+  accepted out of scope; no tag/release.
 
 Acceptance criteria:
 
@@ -345,6 +349,12 @@ Verification:
   `ui_publications/national-portal-v4.21` and the 25-sheet BC review.
 - Check official OSeCAN and frozen chain v5.1 hashes before and after.
 - `git diff --check`; `git status --porcelain` with no unexpected `D`.
+
+Closeout (2026-12-06): PR #38 squash-merged to `main` as
+`8c52cec504422aec76a8c1322112554cc4a66c2e`; parent #32 closed as completed;
+P4.6 child #39 closed; feature branch deleted locally and on origin; docs
+reconciled on `main`; no tag or release. Residual red: 4 pre-existing
+full-suite failures and no CI workflows/runs.
 
 ## Phase 1: Foundation and Model Development
 

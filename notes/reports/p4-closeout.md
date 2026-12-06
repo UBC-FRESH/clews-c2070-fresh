@@ -10,8 +10,10 @@ Main merge: `18d5fd0` (merge `origin/main` at `71b3d45`; the
 `publicurl` and keeps the branch's new-cloud note)
 Report commit: the docs commit that updates this report
 Date: 2026-12-06
-Status: P4.0-P4.5 acceptance unchanged; P4.6 implemented and verified for
-review. Not merged, not tagged, and not closed.
+Status: merged. P4.0-P4.5 acceptance unchanged; P4.6 implemented and verified.
+PR #38 was squash-merged to `main` as
+`8c52cec504422aec76a8c1322112554cc4a66c2e`; #32 was closed as completed and
+the feature branch was deleted. Not tagged and not released.
 
 ADR 0010 exception: CLEWS has no canonical seed dashboard or
 `scripts/check_workflow.py`. This report does not claim a green canonical
@@ -347,8 +349,9 @@ with QC unchanged at v4.16 156/362/156.
 
 ## 8. Decision
 
-P4.5 acceptance is unchanged. P4.6 is delivered for review at `5465c27`; this
-report makes no merge, tag, release, or close claim.
+P4.5 acceptance is unchanged. P4.6 was delivered at `5465c27` and
+squash-merged as `8c52cec`; the status block above is updated post-merge. No
+tag or release is made.
 
 - [ ] Approve as written.
 - [ ] Approve with the changes stated here: <changes>.
