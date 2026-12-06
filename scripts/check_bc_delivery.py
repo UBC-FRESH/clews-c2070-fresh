@@ -7,14 +7,15 @@ checks failed and the exact failure list is printed at the end.
 
 Required delivery contract
 --------------------------
-* Page: HTTP 200, the versioned ``final-bc-layer.js?v=final-20261205a`` script
+* Page: HTTP 200, the versioned ``final-bc-layer.js?v=final-20261206a`` script
   reference, a ``data-chart-build`` marker, exactly 1,647 key options, and a
   live 200-point ECharts curve from age 1 through 200.  The browser console
   and page error lists must be empty, and the chart screenshot must be
   nonblank.
 * Payload: 1,647 unique keys covering 47,523,330.7 ha, no unmatched key,
-  finite VRI comparison fields, and a 200-point finite chosen curve for every
-  curve.  The only permitted source labels are ``tile_exact``,
+  finite whole-key VRI comparison fields, finite stocked-subset fields where a
+  stocked subset exists, and a 200-point finite chosen curve for every curve.
+  The only permitted source labels are ``tile_exact``,
   ``cross_tile_exact``, and ``cross_tile_group``; those labels must account
   for 100% of mapped area.  No curve may have CMAI age 2, 20, or 24.
 * Panels: the current RYSC overview, outlier panel, and ``PANELS.md`` under
@@ -69,8 +70,10 @@ SCREENSHOT_FILENAME = "validator_chart.png"
 EXPECTED_KEYS = 1_647
 EXPECTED_AREA_HA = 47_523_330.7
 EXPECTED_CURVE_POINTS = 200
-SCRIPT_MARKER = "final-bc-layer.js?v=final-20261205a"
+SCRIPT_MARKER = "final-bc-layer.js?v=final-20261206a"
 CHART_BUILD_MARKER = "data-chart-build"
+STOCKED_PRIMARY_MARKER = 'id="final-meta-stocked-ratio"'
+WHOLE_KEY_DIAGNOSTIC_MARKER = "Whole-key mean ratio"
 ALLOWED_SOURCES = ("tile_exact", "cross_tile_exact", "cross_tile_group")
 FORBIDDEN_CMAI_AGES = frozenset({2, 20, 24})
 CMAI_BIN_UPPER_BOUNDS = (
@@ -92,6 +95,14 @@ VRI_COMPARISON_FIELDS = (
     "curve_volume_at_vri_age_m3ha",
     "ratio",
 )
+STOCKED_FINITE_FIELDS = (
+    "stocked_area_ha",
+    "stocked_pct",
+    "sparse_share_pct",
+)
+H4_KEY = "H4|SBPS|PINU.CON"
+H4_STOCKED_RATIO_MIN = 1.76
+H4_STOCKED_RATIO_MAX = 1.85
 REQUIRED_PANEL_FILES = ("all_curves_overview.png", "outliers.png", "PANELS.md")
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 PANELS_CURRENT_MARKER = "Final RYSC curve panels"
@@ -284,6 +295,17 @@ def check_page(url: str, screenshot: Path, report: Report) -> None:
             f"found {CHART_BUILD_MARKER!r}"
             if CHART_BUILD_MARKER in html
             else f"missing required {CHART_BUILD_MARKER!r} marker"
+        ),
+    )
+    report.add(
+        "page.stocked_primary",
+        STOCKED_PRIMARY_MARKER in html and WHOLE_KEY_DIAGNOSTIC_MARKER in html,
+        (
+            "stocked ratio is the primary metadata field and the whole-key "
+            "mean ratio is labelled as the diagnostic"
+            if STOCKED_PRIMARY_MARKER in html and WHOLE_KEY_DIAGNOSTIC_MARKER in html
+            else "the stocked ratio is not the primary metadata field or the "
+            "whole-key diagnostic label is missing"
         ),
     )
     check_page_playwright(url, screenshot, report)
@@ -694,6 +716,220 @@ def load_payload(path: Path, report: Report) -> dict[str, Any] | None:
     return payload
 
 
+def check_stocked_comparison(keys: list[dict[str, Any]], report: Report) -> None:
+    """Validate the stocked-subset fields that replace the whole-key ratio."""
+
+    print("\n== STOCKED VRI COMPARISON ==")
+    for field in STOCKED_FINITE_FIELDS:
+        bad = [
+            record["key"]
+            for record in keys
+            if finite_number(record.get(field)) is None
+        ]
+        report.add(
+            f"payload.field.{field}",
+            not bad,
+            (
+                f"all {len(keys):,} keys have a finite {field}"
+                if not bad
+                else f"{len(bad)} keys lack a finite {field}: "
+                + format_number_list(bad)
+            ),
+        )
+
+    out_of_range = [
+        record["key"]
+        for record in keys
+        if not (
+            0.0
+            <= (finite_number(record.get("stocked_pct")) or 0.0)
+            <= 100.0
+            and 0.0
+            <= (finite_number(record.get("sparse_share_pct")) or 0.0)
+            <= 100.0
+        )
+    ]
+    report.add(
+        "payload.stocked_share_range",
+        not out_of_range,
+        (
+            "stocked_pct and sparse_share_pct are within 0..100"
+            if not out_of_range
+            else f"{len(out_of_range)} keys have an out-of-range share: "
+            + format_number_list(out_of_range)
+        ),
+    )
+
+    share_mismatch = []
+    for record in keys:
+        area = finite_number(record.get("area_ha"))
+        stocked_area = finite_number(record.get("stocked_area_ha"))
+        stocked_pct = finite_number(record.get("stocked_pct"))
+        if area is None or stocked_area is None or stocked_pct is None or area <= 0:
+            continue
+        if abs(stocked_pct - 100.0 * stocked_area / area) > 0.01:
+            share_mismatch.append(record["key"])
+    report.add(
+        "payload.stocked_share_identity",
+        not share_mismatch,
+        (
+            "stocked_pct matches stocked_area_ha / area_ha"
+            if not share_mismatch
+            else f"{len(share_mismatch)} keys have an inconsistent stocked_pct: "
+            + format_number_list(share_mismatch)
+        ),
+    )
+
+    with_subset = [
+        record
+        for record in keys
+        if (finite_number(record.get("stocked_area_ha")) or 0.0) > 0.0
+    ]
+    without_subset = len(keys) - len(with_subset)
+    missing_median = [
+        record["key"]
+        for record in with_subset
+        if finite_number(record.get("stocked_age_median")) is None
+        or finite_number(record.get("stocked_volume_median")) is None
+    ]
+    report.add(
+        "payload.stocked_median",
+        not missing_median,
+        (
+            f"{len(with_subset):,} keys have a stocked subset with a finite "
+            f"median age and volume; {without_subset:,} keys have no stocked "
+            "polygon"
+            if not missing_median
+            else f"{len(missing_median)} stocked keys lack a median: "
+            + format_number_list(missing_median)
+        ),
+    )
+
+    missing_ratio = [
+        record["key"]
+        for record in with_subset
+        if finite_number(record.get("stocked_curve_at_age")) is None
+        or finite_number(record.get("stocked_ratio")) is None
+    ]
+    report.add(
+        "payload.stocked_ratio",
+        not missing_ratio,
+        (
+            f"{len(with_subset):,} stocked keys have a finite curve at the "
+            "stocked median age and a finite stocked ratio"
+            if not missing_ratio
+            else f"{len(missing_ratio)} stocked keys lack a stocked ratio: "
+            + format_number_list(missing_ratio)
+        ),
+    )
+
+    ratio_identity = []
+    for record in with_subset:
+        curve_value = finite_number(record.get("stocked_curve_at_age"))
+        volume = finite_number(record.get("stocked_volume_median"))
+        ratio = finite_number(record.get("stocked_ratio"))
+        if curve_value is None or volume is None or ratio is None or volume <= 0:
+            continue
+        if abs(curve_value / volume - ratio) > 0.001:
+            ratio_identity.append(record["key"])
+    report.add(
+        "payload.stocked_ratio_identity",
+        not ratio_identity,
+        (
+            "stocked_ratio equals curve at stocked median age / stocked median volume"
+            if not ratio_identity
+            else f"{len(ratio_identity)} keys have an inconsistent stocked ratio: "
+            + format_number_list(ratio_identity)
+        ),
+    )
+
+    high_volume_missing = [
+        record["key"]
+        for record in keys
+        if (finite_number(record.get("high_volume_area_ha")) or 0.0) > 0.0
+        and finite_number(record.get("high_volume_ratio")) is None
+    ]
+    high_volume_keys = sum(
+        1
+        for record in keys
+        if (finite_number(record.get("high_volume_area_ha")) or 0.0) > 0.0
+    )
+    report.add(
+        "payload.high_volume_ratio",
+        not high_volume_missing,
+        (
+            f"{high_volume_keys:,} keys have a VRI >= 150 m3/ha subset with a "
+            "finite high_volume_ratio"
+            if not high_volume_missing
+            else f"{len(high_volume_missing)} high-volume keys lack a ratio: "
+            + format_number_list(high_volume_missing)
+        ),
+    )
+
+    stocked_gt2_keys = [
+        record
+        for record in keys
+        if (finite_number(record.get("stocked_ratio")) or 0.0) > 2.0
+    ]
+    stocked_gt2_curves = {str(record["curve_id"]) for record in stocked_gt2_keys}
+    whole_gt2_keys = [
+        record
+        for record in keys
+        if (finite_number(record.get("ratio")) or 0.0) > 2.0
+    ]
+    whole_gt2_curves = {str(record["curve_id"]) for record in whole_gt2_keys}
+    report.note(
+        "stocked ratio > 2: "
+        f"{len(stocked_gt2_keys):,} keys / {len(stocked_gt2_curves):,} curves; "
+        "whole-key ratio > 2: "
+        f"{len(whole_gt2_keys):,} keys / {len(whole_gt2_curves):,} curves"
+    )
+
+    h4 = next((record for record in keys if record["key"] == H4_KEY), None)
+    if h4 is None:
+        report.add("payload.h4_reference", False, f"{H4_KEY} is missing")
+        return
+    h4_ratio = finite_number(h4.get("stocked_ratio"))
+    h4_ok = (
+        h4_ratio is not None
+        and H4_STOCKED_RATIO_MIN <= h4_ratio <= H4_STOCKED_RATIO_MAX
+    )
+    report.add(
+        "payload.h4_stocked_ratio",
+        h4_ok,
+        (
+            f"{H4_KEY} stocked_ratio={h4_ratio} "
+            f"(expected {H4_STOCKED_RATIO_MIN}-{H4_STOCKED_RATIO_MAX})"
+            if h4_ok
+            else f"{H4_KEY} stocked_ratio={h4_ratio}, expected "
+            f"{H4_STOCKED_RATIO_MIN}-{H4_STOCKED_RATIO_MAX}"
+        ),
+    )
+    h4_fields = (
+        "stocked_area_ha",
+        "stocked_pct",
+        "stocked_age_median",
+        "stocked_volume_median",
+        "stocked_curve_at_age",
+        "stocked_ratio",
+        "high_volume_ratio",
+        "sparse_share_pct",
+    )
+    h4_missing = [
+        field for field in h4_fields if finite_number(h4.get(field)) is None
+    ]
+    report.add(
+        "payload.h4_stocked_fields",
+        not h4_missing,
+        (
+            f"{H4_KEY} has all eight stocked/high-volume fields; "
+            f"stocked_ratio={h4_ratio}, whole-key ratio={h4.get('ratio')}"
+            if not h4_missing
+            else f"{H4_KEY} lacks finite fields: {', '.join(h4_missing)}"
+        ),
+    )
+
+
 def check_payload(path: Path, report: Report) -> None:
     """Validate key coverage, VRI comparison, curves, sources, and CMAI."""
 
@@ -769,6 +1005,8 @@ def check_payload(path: Path, report: Report) -> None:
                 + format_number_list(bad_values)
             ),
         )
+
+    check_stocked_comparison(keys, report)
 
     bad_lengths: list[tuple[str, int | None]] = []
     bad_values: list[str] = []

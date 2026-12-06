@@ -41,6 +41,7 @@ ASSEMBLY_DIR = REPO / "tmp/bc_all/vri_full_join/assembly"
 BASE_DIR = REPO / "tmp/bc_all/v3/v310_delivery"
 BASE_CURVES = BASE_DIR / "v310_curves.json"
 BASE_METRICS = BASE_DIR / "v310_metrics.csv"
+BASE_ROTATION = BASE_DIR.parent / "v310_rotation/curves_pass.json"
 NINE_TSA_DIR = REPO / "tmp/bc_all/vri_full_join/missing_tsas"
 NINE_TSA_CURVES = NINE_TSA_DIR / "missing_tsa_curves.json"
 NINE_TSA_PLAN = NINE_TSA_DIR / "missing_tsa_plan.csv"
@@ -49,6 +50,12 @@ NINE_TSA_VRI_JOIN = NINE_TSA_DIR / "missing_tsa_vri_join.parquet"
 NO_SOURCE_CURVES = ASSEMBLY_DIR / "no_source_build.json"
 COVERAGE_KEYS = REPO / "tmp/bc_all/vri_full_join/coverage_keys/coverage_keys.csv"
 CURRENT_PAYLOAD = REPO / "ui/public/data/yield_curves/final_bc_layer.json"
+POLYGON_JOIN = REPO / "tmp/bc_all/vri_full_join/final/final_polygon_join.parquet"
+VRI_GDB = Path(
+    "/srv/shared-data/gep/ws4/femic/external/femic-public-data/data/bc/vri/2025/"
+    "VEG_COMP_LYR_R1_POLY_2025.gdb"
+)
+VRI_LAYER = "VEG_COMP_LYR_R1_POLY"
 UI_PAYLOAD = REPO / "ui/public/data/yield_curves/final_bc_layer.json"
 PORTAL_PAYLOAD = (
     REPO
@@ -62,13 +69,21 @@ PORTAL_COVERAGE = (
 OUT_PAYLOAD = ASSEMBLY_DIR / "final_bc_layer_rysc.json"
 OUT_SUMMARY = ASSEMBLY_DIR / "assembly_summary.json"
 OUT_REPORT = ASSEMBLY_DIR / "REPORT_assembly.md"
+OUT_STOCKED_COMPARISON = ASSEMBLY_DIR / "stocked_vri_comparison.csv"
 
 EXPECTED_KEYS = 1_647
 EXPECTED_AREA_HA = 47_523_330.7
+EXPECTED_ELIGIBLE_POLYGONS = 4_240_756
 AGES = np.arange(1, 201, dtype=float)
 CURVE_POINTS = 200
 FORBIDDEN_CMAI_AGES = frozenset({2, 20, 24})
 NO_RYSC_SOURCE_CURVE_ID = "NO_RYSC_SOURCE"
+STOCKED_MIN_BASAL_AREA = 15.0
+STOCKED_MIN_CROWN_CLOSURE = 30.0
+HIGH_VOLUME_MIN = 150.0
+SPARSE_VOLUME_MAX = 50.0
+SPARSE_SHARE_HIGH_PCT = 50.0
+STOCKED_PCT_LOW = 50.0
 BASE_EXACT_SPECIES = frozenset(
     {"PICE.GLA", "PICE.MAR", "PINU.CON", "PINU.BAN", "PSEU.MEN", "LARI.LAR"}
 )
@@ -115,6 +130,8 @@ class Curve:
     exact_species: str | None
     species_group: str
     chosen: np.ndarray
+    raw: np.ndarray
+    J: int
     cmai_age: int
     cmai_value: float
     donor_tsa: str = ""
@@ -140,6 +157,39 @@ class DemandKey:
     vri_age_mean: float
     vri_volume_m3ha: float
     prior_cmai_age: int
+
+
+@dataclass(frozen=True, slots=True)
+class StockedVriStats:
+    """All-eligible and stocked-subset VRI distributions for one demand key.
+
+    Medians and percentiles are unweighted polygon quantiles, matching the
+    requested like-for-like comparison.  Area shares are polygon-area sums.
+    """
+
+    key: str
+    area_ha: float
+    polygons: int
+    age_median: float
+    age_p10: float
+    age_p90: float
+    volume_median: float
+    volume_p10: float
+    volume_p90: float
+    stocked_area_ha: float
+    stocked_pct: float
+    stocked_polygons: int
+    stocked_age_median: float | None
+    stocked_age_p10: float | None
+    stocked_age_p90: float | None
+    stocked_volume_median: float | None
+    stocked_volume_p10: float | None
+    stocked_volume_p90: float | None
+    high_volume_area_ha: float
+    high_volume_polygons: int
+    high_volume_age_median: float | None
+    high_volume_volume_median: float | None
+    sparse_share_pct: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -214,6 +264,8 @@ def load_base_curves() -> list[Curve]:
     require(len(curve_map) == 485, "v310 curve dictionary is not 485")
     meta = payload["meta"]
     require(len(meta) == 485, "v310 meta dictionary is not 485")
+    rotation = read_json(BASE_ROTATION).get("curves", {})
+    require(isinstance(rotation, dict), "v310 rotation curves are not an object")
 
     with BASE_METRICS.open(newline="", encoding="utf-8") as handle:
         metrics = list(csv.DictReader(handle))
@@ -227,12 +279,29 @@ def load_base_curves() -> list[Curve]:
         seen_uids.add(uid)
         curve_id = str(uid)
         require(curve_id in curve_map, f"v310 curve missing uid {uid}")
+        require(curve_id in rotation, f"v310 rotation curve missing uid {uid}")
         chosen = curve_map[curve_id]
         require(
             chosen.shape == (CURVE_POINTS,) and np.isfinite(chosen).all(),
             f"v310 curve {curve_id} is not 200 finite points",
         )
         require((chosen >= 0).all(), f"v310 curve {curve_id} has negative volume")
+        record = rotation[curve_id]
+        raw = np.asarray(record["raw"], dtype=float)
+        join_age = int(record["J"])
+        require(
+            raw.shape == (CURVE_POINTS,) and np.isfinite(raw).all(),
+            f"v310 raw curve {curve_id} is not 200 finite points",
+        )
+        require((raw >= 0).all(), f"v310 raw curve {curve_id} has negative volume")
+        require(
+            1 <= join_age <= CURVE_POINTS,
+            f"v310 curve {curve_id} has J={join_age} outside 1..200",
+        )
+        require(
+            np.allclose(chosen[join_age - 1 :], raw[join_age - 1 :], atol=1e-9),
+            f"v310 curve {curve_id} does not use the raw backend after J",
+        )
         require(curve_id in meta, f"v310 meta missing uid {uid}")
         species = str(row["species"])
         curves.append(
@@ -247,6 +316,8 @@ def load_base_curves() -> list[Curve]:
                 exact_species=species if species in BASE_EXACT_SPECIES else None,
                 species_group=str(row["species_group"]),
                 chosen=chosen,
+                raw=raw,
+                J=join_age,
                 cmai_age=int(meta[curve_id]["cmai_age"]),
                 cmai_value=float(meta[curve_id]["cmai_value"]),
             )
@@ -275,6 +346,21 @@ def load_nine_tsa_curves() -> list[Curve]:
             f"missing-TSA curve {curve_id} is not 200 finite points",
         )
         require((chosen >= 0).all(), f"missing-TSA curve {curve_id} has negative volume")
+        raw = np.asarray(record["raw"], dtype=float)
+        join_age = int(record["J"])
+        require(
+            raw.shape == (CURVE_POINTS,) and np.isfinite(raw).all(),
+            f"missing-TSA raw curve {curve_id} is not 200 finite points",
+        )
+        require((raw >= 0).all(), f"missing-TSA raw curve {curve_id} has negative volume")
+        require(
+            1 <= join_age <= CURVE_POINTS,
+            f"missing-TSA curve {curve_id} has J={join_age} outside 1..200",
+        )
+        require(
+            np.allclose(chosen[join_age - 1 :], raw[join_age - 1 :], atol=1e-9),
+            f"missing-TSA curve {curve_id} does not use the raw backend after J",
+        )
         leading_species = str(record["leading_species"])
         curves.append(
             Curve(
@@ -288,6 +374,8 @@ def load_nine_tsa_curves() -> list[Curve]:
                 exact_species=EXACT_SPECIES_BY_CODE.get(leading_species),
                 species_group=str(record["species_group"]),
                 chosen=chosen,
+                raw=raw,
+                J=join_age,
                 cmai_age=int(record["CMAI_age"]),
                 cmai_value=float(record["CMAI_value"]),
             )
@@ -328,6 +416,21 @@ def load_no_source_curves() -> list[Curve]:
             f"no-source curve {key} is not 200 finite points",
         )
         require((chosen >= 0).all(), f"no-source curve {key} has negative volume")
+        raw = np.asarray(record["raw"], dtype=float)
+        join_age = int(record["J"])
+        require(
+            raw.shape == (CURVE_POINTS,) and np.isfinite(raw).all(),
+            f"no-source raw curve {key} is not 200 finite points",
+        )
+        require((raw >= 0).all(), f"no-source raw curve {key} has negative volume")
+        require(
+            1 <= join_age <= CURVE_POINTS,
+            f"no-source curve {key} has J={join_age} outside 1..200",
+        )
+        require(
+            np.allclose(chosen[join_age - 1 :], raw[join_age - 1 :], atol=1e-9),
+            f"no-source curve {key} does not use the raw backend after J",
+        )
         species_kind = str(record.get("species_key_kind", ""))
         require(
             species_kind in ("exact", "group", "unmapped"),
@@ -346,6 +449,8 @@ def load_no_source_curves() -> list[Curve]:
                 exact_species=species if species_kind == "exact" else None,
                 species_group=str(record["species_group"]),
                 chosen=chosen,
+                raw=raw,
+                J=join_age,
                 cmai_age=int(record["cmai_age"]),
                 cmai_value=float(record["cmai_value"]),
                 donor_tsa=str(record.get("donor_tsa", "")),
@@ -494,6 +599,163 @@ def load_demand_keys() -> list[DemandKey]:
         f"demand-key area is {total_area:.1f} ha, expected {EXPECTED_AREA_HA:.1f}",
     )
     return keys
+
+
+def _quantile_or_none(values, fraction: float) -> float | None:
+    """Return a polygon quantile, or None when the subset is empty."""
+
+    if len(values) == 0:
+        return None
+    return float(values.quantile(fraction))
+
+
+def load_stocked_vri_stats(
+    keys: list[DemandKey],
+) -> dict[str, StockedVriStats]:
+    """Compute all-eligible, stocked, and high-volume VRI distributions.
+
+    The stocked subset is ``BASAL_AREA >= 15`` and ``CROWN_CLOSURE >= 30``;
+    the high-volume subset is ``LIVE_STAND_VOLUME_125 >= 150``; sparse share is
+    the area share with ``LIVE_STAND_VOLUME_125 < 50``.  Medians and deciles
+    are unweighted polygon quantiles.  Crown closure and basal area are absent
+    from the frozen join, so they are read from the provincial VRI layer by
+    ``FEATURE_ID``.
+    """
+
+    import pandas as pd
+    import pyarrow.parquet as pq
+    import pyogrio
+
+    require(POLYGON_JOIN.is_file(), f"missing polygon join: {POLYGON_JOIN}")
+    require(VRI_GDB.exists(), f"missing VRI layer: {VRI_GDB}")
+
+    attributes = pyogrio.read_dataframe(
+        VRI_GDB,
+        layer=VRI_LAYER,
+        columns=["FEATURE_ID", "CROWN_CLOSURE", "BASAL_AREA"],
+        read_geometry=False,
+    )
+    require(
+        attributes["FEATURE_ID"].is_unique,
+        "VRI FEATURE_ID is not unique in the provincial layer",
+    )
+
+    frame = pq.read_table(
+        POLYGON_JOIN,
+        columns=[
+            "FEATURE_ID",
+            "final_key",
+            "POLYGON_AREA",
+            "PROJ_AGE_1",
+            "LIVE_STAND_VOLUME_125",
+        ],
+    ).to_pandas()
+    frame = frame[frame["final_key"].notna()].copy()
+    require(
+        len(frame) == EXPECTED_ELIGIBLE_POLYGONS,
+        f"eligible polygon count {len(frame):,}",
+    )
+    frame["final_key"] = frame["final_key"].astype(str)
+    require(
+        frame["FEATURE_ID"].is_unique,
+        "eligible polygon FEATURE_ID is not unique",
+    )
+
+    frame = frame.merge(
+        attributes,
+        on="FEATURE_ID",
+        how="left",
+        validate="one_to_one",
+    )
+    require(len(frame) == EXPECTED_ELIGIBLE_POLYGONS, "join changed the row count")
+    frame["area"] = pd.to_numeric(frame["POLYGON_AREA"], errors="coerce")
+    frame["age"] = pd.to_numeric(frame["PROJ_AGE_1"], errors="coerce")
+    frame["volume"] = pd.to_numeric(
+        frame["LIVE_STAND_VOLUME_125"], errors="coerce"
+    )
+    frame["basal_area"] = pd.to_numeric(frame["BASAL_AREA"], errors="coerce")
+    frame["crown_closure"] = pd.to_numeric(
+        frame["CROWN_CLOSURE"], errors="coerce"
+    )
+    require(frame["area"].notna().all(), "eligible polygon area is missing")
+    require(frame["age"].notna().all(), "eligible polygon age is missing")
+    require(frame["volume"].notna().all(), "eligible polygon volume is missing")
+
+    stocked_mask = (
+        (frame["basal_area"] >= STOCKED_MIN_BASAL_AREA)
+        & (frame["crown_closure"] >= STOCKED_MIN_CROWN_CLOSURE)
+    )
+    high_mask = frame["volume"] >= HIGH_VOLUME_MIN
+    sparse_mask = frame["volume"] < SPARSE_VOLUME_MAX
+
+    stats: dict[str, StockedVriStats] = {}
+    for raw_key, group in frame.groupby("final_key", observed=True):
+        key = str(raw_key)
+        area = group["area"]
+        total_area = float(area.sum())
+        require(total_area > 0, f"key {key} has no eligible area")
+
+        stocked = group[stocked_mask.loc[group.index]]
+        high = group[high_mask.loc[group.index]]
+        stocked_area = float(stocked["area"].sum())
+        sparse_area = float(group.loc[sparse_mask.loc[group.index], "area"].sum())
+
+        stats[key] = StockedVriStats(
+            key=key,
+            area_ha=total_area,
+            polygons=len(group),
+            age_median=float(group["age"].median()),
+            age_p10=float(group["age"].quantile(0.10)),
+            age_p90=float(group["age"].quantile(0.90)),
+            volume_median=float(group["volume"].median()),
+            volume_p10=float(group["volume"].quantile(0.10)),
+            volume_p90=float(group["volume"].quantile(0.90)),
+            stocked_area_ha=stocked_area,
+            stocked_pct=100.0 * stocked_area / total_area,
+            stocked_polygons=len(stocked),
+            stocked_age_median=_quantile_or_none(stocked["age"], 0.50),
+            stocked_age_p10=_quantile_or_none(stocked["age"], 0.10),
+            stocked_age_p90=_quantile_or_none(stocked["age"], 0.90),
+            stocked_volume_median=_quantile_or_none(stocked["volume"], 0.50),
+            stocked_volume_p10=_quantile_or_none(stocked["volume"], 0.10),
+            stocked_volume_p90=_quantile_or_none(stocked["volume"], 0.90),
+            high_volume_area_ha=float(high["area"].sum()),
+            high_volume_polygons=len(high),
+            high_volume_age_median=_quantile_or_none(high["age"], 0.50),
+            high_volume_volume_median=_quantile_or_none(high["volume"], 0.50),
+            sparse_share_pct=100.0 * sparse_area / total_area,
+        )
+
+    demand_by_key = {key.key: key for key in keys}
+    require(
+        set(stats) == set(demand_by_key),
+        "stocked VRI stats key set differs from the demand keys",
+    )
+    for key in keys:
+        row = stats[key.key]
+        require(
+            abs(row.area_ha - key.area_ha) < 0.01,
+            f"stocked VRI area differs for {key.key}",
+        )
+        require(
+            row.polygons == key.polygons,
+            f"stocked VRI polygon count differs for {key.key}",
+        )
+
+    h4 = stats["H4|SBPS|PINU.CON"]
+    require(
+        abs(h4.stocked_area_ha - 76_871.7) < 0.05,
+        f"H4 stocked area changed: {h4.stocked_area_ha:.1f} ha",
+    )
+    require(
+        abs(h4.stocked_pct - 36.461548) < 1e-4,
+        f"H4 stocked share changed: {h4.stocked_pct:.6f}%",
+    )
+    require(
+        abs(float(h4.stocked_volume_median) - 92.804) < 1e-6,
+        f"H4 stocked median volume changed: {h4.stocked_volume_median}",
+    )
+    return stats
 
 
 def predict_volume(curve: Curve, age: float) -> float:
@@ -683,6 +945,7 @@ def assign_key(
 
 def build_payload(
     key_assignments: list[tuple[DemandKey, Assignment]],
+    stocked_stats: dict[str, StockedVriStats],
 ) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
     """Build the portal payload and the referenced-curve dictionary."""
 
@@ -690,9 +953,18 @@ def build_payload(
     curves: dict[str, dict[str, Any]] = {}
     for key, assignment in key_assignments:
         curve = assignment.curve
+        stats = stocked_stats[key.key]
+        stocked_age = stats.stocked_age_median
+        stocked_volume = stats.stocked_volume_median
+        high_age = stats.high_volume_age_median
+        high_volume = stats.high_volume_volume_median
+
         if curve is None:
             curve_volume = None
             ratio = None
+            stocked_curve = None
+            stocked_ratio = None
+            high_volume_ratio = None
             curve_id = NO_RYSC_SOURCE_CURVE_ID
             uid = None
             cmai_age = None
@@ -700,15 +972,37 @@ def build_payload(
         else:
             curve_volume = predict_volume(curve, key.vri_age_mean)
             ratio = curve_volume / key.vri_volume_m3ha
+            stocked_curve = (
+                predict_volume(curve, stocked_age) if stocked_age is not None else None
+            )
+            stocked_ratio = (
+                stocked_curve / stocked_volume
+                if stocked_curve is not None
+                and stocked_volume is not None
+                and stocked_volume > 0
+                else None
+            )
+            high_curve = (
+                predict_volume(curve, high_age) if high_age is not None else None
+            )
+            high_volume_ratio = (
+                high_curve / high_volume
+                if high_curve is not None
+                and high_volume is not None
+                and high_volume > 0
+                else None
+            )
             curve_id = curve.curve_id
             uid = curve.uid
             cmai_age = curve.cmai_age
             note = assignment.note
             curves[curve_id] = {
                 "uid": curve.uid,
+                "raw": [round(float(value), 6) for value in curve.raw],
                 "chosen": [round(float(value), 6) for value in curve.chosen],
                 "cmai_age": curve.cmai_age,
                 "cmai_value": curve.cmai_value,
+                "J": curve.J,
             }
 
         keys.append(
@@ -727,10 +1021,63 @@ def build_payload(
                 "cmai_age": cmai_age,
                 "vri_age_mean": round(key.vri_age_mean, 4),
                 "vri_volume_m3ha": round(key.vri_volume_m3ha, 4),
+                "vri_age_median": round(stats.age_median, 4),
+                "vri_volume_median": round(stats.volume_median, 4),
+                "vri_age_p10": round(stats.age_p10, 4),
+                "vri_age_p90": round(stats.age_p90, 4),
+                "vri_volume_p10": round(stats.volume_p10, 4),
+                "vri_volume_p90": round(stats.volume_p90, 4),
                 "curve_volume_at_vri_age_m3ha": (
                     round(curve_volume, 4) if curve_volume is not None else None
                 ),
                 "ratio": round(ratio, 4) if ratio is not None else None,
+                "stocked_area_ha": round(stats.stocked_area_ha, 4),
+                "stocked_pct": round(stats.stocked_pct, 4),
+                "stocked_age_median": (
+                    round(stocked_age, 4) if stocked_age is not None else None
+                ),
+                "stocked_age_p10": (
+                    round(stats.stocked_age_p10, 4)
+                    if stats.stocked_age_p10 is not None
+                    else None
+                ),
+                "stocked_age_p90": (
+                    round(stats.stocked_age_p90, 4)
+                    if stats.stocked_age_p90 is not None
+                    else None
+                ),
+                "stocked_volume_median": (
+                    round(stocked_volume, 4) if stocked_volume is not None else None
+                ),
+                "stocked_volume_p10": (
+                    round(stats.stocked_volume_p10, 4)
+                    if stats.stocked_volume_p10 is not None
+                    else None
+                ),
+                "stocked_volume_p90": (
+                    round(stats.stocked_volume_p90, 4)
+                    if stats.stocked_volume_p90 is not None
+                    else None
+                ),
+                "stocked_curve_at_age": (
+                    round(stocked_curve, 4) if stocked_curve is not None else None
+                ),
+                "stocked_ratio": (
+                    round(stocked_ratio, 4) if stocked_ratio is not None else None
+                ),
+                "high_volume_area_ha": round(stats.high_volume_area_ha, 4),
+                "high_volume_age_median": (
+                    round(high_age, 4) if high_age is not None else None
+                ),
+                "high_volume_volume_median": (
+                    round(high_volume, 4) if high_volume is not None else None
+                ),
+                "high_volume_ratio": (
+                    round(high_volume_ratio, 4)
+                    if high_volume_ratio is not None
+                    else None
+                ),
+                "sparse_share_pct": round(stats.sparse_share_pct, 4),
             }
         )
 
@@ -756,10 +1103,96 @@ def build_payload(
     return payload, curves
 
 
+def classify_ratio_gt2_curves(payload: dict[str, Any]) -> dict[str, Any]:
+    """Reclassify curves that exceeded 2 on the old whole-key mean ratio.
+
+    ``curve_high`` requires a non-sparse stocked key with a normal stocked
+    median volume.  ``sparse_stand`` captures ratio>2 evidence that is confined
+    to sparse stands, and ``vri_low_volume`` captures the remaining low-volume
+    evidence.  Curves whose stocked ratio never exceeds 2 are ``no_longer_gt2``.
+    """
+
+    by_curve: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for record in payload["keys"]:
+        ratio = record.get("ratio")
+        if ratio is None or float(ratio) <= 2.0:
+            continue
+        by_curve[str(record["curve_id"])].append(record)
+
+    classification: dict[str, str] = {}
+    counts: Counter[str] = Counter()
+    for curve_id, rows in by_curve.items():
+        stocked_rows = [
+            row
+            for row in rows
+            if row.get("stocked_ratio") is not None
+            and float(row["stocked_ratio"]) > 2.0
+        ]
+        if not stocked_rows:
+            label = "no_longer_gt2"
+        else:
+            genuine = [
+                row
+                for row in stocked_rows
+                if row.get("stocked_volume_median") is not None
+                and float(row["stocked_volume_median"]) >= 100.0
+                and float(row["stocked_pct"]) >= STOCKED_PCT_LOW
+                and float(row["sparse_share_pct"]) <= SPARSE_SHARE_HIGH_PCT
+            ]
+            sparse = [
+                row
+                for row in stocked_rows
+                if float(row["stocked_pct"]) < STOCKED_PCT_LOW
+                or float(row["sparse_share_pct"]) > SPARSE_SHARE_HIGH_PCT
+            ]
+            low = [
+                row
+                for row in stocked_rows
+                if row.get("stocked_volume_median") is not None
+                and float(row["stocked_volume_median"]) < 100.0
+            ]
+            if genuine:
+                label = "curve_high"
+            elif sparse:
+                label = "sparse_stand"
+            elif low:
+                label = "vri_low_volume"
+            else:
+                require(False, f"unclassified ratio>2 curve {curve_id}")
+        classification[curve_id] = label
+        counts[label] += 1
+
+    old_curve_high = {
+        curve_id
+        for curve_id, rows in by_curve.items()
+        if any(float(row["vri_volume_m3ha"]) >= 100.0 for row in rows)
+    }
+    old_remaining = sum(
+        1 for curve_id in old_curve_high if classification[curve_id] == "curve_high"
+    )
+    return {
+        "whole_key_ratio_gt2_keys": sum(len(rows) for rows in by_curve.values()),
+        "whole_key_ratio_gt2_curves": len(by_curve),
+        "old_curve_high_curves": len(old_curve_high),
+        "old_curve_high_remaining": old_remaining,
+        "reclassified": {
+            label: counts[label]
+            for label in (
+                "curve_high",
+                "sparse_stand",
+                "vri_low_volume",
+                "no_longer_gt2",
+            )
+        },
+        "curve_class": dict(sorted(classification.items())),
+    }
+
+
 def build_summary(
     pool: list[Curve],
     key_assignments: list[tuple[DemandKey, Assignment]],
     payload: dict[str, Any],
+    stocked_stats: dict[str, StockedVriStats],
     vri_unmatched: dict[str, Any],
     target_flags: list[dict[str, Any]],
     donor_build_rows: list[dict[str, Any]],
@@ -868,9 +1301,44 @@ def build_summary(
         kind_by_curve[curve_id] for curve_id in payload["curves"]
     )
 
+    stocked_area_total = sum(row.stocked_area_ha for row in stocked_stats.values())
+    keys_with_stocked = sum(
+        1 for row in stocked_stats.values() if row.stocked_area_ha > 0
+    )
+    keys_stocked_pct_lt50 = sum(
+        1 for row in stocked_stats.values() if row.stocked_pct < STOCKED_PCT_LOW
+    )
+    keys_sparse_share_gt50 = sum(
+        1
+        for row in stocked_stats.values()
+        if row.sparse_share_pct > SPARSE_SHARE_HIGH_PCT
+    )
+    keys_stocked_median_lt100 = sum(
+        1
+        for row in stocked_stats.values()
+        if row.stocked_volume_median is not None
+        and float(row.stocked_volume_median) < 100.0
+    )
+    stocked_gt2_keys = [
+        record
+        for record in payload["keys"]
+        if record.get("stocked_ratio") is not None
+        and float(record["stocked_ratio"]) > 2.0
+    ]
+    whole_gt2_keys = [
+        record
+        for record in payload["keys"]
+        if record.get("ratio") is not None and float(record["ratio"]) > 2.0
+    ]
+    ratio_classification = classify_ratio_gt2_curves(payload)
+    h4 = next(
+        record for record in payload["keys"] if record["key"] == "H4|SBPS|PINU.CON"
+    )
+
     input_paths = [
         BASE_CURVES,
         BASE_METRICS,
+        BASE_ROTATION,
         NINE_TSA_CURVES,
         NINE_TSA_PLAN,
         NINE_TSA_VRI_SUMMARY,
@@ -917,6 +1385,49 @@ def build_summary(
             "base": referenced_kinds.get("base", 0),
             "nine_tsa": referenced_kinds.get("nine_tsa", 0),
             "no_source_build": referenced_kinds.get("no_source_build", 0),
+        },
+        "stocked_comparison": {
+            "definition": (
+                "BASAL_AREA >= 15 m2/ha and CROWN_CLOSURE >= 30%; medians and "
+                "p10/p90 are unweighted polygon quantiles; sparse_share_pct is "
+                "the eligible area share with LIVE_STAND_VOLUME_125 < 50 m3/ha"
+            ),
+            "source": str(VRI_GDB),
+            "layer": VRI_LAYER,
+            "keys_with_stocked_subset": keys_with_stocked,
+            "keys_without_stocked_subset": len(stocked_stats) - keys_with_stocked,
+            "stocked_area_ha": round(stocked_area_total, 1),
+            "stocked_area_pct": round(100.0 * stocked_area_total / total_area, 4),
+            "keys_stocked_pct_lt50": keys_stocked_pct_lt50,
+            "keys_sparse_share_gt50": keys_sparse_share_gt50,
+            "keys_stocked_median_lt100": keys_stocked_median_lt100,
+            "keys_stocked_ratio_gt2": len(stocked_gt2_keys),
+            "curves_stocked_ratio_gt2": len(
+                {str(record["curve_id"]) for record in stocked_gt2_keys}
+            ),
+            "keys_whole_key_ratio_gt2": len(whole_gt2_keys),
+            "curves_whole_key_ratio_gt2": len(
+                {str(record["curve_id"]) for record in whole_gt2_keys}
+            ),
+            "ratio_gt2_reclassification": {
+                key: value
+                for key, value in ratio_classification.items()
+                if key != "curve_class"
+            },
+            "h4_reference": {
+                "key": h4["key"],
+                "curve_id": h4["curve_id"],
+                "source_label": h4["source_label"],
+                "stocked_area_ha": h4["stocked_area_ha"],
+                "stocked_pct": h4["stocked_pct"],
+                "stocked_age_median": h4["stocked_age_median"],
+                "stocked_volume_median": h4["stocked_volume_median"],
+                "stocked_curve_at_age": h4["stocked_curve_at_age"],
+                "stocked_ratio": h4["stocked_ratio"],
+                "high_volume_ratio": h4["high_volume_ratio"],
+                "whole_key_ratio": h4["ratio"],
+                "sparse_share_pct": h4["sparse_share_pct"],
+            },
         },
         "no_source_by_bec": no_source_by_bec,
         "no_source": no_source,
@@ -1185,6 +1696,137 @@ def build_report(
             f"no-source build {summary['curve_source_mix']['no_source_build']:,})."
         ),
         "",
+        "## Stocked-subset VRI comparison",
+        "",
+        (
+            "The stocked subset is `BASAL_AREA >= 15 m2/ha` and "
+            "`CROWN_CLOSURE >= 30%`; medians and p10/p90 are unweighted "
+            "polygon quantiles. `sparse_share_pct` is the eligible area share "
+            "with `LIVE_STAND_VOLUME_125 < 50 m3/ha`. The stocked ratio is the "
+            "primary VRI comparison; the whole-key mean ratio is retained only "
+            "as a sparse-stand diagnostic. Curves are fully stocked potential "
+            "on a 7.5 cm gross basis; VRI volume is net merchantable 12.5 cm."
+        ),
+        "",
+        markdown_table(
+            ["item", "value"],
+            [
+                [
+                    "keys with a stocked subset",
+                    f"{summary['stocked_comparison']['keys_with_stocked_subset']:,}",
+                ],
+                [
+                    "keys without a stocked subset",
+                    f"{summary['stocked_comparison']['keys_without_stocked_subset']:,}",
+                ],
+                [
+                    "stocked area",
+                    (
+                        f"{summary['stocked_comparison']['stocked_area_ha']:,.1f} ha "
+                        f"({summary['stocked_comparison']['stocked_area_pct']:.4f}%)"
+                    ),
+                ],
+                [
+                    "keys stocked share < 50%",
+                    f"{summary['stocked_comparison']['keys_stocked_pct_lt50']:,}",
+                ],
+                [
+                    "keys sparse share > 50%",
+                    f"{summary['stocked_comparison']['keys_sparse_share_gt50']:,}",
+                ],
+                [
+                    "keys stocked median volume < 100 m3/ha",
+                    f"{summary['stocked_comparison']['keys_stocked_median_lt100']:,}",
+                ],
+                [
+                    "keys stocked ratio > 2",
+                    f"{summary['stocked_comparison']['keys_stocked_ratio_gt2']:,}",
+                ],
+                [
+                    "curves stocked ratio > 2",
+                    f"{summary['stocked_comparison']['curves_stocked_ratio_gt2']:,}",
+                ],
+                [
+                    "keys whole-key ratio > 2",
+                    f"{summary['stocked_comparison']['keys_whole_key_ratio_gt2']:,}",
+                ],
+                [
+                    "curves whole-key ratio > 2",
+                    f"{summary['stocked_comparison']['curves_whole_key_ratio_gt2']:,}",
+                ],
+            ],
+        ),
+        "",
+        (
+            "Reclassification of the "
+            f"{summary['stocked_comparison']['ratio_gt2_reclassification']['whole_key_ratio_gt2_curves']} "
+            "curves that exceeded 2 on the old whole-key mean ratio. "
+            "`curve_high` requires a non-sparse stocked key with a normal "
+            "stocked median volume; `sparse_stand` captures ratio>2 evidence "
+            "confined to sparse stands; `vri_low_volume` captures the remaining "
+            "low-volume evidence."
+        ),
+        "",
+        markdown_table(
+            ["class", "curves"],
+            [
+                [
+                    label,
+                    f"{summary['stocked_comparison']['ratio_gt2_reclassification']['reclassified'][label]:,}",
+                ]
+                for label in (
+                    "curve_high",
+                    "sparse_stand",
+                    "vri_low_volume",
+                    "no_longer_gt2",
+                )
+            ]
+            + [
+                [
+                    "**total**",
+                    f"**{summary['stocked_comparison']['ratio_gt2_reclassification']['whole_key_ratio_gt2_curves']:,}**",
+                ]
+            ],
+        ),
+        "",
+        (
+            "Old `curve_high` curves: "
+            f"**{summary['stocked_comparison']['ratio_gt2_reclassification']['old_curve_high_curves']:,}**; "
+            "still `curve_high` after the stocked comparison: "
+            f"**{summary['stocked_comparison']['ratio_gt2_reclassification']['old_curve_high_remaining']:,}**."
+        ),
+        "",
+        markdown_table(
+            [
+                "key",
+                "curve",
+                "stocked area_ha",
+                "stocked pct",
+                "stocked age",
+                "stocked m3/ha",
+                "curve at age",
+                "stocked ratio",
+                "high-volume ratio",
+                "whole-key ratio",
+                "sparse share",
+            ],
+            [
+                [
+                    f"`{summary['stocked_comparison']['h4_reference']['key']}`",
+                    f"`{summary['stocked_comparison']['h4_reference']['curve_id']}`",
+                    f"{summary['stocked_comparison']['h4_reference']['stocked_area_ha']:,.1f}",
+                    f"{summary['stocked_comparison']['h4_reference']['stocked_pct']:.2f}%",
+                    f"{summary['stocked_comparison']['h4_reference']['stocked_age_median']:.1f}",
+                    f"{summary['stocked_comparison']['h4_reference']['stocked_volume_median']:.1f}",
+                    f"{summary['stocked_comparison']['h4_reference']['stocked_curve_at_age']:.1f}",
+                    f"{summary['stocked_comparison']['h4_reference']['stocked_ratio']:.4f}",
+                    f"{summary['stocked_comparison']['h4_reference']['high_volume_ratio']:.4f}",
+                    f"{summary['stocked_comparison']['h4_reference']['whole_key_ratio']:.4f}",
+                    f"{summary['stocked_comparison']['h4_reference']['sparse_share_pct']:.2f}%",
+                ]
+            ],
+        ),
+        "",
         "## No-source IMA/BG donor catalog targets",
         "",
         (
@@ -1340,6 +1982,42 @@ def build_coverage(summary: dict[str, Any]) -> dict[str, Any]:
             "total_area_ha": keys["total_area_ha"],
             "groups": source_mix,
         },
+        "stocked_comparison": {
+            "definition": summary["stocked_comparison"]["definition"],
+            "keys_with_stocked_subset": summary["stocked_comparison"][
+                "keys_with_stocked_subset"
+            ],
+            "keys_without_stocked_subset": summary["stocked_comparison"][
+                "keys_without_stocked_subset"
+            ],
+            "stocked_area_ha": summary["stocked_comparison"]["stocked_area_ha"],
+            "stocked_area_pct": summary["stocked_comparison"]["stocked_area_pct"],
+            "keys_stocked_pct_lt50": summary["stocked_comparison"][
+                "keys_stocked_pct_lt50"
+            ],
+            "keys_sparse_share_gt50": summary["stocked_comparison"][
+                "keys_sparse_share_gt50"
+            ],
+            "keys_stocked_median_lt100": summary["stocked_comparison"][
+                "keys_stocked_median_lt100"
+            ],
+            "keys_stocked_ratio_gt2": summary["stocked_comparison"][
+                "keys_stocked_ratio_gt2"
+            ],
+            "curves_stocked_ratio_gt2": summary["stocked_comparison"][
+                "curves_stocked_ratio_gt2"
+            ],
+            "keys_whole_key_ratio_gt2": summary["stocked_comparison"][
+                "keys_whole_key_ratio_gt2"
+            ],
+            "curves_whole_key_ratio_gt2": summary["stocked_comparison"][
+                "curves_whole_key_ratio_gt2"
+            ],
+            "ratio_gt2_reclassification": summary["stocked_comparison"][
+                "ratio_gt2_reclassification"
+            ],
+            "h4_reference": summary["stocked_comparison"]["h4_reference"],
+        },
         "validation": {
             "rysc_curves": summary["pool"]["total_curves"],
             "base_curves_485": summary["pool"]["base_curves_485"],
@@ -1357,7 +2035,12 @@ def build_coverage(summary: dict[str, Any]) -> dict[str, Any]:
             f"{keys['no_rysc_source']:,} keys / "
             f"{keys['no_rysc_source_area_ha']:,.1f} ha have no RYSC source and "
             "are labelled no_rysc_source; they are not claimed as covered and no "
-            "VDYP donor curve is invented."
+            "VDYP donor curve is invented. The stocked-subset ratio "
+            "(BASAL_AREA >= 15 m2/ha and CROWN_CLOSURE >= 30%) is the primary "
+            "VRI comparison; the whole-key ratio is retained only as a "
+            "sparse-stand diagnostic. Curves are fully stocked potential on a "
+            "7.5 cm gross basis; VRI LIVE_STAND_VOLUME_125 is net merchantable "
+            "12.5 cm volume."
         ),
     }
 
@@ -1373,6 +2056,93 @@ def publish(payload: dict[str, Any], coverage: dict[str, Any]) -> None:
     for target in (UI_COVERAGE, PORTAL_COVERAGE):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(encoded_coverage, encoding="utf-8")
+
+
+def write_stocked_comparison(
+    stocked_stats: dict[str, StockedVriStats],
+    payload: dict[str, Any],
+) -> None:
+    """Write the full all-eligible versus stocked-subset key table."""
+
+    payload_by_key = {record["key"]: record for record in payload["keys"]}
+    columns = [
+        "key",
+        "curve_id",
+        "source_label",
+        "area_ha",
+        "polygons",
+        "vri_age_median",
+        "vri_age_p10",
+        "vri_age_p90",
+        "vri_volume_median",
+        "vri_volume_p10",
+        "vri_volume_p90",
+        "vri_age_mean",
+        "vri_volume_mean",
+        "whole_key_ratio",
+        "stocked_area_ha",
+        "stocked_pct",
+        "stocked_polygons",
+        "stocked_age_median",
+        "stocked_age_p10",
+        "stocked_age_p90",
+        "stocked_volume_median",
+        "stocked_volume_p10",
+        "stocked_volume_p90",
+        "stocked_curve_at_age",
+        "stocked_ratio",
+        "high_volume_area_ha",
+        "high_volume_polygons",
+        "high_volume_age_median",
+        "high_volume_volume_median",
+        "high_volume_ratio",
+        "sparse_share_pct",
+    ]
+
+    def cell(value: Any) -> Any:
+        return "" if value is None else value
+
+    with OUT_STOCKED_COMPARISON.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(columns)
+        for key in sorted(stocked_stats):
+            stats = stocked_stats[key]
+            record = payload_by_key[key]
+            writer.writerow(
+                [
+                    stats.key,
+                    record["curve_id"],
+                    record["source_label"],
+                    f"{stats.area_ha:.4f}",
+                    stats.polygons,
+                    f"{stats.age_median:.4f}",
+                    f"{stats.age_p10:.4f}",
+                    f"{stats.age_p90:.4f}",
+                    f"{stats.volume_median:.4f}",
+                    f"{stats.volume_p10:.4f}",
+                    f"{stats.volume_p90:.4f}",
+                    f"{record['vri_age_mean']:.4f}",
+                    f"{record['vri_volume_m3ha']:.4f}",
+                    cell(record["ratio"]),
+                    f"{stats.stocked_area_ha:.4f}",
+                    f"{stats.stocked_pct:.4f}",
+                    stats.stocked_polygons,
+                    cell(None if stats.stocked_age_median is None else f"{stats.stocked_age_median:.4f}"),
+                    cell(None if stats.stocked_age_p10 is None else f"{stats.stocked_age_p10:.4f}"),
+                    cell(None if stats.stocked_age_p90 is None else f"{stats.stocked_age_p90:.4f}"),
+                    cell(None if stats.stocked_volume_median is None else f"{stats.stocked_volume_median:.4f}"),
+                    cell(None if stats.stocked_volume_p10 is None else f"{stats.stocked_volume_p10:.4f}"),
+                    cell(None if stats.stocked_volume_p90 is None else f"{stats.stocked_volume_p90:.4f}"),
+                    cell(record["stocked_curve_at_age"]),
+                    cell(record["stocked_ratio"]),
+                    f"{stats.high_volume_area_ha:.4f}",
+                    stats.high_volume_polygons,
+                    cell(None if stats.high_volume_age_median is None else f"{stats.high_volume_age_median:.4f}"),
+                    cell(None if stats.high_volume_volume_median is None else f"{stats.high_volume_volume_median:.4f}"),
+                    cell(record["high_volume_ratio"]),
+                    f"{stats.sparse_share_pct:.4f}",
+                ]
+            )
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -1401,15 +2171,41 @@ def main(argv: list[str] | None = None) -> int:
     indexes = build_indexes(pool)
     pool_becs = frozenset(indexes["bec_all"])
     keys = load_demand_keys()
+    stocked_stats = load_stocked_vri_stats(keys)
 
     key_assignments = [
         (key, assign_key(key, indexes, pool_becs)) for key in keys
     ]
-    payload, curves = build_payload(key_assignments)
+    payload, curves = build_payload(key_assignments, stocked_stats)
     require(len(payload["keys"]) == EXPECTED_KEYS, "payload key count is not 1,647")
     require(
         len({record["key"] for record in payload["keys"]}) == EXPECTED_KEYS,
         "payload keys are not unique",
+    )
+    require(
+        all(
+            record["stocked_area_ha"] >= 0
+            and 0.0 <= record["stocked_pct"] <= 100.0
+            and 0.0 <= record["sparse_share_pct"] <= 100.0
+            for record in payload["keys"]
+        ),
+        "stocked comparison shares are outside 0..100",
+    )
+    require(
+        all(
+            record["stocked_ratio"] is not None
+            for record in payload["keys"]
+            if record["stocked_area_ha"] > 0
+        ),
+        "a stocked key has no stocked ratio",
+    )
+    h4 = next(
+        record for record in payload["keys"] if record["key"] == "H4|SBPS|PINU.CON"
+    )
+    require(
+        h4["stocked_ratio"] is not None
+        and 1.76 <= float(h4["stocked_ratio"]) <= 1.85,
+        f"H4 stocked ratio is {h4['stocked_ratio']}, expected 1.76-1.85",
     )
     referenced = {
         record["curve_id"]
@@ -1428,6 +2224,7 @@ def main(argv: list[str] | None = None) -> int:
         pool,
         key_assignments,
         payload,
+        stocked_stats,
         vri_unmatched,
         target_flags,
         donor_build_rows,
@@ -1443,6 +2240,7 @@ def main(argv: list[str] | None = None) -> int:
     OUT_REPORT.write_text(
         build_report(summary, vri_unmatched, target_flags), encoding="utf-8"
     )
+    write_stocked_comparison(stocked_stats, payload)
 
     if args.publish:
         publish(payload, coverage)
@@ -1450,12 +2248,36 @@ def main(argv: list[str] | None = None) -> int:
     print(f"wrote {OUT_PAYLOAD} ({OUT_PAYLOAD.stat().st_size:,} bytes)")
     print(f"wrote {OUT_SUMMARY} ({OUT_SUMMARY.stat().st_size:,} bytes)")
     print(f"wrote {OUT_REPORT} ({OUT_REPORT.stat().st_size:,} bytes)")
+    print(f"wrote {OUT_STOCKED_COMPARISON}")
     print(
         "keys: "
         f"{summary['keys']['total']:,} total, "
         f"{summary['keys']['assigned']:,} assigned, "
         f"{summary['keys']['no_rysc_source']:,} no source; "
         f"curves referenced: {summary['curves_referenced']:,}"
+    )
+    stocked = summary["stocked_comparison"]
+    reclassified = stocked["ratio_gt2_reclassification"]
+    print(
+        "stocked comparison: "
+        f"{stocked['keys_with_stocked_subset']:,} keys with a stocked subset; "
+        f"{stocked['keys_stocked_ratio_gt2']:,} keys / "
+        f"{stocked['curves_stocked_ratio_gt2']:,} curves stocked ratio > 2"
+    )
+    print(
+        "whole-key ratio > 2 reclassified: "
+        f"curve_high={reclassified['reclassified']['curve_high']:,}, "
+        f"sparse_stand={reclassified['reclassified']['sparse_stand']:,}, "
+        f"vri_low_volume={reclassified['reclassified']['vri_low_volume']:,}, "
+        f"no_longer_gt2={reclassified['reclassified']['no_longer_gt2']:,}; "
+        f"old curve_high {reclassified['old_curve_high_curves']:,} -> "
+        f"{reclassified['old_curve_high_remaining']:,}"
+    )
+    print(
+        "H4|SBPS|PINU.CON: "
+        f"stocked_ratio={stocked['h4_reference']['stocked_ratio']}, "
+        f"high_volume_ratio={stocked['h4_reference']['high_volume_ratio']}, "
+        f"whole_key_ratio={stocked['h4_reference']['whole_key_ratio']}"
     )
     print(
         f"pool: {len(base):,} base + {len(nine_tsa):,} nine-TSA + "

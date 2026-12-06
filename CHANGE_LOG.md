@@ -1,5 +1,28 @@
 # Change Log
 
+## 2026-12-06
+
+- **P4.6 final RYSC layer: stocked-subset VRI comparison is primary.**
+  Replaced the whole-key mean ratio as the primary VRI comparison in
+  `ui/public/data/yield_curves/final_bc_layer.json` and the review page. The
+  stocked subset is `BASAL_AREA >= 15 m2/ha` and `CROWN_CLOSURE >= 30%`;
+  1,514/1,647 keys have a stocked subset (35,310,229.8 ha, 74.3008%). Added
+  `stocked_area_ha`, `stocked_pct`, `stocked_age_median`,
+  `stocked_volume_median`, `stocked_curve_at_age`, `stocked_ratio`,
+  `high_volume_ratio`, and `sparse_share_pct`, plus all-eligible and stocked
+  median/p10/p90 diagnostics. Whole-key fields are retained as sparse-stand
+  diagnostics. 155 keys / 109 curves have a stocked ratio > 2. The 200
+  whole-key ratio > 2 curves reclassify to 36 `curve_high`, 52 `sparse_stand`,
+  14 `vri_low_volume`, and 98 `no_longer_gt2`; 31 of the old 54 `curve_high`
+  remain. H4 `H4|SBPS|PINU.CON` stocked ratio 1.7613, high-volume ratio 0.9586,
+  whole-key ratio 2.9808. Page/JS cache-bust `final-20261206a`; coverage and
+  panels updated. The local H4 tile PINU.CON candidate (tile-level, no BEC
+  field) was built with the 485 logic: stocked ratios 1.05-1.68; it was not
+  used to replace the eligible cross-tile curve 2098. Gates:
+  `.venv/bin/python scripts/check_bc_delivery.py` exit 0, pytest 65 passed,
+  QC proxy exit 0, ruff exit 0. No curve was changed; no data-submodule or
+  live BC v4.21 change.
+
 ## 2026-12-05
 
 - **P4.6 9-TSA 485-logic extension built; no completion claim.**

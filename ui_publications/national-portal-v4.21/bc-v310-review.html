@@ -351,6 +351,20 @@
       font-family: var(--mono);
       font-size: 0.46rem;
     }
+    .final-ratio-diagnostic {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.52rem;
+    }
+    .final-ratio-diagnostic strong {
+      color: var(--ink);
+      font-weight: 560;
+      font-variant-numeric: tabular-nums;
+    }
     .final-note {
       margin-top: 11px;
       padding-top: 9px;
@@ -473,7 +487,14 @@
           <strong>892/892</strong>
           <small>485 base + 221 9-TSA + 186 no-source build</small>
         </div>
+        <div class="tsa-stat">
+          <span>Stocked VRI subset</span>
+          <strong>1,514 keys</strong>
+          <small>35,310,229.8 ha · 74.3008% of eligible area</small>
+        </div>
       </section>
+
+      <p><strong>Stocked-subset comparison:</strong> 1,514 of 1,647 keys contain polygons with BASAL_AREA ≥ 15 m²/ha and CROWN_CLOSURE ≥ 30%; the other 133 keys are entirely sparse/non-stocked on the VRI and have no stocked ratio. 155 keys / 109 curves have a stocked-subset VRI ratio above 2. This is the primary comparison. The whole-key ratio is retained only as a sparse-stand diagnostic because it mixes fully stocked potential curves with non-stocked VRI polygons.</p>
 
       <h3 class="vri-subhead">Source mix by area</h3>
       <p>All 47,523,330.7 eligible hectares by RYSC source label. <strong>tile_exact</strong> is a same tile + BEC species or group curve; <strong>cross_tile_exact</strong> and <strong>cross_tile_group</strong> use the same BEC in another tile. Every key has a curve; there are no <strong>no_rysc_source</strong> gaps.</p>
@@ -501,10 +522,10 @@
       </div>
     </section>
 
-    <section class="review-panel tsa-section final-explorer" id="final-layer-explorer" data-chart-build="final-20261205c" aria-label="Final-layer curve explorer">
+    <section class="review-panel tsa-section final-explorer" id="final-layer-explorer" data-chart-build="final-20261206a" aria-label="Final-layer curve explorer">
       <p class="review-kicker">Final layer · curve explorer</p>
       <h2>Final-layer curve explorer</h2>
-      <p class="final-explorer-intro">All 1,647 demand keys are tied to a final chosen RYSC curve; 0 are flagged no_rysc_source. Pick a key to see the 200-year volume curve, the CMAI marker, the VRI comparison, and the RYSC source label behind it.</p>
+      <p class="final-explorer-intro">All 1,647 demand keys are tied to a final chosen RYSC curve; 0 are flagged no_rysc_source. Pick a key to see the 200-year volume curve, the CMAI marker, the stocked-subset VRI comparison, and the RYSC source label behind it.</p>
 
       <div class="final-controls">
         <div class="final-field">
@@ -523,7 +544,7 @@
           <div class="final-chart" id="final-curve-chart" role="img" aria-label="Raw RSYC backend and chosen final volume by stand age for the selected final-layer curve"></div>
           <figcaption>
             <span id="final-chart-caption">Loading final-layer curves…</span>
-            <span class="final-chart-legend" id="final-chart-legend"><i aria-hidden="true"></i><i class="is-chosen" aria-hidden="true"></i><i class="is-j" aria-hidden="true"></i>Raw RSYC backend (dashed) vs chosen final (solid); J, CMAI, VRI marked.</span>
+            <span class="final-chart-legend" id="final-chart-legend"><i aria-hidden="true"></i><i class="is-chosen" aria-hidden="true"></i><i class="is-j" aria-hidden="true"></i>Raw RSYC backend (dashed) vs chosen final (solid); J, CMAI, stocked-VRI and mean-VRI markers.</span>
           </figcaption>
         </figure>
 
@@ -537,31 +558,39 @@
             <div><dt>Area</dt><dd id="final-meta-area">—</dd></div>
             <div><dt>CMAI age</dt><dd id="final-meta-cmai-age">—</dd></div>
             <div><dt>CMAI value</dt><dd id="final-meta-cmai-value">—</dd></div>
-            <div><dt>VRI mean age</dt><dd id="final-meta-vri-age">—</dd></div>
-            <div><dt>VRI volume</dt><dd id="final-meta-vri-volume">—</dd></div>
-            <div><dt>Curve at VRI age</dt><dd id="final-meta-curve-at-vri">—</dd></div>
+            <div><dt>Stocked area</dt><dd id="final-meta-stocked-pct">—</dd></div>
+            <div><dt>Stocked median age</dt><dd id="final-meta-stocked-age">—</dd></div>
+            <div><dt>Stocked median volume</dt><dd id="final-meta-stocked-volume">—</dd></div>
+            <div><dt>Curve at stocked age</dt><dd id="final-meta-stocked-curve">—</dd></div>
+            <div><dt>High-volume ratio</dt><dd id="final-meta-high-volume">—</dd></div>
+            <div><dt>Sparse share</dt><dd id="final-meta-sparse-share">—</dd></div>
+            <div><dt>VRI mean age (all)</dt><dd id="final-meta-vri-age">—</dd></div>
+            <div><dt>VRI mean volume (all)</dt><dd id="final-meta-vri-volume">—</dd></div>
+            <div><dt>Curve at mean VRI age</dt><dd id="final-meta-curve-at-vri">—</dd></div>
           </dl>
           <div class="final-ratio">
-            <div class="final-ratio-head"><span>Curve / VRI ratio</span><strong id="final-meta-ratio">—</strong></div>
-            <div class="final-ratio-bar" aria-hidden="true"><span class="final-ratio-fill" id="final-ratio-fill"></span><i></i></div>
+            <div class="final-ratio-head"><span>Curve / VRI stocked ratio · primary</span><strong id="final-meta-stocked-ratio">—</strong></div>
+            <div class="final-ratio-bar" aria-hidden="true"><span class="final-ratio-fill" id="final-stocked-ratio-fill"></span><i></i></div>
             <div class="final-ratio-scale"><span>0</span><span>1 ×</span><span>2 ×</span></div>
+            <p class="final-ratio-diagnostic"><span>Whole-key mean ratio · sparse diagnostic</span><strong id="final-meta-ratio">—</strong></p>
           </div>
         </aside>
       </div>
 
       <p class="final-note"><strong>Reading the explorer:</strong> Curves are shown by source label. tile_exact, cross_tile_exact and cross_tile_group are RYSC assignments; every key has a curve and there are no no_rysc_source gaps.</p>
-      <p class="final-note"><strong>VRI comparison:</strong> area-weighted mean age and volume per hectare over the eligible VRI 2025 polygons in the key. Missing age or volume values are skipped; a mean age outside 1–200 is evaluated at the nearest curve endpoint, never extrapolated. Curves at VRI age are linearly interpolated between integer ages; the ratio is null when VRI volume is zero. The ratio compares the 7.5 cm whole-stem gross curve with VRI net live 12.5 cm volume, so it is descriptive rather than a like-for-like validation. The ratio bar saturates at 2×; the printed ratio is unclipped. Where a preserved key carries more than one old curve UID, the explorer shows the curve covering the largest area.</p>
-      <p class="vri-footnote">chart build final-20261205c</p>
+      <p class="final-note"><strong>Stocked VRI comparison (primary):</strong> the stocked subset is BASAL_AREA ≥ 15 m²/ha and CROWN_CLOSURE ≥ 30% over the eligible VRI 2025 polygons in the key. Age and volume are unweighted polygon medians; the ratio is the chosen curve at the stocked median age divided by the stocked median LIVE_STAND_VOLUME_125. The curves describe fully stocked potential on a 7.5 cm whole-stem gross basis, while VRI volume is net merchantable 12.5 cm, so a stocked ratio near 1 is the like-for-like target rather than an exact validation. The ratio bar saturates at 2×; the printed ratio is unclipped.</p>
+      <p class="final-note"><strong>Whole-key ratio (sparse diagnostic):</strong> the area-weighted mean age and mean volume over all eligible VRI polygons are retained for diagnostics only. Non-stocked and sparse stands depress the whole-key volume, so the whole-key ratio overstates the curve/VRI gap and is not the primary comparison. A mean age outside 1–200 is evaluated at the nearest curve endpoint, never extrapolated. Where a preserved key carries more than one old curve UID, the explorer shows the curve covering the largest area.</p>
+      <p class="vri-footnote">chart build final-20261206a</p>
 
       <div class="v310-downloads">
-        <a href="public/data/yield_curves/final_bc_layer.json?v=rysc-20261205c">final_bc_layer.json · 1,647 keys · 597 referenced curves</a>
+        <a href="public/data/yield_curves/final_bc_layer.json?v=rysc-20261206a">final_bc_layer.json · 1,647 keys · 597 referenced curves · stocked VRI fields</a>
       </div>
     </section>
 
     <section class="review-panel tsa-section" id="final-visual-diagnostics" aria-label="Final-layer visual diagnostics">
       <p class="review-kicker">Visual diagnostics · defects retained</p>
       <h2>Visual diagnostics</h2>
-      <p>Completeness is not a quality claim. The current 597-curve screen retains <strong>15 straight/linear</strong> curves (14 preserved v3.10 base, 1 9-TSA, 0 no-source, so no rebuild), <strong>200 curves with a mapped-key VRI ratio &gt; 2</strong> (146 VRI-low-volume artifacts at &lt; 100 m3/ha and 54 curve-high at a normal VRI volume), <strong>199 curves with J = 200</strong> (231 with J &gt; 180; the 199 are marked <code>front_at_200</code>), and <strong>131 shared-shape curves in 57 exact groups</strong> (largest group 6 v3.10 curves). No curve was refit or deleted for this diagnostic pass.</p>
+      <p>Completeness is not a quality claim. The current 597-curve screen retains <strong>15 straight/linear</strong> curves (14 preserved v3.10 base, 1 9-TSA, 0 no-source, so no rebuild), <strong>109 curves with a stocked-subset VRI ratio &gt; 2</strong> (155 keys; 1,514 keys have a stocked subset and 133 do not), <strong>199 curves with J = 200</strong> (231 with J &gt; 180; the 199 are marked <code>front_at_200</code>), and <strong>131 shared-shape curves in 57 exact groups</strong> (largest group 6 v3.10 curves). The old whole-key ratio &gt; 2 screen of 200 curves reclassifies to <strong>36 <code>curve_high</code></strong>, <strong>52 <code>sparse_stand</code></strong>, <strong>14 <code>vri_low_volume</code></strong>, and <strong>98 no longer above 2</strong> on the stocked comparison; only <strong>31 of the old 54 <code>curve_high</code></strong> remain <code>curve_high</code>. No curve was refit or deleted for this diagnostic pass.</p>
       <p class="vri-footnote">Full human inspection: <code>tmp/bc_all/vri_full_join/final/panels_rysc/PANELS.md</code> · full classification: <code>tmp/bc_all/vri_full_join/final/panels_rysc/DEFECT_CLASSIFICATION.md</code>.</p>
     </section>
 
@@ -586,6 +615,6 @@
   </main>
 
   <script src="vendor/echarts.min.js"></script>
-  <script src="final-bc-layer.js?v=final-20261205c"></script>
+  <script src="final-bc-layer.js?v=final-20261206a"></script>
 </body>
 </html>

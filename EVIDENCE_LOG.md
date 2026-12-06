@@ -6,6 +6,39 @@ CLEWS-C2070 FRESH project. Each entry follows the format defined in
 
 ---
 
+## 2026-12-06 — P4.6 final RYSC stocked-subset VRI comparison
+
+### Entry: EL-20261206-001
+**Claim**: The final RYSC layer now uses a stocked-subset VRI comparison as the
+primary check, and the whole-key ratio only as a sparse-stand diagnostic. The
+stocked subset is `BASAL_AREA >= 15 m2/ha` and `CROWN_CLOSURE >= 30%` with
+unweighted polygon medians; `sparse_share_pct` is the eligible area share with
+`LIVE_STAND_VOLUME_125 < 50 m3/ha`. In the 1,647-key layer, 1,514 keys have a
+stocked subset (35,310,229.8 ha, 74.3008%); 155 keys / 109 curves have any
+stocked ratio > 2. Reclassifying the 200 old whole-key ratio > 2 curves gives
+36 `curve_high`, 52 `sparse_stand`, 14 `vri_low_volume`, and 98
+`no_longer_gt2`; 31 of the old 54 `curve_high` remain. H4
+`H4|SBPS|PINU.CON` shows stocked ratio 1.7613, high-volume ratio 0.9586, and
+whole-key ratio 2.9808. The local H4 tile PINU.CON model is tile-level with no
+BEC field, so it is not an H4/SBPS-qualified replacement; built with the 485
+logic against the H4/SBPS PL/PLI catalogue targets it gives stocked ratios
+1.05-1.68. The eligible cross-tile curve 2098 is unchanged.
+**Evidence**:
+`ui/public/data/yield_curves/final_bc_layer.json` (3,622,748 bytes; chosen,
+raw, and J arrays byte-identical to the prior payload for all 597 curves),
+`tmp/bc_all/vri_full_join/assembly/assembly_summary.json`,
+`tmp/bc_all/vri_full_join/assembly/stocked_vri_comparison.csv`,
+`tmp/bc_all/vri_full_join/final/panels_rysc/PANELS.md`,
+`tmp/bc_all/vri_full_join/final/panels_rysc/DEFECT_CLASSIFICATION.md`,
+`notes/reports/p4.6-h4-local-candidate.json`.
+**Reproduce**:
+`.venv/bin/python scripts/assemble_rysc_delivery.py --publish`;
+`.venv/bin/python scripts/analysis/h4_local_curve_candidate.py`.
+**Gate**: `.venv/bin/python scripts/check_bc_delivery.py` exit 0; pytest
+65 passed; `scripts/check_qc_proxy_flags.py` exit 0; ruff exit 0.
+
+---
+
 ## 2026-12-05 — P4.6 9-TSA 485-logic build
 
 ### Entry: EL-20261205-002

@@ -1,8 +1,8 @@
 (function () {
   'use strict';
 
-  var BUILD = 'final-20261205c';
-  var DATA_PATH = 'public/data/yield_curves/final_bc_layer.json?v=rysc-20261205c';
+  var BUILD = 'final-20261206a';
+  var DATA_PATH = 'public/data/yield_curves/final_bc_layer.json?v=rysc-20261206a';
   var EXPECTED_KEYS = 1647;
   var CURVE_POINTS = 200;
   var AGE_MIN = 1;
@@ -176,10 +176,17 @@
     setText('final-meta-vri-age', format(key.vri_age_mean, 1) + ' yr');
     setText('final-meta-vri-volume', format(key.vri_volume_m3ha, 1) + ' m³/ha');
     setText('final-meta-curve-at-vri', format(key.curve_volume_at_vri_age_m3ha, 1) + ' m³/ha');
+    setText('final-meta-stocked-pct', format(key.stocked_pct, 1) + '% of area');
+    setText('final-meta-stocked-age', format(key.stocked_age_median, 1) + ' yr');
+    setText('final-meta-stocked-volume', format(key.stocked_volume_median, 1) + ' m³/ha');
+    setText('final-meta-stocked-curve', format(key.stocked_curve_at_age, 1) + ' m³/ha');
+    setText('final-meta-high-volume', key.high_volume_ratio === null || key.high_volume_ratio === undefined ? '—' : format(key.high_volume_ratio, 2));
+    setText('final-meta-sparse-share', format(key.sparse_share_pct, 1) + '% of area');
+    setText('final-meta-stocked-ratio', key.stocked_ratio === null || key.stocked_ratio === undefined ? '—' : format(key.stocked_ratio, 2));
     setText('final-meta-ratio', key.ratio === null || key.ratio === undefined ? '—' : format(key.ratio, 2));
 
-    var fill = $('final-ratio-fill');
-    var ratio = finite(key.ratio);
+    var fill = $('final-stocked-ratio-fill');
+    var ratio = finite(key.stocked_ratio);
     if (fill) {
       fill.style.width = (ratio === null ? 0 : clamp(ratio / 2, 0, 1) * 100) + '%';
       fill.setAttribute('data-state', ratio === null ? 'missing' : (ratio < 0.75 ? 'below' : (ratio > 1.25 ? 'above' : 'near')));
@@ -239,6 +246,13 @@
     var cmaiAge = clamp(finite(key.cmai_age) === null ? AGE_MIN : key.cmai_age, AGE_MIN, AGE_MAX);
     var vriAgeExact = finite(key.vri_age_mean);
     var vriAge = clamp(vriAgeExact === null ? AGE_MIN : vriAgeExact, AGE_MIN, AGE_MAX);
+    var stockedAgeExact = finite(key.stocked_age_median);
+    var stockedAge = clamp(
+      stockedAgeExact === null ? (vriAgeExact === null ? AGE_MIN : vriAgeExact) : stockedAgeExact,
+      AGE_MIN,
+      AGE_MAX
+    );
+    var stockedCurve = finite(key.stocked_curve_at_age);
     var maxVolume = Math.max(maxValue(chosen), maxValue(raw || []));
     var rawSeries = chosen.map(function (value, index) {
       return [index + 1, raw === null ? null : finite(raw[index])];
@@ -247,7 +261,7 @@
     var audio = $('final-chart-caption');
     if (audio) {
       var suffix = vriAgeExact !== null && (vriAgeExact < AGE_MIN || vriAgeExact > AGE_MAX)
-        ? ' · VRI marker held at age ' + (vriAgeExact > AGE_MAX ? AGE_MAX : AGE_MIN)
+        ? ' · VRI mean marker held at age ' + (vriAgeExact > AGE_MAX ? AGE_MAX : AGE_MIN)
         : '';
       audio.textContent = key.source_label + ' · ' + key.tile + ' ' + key.bec + ' ' + key.species
         + ' · curve ' + key.curve_id + suffix;
@@ -255,7 +269,23 @@
 
     var markLines = [
       markLine(cmaiAge, COLORS.cmai, 1.4, 'CMAI ' + formatInt(key.cmai_age), 'insideEndTop', [-7, 0]),
-      markLine(vriAge, COLORS.vri, 1.3, 'VRI ' + format(key.vri_age_mean, 0), 'insideEndBottom', [7, 0])
+      markLine(
+        stockedAge,
+        COLORS.vri,
+        1.6,
+        'Stocked VRI ' + format(key.stocked_age_median, 0),
+        'insideEndBottom',
+        [7, 0]
+      ),
+      markLine(
+        vriAge,
+        '#b8a57e',
+        1.1,
+        'VRI mean ' + format(key.vri_age_mean, 0),
+        'insideStartBottom',
+        [7, 0],
+        'dotted'
+      )
     ];
     var jAge = finite(curve.J);
     if (jAge !== null) {
@@ -360,7 +390,7 @@
           animation: false,
           itemStyle: { color: COLORS.vri, borderColor: '#fffdf7', borderWidth: 2 },
           label: { show: false },
-          data: [{ coord: [vriAge, finite(key.curve_volume_at_vri_age_m3ha) || 0] }]
+          data: [{ coord: [stockedAge, stockedCurve === null ? 0 : stockedCurve] }]
         }
       }]
     };

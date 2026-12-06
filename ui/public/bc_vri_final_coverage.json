@@ -1,7 +1,7 @@
 {
   "artifact": "bc_vri_final_coverage",
   "schema_version": "1.0",
-  "generated_utc": "2026-12-05T22:46:29.965198+00:00",
+  "generated_utc": "2026-12-06T00:34:16.104059+00:00",
   "title": "Final full-BC RYSC coverage \u2014 100.00%",
   "coverage": {
     "demand_keys": 1647,
@@ -41,6 +41,46 @@
       }
     ]
   },
+  "stocked_comparison": {
+    "definition": "BASAL_AREA >= 15 m2/ha and CROWN_CLOSURE >= 30%; medians and p10/p90 are unweighted polygon quantiles; sparse_share_pct is the eligible area share with LIVE_STAND_VOLUME_125 < 50 m3/ha",
+    "keys_with_stocked_subset": 1514,
+    "keys_without_stocked_subset": 133,
+    "stocked_area_ha": 35310229.8,
+    "stocked_area_pct": 74.3008,
+    "keys_stocked_pct_lt50": 504,
+    "keys_sparse_share_gt50": 300,
+    "keys_stocked_median_lt100": 280,
+    "keys_stocked_ratio_gt2": 155,
+    "curves_stocked_ratio_gt2": 109,
+    "keys_whole_key_ratio_gt2": 359,
+    "curves_whole_key_ratio_gt2": 200,
+    "ratio_gt2_reclassification": {
+      "whole_key_ratio_gt2_keys": 359,
+      "whole_key_ratio_gt2_curves": 200,
+      "old_curve_high_curves": 54,
+      "old_curve_high_remaining": 31,
+      "reclassified": {
+        "curve_high": 36,
+        "sparse_stand": 52,
+        "vri_low_volume": 14,
+        "no_longer_gt2": 98
+      }
+    },
+    "h4_reference": {
+      "key": "H4|SBPS|PINU.CON",
+      "curve_id": "2098",
+      "source_label": "cross_tile_exact",
+      "stocked_area_ha": 76871.7,
+      "stocked_pct": 36.4615,
+      "stocked_age_median": 94.0,
+      "stocked_volume_median": 92.804,
+      "stocked_curve_at_age": 163.4511,
+      "stocked_ratio": 1.7613,
+      "high_volume_ratio": 0.9586,
+      "whole_key_ratio": 2.9808,
+      "sparse_share_pct": 60.3432
+    }
+  },
   "validation": {
     "rysc_curves": 892,
     "base_curves_485": 485,
@@ -52,5 +92,5 @@
     "no_source_area_ha": 0,
     "source_artifacts_unchanged": true
   },
-  "note": "100.0000% of eligible area is RYSC-assigned (tile_exact, cross_tile_exact, cross_tile_group). 0 keys / 0.0 ha have no RYSC source and are labelled no_rysc_source; they are not claimed as covered and no VDYP donor curve is invented."
+  "note": "100.0000% of eligible area is RYSC-assigned (tile_exact, cross_tile_exact, cross_tile_group). 0 keys / 0.0 ha have no RYSC source and are labelled no_rysc_source; they are not claimed as covered and no VDYP donor curve is invented. The stocked-subset ratio (BASAL_AREA >= 15 m2/ha and CROWN_CLOSURE >= 30%) is the primary VRI comparison; the whole-key ratio is retained only as a sparse-stand diagnostic. Curves are fully stocked potential on a 7.5 cm gross basis; VRI LIVE_STAND_VOLUME_125 is net merchantable 12.5 cm volume."
 }
