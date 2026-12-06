@@ -1,258 +1,298 @@
-# P9: National VRI-calibrated yield layer
+# P9: National VRI-calibrated yield layer - QC BC-method replication
 
 | Field | Value |
 | --- | --- |
 | Phase | P9 |
 | Parent issue | #40 (open) |
 | Branch | `feature/p9-national-vri-calibrated-yield` |
-| Status | active; P9.1 reviewed and accepted 2026-12-06; P9.2 QC pilot rerun with the QC-specific BFEC net/gross basis; top-diameter and curve-payload basis flags open; gross-QC and BC proxy comparison runs retained; awaiting review; P9.3-P9.5 not started |
+| Status | P9.1 accepted 2026-12-06; P9.2 reset to QC front-end verification and verified 2026-12-06 (`pass_with_labelled_exceptions`, awaiting review); P9.3 QC VRI level check next; P9.4 lock; P9.5 closeout. No Option A per-polygon calibration, no basis conversion, no scaling, no tag, no merge. |
 | Predecessor | P4 BC/QC yield-curve sufficiency (closed; PR #38 squash-merged as `8c52cec`) |
-| Governing decision | Option A stand-level calibration accepted 2026-12-06 |
+| Governing decision | Replicate the BC front-ended RSYC method for QC (2026-12-06) |
 
 ## 1. Purpose
 
-Extend the accepted Option A stand-level calibration from British Columbia to
-every Canadian jurisdiction with a usable Vegetation Resources Inventory (VRI)
-or equivalent provincial/territorial forest inventory, using the national RSYC
-curve set as-is. The phase does not fit province-specific PSP curves, does not
-reshape RSYC curves, and does not replace the P4 BC layer.
+Replicate the BC front-ended RSYC method for Quebec. Fit the existing QC
+smoothstep front end to the 674 raw QC RSYC curves so each curve's CMAI age
+approximately matches its BFEC group x type-ecologique CMAI target. Then compare
+the modified QC RSYC curves with QC VRI as a level check, including the age-100
+check. If the level check is acceptable, lock the QC curve set.
+
+This phase does not apply an Option A per-polygon `VRI / curve` factor, does not
+convert RSYC total volume to a VRI merchantable basis, does not scale curves,
+and does not publish or merge a national layer.
 
 ## 2. Calibration contract
 
-For each eligible stand/polygon:
+### 2.1 Raw curve
+
+- 674 QC RSYC curves from
+  `ui/public/data/yield_curves/province/QC.json`.
+- Raw arrays are immutable. The chosen backend is the raw backend from the join
+  age `J` onward.
+- `J` is the join age used by the existing build, `J = argmax(raw_volume) + 1`.
+
+### 2.2 Target
+
+- Primary target: BFEC group x type-ecologique weighted-median CMAI age in
+  `tmp/qc_yield/qc_layer_prior/prior_crosswalk_type_eco.csv`
+  (`target_method = BFEC_group_x_type_eco_PEP_domain_weighted_median`).
+- 531 curves use the type-ecologique target. 143 curves have insufficient PEP
+  type-ecologique support and use the documented BFEC group-province
+  area-weighted median fallback (`target_method =
+  BFEC_group_province_area_weighted_median`): 85 `pep_domain_plots_lt_100` and
+  58 `no_pep_domain`. The fallback is labelled by `fallback_reason`; it is not a
+  silent substitution.
+- Targets are integers 50-95 years in the current set; target CMAI must be
+  present for every curve.
+
+### 2.3 Front end
+
+For each curve, with `J` the join age and `p`, `s` from the existing build:
 
 ```
-factor = VRI net merchantable volume at 12.5 cm
-         / curve net merchantable volume at 12.5 cm at the VRI age
-factor = clip(factor, 0, 10)
-scaled_volume = raw_curve_volume * factor
+S(t) = 6t^5 - 15t^4 + 10t^3
+g(a) = 1 - (1 - s) * (1 - S((a / J)^p))   for a < J
+g(a) = 1                                  at and after J
+chosen_volume(a) = g(a) * raw_volume(a)
 ```
 
-- `VRI net merchantable volume at 12.5 cm` is the observed inventory volume on
-  the polygon. In BC this is `LIVE_STAND_VOLUME_125` (net 12.5 cm, 30 cm stump,
-  10 cm top, BEC decay/waste/breakage).
-- `curve net merchantable volume at 12.5 cm at the VRI age` is the RSYC curve
-  converted to the same merchantable basis at the polygon's inventory age.
-- The factor is applied at the stand/polygon level in the WS4/estate layer only.
-  Raw curve arrays remain exact.
-- Factors above 2 are explicit and monitored; the cap is 10.
-- No province-specific PSP fitting, curve refit, or curve-shape replacement is
-  permitted. A jurisdiction either supplies the observed volume basis or it is
-  excluded with an explicit reason.
+The construction and `p`/`s` search are the existing QC build:
 
-## 3. BC baseline (P4, already delivered)
+- `tmp/qc_yield/qc_layer_stratum/10_layer_stratum.py` - front end, hard checks,
+  p/s search, selection.
+- `tmp/qc_yield/qc_tail_closure/10_tail.py` - three-parameter taper and
+  fixed-join closure.
+- `tmp/qc_yield/qc_tail_closure/11_apply_proxy_rule.py` - proxy flag rule.
 
-- 1,647 keys / 598 curves / 100% RYSC.
-- 4,240,756 eligible polygons / 47,523,330.7 ha.
-- Area-weighted factor median 1.545744; 36.5759% of area above 2, 18.3793%
-  above 3, 1.9165% at the 10 cap.
-- Scaled estate merchantable 9,574.549 Mm3 at the VRI age vs. VRI 9,644.462 Mm3
-  (scaled/VRI 0.9928); 12,165.506 Mm3 at the WS4 rotation (1.2614x VRI).
-- Evidence: `planning/bc-yield-curve-v3.md` sections 9 and 14;
-  `tmp/bc_all/vri_full_join/final/final_verification.json`.
+No new front-end equation, no new pass criterion, and no reshaping outside this
+construction are permitted.
 
-P9 reuses the contract and machinery; it does not reopen P4 acceptance or
-change the BC payload.
+### 2.4 Hard checks
+
+Every curve must satisfy:
+
+- raw backend exact at and after `J` (`chosen_volume[J-1:] ==
+  raw_volume[J-1:]`);
+- C2 at `J` (`c2_gap_at_J <= 1e-8`);
+- total inflections 2-3 (Gaussian sigma = 5 years);
+- chosen CMAI age not in `{2, 20, 24}`.
+
+The 2-3 inflection count is an analyst proxy, not a user directive. A curve
+outside `{2, 3}` is labelled `proxy_flag = inflection_count` and remains valid;
+it is not a failure. The 61 proxy-flagged curves and the 14 fixed-join curves
+must be reported explicitly and must not be hidden.
+
+Known labelled exceptions in the current set:
+
+| exception | count | label |
+| --- | ---: | --- |
+| inflection count outside 2-3 | 61 | `proxy_flag = inflection_count` |
+| three-parameter taper chosen | 47 | `construction = three_param_taper_q_best` |
+| fixed join | 14 | `construction = fixed_join`; all also proxy-flagged |
+| group-province target fallback | 143 | `target_method = BFEC_group_province_area_weighted_median`; non-empty `fallback_reason` |
+
+The 61 inflection-proxy curves include the 14 fixed-join curves and 47
+three-parameter curves. All 14 fixed-join curves landed in the primary target
+band at `J_base - 5`; their raw backend is exact and C2 at `J` is zero.
+
+### 2.5 Selection and tie-breaks
+
+- Primary: minimize `|CMAI age - BFEC target|`.
+- Within the same absolute error: exclude CMAI age 2; prefer 2-3 inflections;
+  then smaller maximum absolute second difference on the front (smoother
+  curvature); then smaller mature-shape error.
+- Three-parameter taper: minimize target error, then inflection penalty, then
+  `|q - 1|`.
+- Fixed join: take the first reachable `J` that lands in the primary band
+  `[target, target + 5]`, with smoother curvature as the tie-breaker.
+
+These are the already implemented rules; P9.2 verifies them and does not
+re-select curves.
+
+## 3. Scope reset, non-goals, and quarantine
+
+### 3.1 Non-goals
+
+- Option A per-polygon factor `VRI / curve` and `clip(..., 0, 10)` scaling.
+- RSYC-total to VRI-merchantable conversion.
+- PEP curve fitting or substitution.
+- BFEC net-volume basis or BFEC net/gross constant.
+- BC 12.5 cm PSP proxy.
+- Per-polygon or per-stand curve scaling.
+- Provincial scale-out, portal, WS4/chain, OSeCAN, merge, tag, or release.
+
+### 3.2 Quarantined diagnostic
+
+The P9.2 `workflows/national/vri_calibration/qc_pilot.py` runs and their
+outputs are a diagnostic negative result, not part of the QC deliverable:
+
+- `tmp/qc_yield/p9_qc_pilot/` (gross-QC basis);
+- `tmp/qc_yield/p9_qc_pilot_bfec/` (BFEC net/gross basis);
+- `tmp/qc_yield/p9_qc_pilot_proxy/` (BC 12.5 proxy);
+- `notes/reports/p9.2-qc-pilot.md`, `p9.2-qc-pilot-summary.json`, and the
+  related ratio/audit files.
+
+They joined VRI merchantable volume to RSYC total volume on mismatched bases and
+produced a basis-mismatch diagnostic, not a calibration. They are not inputs to
+P9.3 or P9.4 and must not be presented as calibration. The files remain in the
+repository as a retained negative result; the tracked modifications to
+`qc_pilot.py`, `data`, and the portal style files are not part of this task.
 
 ## 4. Tasks
 
 ### P9.1 Inventory provincial/territorial VRI volume fields
 
-Child issue: #41. Status: inventory complete and reviewed 2026-12-06.
+Status: complete and accepted 2026-12-06.
 
-- Search `data/`, `data/manifests/`, `metadata/source-inventory.csv`, `docs/`,
-  and `planning/` for VRI or provincial/territorial forest-inventory layers.
-- Record jurisdiction, layer/path, format, volume field, year, license/access,
-  coverage, and usability for all 13 jurisdictions.
-- Name every missing jurisdiction and every non-conforming volume basis.
-- No downloads. No data-submodule, model, portal, WS4, chain, or OSeCAN change.
+- Inventory all 13 jurisdictions in `notes/reports/p9.1-vri-inventory.md`.
+- Record layer/path, format, volume field, year, license/access, coverage, and
+  Option A usability; name every missing or non-conforming case.
+- No downloads; no data, model, portal, WS4, chain, or OSeCAN change.
 - Deliverable: `notes/reports/p9.1-vri-inventory.md`.
-- Gate: P9.1 must be reviewed before P9.2 starts; reviewed and accepted
-  2026-12-06.
+- Gate: reviewed and accepted 2026-12-06.
 
-### P9.2 One-province pilot
+### P9.2 QC front-end verification (reset)
 
-Status: complete 2026-12-06 and awaiting review. Decision: Option 1
-(documented, non-province-specific basis conversion) approved; QC first.
-The QC-specific BFEC net/gross basis is the active run; the gross-QC and BC
-proxy runs are comparison runs.
+Status: reset from the Option A pilot and verified 2026-12-06; awaiting review.
+The BC-method front end is the scope.
 
-- Select one non-BC jurisdiction from the P9.1 review. The first choice is a
-  jurisdiction whose inventory already provides net merchantable 12.5 cm volume
-  and a usable stand age.
-- If no non-BC jurisdiction meets the exact contract, do not silently
-  substitute a gross or different-top-diameter field. Record the basis gap and
-  obtain an explicit decision on either (a) a documented national basis
-  conversion, (b) acquisition of a conforming layer, or (c) a BC method-control
-  pilot instead.
-- Build the join, apply `clip(VRI/curve, 0, 10)`, and verify raw curve arrays
-  are unchanged.
-- Deliverables: pilot join, summary statistics, validation checks, and a short
-  pilot report. No page or chain integration yet.
-- Implementation: `workflows/national/vri_calibration/qc_tree_ratio.py` and
-  `workflows/national/vri_calibration/qc_pilot.py` (basis sources
-  `qc_bfec_net_gross`, `qc_derived_12_5`, `bc_psp_proxy`).
-  Outputs: `tmp/qc_yield/p9_qc_pilot_bfec/` (BFEC run),
-  `tmp/qc_yield/p9_qc_pilot/` (gross-QC run), and
-  `tmp/qc_yield/p9_qc_pilot_proxy/` (BC proxy run); each contains
-  `qc_pilot_join.parquet`, `qc_pilot_summary.json`, `qc_ratio_table.csv`,
-  `REPORT_qc_pilot.md`, and `qc_pilot_panels.png`. Committed report:
-  `notes/reports/p9.2-qc-pilot.md`; QC ratio table:
-  `notes/reports/p9.2-qc-ratio-table.csv`; validation:
-  `notes/reports/p9.2-qc-ratio-validation.json`.
-- BFEC basis: QC `vmb_ha` is gross merchantable 9.1 cm before defect; BFEC
-  `.con` fixes `FCT_RED_* = 1.06383` (4% decay + 2% non-use; gross = net /
-  0.94), so `VRI_net = vmb_ha / 1.06383`. The curve is treated as BFEC net
-  merchantable managed/AAC and used as-is; the BC 12.5/7.5 ratio is not
-  applied. **Flags:** the BFEC net top diameter is undocumented (VRI gross
-  9.1 cm; the 6% is net/gross, not a top conversion; not net 12.5 cm), and
-  the 674-curve payload is PEP total volume for the local curves. All 46
-  curves selected by this sample are local PEP total-volume curves
-  (`bfec_merchantable_prior=false`), so the run compares VRI net merchantable
-  with curve total volume and is a basis-mismatch diagnostic.
-- BFEC pilot result (`qc_bfec_net_gross`): 256,992 polygons / 1,747,151.9 ha;
-  119,243 eligible polygons / 672,425.7 ha (60.4% of the volume-bearing
-  area); factor median 2.053, p90 3.567, 52.5% of eligible area above 2,
-  16.7% above 3, 0.86% at the 10 cap; VRI net 80.077 Mm3; curve unscaled
-  42.811 Mm3, scaled 79.911 Mm3 at the VRI age and 129.420 Mm3 at rotation.
-  Comparison: BC proxy median 2.650 / p90 5.810; gross-QC median 2.251 /
-  p90 4.052. Raw curve hash unchanged.
-- Gross-QC basis (`qc_derived_12_5`, comparison run): IEQM
-  `dendro_pee_tiges_ori` rows with `cat_co_cmp = 'ESS'`, exact `dhpq`,
-  `tige_ha`, `vmb_tige` / `vmb_ha`; ratio = area-weighted gross 9.1+ volume
-  held by trees with DBH >= 12.5 cm, by species group and volume class. It is
-  a gross DBH-threshold share, not a net 12.5 cm top/defect conversion; the
-  tree table has no defect/net field. 52 cells (20 observed, 2 low-support,
-  30 empty carried forward); 683,187 polygon-group rows / 1,848,321 tree
-  records; all-species pooled ratio 0.9767. Gross-QC result: factor median
-  2.251, p90 4.052, VRI 84.847 Mm3, scaled 84.618 Mm3 at age and 140.624 Mm3
-  at rotation. BC proxy result: median 2.650, p90 5.810, VRI 55.659 Mm3,
-  scaled 55.179 Mm3 at age and 105.730 Mm3 at rotation.
+- Inputs: `tmp/qc_yield/qc_tail_closure/curves.json`,
+  `tmp/qc_yield/qc_tail_closure/metrics.csv`, and
+  `tmp/qc_yield/qc_layer_prior/prior_crosswalk_type_eco.csv`.
+- Verify the 674 unique UIDs; 200 finite non-negative points per curve; ages
+  1-200.
+- Verify raw backend exact, `raw_exact`, and C2 at `J`.
+- Verify the inflection proxy and fixed-join labelling; do not hide the 61
+  proxy flags or the 14 fixed-join curves.
+- Verify chosen CMAI age avoids 2/20/24; `valid` and `status` all true/valid.
+- Verify targets and report target-method/age distributions, V100 chosen/raw,
+  and CMAI target error.
+- Implementation: `workflows/national/vri_calibration/qc_front_end_check.py`.
+  Outputs: `tmp/qc_yield/qc_front_end_check/summary.json`, `metrics.csv`,
+  `REPORT.md`. Committed report: `notes/reports/p9.2-qc-front-end.md`.
+- Result: 674/674 raw backend exact; 674/674 C2; 613/674 inflections in 2-3;
+  61 labelled proxy flags; 14 labelled fixed joins; 418 exact CMAI targets, 624
+  within 5 years, 644 within 10, 674 within 20; V100 chosen/raw median 0.9776,
+  p10 0.7621, p90 0.9915; raw QC catalogue hash unchanged; no curve arrays
+  written. The 143 group-province target fallbacks and 47 stale embedded
+  `metrics.valid` fields are reported as labelled metadata conditions.
+- Gate: `qc_front_end_check.py` exits 0; every structural and hard check passes;
+  labelled exceptions are reported; raw inputs are unchanged; review accepts
+  the verification.
 
-### P9.3 Scale to all jurisdictions with usable VRI
+### P9.3 QC VRI level check
 
-- Extend the pilot to every jurisdiction accepted at P9.2.
-- Record excluded jurisdictions and the exact reason (no inventory, no volume,
-  wrong basis, access-gated, no age, etc.).
-- Keep one national key/catalog contract; do not create province-specific curve
-  equations.
+Join the QC 21M VRI to the 674 curve keys and compare the modified RSYC curves
+with VRI as a level check. This is not a calibration and produces no factor.
 
-### P9.4 National page and WS4/chain integration
+- Input: QC 21M IEQM sample
+  `data/raw/qc_inventory/2023-ieqm-eighth/per_feuillet_sample/PRODUITS_IEQM_21M_GPKG.zip`
+  (attribute tables; geometry not required).
+- Join using the existing hierarchy: tile/BEC/group/species curve keys, exact
+  type-ecologique where available, then BEC+group, then group, then
+  group-province; assign one curve per polygon with the existing closest-target
+  and estate-join tie-break (smallest target distance, then CMAI distance, then
+  UID). Report match-level counts and exclusions.
+- At-VRI-age ratio (BC-comparable): for each matched polygon with a positive
+  curve volume, `R_age = VRI volume at VRI age / chosen curve volume at VRI
+  age`. This mirrors the BC factor ratio before any clipping, but it is a
+  level check only.
+- Age-100 cohort: use polygons with exact VRI age 91-110 and evaluate
+  `R_100 = VRI volume / chosen curve volume at age 100`. Report the VRI
+  age-class 90 and age-class 110 cohorts separately; do not pool class
+  midpoints with exact ages.
+- Report median, p10, p90, area-weighted ratio (`sum(VRI volume * area) /
+  sum(curve volume * area)`), area-weighted median, sample size, and 1:1 plots
+  of VRI volume against chosen curve volume at the VRI age and for the age-100
+  cohort. Include matched/eligible/excluded counts.
+- Label the known basis difference: QC VRI `vmb_ha` is gross merchantable
+  (9.1 cm, bark included, before decay/defect/unusable deductions), while RSYC
+  is total volume. The ratio includes that basis difference and stocking; it is
+  a level-check caveat, not a conversion. Do not apply the ratio to any curve.
+- Deliverables: join table, ratio tables, 1:1 plots, and
+  `notes/reports/p9.3-qc-vri-level.md`.
+- Gate: the user reviews the table and plots and says "looks ok" before P9.4
+  lock. No lock, scaling, or publication before that acceptance.
 
-- Publish the national layer summary on the national page with explicit
-  `model_estimate` labels where applicable.
-- Connect the calibrated layer to the WS4/estate and chain handoff.
-- Do not move frozen chain v5.1 or official OSeCAN.
-- Preserve the P4 BC layer and its published labels.
+### P9.4 Lock
 
-### P9.5 Verification and closeout
+After the P9.3 gate, freeze the 674-curve QC set.
 
-- Run the in-scope test set, the national join audit, and a no-unexpected-change
-  check on frozen artifacts.
-- Reconcile `ROADMAP.md`, `CHANGE_LOG.md`, planning, parent/child issues, and the
-  close-out report.
-- No merge, tag, release, or parent close until the close-out report is
-  approved.
+- Record the SHA-256 of `tmp/qc_yield/qc_tail_closure/curves.json`, the raw
+  catalogue hash, the curve count, and the accepted P9.2/P9.3 evidence in
+  `notes/reports/p9.4-qc-curve-lock.md` and
+  `tmp/qc_yield/qc_front_end_check/lock.json`.
+- No curve edit, re-selection, rescale, or rebase after lock. A later change
+  requires a new review and a new hash.
+- Deliverables: lock report and machine-readable lock manifest.
+- Gate: P9.3 "looks ok" and the recorded hashes reproduce the locked payload.
 
-## 5. P9.1 inventory method
+### P9.5 Closeout
 
-Evidence surfaces, in order:
+- Run the in-scope verification, confirm the locked hash, and reconcile
+  `ROADMAP.md`, `CHANGE_LOG.md`, this plan, issues, and the close-out report.
+- Record residual labelled exceptions and any out-of-scope items.
+- Do not merge, tag, release, or close the parent/child issues until the
+  close-out report is approved. This task does none of those.
+- Deliverable: `notes/reports/p9.5-closeout.md`.
 
-1. `metadata/source-inventory.csv` for the aggregate
-   `provincial_forest_inventories` candidate and any per-jurisdiction rows.
-2. `data/derived/national/inventory/provincial_open_inventory_audit_v1/` for
-   the nine-jurisdiction audit (`source_table.csv`, `field_coverage.csv`,
-   `gaps.csv`, samples).
-3. `data/derived/national/inventory/provincial_open_inventory_density_v1/` and
-   `..._distributions_v1/` for field-level volume evidence.
-4. `data/manifests/qc-inventory-2023.csv` and
-   `data/raw/qc_inventory/2023-ieqm-eighth/ACQUISITION.md` for QC.
-5. `planning/bc-yield-curve-v3.md` and
-   `tmp/bc_all/vri_full_join/final/final_verification.json` for BC.
-6. `planning/national_expansion_plan.md`, `planning/bc_qc_pipeline_strategy.md`,
-   and `metadata/source-reviews/casfri_v5_schema.md` for referenced but
-   unarchived NB, YT, NL02, and ON sources.
-
-A row is `usable = yes` only when the repository evidence names a
-polygon-level net merchantable 12.5 cm volume field, a usable stand age, an open
-license, and a layer that is present or already calibrated. Everything else is
-`no`, with the reason recorded.
-
-## 6. P9.1 result and P9.2 gate
-
-The inventory is recorded in `notes/reports/p9.1-vri-inventory.md`.
-
-Result: BC is the only jurisdiction with the exact Option A basis in the
-repository evidence (net merchantable 12.5 cm plus stand age). No additional
-jurisdiction currently meets the exact contract. QC (`vmb_ha`), SK (`GMVOL8`),
-and NS (`TOTMRVOL`) expose merchantable volume on non-conforming bases; PE
-(`gtv`) is gross total. AB, MB, NL, and NT lack stand-level volume; ON is
-access-gated; NB and YT are referenced but not inventoried in the repository;
-NU has no territorial forest inventory.
-
-**Decision (2026-12-06).** P9.1 was reviewed and accepted; Option 1 approved a
-documented, non-province-specific basis conversion, with QC as the first pilot
-jurisdiction. P9.2 is complete and awaiting review. The review options were:
-
-- approve a documented, non-province-specific basis conversion for a candidate
-  such as QC, SK, or NS;
-- acquire a conforming open layer for a jurisdiction that is referenced but not
-  yet archived; or
-- run a BC method-control pilot and defer national scaling until a conforming
-  non-BC layer is available.
-
-The decision is recorded on #41/#40. QC uses `qc_derived_12_5` (gross
-12.5 cm DBH-threshold share) because no QC net 12.5 cm field is present; the
-2026-12-06 net-field audit of every IEQM layer, the PEP GeoPackage, and the
-BFEC sources is negative. `bc_psp_proxy` remains the comparison. This must be
-reviewed before P9.3 scaling.
-
-## 7. Acceptance criteria
+## 5. Acceptance criteria
 
 - P9.1 covers all 13 jurisdictions and names every missing or non-conforming
-  case.
-- P9.2 pilot uses the exact Option A contract or an explicitly approved
-  alternative; raw curves are unchanged; factor is bounded 0-10.
-- P9.3 covers every jurisdiction accepted for scaling and records exclusions.
-- P9.4 national page/WS4/chain integration is labelled and does not move frozen
-  chain v5.1 or official OSeCAN.
-- P9.5 in-scope tests pass or residual failures are accepted out of scope;
-  documentation and issues are reconciled; close-out is approved before merge,
-  close, tag, or release.
-- All inputs are open data; no DUA-restricted data is used.
+  case; accepted 2026-12-06.
+- P9.2 verifies exactly 674 unique QC curves; every raw backend is exact from
+  `J`; C2 at `J` is within 1e-8; every curve outside 2-3 inflections is labelled
+  `proxy_flag = inflection_count`; every fixed join is labelled; chosen CMAI
+  ages avoid 2/20/24; `valid` and `status` are all true/valid; targets are
+  present and the 143 documented group-province fallbacks are labelled.
+- P9.2 reports the 61 inflection proxy flags, the 14 fixed-join curves, V100
+  chosen/raw, and the CMAI target error; raw curve hash is unchanged and no
+  curve array is written.
+- P9.3 joins the QC 21M VRI with the existing hierarchy, reports at-VRI-age and
+  age-100 ratios (median/p10/p90/area-weighted, sample size, 1:1 plots), labels
+  the VRI-merchantable vs RSYC-total basis difference as a caveat, and receives
+  "looks ok" from the user before lock.
+- P9.4 records a reproducible lock hash and does not edit the curve arrays after
+  lock.
+- P9.5 reconciles documentation and issues; no merge, tag, release, or issue
+  close before approval.
+- Open data only; no DUA; no provincial scale-out, portal, WS4/chain, OSeCAN, or
+  `data` submodule change in P9.2-P9.4.
 
-## 8. Constraints
+## 6. Constraints
 
 - Open data only; no DUA.
-- No tag or release without maintainer approval.
 - One phase, one parent issue (#40), one branch, native sub-issues.
-- Do not start P9.2 until P9.1 is reviewed.
 - Do not modify the P4 BC layer, the 1,647-key/598-curve payload, frozen chain
   v5.1, official OSeCAN, or the `data` submodule.
-- No province-specific PSP/curve fitting.
-- Heavy provincial inventories stay in `data/` or ignored `tmp/`; the parent
-  repo tracks code, metadata, manifests, and lightweight audits.
+- Do not import or extend `qc_pilot.py` for this scope.
+- Raw QC curve arrays stay immutable; heavy inputs stay in `data/` or ignored
+  `tmp/`; the parent repository tracks code, reports, and lightweight metadata.
+- No tag, release, merge, or issue close without maintainer approval.
 
-## 9. Artifacts
+## 7. Artifacts
 
 - `notes/reports/p9.1-vri-inventory.md` - inventory and usability gate.
-- `notes/reports/p9.2-qc-pilot.md` - QC basis-conversion pilot summary.
-- `workflows/national/vri_calibration/qc_pilot.py` - pilot implementation.
+- `workflows/national/vri_calibration/qc_front_end_check.py` - P9.2 verifier.
+- `notes/reports/p9.2-qc-front-end.md` - P9.2 durable report.
+- `tmp/qc_yield/qc_front_end_check/summary.json`, `metrics.csv`, `REPORT.md` -
+  P9.2 machine and review outputs (untracked).
+- `notes/reports/p9.3-qc-vri-level.md` - P9.3 level check (future).
+- `notes/reports/p9.4-qc-curve-lock.md` - P9.4 lock (future).
+- `notes/reports/p9.5-closeout.md` - P9.5 closeout (future).
 - `planning/p9-national-vri-calibrated-yield.md` - this plan.
 - `ROADMAP.md`, `CHANGE_LOG.md` - phase status and audit trail.
-- Future P9.3-P9.5 artifacts to be named in their child issues.
 
-## 10. Status log
+## 8. Status log
 
-- 2026-12-06: P9 activated; parent #40 and child #41 created; branch
-  `feature/p9-national-vri-calibrated-yield` opened; P9.1 inventory completed
-  and awaiting review; P9.2 not started.
-- 2026-12-06: P9.1 reviewed and accepted. Option 1 (documented,
-  non-province-specific basis conversion) approved with QC first. P9.2 QC
-  basis-conversion pilot completed and awaiting review. The basis source is
-  now `qc_derived_12_5`: a gross 12.5 cm DBH-threshold share derived from the
-  IEQM tree table, with the `bc_psp_proxy` run retained as comparison. A
-  net-field audit of every IEQM layer, the PEP GeoPackage, and the BFEC
-  `.yld`/`.con` sources found no populated net-volume or top-diameter field;
-  `qc_net_12_5` was not run and no net conversion was invented. Raw curves
-  unchanged; P9.3-P9.5 not started.
+- 2026-12-06: P9 activated; P9.1 inventory completed and accepted. Option A
+  per-polygon calibration was the initial interpretation.
+- 2026-12-06: Scope corrected to the BC method. P9.2 reset from Option A to QC
+  front-end verification. The Option A `qc_pilot.py`, BFEC-net, gross-QC, and
+  BC-proxy runs are quarantined as a diagnostic negative result.
+- 2026-12-06: P9.2 front-end verification completed. 674/674 curves pass the
+  raw-backend, C2, validity, and status checks; 61 inflection proxy flags and
+  14 fixed-join curves are labelled; 143 group-province target fallbacks are
+  labelled; 47 stale embedded `metrics.valid` fields are reported but the
+  authoritative `metrics.csv` and `tail_status` are valid. Raw QC catalogue
+  hash unchanged; no curve arrays written. Awaiting review; P9.3 not started.

@@ -2,7 +2,41 @@
 
 ## 2026-12-06
 
-- **P9.2 QC pilot rerun on the BFEC net/gross basis (2026-12-06).** The QC
+- **P9.2 reset to QC front-end scope and verified the curves (2026-12-06).**
+  The governing P9 scope was corrected from Option A per-polygon calibration to
+  the BC front-ended RSYC method for QC. The plan and roadmap now define
+  P9.2 as QC front-end verification, P9.3 as the QC VRI level check, P9.4 as
+  lock, and P9.5 as closeout; there is no basis conversion, curve scaling,
+  provincial scale-out, tag, or merge. New standalone verifier
+  `workflows/national/vri_calibration/qc_front_end_check.py` checks the existing
+  674-curve payload against `tmp/qc_yield/qc_tail_closure/curves.json`,
+  `tmp/qc_yield/qc_tail_closure/metrics.csv`, and
+  `tmp/qc_yield/qc_layer_prior/prior_crosswalk_type_eco.csv`. Result
+  `pass_with_labelled_exceptions`: 674/674 unique curves with 200 finite
+  non-negative points; 674/674 raw backend exact from J and `raw_exact` true;
+  674/674 C2 at J within 1e-8; inflections 2: 470, 3: 143, 4: 53, 6: 7, 8: 1;
+  **61** labelled `proxy_flag=inflection_count` curves and **14** labelled
+  `construction=fixed_join` curves; 674/674 `valid` and `status=valid`; no
+  chosen CMAI age in 2/20/24; 531 type-ecologique targets and 143 documented
+  group-province fallbacks (85 `pep_domain_plots_lt_100`, 58 `no_pep_domain`);
+  47 stale embedded `curves.json.metrics.valid` fields reported while the
+  authoritative `metrics.csv` and `tail_status` are valid. V100 chosen/raw
+  median 0.9776, p10 0.7621, p90 0.9915; signed CMAI error median 0, p10 -1,
+  p90 +1; absolute error p90 4, max 18; 418 exact, 624 within 5 years, 644
+  within 10, 674 within 20. Raw QC catalogue SHA-256
+  `43ccb6386ed78f89eacf68a0cfec27dda8704a740965948b9326485a16b3a6f1`
+  and `curves.json` SHA-256
+  `4be0a31a1ece9f27e5301cd94e2113845f0cb530e731fae779c81abb563e163b`
+  are unchanged; no curve arrays were written. Ruff and py_compile pass.
+  Durable report: `notes/reports/p9.2-qc-front-end.md`; machine outputs:
+  `tmp/qc_yield/qc_front_end_check/{summary.json,metrics.csv,REPORT.md}` (tmp
+  stays untracked). The earlier P9.2 Option A/BFEC-net/gross-QC/BC-proxy
+  entries and outputs below are retained as a quarantined diagnostic negative
+  result, not calibration and not inputs to P9.3/P9.4. No model, portal, WS4,
+  chain, OSeCAN, or data-submodule change; no tag, merge, or issue close.
+
+- **P9.2 QC pilot rerun on the BFEC net/gross basis (2026-12-06; quarantined
+  diagnostic).** The QC
   path now uses `basis_source = qc_bfec_net_gross` instead of the BC 12.5/7.5
   proxy. QC `vmb_ha` is gross merchantable 9.1 cm before defect; BFEC `.con`
   fixes `FCT_RED_* = 1.06383` (4% decay + 2% non-use; `gross = net / 0.94`),
@@ -25,7 +59,8 @@
   `notes/reports/p9.2-qc-ratio-table.csv`. No model, portal, WS4, chain,
   OSeCAN, or data-submodule change; no tag or release. P9.3-P9.5 not started.
 
-- **P9.2 QC net 12.5 cm field audit (2026-12-06).** The 21M IEQM GeoPackage
+- **P9.2 QC net 12.5 cm field audit (2026-12-06; quarantined diagnostic).**
+  The 21M IEQM GeoPackage
   (13 attribute tables, 3 feature tables, 12 views), the PEP GeoPackage (20
   attribute tables, 3 feature tables), all 53 BFEC `.yld`/`.con` files, and the
   committed BFEC curve extract were audited for `defect`, `defaut`, `perte`,
@@ -52,7 +87,8 @@
   `p9.2-qc-ratio-table.csv` annotated `net_12_5_status=not_derived`. Raw QC
   curves and the existing pilot results are unchanged; no model, portal, WS4,
   chain, OSeCAN, or data-submodule change.
-- **P9.2 QC-derived 12.5 cm basis ratio rerun (2026-12-06).** The QC 21M
+- **P9.2 QC-derived 12.5 cm basis ratio rerun (2026-12-06; quarantined
+  diagnostic).** The QC 21M
   IEQM tree table (`dendro_pee_tiges_ori`, `cat_co_cmp = 'ESS'`, exact
   `dhpq`, `tige_ha`, `vmb_tige` / `vmb_ha`) now supplies the pilot basis
   ratio: gross 9.1+ volume held by trees with DBH >= 12.5 cm, by species
@@ -76,7 +112,8 @@
   `notes/reports/p9.2-qc-ratio-table.csv`. No model, portal, WS4, chain,
   OSeCAN, or data-submodule change; no tag or release. P9.3-P9.5 not
   started.
-- **P9.2 QC basis-conversion pilot completed (2026-12-06).** Option 1
+- **P9.2 QC basis-conversion pilot completed (2026-12-06; quarantined
+  diagnostic).** Option 1
   (documented, non-province-specific basis conversion) was approved after P9.1
   review, with QC first. The pilot joins the 21M IEQM sample to the final 674
   QC curves by BEC, species group, `type_ecologique`, and age; converts
