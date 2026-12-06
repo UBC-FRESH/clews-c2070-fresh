@@ -2,6 +2,30 @@
 
 ## 2026-12-06
 
+- **P9.2 QC-derived 12.5 cm basis ratio rerun (2026-12-06).** The QC 21M
+  IEQM tree table (`dendro_pee_tiges_ori`, `cat_co_cmp = 'ESS'`, exact
+  `dhpq`, `tige_ha`, `vmb_tige` / `vmb_ha`) now supplies the pilot basis
+  ratio: gross 9.1+ volume held by trees with DBH >= 12.5 cm, by species
+  group and BC volume class, area-weighted. The result is a **gross
+  DBH-threshold share**, not a net 12.5 cm top/defect conversion; the IEQM
+  tree table has no defect/net volume field. 52 cells (20 observed, 2
+  low-support carried forward, 30 empty carried forward), 683,187
+  polygon-group rows / 1,848,321 tree records; all-species pooled ratio
+  0.9767. The pilot was rerun with `basis_source = qc_derived_12_5`:
+  119,243 eligible polygons / 672,425.7 ha; factor median 2.251, p90 4.052,
+  60.3% above 2, 23.5% above 3, 0.93% at the 10 cap; VRI 12.5 basis
+  84.847 Mm3; scaled 84.618 Mm3 at the VRI age and 140.624 Mm3 at rotation.
+  The BC proxy comparison run is retained: factor median 2.650, p90 5.810,
+  VRI 55.659 Mm3, scaled 55.179 Mm3 at age and 105.730 Mm3 at rotation.
+  Raw QC curve SHA-256 is unchanged; area, gross volume, factor range, and
+  no-NaN checks pass. Implementation:
+  `workflows/national/vri_calibration/qc_tree_ratio.py` and
+  `workflows/national/vri_calibration/qc_pilot.py`; outputs:
+  `tmp/qc_yield/p9_qc_pilot/`; committed report:
+  `notes/reports/p9.2-qc-pilot.md`; committed QC ratio table:
+  `notes/reports/p9.2-qc-ratio-table.csv`. No model, portal, WS4, chain,
+  OSeCAN, or data-submodule change; no tag or release. P9.3-P9.5 not
+  started.
 - **P9.2 QC basis-conversion pilot completed (2026-12-06).** Option 1
   (documented, non-province-specific basis conversion) was approved after P9.1
   review, with QC first. The pilot joins the 21M IEQM sample to the final 674

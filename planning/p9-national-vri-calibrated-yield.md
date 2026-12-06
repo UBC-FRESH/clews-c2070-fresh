@@ -5,7 +5,7 @@
 | Phase | P9 |
 | Parent issue | #40 (open) |
 | Branch | `feature/p9-national-vri-calibrated-yield` |
-| Status | active; P9.1 reviewed and accepted 2026-12-06; P9.2 QC pilot complete and awaiting review; P9.3-P9.5 not started |
+| Status | active; P9.1 reviewed and accepted 2026-12-06; P9.2 QC pilot complete with a QC-derived gross 12.5 cm DBH-threshold ratio and awaiting review; P9.3-P9.5 not started |
 | Predecessor | P4 BC/QC yield-curve sufficiency (closed; PR #38 squash-merged as `8c52cec`) |
 | Governing decision | Option A stand-level calibration accepted 2026-12-06 |
 
@@ -87,17 +87,30 @@ Status: complete 2026-12-06 and awaiting review. Decision: Option 1
   are unchanged.
 - Deliverables: pilot join, summary statistics, validation checks, and a short
   pilot report. No page or chain integration yet.
-- Implementation: `workflows/national/vri_calibration/qc_pilot.py`.
+- Implementation: `workflows/national/vri_calibration/qc_tree_ratio.py` and
+  `workflows/national/vri_calibration/qc_pilot.py`.
   Outputs: `tmp/qc_yield/p9_qc_pilot/` (`qc_pilot_join.parquet`,
-  `qc_pilot_summary.json`, `qc_ratio_table.csv`, `REPORT_qc_pilot.md`,
-  `qc_pilot_panels.png`). Committed summary:
-  `notes/reports/p9.2-qc-pilot.md`.
-- Pilot result: 256,992 polygons / 1,747,151.9 ha sample; 119,243 eligible
-  polygons / 672,425.7 ha (60.4% of the volume-bearing area); factor median
-  2.650, p90 5.810, 69.1% of eligible area above 2, 40.0% above 3, 2.13% at
-  the 10 cap; VRI net 55.659 Mm3; scaled 55.179 Mm3 at the VRI age and
-  105.730 Mm3 at rotation. Basis source `bc_psp_proxy`; raw curve hash
-  unchanged.
+  `qc_pilot_summary.json`, `qc_ratio_table.csv`, `qc_derived_12_5_ratio.csv`,
+  `qc_derived_12_5_validation.json`, `REPORT_qc_pilot.md`,
+  `qc_pilot_panels.png`). Committed report:
+  `notes/reports/p9.2-qc-pilot.md`; QC ratio table:
+  `notes/reports/p9.2-qc-ratio-table.csv`; validation:
+  `notes/reports/p9.2-qc-ratio-validation.json`.
+- Basis derivation: IEQM `dendro_pee_tiges_ori` rows with
+  `cat_co_cmp = 'ESS'`, exact `dhpq`, `tige_ha`, `vmb_tige` / `vmb_ha`.
+  Ratio = area-weighted gross 9.1+ volume held by trees with DBH >= 12.5 cm,
+  by species group and BC volume class. It is a gross DBH-threshold share,
+  not a net 12.5 cm top/defect conversion; the tree table has no defect/net
+  field. 52 cells (20 observed, 2 low-support, 30 empty carried forward);
+  683,187 polygon-group rows / 1,848,321 tree records; all-species pooled
+  ratio 0.9767.
+- Pilot result (`qc_derived_12_5`): 256,992 polygons / 1,747,151.9 ha sample;
+  119,243 eligible polygons / 672,425.7 ha (60.4% of the volume-bearing area);
+  factor median 2.251, p90 4.052, 60.3% of eligible area above 2, 23.5% above
+  3, 0.93% at the 10 cap; VRI 12.5 basis 84.847 Mm3; scaled 84.618 Mm3 at the
+  VRI age and 140.624 Mm3 at rotation. BC proxy comparison run: factor median
+  2.650, p90 5.810, VRI 55.659 Mm3, scaled 55.179 Mm3 at age and 105.730 Mm3
+  at rotation. Raw curve hash unchanged.
 
 ### P9.3 Scale to all jurisdictions with usable VRI
 
@@ -216,5 +229,7 @@ The decision is recorded on #41/#40. QC uses `bc_psp_proxy` because no QC net
   and awaiting review; P9.2 not started.
 - 2026-12-06: P9.1 reviewed and accepted. Option 1 (documented,
   non-province-specific basis conversion) approved with QC first. P9.2 QC
-  basis-conversion pilot completed and awaiting review; basis source
-  `bc_psp_proxy`; raw curves unchanged; P9.3-P9.5 not started.
+  basis-conversion pilot completed and awaiting review. The basis source is
+  now `qc_derived_12_5`: a gross 12.5 cm DBH-threshold share derived from the
+  IEQM tree table, with the `bc_psp_proxy` run retained as comparison. Raw
+  curves unchanged; P9.3-P9.5 not started.

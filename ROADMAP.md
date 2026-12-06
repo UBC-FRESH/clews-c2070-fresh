@@ -5,7 +5,7 @@
 | Phase | Parent issue | Branch | Status |
 | --- | --- | --- | --- |
 | P4 BC/QC yield-curve sufficiency | #32 (closed 2026-12-06) | `feature/p4-bc-qc-yield-curve` (deleted after merge) | complete (PR #38 squash-merged as `8c52cec` on 2026-12-06; no tag/release) |
-| P9 National VRI-calibrated yield layer | #40 (open) | `feature/p9-national-vri-calibrated-yield` | active (P9.1 reviewed and accepted 2026-12-06; P9.2 QC basis-conversion pilot complete and awaiting review; P9.3-P9.5 not started) |
+| P9 National VRI-calibrated yield layer | #40 (open) | `feature/p9-national-vri-calibrated-yield` | active (P9.1 reviewed and accepted 2026-12-06; P9.2 QC basis-conversion pilot complete with a QC-derived gross 12.5 cm DBH-threshold ratio and awaiting review; P9.3-P9.5 not started) |
 
 This map covers phases on the UBC-FRESH phase/task workflow surface. Legacy
 phases below keep their historical inline parent and branch metadata.
@@ -363,7 +363,8 @@ Parent issue: #40 (open)
 Branch: `feature/p9-national-vri-calibrated-yield`
 Planning: `planning/p9-national-vri-calibrated-yield.md`
 Status: active (P9.1 reviewed and accepted 2026-12-06; P9.2 QC pilot complete
-and awaiting review; P9.3-P9.5 not started)
+with a QC-derived gross 12.5 cm DBH-threshold ratio and awaiting review;
+P9.3-P9.5 not started)
 
 Goal: extend the accepted Option A stand-level calibration to every Canadian
 jurisdiction with a usable Vegetation Resources Inventory (VRI), using the
@@ -389,12 +390,18 @@ reopen P4 acceptance or change the BC payload.
   chain, OSeCAN, or data-submodule change.
 - [x] P9.2 One-province pilot. Reviewed and approved under Option 1: documented
   non-province-specific basis conversion, QC first. QC 21M IEQM sample joined
-  to the final 674 QC curves by BEC/species group/type_ecologique/age; gross
-  9.1 cm converted to net 12.5 cm with the flagged `bc_psp_proxy`; factor is
-  bounded 0-10; raw curve arrays are unchanged. Pilot complete 2026-12-06 and
-  awaiting review. Outputs: `tmp/qc_yield/p9_qc_pilot/`; committed summary:
-  `notes/reports/p9.2-qc-pilot.md`. No model, portal, WS4, chain, OSeCAN, or
-  data-submodule change.
+  to the final 674 QC curves by BEC/species group/type_ecologique/age. The
+  basis ratio is now derived from the IEQM tree table
+  (`dendro_pee_tiges_ori`, `cat_co_cmp = 'ESS'`): gross 9.1+ volume held by
+  trees with DBH >= 12.5 cm, by species group and volume class. It is a gross
+  DBH-threshold share, not a net 12.5 cm top/defect conversion; the tree table
+  has no defect/net field. Factor is bounded 0-10; raw curve arrays are
+  unchanged. Pilot complete 2026-12-06 with `basis_source = qc_derived_12_5`;
+  the BC proxy run is retained as comparison. Outputs:
+  `tmp/qc_yield/p9_qc_pilot/`; committed report:
+  `notes/reports/p9.2-qc-pilot.md`; QC ratio table:
+  `notes/reports/p9.2-qc-ratio-table.csv`. No model, portal, WS4, chain,
+  OSeCAN, or data-submodule change.
 - [ ] P9.3 Scale to all jurisdictions with usable VRI; record excluded
   jurisdictions and reasons.
 - [ ] P9.4 National page + WS4/chain integration; label `model_estimate` where
