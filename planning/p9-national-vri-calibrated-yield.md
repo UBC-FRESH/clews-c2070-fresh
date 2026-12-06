@@ -294,7 +294,10 @@ After the P9.3 gate, freeze the 674-curve QC set.
 - One phase, one parent issue (#40), one branch, native sub-issues.
 - Do not modify the P4 BC layer, the 1,647-key/598-curve payload, frozen chain
   v5.1, official OSeCAN, or the `data` submodule.
-- Do not import or extend `qc_pilot.py` for this scope.
+- Do not import or call the quarantined basis-conversion path
+  (`convert_and_score`, `load_basis`, or any basis-conversion function).
+  Reusing the read-only join helpers from `qc_pilot.py` is allowed and
+  documented in `qc_vri_level_check.py`.
 - Raw QC curve arrays stay immutable; heavy inputs stay in `data/` or ignored
   `tmp/`; the parent repository tracks code, reports, and lightweight metadata.
 - No tag, release, merge, or issue close without maintainer approval.
