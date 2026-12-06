@@ -169,6 +169,7 @@
   function updateMetadata(key) {
     var curve = state.data.curves[key.curve_id];
     var panel = $('final-meta');
+    var noStocked = key.stocked_status === 'no_stocked_subset';
     setText('final-meta-source', key.source_label);
     setText('final-meta-key', key.key);
     setText('final-meta-area', formatArea(key.area_ha) + ' ha');
@@ -183,13 +184,13 @@
     setText('final-meta-scaled-merch-vri', format(key.scaled_merch_at_vri_age, 1) + ' m³/ha');
     setText('final-meta-scaled-merch-rotation', format(key.scaled_merch_at_rotation, 1) + ' m³/ha');
     setText('final-meta-rotation-age', formatInt(key.ws4_rotation_age) + ' yr');
-    setText('final-meta-stocked-pct', format(key.stocked_pct, 1) + '% of area');
+    setText('final-meta-stocked-pct', noStocked ? 'No stocked subset' : format(key.stocked_pct, 1) + '% of area');
     setText('final-meta-stocked-age', format(key.stocked_age_median, 1) + ' yr');
     setText('final-meta-stocked-volume', format(key.stocked_volume_median, 1) + ' m³/ha');
     setText('final-meta-stocked-curve', format(key.stocked_curve_at_age, 1) + ' m³/ha');
     setText('final-meta-high-volume', key.high_volume_ratio === null || key.high_volume_ratio === undefined ? '—' : format(key.high_volume_ratio, 2));
     setText('final-meta-sparse-share', format(key.sparse_share_pct, 1) + '% of area');
-    setText('final-meta-stocked-ratio', key.stocked_ratio === null || key.stocked_ratio === undefined ? '—' : format(key.stocked_ratio, 2));
+    setText('final-meta-stocked-ratio', noStocked ? 'No stocked subset; stand-level scaled curve only.' : (key.stocked_ratio === null || key.stocked_ratio === undefined ? '—' : format(key.stocked_ratio, 2)));
     setText('final-meta-ratio', key.ratio === null || key.ratio === undefined ? '—' : format(key.ratio, 2));
 
     var fill = $('final-stocked-ratio-fill');
@@ -202,7 +203,8 @@
     var caption = $('final-chart-caption');
     if (caption) {
       caption.textContent = key.source_label + ' · ' + key.tile + ' ' + key.bec + ' ' + key.species
-        + ' · curve ' + key.curve_id;
+        + ' · curve ' + key.curve_id
+        + (noStocked ? ' · no stocked subset; stand-level scaled curve only' : '');
     }
 
     if (panel) {
@@ -280,7 +282,8 @@
         ? ' · VRI mean marker held at age ' + (vriAgeExact > AGE_MAX ? AGE_MAX : AGE_MIN)
         : '';
       audio.textContent = key.source_label + ' · ' + key.tile + ' ' + key.bec + ' ' + key.species
-        + ' · curve ' + key.curve_id + suffix;
+        + ' · curve ' + key.curve_id + suffix
+        + (key.stocked_status === 'no_stocked_subset' ? ' · no stocked subset; stand-level scaled curve only' : '');
     }
 
     var markLines = [

@@ -405,3 +405,73 @@ raw-curve ratios remain diagnostics, not WS4 errors.
 change; P4.6 remains in progress and no completion claim is made. Page copy
 and cache-bust `final-20261206g`; gate/QC/ruff evidence is recorded in
 `EVIDENCE_LOG.md`.
+
+## 15. P4.6 open items closed (2026-12-06)
+
+### 15.1 No-stocked-subset keys (133)
+
+The 133 keys with `stocked_pct=0` / no stocked VRI polygon now carry
+`stocked_status=no_stocked_subset`, `stocked_area_ha=0`, and
+`stocked_ratio=null` (not 0). They cover 10,477.9 ha / 572 polygons. The page
+metadata/caption says “No stocked subset; stand-level scaled curve only.” and
+does not display a stocked ratio for them. `bc_vri_final_coverage.json`,
+`PANELS.md`, the page diagnostic paragraph, and
+`DEFECT_CLASSIFICATION.md` record the 1,514/133 split. The delivery gate now
+permits a null stocked ratio only when `stocked_status=no_stocked_subset` and
+requires a finite ratio on every other key.
+
+### 15.2 9-TSA VRI gap coverage layer
+
+The 221-row nine-TSA catalogue leaves 51,200 eligible VRI rows / 455,143.2 ha
+unmatched (`no_curve_for_bec` 11,216 rows / 123,285.9 ha;
+`no_curve_for_bec_species` 39,984 rows / 331,857.3 ha). The separate gap build
+inventories 262 `tile|BEC|species_group` keys and applies the same 485 logic:
+
+- RSYC raw model at tile/ecological strata, exact species -> group -> lifeform
+  -> generic backstop;
+- target `same TSA/BEC/species -> same TSA/BEC/group -> donor catalog target
+  -> raw RSYC CMAI age when >= 20`;
+- 485 front/J/s construction and four hard checks;
+- key-level PSP 12.5 cm net stand scaler
+  `clip(VRI_merch / curve_merch_at_vri_age, 0, 10)`.
+
+Result: **239/262 keys, 50,685 rows, 450,318.6 ha** resolved; **23 keys, 515
+rows, 4,824.6 ha** unresolved and explicitly `no_rysc_source` /
+`no_rysc_target` (IMA/BG/BAFA or raw RSYC CMAI below 20). **0** no-RSYC-model
+and **0** no-valid-curve keys. All 239 resolved curves pass the four hard
+checks. Target sources: 235 donor catalog, 4 raw RSYC, 23 none. Factor on the
+resolved gap area: median 1.5152, p10 0.5547, p90 6.0871; 36.9005% above 2,
+20.6698% above 3, 7.0522% at the 10 cap. This is a separate coverage layer; the
+1,647-key payload and 598 curves are unchanged. Artifacts:
+`tmp/bc_all/vri_full_join/nine_tsa_gap/` (`gap_join.parquet`,
+`gap_summary.json`, `gap_curves.json`, `gap_panels.png`, `gap_inventory.csv`,
+`REPORT_gap.md`); compact page copy
+`ui/public/bc_nine_tsa_gap_summary.json`.
+
+### 15.3 Above-raw-max CMAI targets (62)
+
+Of the 221 catalogue targets, 62 exceed the delivered tile model's maximum
+achievable CMAI age under the 2-3 inflection check. Retrying ecodistrict and
+ecoregion strata with exact species -> group -> lifeform resolves **6 rows**
+(`14_1401000`, `14_1402000`, `15_1502004`, `44_4402004`, `45_4501004`,
+`45_4502006`) with curves that reach the original target and pass all four
+checks. **56 rows are `cmai_target_unreachable`**; the target is unchanged and
+the recorded gap is 1–79 years (median 23, total 1,345). The retry is
+diagnostic only: no delivered curve or payload was replaced. Evidence:
+`notes/reports/p4.6-cmai-target-disposition.md`,
+`tmp/bc_all/vri_full_join/missing_tsas/missing_tsa_plan_disposition.csv`,
+`missing_tsa_plan_retry_curves.json`; the plan CSV carries the retry columns.
+
+### 15.4 Factor > 2 monitoring by species group and BEC
+
+`stocking_summary.json` now carries `factor_monitoring`, an area-weighted
+factor table for every species-group × BEC cell (101 cells): mean, median,
+p10, p90, share above 2 and above 3. The page shows a compact species-group
+summary. The tail is concentrated in deciduous (57.76% above 2), spruce
+(38.49%), pine (36.82%), and conifer_mixed (32.79%); IDF, PP, BG, IMA, and SBPS
+are below 16% above 2. This is monitoring of the accepted Option A calibration,
+not a new defect class.
+
+**Boundary:** no curve array, 1,647-key payload record, delivered 9-TSA curve,
+485 base, model, data-submodule, or live BC v4.21 value changed. Gates and
+evidence are recorded in `EVIDENCE_LOG.md`.

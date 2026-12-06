@@ -2,6 +2,30 @@
 
 ## 2026-12-06
 
+- **P4.6 open items closed (2026-12-06).** Four follow-on gaps are now
+  explicit. (1) The 133 keys with no stocked VRI subset carry
+  `stocked_status=no_stocked_subset`, `stocked_area_ha=0`, and
+  `stocked_ratio=null` (not 0); the page shows “No stocked subset;
+  stand-level scaled curve only.” and `check_bc_delivery.py` permits a null
+  stocked ratio only for that status. (2) A separate 9-TSA VRI gap layer
+  covers all 51,200 unmatched rows / 455,143.2 ha at 262
+  `tile|BEC|species_group` keys: 239 keys / 50,685 rows / 450,318.6 ha resolve
+  with raw RSYC + 485 front/J/s + PSP 12.5 cm net scaler; 23 keys / 515 rows /
+  4,824.6 ha remain `no_rysc_source` (`no_rysc_target`; IMA/BG/BAFA or raw
+  CMAI < 20); 239/239 resolved curves pass the four hard checks; 0 VDYP donors.
+  (3) Of 62 above-raw-max CMAI targets, 6 resolve at a more specific
+  ecodistrict/ecoregion stratum and 56 are `cmai_target_unreachable` with the
+  target unchanged (gap 1–79 yr, median 23, total 1,345); the retry is
+  diagnostic only. (4) `stocking_summary.json`/`REPORT_stocking.md` now carry
+  an area-weighted factor distribution for 101 species-group × BEC cells
+  (mean/median/p10/p90, share >2/>3), with a compact species-group table on
+  the page. The 1,647-key payload, 598 curve arrays, delivered 9-TSA curves,
+  485 base, and live BC v4.21 are unchanged. New artifacts:
+  `scripts/build_nine_tsa_gap.py`, `scripts/retry_above_raw_max_targets.py`,
+  `scripts/publish_nine_tsa_gap_summary.py`,
+  `tmp/bc_all/vri_full_join/nine_tsa_gap/`,
+  `notes/reports/p4.6-cmai-target-disposition.md`. Gate/QC/ruff evidence is in
+  `EVIDENCE_LOG.md`.
 - **P4.6 stocking scaler Option A accepted (2026-12-06).** Keep the raw RSYC
   curves exact; apply the stand-level calibration in the WS4/estate only. The
   factor is `VRI net merchantable 12.5 cm / curve net merchantable 12.5 cm at

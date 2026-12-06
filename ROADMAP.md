@@ -287,6 +287,23 @@ historical.
   data: it uses observed VRI volume, not province-specific curve fitting. No
   curve, payload, model, data-submodule, or live BC v4.21 change. No
   completion claim.
+  **2026-12-06 P4.6 open items.** 133 keys with no stocked VRI subset now carry
+  `stocked_status=no_stocked_subset` and a null `stocked_ratio` (not 0), with
+  the page caption “No stocked subset; stand-level scaled curve only.”; the
+  gate permits null ratios only for that status. The separate 9-TSA VRI gap
+  layer covers 51,200 unmatched rows / 455,143.2 ha at 262 gap keys: 239 keys /
+  50,685 rows / 450,318.6 ha resolved with raw RSYC + 485 front/J/s + PSP
+  12.5 cm net scaler; 23 keys / 515 rows / 4,824.6 ha remain `no_rysc_source`
+  (`no_rysc_target`, IMA/BG/BAFA or raw CMAI < 20), no curve invented. Of 62
+  above-raw-max CMAI targets, 6 resolve at ecodistrict/ecoregion strata and 56
+  are `cmai_target_unreachable` (target unchanged; 1–79 yr gap, median 23,
+  total 1,345). Factor >2 monitoring by species group × BEC is in
+  `stocking_summary.json`/`REPORT_stocking.md` with a compact page table. No
+  change to the 1,647-key payload, 598 curves, delivered 9-TSA curves, or
+  live BC v4.21. Artifacts:
+  `tmp/bc_all/vri_full_join/nine_tsa_gap/`,
+  `notes/reports/p4.6-cmai-target-disposition.md`,
+  `notes/reports/p4.6-missing-tsas.md`. No completion claim.
 
 Acceptance criteria:
 

@@ -1066,6 +1066,11 @@ def build_payload(
         stocked_volume = stats.stocked_volume_median
         high_age = stats.high_volume_age_median
         high_volume = stats.high_volume_volume_median
+        stocked_status = (
+            "stocked_subset"
+            if stats.stocked_polygons > 0 and stats.stocked_area_ha > 0.0
+            else "no_stocked_subset"
+        )
 
         if curve is None:
             curve_volume = None
@@ -1141,6 +1146,7 @@ def build_payload(
                 "ratio": round(ratio, 4) if ratio is not None else None,
                 "stocked_area_ha": round(stats.stocked_area_ha, 4),
                 "stocked_pct": round(stats.stocked_pct, 4),
+                "stocked_status": stocked_status,
                 "stocked_age_median": (
                     round(stocked_age, 4) if stocked_age is not None else None
                 ),
@@ -1413,6 +1419,14 @@ def build_summary(
     keys_with_stocked = sum(
         1 for row in stocked_stats.values() if row.stocked_area_ha > 0
     )
+    no_stocked_keys = [
+        record
+        for record in payload["keys"]
+        if record["stocked_status"] == "no_stocked_subset"
+    ]
+    stocked_status_counts = Counter(
+        record["stocked_status"] for record in payload["keys"]
+    )
     keys_stocked_pct_lt50 = sum(
         1 for row in stocked_stats.values() if row.stocked_pct < STOCKED_PCT_LOW
     )
@@ -1509,6 +1523,25 @@ def build_summary(
             "layer": VRI_LAYER,
             "keys_with_stocked_subset": keys_with_stocked,
             "keys_without_stocked_subset": len(stocked_stats) - keys_with_stocked,
+            "stocked_status_counts": {
+                "stocked_subset": stocked_status_counts["stocked_subset"],
+                "no_stocked_subset": stocked_status_counts["no_stocked_subset"],
+            },
+            "no_stocked_subset": {
+                "policy": (
+                    "keys with no stocked polygon carry "
+                    "stocked_status=no_stocked_subset, stocked_area_ha=0 and "
+                    "stocked_ratio=null; the ratio is not set to 0"
+                ),
+                "keys": len(no_stocked_keys),
+                "area_ha": round(
+                    sum(float(record["area_ha"]) for record in no_stocked_keys), 4
+                ),
+                "polygons": sum(int(record["polygons"]) for record in no_stocked_keys),
+                "stocked_ratio_null": all(
+                    record["stocked_ratio"] is None for record in no_stocked_keys
+                ),
+            },
             "stocked_area_ha": round(stocked_area_total, 1),
             "stocked_area_pct": round(100.0 * stocked_area_total / total_area, 4),
             "keys_stocked_pct_lt50": keys_stocked_pct_lt50,
@@ -1832,8 +1865,11 @@ def build_report(
             "polygon quantiles. `sparse_share_pct` is the eligible area share "
             "with `LIVE_STAND_VOLUME_125 < 50 m3/ha`. The stocked ratio is the "
             "primary VRI comparison; the whole-key mean ratio is retained only "
-            "as a sparse-stand diagnostic. Curves are fully stocked potential "
-            "on a 7.5 cm gross basis; VRI volume is net merchantable 12.5 cm."
+            "as a sparse-stand diagnostic. Keys with no stocked polygon carry "
+            "`stocked_status=no_stocked_subset` and a null `stocked_ratio` "
+            "(not 0); no stocked ratio is claimed for them. Curves are fully "
+            "stocked potential on a 7.5 cm gross basis; VRI volume is net "
+            "merchantable 12.5 cm."
         ),
         "",
         markdown_table(
@@ -2125,6 +2161,12 @@ def build_coverage(summary: dict[str, Any]) -> dict[str, Any]:
             "keys_without_stocked_subset": summary["stocked_comparison"][
                 "keys_without_stocked_subset"
             ],
+            "stocked_status_counts": summary["stocked_comparison"][
+                "stocked_status_counts"
+            ],
+            "no_stocked_subset": summary["stocked_comparison"][
+                "no_stocked_subset"
+            ],
             "stocked_area_ha": summary["stocked_comparison"]["stocked_area_ha"],
             "stocked_area_pct": summary["stocked_comparison"]["stocked_area_pct"],
             "keys_stocked_pct_lt50": summary["stocked_comparison"][
@@ -2174,9 +2216,13 @@ def build_coverage(summary: dict[str, Any]) -> dict[str, Any]:
             "VDYP donor curve is invented. The stocked-subset ratio "
             "(BASAL_AREA >= 15 m2/ha and CROWN_CLOSURE >= 30%) is the primary "
             "VRI comparison; the whole-key ratio is retained only as a "
-            "sparse-stand diagnostic. Curves are fully stocked potential on a "
-            "7.5 cm gross basis; VRI LIVE_STAND_VOLUME_125 is net merchantable "
-            "12.5 cm volume."
+            "sparse-stand diagnostic. "
+            f"{summary['stocked_comparison']['no_stocked_subset']['keys']:,} "
+            "keys have no stocked polygon: they carry "
+            "stocked_status=no_stocked_subset and a null stocked_ratio (not 0), "
+            "and no stocked ratio is claimed. Curves are fully stocked potential "
+            "on a 7.5 cm gross basis; VRI LIVE_STAND_VOLUME_125 is net "
+            "merchantable 12.5 cm volume."
         ),
     }
 
@@ -2335,6 +2381,26 @@ def main(argv: list[str] | None = None) -> int:
             if record["stocked_area_ha"] > 0
         ),
         "a stocked key has no stocked ratio",
+    )
+    no_stocked = [
+        record for record in payload["keys"] if record["stocked_area_ha"] <= 0
+    ]
+    require(
+        all(
+            record["stocked_status"] == "no_stocked_subset"
+            and record["stocked_ratio"] is None
+            for record in no_stocked
+        ),
+        "a key without a stocked polygon lacks stocked_status=no_stocked_subset "
+        "or carries a non-null stocked_ratio",
+    )
+    require(
+        all(
+            record["stocked_status"] == "stocked_subset"
+            for record in payload["keys"]
+            if record["stocked_area_ha"] > 0
+        ),
+        "a key with a stocked polygon is not labelled stocked_subset",
     )
     h4 = next(
         record for record in payload["keys"] if record["key"] == "H4|SBPS|PINU.CON"

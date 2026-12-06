@@ -1,0 +1,91 @@
+{
+  "artifact": "bc_nine_tsa_gap_summary",
+  "schema_version": "1.0",
+  "generated_utc": "2026-12-06T04:26:02.440846+00:00",
+  "source": "tmp/bc_all/vri_full_join/nine_tsa_gap/gap_summary.json",
+  "scope": {
+    "description": "Separate 9-TSA VRI-gap coverage layer; it does not change the delivered 1,647-key payload or its 598 curves",
+    "tsas": [
+      "03",
+      "13",
+      "14",
+      "15",
+      "18",
+      "31",
+      "44",
+      "45",
+      "47"
+    ],
+    "input_rows": 51200,
+    "input_area_ha": 455143.2,
+    "gap_keys": 262,
+    "gap_key_definition": "tile|BEC_zone|species_group"
+  },
+  "resolved": {
+    "keys": 239,
+    "rows": 50685,
+    "area_ha": 450318.6
+  },
+  "unresolved": {
+    "keys": 23,
+    "rows": 515,
+    "area_ha": 4824.6
+  },
+  "no_source_classes": {
+    "no_rysc_source": 23,
+    "no_rysc_model": 0,
+    "no_rysc_target": 23,
+    "no_valid_curve": 0
+  },
+  "target_sources": [
+    {
+      "target_source": "donor_catalog_target",
+      "keys": 235,
+      "area_ha": 448982.4,
+      "polygons": 50462
+    },
+    {
+      "target_source": "no_rsyc_target",
+      "keys": 23,
+      "area_ha": 4824.6,
+      "polygons": 515
+    },
+    {
+      "target_source": "raw_rsyc",
+      "keys": 4,
+      "area_ha": 1336.2,
+      "polygons": 223
+    }
+  ],
+  "checks": {
+    "counts": {
+      "raw_backend_exact": 239,
+      "c2_ok": 239,
+      "total_infl_ok": 239,
+      "cmai_age_ok": 239,
+      "all_four_checks": 239
+    },
+    "all_resolved_curves_pass_four_checks": true,
+    "raw_backend_never_vdyp": true,
+    "vdyp_donor_curves": 0,
+    "source_artifacts_unchanged": true
+  },
+  "psp_scaler": {
+    "basis": "psp_dwb_12_5_over_wsv_7_5",
+    "ratio_source": "workflows/national/biomass/parameters/psp_merchantable_12_5_ratio.csv",
+    "factor": "clip(VRI_merch_12_5_net / curve_merch_12_5_net_at_vri_age, 0, 10)",
+    "factor_role": "key_level_stand_factor",
+    "factor_summary_resolved_keys": {
+      "area_ha": 450318.6,
+      "keys": 239,
+      "mean": 2.437264,
+      "median": 1.515212,
+      "p10": 0.554739,
+      "p90": 6.087086,
+      "share_gt2_pct": 36.900541,
+      "share_gt3_pct": 20.669766,
+      "share_at_cap_pct": 7.052163
+    }
+  },
+  "note": "Separate 9-TSA VRI-gap coverage layer; it does not change the delivered 1,647-key payload or its 598 curves. Unresolved keys are named no_rysc_source/no_rysc_target; no VDYP or donor curve is invented."
+}

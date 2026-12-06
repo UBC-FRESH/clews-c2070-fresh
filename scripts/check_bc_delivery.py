@@ -14,8 +14,9 @@ Required delivery contract
   nonblank.
 * Payload: 1,647 unique keys covering 47,523,330.7 ha, no unmatched key,
   finite whole-key VRI comparison fields, finite stocked-subset fields where a
-  stocked subset exists, and a 200-point finite chosen curve for every curve.
-  The only permitted source labels are ``tile_exact``,
+  stocked subset exists (a null stocked ratio is permitted only on
+  ``stocked_status=no_stocked_subset`` keys), and a 200-point finite chosen
+  curve for every curve.  The only permitted source labels are ``tile_exact``,
   ``cross_tile_exact``, and ``cross_tile_group``; those labels must account
   for 100% of mapped area.  No curve may have CMAI age 2, 20, or 24.
 * Panels: the current RYSC overview, outlier panel, and ``PANELS.md`` under
@@ -74,6 +75,9 @@ SCRIPT_MARKER = "final-bc-layer.js?v=final-20261206g"
 CHART_BUILD_MARKER = "data-chart-build"
 STOCKED_PRIMARY_MARKER = 'id="final-meta-stocked-ratio"'
 WHOLE_KEY_DIAGNOSTIC_MARKER = "Whole-key mean ratio"
+NO_STOCKED_CAPTION = "No stocked subset; stand-level scaled curve only."
+NO_STOCKED_STATUS = "no_stocked_subset"
+STOCKED_STATUS_VALUES = frozenset({"stocked_subset", NO_STOCKED_STATUS})
 ALLOWED_SOURCES = ("tile_exact", "cross_tile_exact", "cross_tile_group")
 FORBIDDEN_CMAI_AGES = frozenset({2, 20, 24})
 CMAI_BIN_UPPER_BOUNDS = (
@@ -326,6 +330,15 @@ def check_page(url: str, screenshot: Path, report: Report) -> None:
             if STOCKED_PRIMARY_MARKER in html and WHOLE_KEY_DIAGNOSTIC_MARKER in html
             else "the stocked ratio is not the primary metadata field or the "
             "whole-key diagnostic label is missing"
+        ),
+    )
+    report.add(
+        "page.no_stocked_caption",
+        NO_STOCKED_CAPTION in html,
+        (
+            f"found {NO_STOCKED_CAPTION!r}"
+            if NO_STOCKED_CAPTION in html
+            else f"missing no-stocked-subset caption {NO_STOCKED_CAPTION!r}"
         ),
     )
     report.add(
@@ -851,6 +864,67 @@ def check_stocked_comparison(keys: list[dict[str, Any]], report: Report) -> None
         if (finite_number(record.get("stocked_area_ha")) or 0.0) > 0.0
     ]
     without_subset = len(keys) - len(with_subset)
+    bad_status = [
+        record["key"]
+        for record in keys
+        if record.get("stocked_status") not in STOCKED_STATUS_VALUES
+    ]
+    report.add(
+        "payload.stocked_status",
+        not bad_status,
+        (
+            f"all {len(keys):,} keys carry a valid stocked_status "
+            "(stocked_subset or no_stocked_subset)"
+            if not bad_status
+            else f"{len(bad_status)} keys have an invalid stocked_status: "
+            + format_number_list(bad_status)
+        ),
+    )
+    status_mismatch = [
+        record["key"]
+        for record in keys
+        if (
+            (finite_number(record.get("stocked_area_ha")) or 0.0) > 0.0
+            and record.get("stocked_status") != "stocked_subset"
+        )
+        or (
+            (finite_number(record.get("stocked_area_ha")) or 0.0) <= 0.0
+            and record.get("stocked_status") != NO_STOCKED_STATUS
+        )
+    ]
+    report.add(
+        "payload.stocked_status_identity",
+        not status_mismatch,
+        (
+            "stocked_status matches whether the key has a stocked polygon"
+            if not status_mismatch
+            else f"{len(status_mismatch)} keys have a status/area mismatch: "
+            + format_number_list(status_mismatch)
+        ),
+    )
+    bad_null_policy = [
+        record["key"]
+        for record in keys
+        if (
+            record.get("stocked_ratio") is None
+            and record.get("stocked_status") != NO_STOCKED_STATUS
+        )
+        or (
+            record.get("stocked_status") == NO_STOCKED_STATUS
+            and record.get("stocked_ratio") is not None
+        )
+    ]
+    report.add(
+        "payload.stocked_ratio_null_policy",
+        not bad_null_policy,
+        (
+            f"a null stocked_ratio occurs only on {NO_STOCKED_STATUS} keys "
+            f"({without_subset:,} keys), and every other key has a finite ratio"
+            if not bad_null_policy
+            else f"{len(bad_null_policy)} keys violate the null-ratio policy: "
+            + format_number_list(bad_null_policy)
+        ),
+    )
     missing_median = [
         record["key"]
         for record in with_subset

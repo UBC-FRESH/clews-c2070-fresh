@@ -6,6 +6,74 @@ CLEWS-C2070 FRESH project. Each entry follows the format defined in
 
 ---
 
+## 2026-12-06 — P4.6 open items: no-stocked status, 9-TSA gap layer, 62 retry, factor monitoring
+
+### Entry: EL-20261206-005
+**Claim**: The P4.6 open items are implemented without changing the delivered
+1,647-key payload or its 598 curves. (1) The 133 keys with no stocked VRI
+subset now carry `stocked_status=no_stocked_subset`, `stocked_area_ha=0`, and
+`stocked_ratio=null` (not 0); the page caption is “No stocked subset;
+stand-level scaled curve only.” and `check_bc_delivery.py` permits a null
+stocked ratio only for that status. (2) The separate 9-TSA VRI gap layer
+inventories all 51,200 unmatched rows / 455,143.2 ha into 262
+`tile|BEC|species_group` keys. 239 keys / 50,685 rows / 450,318.6 ha resolve
+with a published raw RSYC model, the 485 front/J/s construction, and the PSP
+12.5 cm net stand scaler; 23 keys / 515 rows / 4,824.6 ha remain
+`no_rysc_source` with failure `no_rysc_target` (IMA/BG/BAFA or raw RSYC CMAI
+below 20). 239/239 resolved curves pass the four hard checks; 0 VDYP/donor
+curves are used. Target sources: 235 donor catalog, 4 raw RSYC, 23 none.
+Resolved gap factor: median 1.515212, p10 0.554739, p90 6.087086; 36.9005% of
+area above 2, 20.6698% above 3, 7.0522% at the 10 cap. (3) Of the 62
+above-raw-max CMAI targets, a retry at ecodistrict/ecoregion strata resolves 6
+rows and leaves 56 `cmai_target_unreachable`; the target is unchanged and the
+recorded gap is 1–79 years (median 23, total 1,345). (4) The area-weighted
+factor distribution by species_group and BEC is in
+`stocking_summary.json`/`REPORT_stocking.md` for 101 cells, with a compact
+species-group table on the page.
+**Evidence**:
+`ui/public/data/yield_curves/final_bc_layer.json` (sha256
+`716857966a9bed1ff49e880bee9ac524bb5571daf557f9538852f6f2d179c73c`;
+1,647 keys / 598 curves; all 598 `raw`/`chosen`/`J` arrays value-identical to
+`3e9a3d01cffab98c707b927c76f736d9367ac03e9602e5066d7fd8daf6379260` apart from
+the added `stocked_status` field),
+`ui/public/bc_vri_final_coverage.json` (sha256
+`d8712f70e2e3a4e0a647ae8b2e35847afc8d55d0a81a886e387fe972f9493cb6`),
+`tmp/bc_all/vri_full_join/nine_tsa_gap/gap_summary.json` (sha256
+`c9980970648fd70245032b5d457f0f67289d8c0c3422bbbdaa144b83f4a0c5cf`),
+`tmp/bc_all/vri_full_join/nine_tsa_gap/gap_join.parquet` (51,200 rows; sha256
+`0eeb11f6a4f849dc620da1fe23afb22a6b73723b18b4dde1bf9b421c900f20b4`),
+`tmp/bc_all/vri_full_join/nine_tsa_gap/gap_curves.json` (239 curves; sha256
+`b83f67e2d2480e708f7b2232d7f02754305e999bc575e5576e09d312856893f9`),
+`tmp/bc_all/vri_full_join/missing_tsas/missing_tsa_plan.csv` (sha256
+`ce3b251d830c6fd12aa6207ebca9b0626a8a1857bea22a87a84a963ea8ebf390`),
+`tmp/bc_all/vri_full_join/missing_tsas/missing_tsa_plan_disposition.csv`
+(sha256 `94cdc159cf98ca8b53b758b2fd2d551dfba550a6798d4df23ec824755c16f4c8`),
+`tmp/bc_all/vri_full_join/stocking/stocking_summary.json` (sha256
+`ed665c132647df9006d01a01c0eb8efd52c010461fb236558ca15d6b7cd46486`),
+`notes/reports/p4.6-open-items.md`,
+`notes/reports/p4.6-cmai-target-disposition.md`.
+**Reproduce**:
+`.venv/bin/python scripts/build_nine_tsa_gap.py`;
+`.venv/bin/python scripts/retry_above_raw_max_targets.py`;
+`.venv/bin/python scripts/apply_stocking_scaler.py --publish`;
+`.venv/bin/python scripts/verify_p46_open_items.py`;
+`.venv/bin/python scripts/check_bc_delivery.py`;
+`.venv/bin/python scripts/check_bc_delivery.py --url http://127.0.0.1:8131/bc-v310-review.html`.
+**Gate**: `.venv/bin/python scripts/check_bc_delivery.py` exit 0;
+`--url http://127.0.0.1:8131/bc-v310-review.html` exit 0; the new
+`payload.stocked_status`, `payload.stocked_status_identity`,
+`payload.stocked_ratio_null_policy` and `page.no_stocked_caption` checks pass
+on both ports. `scripts/verify_p46_open_items.py` exit 0; focused BC/QC/UI
+yield pytest 91 passed and `tests/test_bc_*.py` 183 passed; the full
+`pytest -q tests` run is 1,972 passed / 8 skipped with 4 pre-existing
+unrelated failures (harvest-residue docs, local calibration 445/450, UI
+`styles.css` cache key from the already-dirty `ui/styles.css`, and the stale
+cloud-fit payload); `scripts/check_qc_proxy_flags.py` exit 0; ruff exit 0 on
+the changed Python files. The 1,647-key / 598-curve payload, all curve arrays,
+and the delivered 9-TSA curves are unchanged.
+
+---
+
 ## 2026-12-06 — P4.6 stocking scaler Option A accepted
 
 ### Entry: EL-20261206-004

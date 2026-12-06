@@ -1,7 +1,7 @@
 {
   "artifact": "bc_vri_final_coverage",
   "schema_version": "1.0",
-  "generated_utc": "2026-12-06T02:12:54.764260+00:00",
+  "generated_utc": "2026-12-06T04:27:34.183264+00:00",
   "title": "Final full-BC RYSC coverage \u2014 100.00%",
   "coverage": {
     "demand_keys": 1647,
@@ -45,6 +45,17 @@
     "definition": "BASAL_AREA >= 15 m2/ha and CROWN_CLOSURE >= 30%; medians and p10/p90 are unweighted polygon quantiles; sparse_share_pct is the eligible area share with LIVE_STAND_VOLUME_125 < 50 m3/ha",
     "keys_with_stocked_subset": 1514,
     "keys_without_stocked_subset": 133,
+    "stocked_status_counts": {
+      "stocked_subset": 1514,
+      "no_stocked_subset": 133
+    },
+    "no_stocked_subset": {
+      "policy": "keys with no stocked polygon carry stocked_status=no_stocked_subset, stocked_area_ha=0 and stocked_ratio=null; the ratio is not set to 0",
+      "keys": 133,
+      "area_ha": 10477.9,
+      "polygons": 572,
+      "stocked_ratio_null": true
+    },
     "stocked_area_ha": 35310229.8,
     "stocked_area_pct": 74.3008,
     "keys_stocked_pct_lt50": 504,
@@ -94,13 +105,13 @@
     "no_source_area_ha": 0,
     "source_artifacts_unchanged": true
   },
-  "note": "100.0000% of eligible area is RYSC-assigned (tile_exact, cross_tile_exact, cross_tile_group). 0 keys / 0.0 ha have no RYSC source and are labelled no_rysc_source; they are not claimed as covered and no VDYP donor curve is invented. The stocked-subset ratio (BASAL_AREA >= 15 m2/ha and CROWN_CLOSURE >= 30%) is the primary VRI comparison; the whole-key ratio is retained only as a sparse-stand diagnostic. Curves are fully stocked potential on a 7.5 cm gross basis; VRI LIVE_STAND_VOLUME_125 is net merchantable 12.5 cm volume.",
+  "note": "100.0000% of eligible area is RYSC-assigned (tile_exact, cross_tile_exact, cross_tile_group). 0 keys / 0.0 ha have no RYSC source and are labelled no_rysc_source; they are not claimed as covered and no VDYP donor curve is invented. The stocked-subset ratio (BASAL_AREA >= 15 m2/ha and CROWN_CLOSURE >= 30%) is the primary VRI comparison; the whole-key ratio is retained only as a sparse-stand diagnostic. 133 keys have no stocked polygon: they carry stocked_status=no_stocked_subset and a null stocked_ratio (not 0), and no stocked ratio is claimed. Curves are fully stocked potential on a 7.5 cm gross basis; VRI LIVE_STAND_VOLUME_125 is net merchantable 12.5 cm volume.",
   "stocking_scaler": {
     "basis": "psp_dwb_12_5_over_wsv_7_5",
     "factor": "clip(VRI_merch_12_5_net / curve_merch_12_5_net_at_vri_age, 0, 10)",
     "factor_role": "stand_level_level_factor",
     "factor_cap": 10.0,
-    "generated_utc": "2026-12-06T02:12:54.764260+00:00",
+    "generated_utc": "2026-12-06T04:27:34.183264+00:00",
     "coverage": {
       "eligible_polygons": 4240756,
       "eligible_area_ha": 47523330.7,

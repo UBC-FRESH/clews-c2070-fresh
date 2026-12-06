@@ -950,6 +950,8 @@ def group_summary(frame: pd.DataFrame, column: str) -> list[dict[str, Any]]:
         capped_area = float(area[group["factor_capped"].to_numpy(dtype=bool)].sum())
         no_factor_area = float(area[group["no_factor"].to_numpy(dtype=bool)].sum())
         total_area = float(area.sum())
+        above_two_area = float(area[factor > 2.0].sum())
+        above_three_area = float(area[factor > 3.0].sum())
         rows.append(
             {
                 column: name,
@@ -959,6 +961,10 @@ def group_summary(frame: pd.DataFrame, column: str) -> list[dict[str, Any]]:
                 "factor_area_weighted_median": round(stats["median"], 6),
                 "factor_area_weighted_p10": round(stats["p10"], 6),
                 "factor_area_weighted_p90": round(stats["p90"], 6),
+                "factor_area_gt2_pct": round(100.0 * above_two_area / total_area, 6),
+                "factor_area_gt3_pct": round(
+                    100.0 * above_three_area / total_area, 6
+                ),
                 "factor_unweighted_median": round(
                     float(np.median(factor)), 6
                 ),
@@ -999,6 +1005,39 @@ def group_summary(frame: pd.DataFrame, column: str) -> list[dict[str, Any]]:
             }
         )
     rows.sort(key=lambda record: (-record["area_ha"], record[column]))
+    return rows
+
+
+def factor_monitoring_table(frame: pd.DataFrame) -> list[dict[str, Any]]:
+    """Return area-weighted factor statistics by species group and BEC zone."""
+
+    rows: list[dict[str, Any]] = []
+    for (species_group, bec), group in frame.groupby(
+        ["species_group", "bec"], observed=True, dropna=False, sort=False
+    ):
+        area = group["area_ha"].to_numpy(dtype=float)
+        factor = group["stocking_factor"].to_numpy(dtype=float)
+        stats = weighted_stats(factor, area)
+        total_area = float(area.sum())
+        rows.append(
+            {
+                "species_group": str(species_group),
+                "bec": str(bec),
+                "polygons": len(group),
+                "area_ha": round(total_area, 4),
+                "factor_area_weighted_mean": round(stats["mean"], 6),
+                "factor_area_weighted_median": round(stats["median"], 6),
+                "factor_area_weighted_p10": round(stats["p10"], 6),
+                "factor_area_weighted_p90": round(stats["p90"], 6),
+                "factor_area_gt2_pct": round(
+                    100.0 * float(area[factor > 2.0].sum()) / total_area, 6
+                ),
+                "factor_area_gt3_pct": round(
+                    100.0 * float(area[factor > 3.0].sum()) / total_area, 6
+                ),
+            }
+        )
+    rows.sort(key=lambda record: (-record["area_ha"], record["species_group"], record["bec"]))
     return rows
 
 
@@ -1316,6 +1355,14 @@ def build_summary(
         "by_bec": group_summary(frame, "bec"),
         "by_species": group_summary(frame, "species_group"),
         "by_vri_species": group_summary(frame, "vri_species"),
+        "factor_monitoring": {
+            "definition": (
+                "area-weighted stocking-factor distribution by species_group and "
+                "BEC zone; share_gt2/gt3 is the share of eligible area with a "
+                "factor above 2/3; factor bounded 0-10"
+            ),
+            "rows": factor_monitoring_table(frame),
+        },
         "checks": checks,
         "vri_volume_reconciliation": {
             "join_vri_vol_m3": round(vri_join_m3, 4),
@@ -1653,6 +1700,46 @@ def build_report(summary: dict[str, Any]) -> str:
         "",
         markdown_table(
             ["flag", "polygons", "area_ha", "area share"], flag_rows
+        ),
+        "",
+        "## Factor >2 monitoring by species group and BEC",
+        "",
+        (
+            "Area-weighted factor distribution over the 4,240,756 eligible "
+            "polygons. `>2` and `>3` are shares of eligible area, not polygon "
+            "counts. Option A accepts factors above 2 as explicit calibration; "
+            "this table monitors where the tail sits rather than treating it as "
+            "a defect."
+        ),
+        "",
+        markdown_table(
+            [
+                "species group",
+                "BEC",
+                "area_ha",
+                "polygons",
+                "mean",
+                "median",
+                "p10",
+                "p90",
+                ">2 %",
+                ">3 %",
+            ],
+            [
+                [
+                    row["species_group"],
+                    row["bec"],
+                    f"{row['area_ha']:,.1f}",
+                    f"{row['polygons']:,}",
+                    f"{row['factor_area_weighted_mean']:.4f}",
+                    f"{row['factor_area_weighted_median']:.4f}",
+                    f"{row['factor_area_weighted_p10']:.4f}",
+                    f"{row['factor_area_weighted_p90']:.4f}",
+                    f"{row['factor_area_gt2_pct']:.4f}",
+                    f"{row['factor_area_gt3_pct']:.4f}",
+                ]
+                for row in summary["factor_monitoring"]["rows"]
+            ],
         ),
         "",
         "## Estate merchantable volume",
