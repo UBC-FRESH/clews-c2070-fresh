@@ -1,0 +1,1799 @@
+#!/usr/bin/env python3
+"""P9.2 Quebec basis-conversion pilot for the national VRI-calibrated layer.
+
+The pilot joins the open Quebec 21M IEQM sample to the final 674 QC curves and
+applies the Option A stand-level factor
+
+    factor = clip(VRI net merchantable 12.5 cm
+                  / curve net merchantable 12.5 cm at the VRI age, 0, 10).
+
+The QC inventory field ``dendro_pee_tiges_ori.vmb_ha`` is gross merchantable
+volume for live commercial stems with DBH >= 9.1 cm, bark included and before
+defect deductions.  It is not net 12.5 cm.  A repository search found no QC
+net 12.5 cm field and no documented QC 12.5 cm top-diameter conversion.  The
+pilot therefore uses the observed BC PSP basis ratio
+``VHA_DWB_LIV(12.5) / VHA_WSV_LIV(7.5)`` as a flagged proxy
+(``basis_source = bc_psp_proxy``).  The proxy is applied at the observed and
+curve volume classes; it is not presented as a QC-derived ratio.
+
+Raw curve arrays are never written.  The pilot reads the accepted final QC
+curve payload and hashes it before and after the run.
+
+Usage
+-----
+    .venv/bin/python workflows/national/vri_calibration/qc_pilot.py \
+        --gpkg tmp/qc_yield/p9_qc_pilot/work/PRODUITS_IEQM_21M.gpkg
+
+If ``--gpkg`` is omitted, the script extracts the archived 21M GeoPackage from
+``data/raw/qc_inventory/2023-ieqm-eighth/per_feuillet_sample/
+PRODUITS_IEQM_21M_GPKG.zip`` into the output work directory.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib.util
+import json
+import re
+import sqlite3
+import sys
+import zipfile
+from collections import defaultdict
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from workflows.national.biomass.merchantable_12_5 import (
+    MerchantableRatioError,
+    merchantable_group,
+    ratio_for_volume,
+)
+
+CURVES_PATH = REPO_ROOT / "tmp/qc_yield/qc_tail_closure/curves.json"
+METRICS_PATH = REPO_ROOT / "tmp/qc_yield/qc_tail_closure/metrics.csv"
+PRIOR_PATH = REPO_ROOT / "tmp/qc_yield/qc_layer_prior/prior_crosswalk_type_eco.csv"
+TYPE_DIST_PATH = REPO_ROOT / "tmp/qc_yield/manual_decode/type_eco_domain_distribution.csv"
+STRATUM_CLASSIFIER_PATH = (
+    REPO_ROOT / "tmp/qc_yield/qc_layer_stratum/10_layer_stratum.py"
+)
+RATIO_TABLE_PATH = (
+    REPO_ROOT
+    / "workflows/national/biomass/parameters/psp_merchantable_12_5_ratio.csv"
+)
+IEQM_ZIP_PATH = (
+    REPO_ROOT
+    / "data/raw/qc_inventory/2023-ieqm-eighth/per_feuillet_sample/"
+    "PRODUITS_IEQM_21M_GPKG.zip"
+)
+DEFAULT_OUTPUT_DIR = REPO_ROOT / "tmp/qc_yield/p9_qc_pilot"
+DEFAULT_WORK_DIR = DEFAULT_OUTPUT_DIR / "work"
+DEFAULT_GPKG_PATH = DEFAULT_WORK_DIR / "PRODUITS_IEQM_21M.gpkg"
+
+MIN_PEP_SHARE = 0.01
+EXPECTED_CURVES = 674
+CURVE_POINTS = 200
+STOCKING_YEAR = 2023
+ROTATION_MIN = 40
+ROTATION_MAX = 200
+FACTOR_CAP = 10.0
+BASIS_SOURCE = "bc_psp_proxy"
+BASIS_LIMITATION = (
+    "QC vmb_ha is gross merchantable (live commercial stems, DBH >= 9.1 cm, "
+    "bark included, before defect), not net 12.5 cm. No QC net 12.5 cm field "
+    "or documented QC 12.5 cm top-diameter conversion exists in the repository "
+    "evidence. The BC PSP VHA_DWB_LIV(12.5)/VHA_WSV_LIV(7.5) ratio is used as "
+    "a flagged proxy and is not a QC-derived observation."
+)
+
+# PEP / IEQM dom_bio codes to the curve BEC labels used by the 674 catalogue.
+DOM_BIO_TO_BEC: dict[str, str] = {
+    "2": "Érablière à tilleul",
+    "3": "Érablière à bouleau jaune",
+    "4": "Sapinière à bouleau jaune",
+    "5": "Sapinière à bouleau blanc",
+    "6": "Pessière à mousses",
+    "7": "Pessière à lichens",
+    "8": "Toundra forestière",
+    "9": "Toundra à arbustes dressés",
+    "10": "Toundra à arbustes prostrés",
+}
+
+# Numeric cl_age values are 20-year class midpoints (10 = 0-20, 30 = 21-40, ...).
+VALID_AGE_CLASSES = frozenset({10, 30, 50, 70, 90, 110, 120, 130})
+AGE_CLASS_PATTERN = re.compile(r"^[0-9]{2,3}$")
+YEAR_PATTERN = re.compile(r"^[0-9]{4}$")
+
+CURVE_GROUP_ORDER = (
+    "spruce_fir",
+    "pine",
+    "deciduous",
+    "larch",
+    "conifer_mixed",
+    "unmapped",
+)
+RATIO_GROUP_ORDER = (
+    "spruce",
+    "fir",
+    "pine",
+    "deciduous",
+    "larch",
+    "other_conifer",
+)
+
+NUMERIC_OUTPUT_COLUMNS = (
+    "area_ha",
+    "age_vri_years",
+    "vmb_gross_9_1_m3ha",
+    "vri_net_12_5_m3ha",
+    "curve_total_m3ha_at_age",
+    "curve_net_12_5_m3ha_at_age",
+    "factor",
+    "scaled_curve_net_12_5_m3ha_at_age",
+    "rotation_age_years",
+    "curve_total_m3ha_at_rotation",
+    "curve_net_12_5_m3ha_at_rotation",
+    "scaled_curve_net_12_5_m3ha_at_rotation",
+    "vri_net_12_5_m3",
+    "curve_net_12_5_m3_at_age",
+    "scaled_curve_net_12_5_m3_at_age",
+    "curve_net_12_5_m3_at_rotation",
+    "scaled_curve_net_12_5_m3_at_rotation",
+)
+
+
+class PilotError(ValueError):
+    """Raised when an input or intermediate state violates the pilot contract."""
+
+
+def _require(condition: bool, message: str) -> None:
+    if not condition:
+        raise PilotError(message)
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _load_stratum_classifier() -> Any:
+    spec = importlib.util.spec_from_file_location(
+        "qc_stratum_classifier", STRATUM_CLASSIFIER_PATH
+    )
+    _require(spec is not None and spec.loader is not None, "stratum classifier is missing")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@dataclass(frozen=True, slots=True)
+class Curve:
+    """One accepted QC curve on its raw 1..200 annual age grid."""
+
+    uid: str
+    group: str
+    species: str
+    bec: str
+    target_cmai_age: float
+    cmai_age: float
+    chosen_volume: np.ndarray
+    ratio_group: str
+    ratio_group_source: str
+    curve_types: frozenset[str]
+    prior_basis: str
+
+
+@dataclass(frozen=True, slots=True)
+class Lookup:
+    """Candidate curves keyed by the join hierarchy used for the pilot."""
+
+    exact: Mapping[tuple[str, str, str], tuple[str, ...]]
+    bec_group: Mapping[tuple[str, str], tuple[str, ...]]
+    group: Mapping[str, tuple[str, ...]]
+    group_province: Mapping[str, tuple[str, ...]]
+
+
+def load_curves(path: Path = CURVES_PATH) -> dict[str, np.ndarray]:
+    """Load and validate the accepted 674 curve arrays."""
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    curves = payload.get("curves")
+    _require(isinstance(curves, dict), f"{path} has no curves object")
+    _require(
+        len(curves) == EXPECTED_CURVES,
+        f"{path} has {len(curves)} curves, expected {EXPECTED_CURVES}",
+    )
+
+    loaded: dict[str, np.ndarray] = {}
+    for uid, record in curves.items():
+        chosen = record.get("chosen_volume") if isinstance(record, dict) else None
+        _require(
+            isinstance(chosen, list) and len(chosen) == CURVE_POINTS,
+            f"curve {uid}: chosen_volume is not a {CURVE_POINTS}-point list",
+        )
+        array = np.asarray(chosen, dtype=float)
+        _require(array.shape == (CURVE_POINTS,), f"curve {uid}: bad array shape")
+        _require(np.isfinite(array).all(), f"curve {uid}: non-finite volume")
+        _require((array >= 0.0).all(), f"curve {uid}: negative volume")
+        loaded[str(uid)] = array
+    return loaded
+
+
+def _ratio_group_for_species(species: str) -> tuple[str, str]:
+    """Map an NFI/QC curve species code to the BC PSP ratio group."""
+    text = str(species).strip().upper()
+    _require(bool(text), "curve species is empty")
+    if text == "CONIFEROUS":
+        return "other_conifer", "proxy_group_token"
+    if text == "BROADLEAF":
+        return "deciduous", "proxy_group_token"
+    try:
+        return merchantable_group(text), "species_prefix"
+    except MerchantableRatioError as error:
+        raise PilotError(f"no BC PSP ratio group for curve species {species!r}") from error
+
+
+def load_catalog(curves: Mapping[str, np.ndarray]) -> tuple[dict[str, Curve], pd.DataFrame]:
+    """Merge metrics, prior targets, and curve-type support into one catalogue."""
+    metrics = pd.read_csv(METRICS_PATH, dtype={"uid": str})
+    prior = pd.read_csv(PRIOR_PATH, dtype={"uid": str})
+    type_dist = pd.read_csv(TYPE_DIST_PATH, dtype={"type_eco": str})
+
+    for frame, label in ((metrics, "metrics"), (prior, "prior")):
+        _require(len(frame) == EXPECTED_CURVES, f"{label} is not {EXPECTED_CURVES} rows")
+        _require(frame["uid"].nunique() == EXPECTED_CURVES, f"{label} UIDs are not unique")
+    _require(set(metrics["uid"]) == set(prior["uid"]), "metrics/prior UIDs differ")
+    _require(set(metrics["uid"]) == set(curves), "metrics/curve UIDs differ")
+    _require(metrics["valid"].astype(bool).all(), "final metrics contains invalid curves")
+
+    required_prior = {"uid", "species", "group", "bec", "prior_basis", "target_cmai_age_years"}
+    missing = required_prior - set(prior.columns)
+    _require(not missing, f"prior lacks columns {sorted(missing)}")
+    _require(
+        metrics.set_index("uid")["prior_basis"]
+        .sort_index()
+        .equals(prior.set_index("uid")["prior_basis"].sort_index()),
+        "metrics/prior prior_basis differ",
+    )
+
+    supported = type_dist.loc[type_dist["pep_share"] >= MIN_PEP_SHARE]
+    types_by_bec = (
+        supported.groupby("dom_bio_name")["type_eco"]
+        .agg(lambda values: frozenset(str(value) for value in values))
+        .to_dict()
+    )
+
+    merged = metrics.merge(
+        prior[
+            [
+                "uid",
+                "species",
+                "group",
+                "bec",
+                "prior_basis",
+                "target_cmai_age_years",
+            ]
+        ],
+        on="uid",
+        how="left",
+        validate="one_to_one",
+        suffixes=("", "_prior"),
+    )
+    _require(len(merged) == EXPECTED_CURVES, "catalogue merge changed the row count")
+    _require(merged["species"].notna().all(), "catalogue has a missing species")
+
+    catalog: dict[str, Curve] = {}
+    rows: list[dict[str, Any]] = []
+    for row in merged.itertuples(index=False):
+        uid = str(row.uid)
+        ratio_group, ratio_source = _ratio_group_for_species(row.species)
+        bec = "" if pd.isna(row.bec) else str(row.bec)
+        curve_types = frozenset(types_by_bec.get(bec, frozenset())) if bec else frozenset()
+        curve = Curve(
+            uid=uid,
+            group=str(row.group),
+            species=str(row.species),
+            bec=bec,
+            target_cmai_age=float(row.target_cmai_age_years),
+            cmai_age=float(row.cmai_age_years),
+            chosen_volume=curves[uid],
+            ratio_group=ratio_group,
+            ratio_group_source=ratio_source,
+            curve_types=curve_types,
+            prior_basis=str(row.prior_basis),
+        )
+        catalog[uid] = curve
+        rows.append(
+            {
+                "uid": uid,
+                "group": curve.group,
+                "species": curve.species,
+                "bec": curve.bec,
+                "target_cmai_age_years": curve.target_cmai_age,
+                "cmai_age_years": curve.cmai_age,
+                "ratio_group": curve.ratio_group,
+                "ratio_group_source": curve.ratio_group_source,
+                "prior_basis": str(row.prior_basis),
+                "curve_type_count": len(curve.curve_types),
+            }
+        )
+    _require(len(catalog) == EXPECTED_CURVES, "catalogue is not 674 curves")
+    return catalog, pd.DataFrame(rows)
+
+
+def build_lookup(catalog: Mapping[str, Curve]) -> Lookup:
+    """Build the exact -> BEC+group -> group -> group-province hierarchy."""
+    exact: dict[tuple[str, str, str], list[str]] = defaultdict(list)
+    bec_group: dict[tuple[str, str], list[str]] = defaultdict(list)
+    group: dict[str, list[str]] = defaultdict(list)
+    group_province: dict[str, list[str]] = defaultdict(list)
+
+    for curve in catalog.values():
+        group[curve.group].append(curve.uid)
+        if curve.prior_basis == "group_province":
+            group_province[curve.group].append(curve.uid)
+        if curve.bec:
+            bec_group[(curve.group, curve.bec)].append(curve.uid)
+            for type_eco in curve.curve_types:
+                exact[(curve.group, curve.bec, type_eco)].append(curve.uid)
+
+    def freeze(values: Mapping[Any, list[str]]) -> dict[Any, tuple[str, ...]]:
+        return {key: tuple(sorted(uids, key=int)) for key, uids in values.items()}
+
+    lookup = Lookup(
+        exact=freeze(exact),
+        bec_group=freeze(bec_group),
+        group=freeze(group),
+        group_province=freeze(group_province),
+    )
+    _require(len(lookup.group) > 0, "curve lookup has no species groups")
+    _require(len(lookup.exact) > 0, "curve lookup has no exact type keys")
+    return lookup
+
+
+def _classify_group(classifier: Any, gr_ess: Any, type_couv: Any) -> str:
+    """Classify the 21M species group, with an explicit cover-type fallback."""
+    text = "" if pd.isna(gr_ess) else str(gr_ess).strip()
+    if text:
+        group = str(classifier.classify_label(text))
+        if group != "unmapped":
+            return group
+    cover = "" if pd.isna(type_couv) else str(type_couv).strip().upper()
+    return {"F": "deciduous", "M": "conifer_mixed", "R": "spruce_fir"}.get(
+        cover, "unmapped"
+    )
+
+
+def _bec_from_dom_bio(value: Any) -> str:
+    if pd.isna(value):
+        return ""
+    return DOM_BIO_TO_BEC.get(str(value).strip(), "")
+
+
+def _age_from_fields(cl_age: Any, an_origine: Any) -> tuple[float, str]:
+    """Return the VRI age and its documented source."""
+    if not pd.isna(cl_age):
+        text = str(cl_age).strip()
+        if AGE_CLASS_PATTERN.fullmatch(text):
+            age_class = int(text)
+            if age_class in VALID_AGE_CLASSES:
+                return float(age_class), "cl_age_midpoint"
+    if not pd.isna(an_origine):
+        text = str(an_origine).strip()
+        if YEAR_PATTERN.fullmatch(text):
+            year = int(text)
+            if 1900 <= year <= STOCKING_YEAR:
+                age = float(STOCKING_YEAR - year)
+                if 1.0 <= age <= 200.0:
+                    return age, "an_origine_2023"
+    return 0.0, "missing"
+
+
+def _ensure_gpkg(gpkg: Path, zip_path: Path) -> Path:
+    if gpkg.is_file():
+        return gpkg
+    _require(zip_path.is_file(), f"missing 21M GeoPackage archive: {zip_path}")
+    gpkg.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(zip_path) as archive:
+        members = [name for name in archive.namelist() if name.endswith(".gpkg")]
+        _require(len(members) == 1, f"{zip_path} must contain one GeoPackage")
+        archive.extract(members[0], gpkg.parent)
+        extracted = gpkg.parent / members[0]
+        if extracted != gpkg:
+            extracted.replace(gpkg)
+    return gpkg
+
+
+def _require_table_columns(
+    connection: sqlite3.Connection, table: str, columns: Iterable[str]
+) -> None:
+    present = {row[1] for row in connection.execute(f'PRAGMA table_info("{table}")')}
+    missing = set(columns) - present
+    _require(not missing, f"{table} lacks columns {sorted(missing)}")
+
+
+def load_ieqm(gpkg: Path) -> pd.DataFrame:
+    """Read the attribute tables needed by the pilot; geometry is not used."""
+    _require(gpkg.is_file(), f"missing 21M GeoPackage: {gpkg}")
+    connection = sqlite3.connect(gpkg)
+    try:
+        _require_table_columns(
+            connection,
+            "pee_ori",
+            (
+                "geocode",
+                "cl_age",
+                "an_origine",
+                "origine",
+                "type_couv",
+                "gr_ess",
+                "type_eco",
+                "superficie",
+            ),
+        )
+        _require_table_columns(
+            connection,
+            "dendro_pee_tiges_ori",
+            ("geocode", "cat_co_cmp", "vmb_ha"),
+        )
+        _require_table_columns(
+            connection,
+            "classi_eco_pee_ori",
+            ("geocode", "dom_bio"),
+        )
+
+        polygon_count = connection.execute("SELECT COUNT(*) FROM pee_ori").fetchone()[0]
+        unique_geocode = connection.execute(
+            "SELECT COUNT(DISTINCT geocode) FROM pee_ori"
+        ).fetchone()[0]
+        _require(polygon_count == unique_geocode, "pee_ori geocode is not unique")
+
+        frame = pd.read_sql_query(
+            """
+            SELECT
+                p.geocode,
+                p.cl_age,
+                p.an_origine,
+                p.origine,
+                p.type_couv,
+                p.gr_ess,
+                p.type_eco,
+                p.superficie,
+                d.vmb_ha,
+                c.dom_bio
+            FROM pee_ori AS p
+            LEFT JOIN dendro_pee_tiges_ori AS d
+                ON p.geocode = d.geocode AND d.cat_co_cmp = 'TOT'
+            LEFT JOIN classi_eco_pee_ori AS c
+                ON p.geocode = c.geocode
+            """,
+            connection,
+        )
+        dhp_check = pd.read_sql_query(
+            """
+            SELECT
+                geocode,
+                SUM(vmb_ha) AS dhp_total_m3ha,
+                SUM(CASE WHEN CAST(cl_dhp AS INTEGER) >= 12 THEN vmb_ha ELSE 0 END)
+                    AS dhp_above_12_5_m3ha
+            FROM dendro_pee_tiges_dhp_ori
+            GROUP BY geocode
+            """,
+            connection,
+        )
+    except sqlite3.Error as error:
+        raise PilotError(f"cannot read {gpkg}: {error}") from error
+    finally:
+        connection.close()
+
+    _require(len(frame) == polygon_count, "IEQM join changed the polygon row count")
+    _require(not frame["geocode"].duplicated().any(), "IEQM join duplicated a polygon")
+    _require(frame["superficie"].notna().all(), "IEQM polygon area is missing")
+    _require((frame["superficie"] >= 0.0).all(), "IEQM polygon area is negative")
+    _require(len(dhp_check) <= len(frame), "DBH check has more polygons than the sample")
+
+    frame = frame.merge(dhp_check, on="geocode", how="left", validate="one_to_one")
+    return frame
+
+
+def _candidate_count_summary(lookup: Lookup) -> dict[str, int]:
+    counts = [len(uids) for uids in lookup.exact.values()]
+    counts.extend(len(uids) for uids in lookup.bec_group.values())
+    counts.extend(len(uids) for uids in lookup.group.values())
+    return {
+        "exact_keys": len(lookup.exact),
+        "bec_group_keys": len(lookup.bec_group),
+        "group_keys": len(lookup.group),
+        "group_province_keys": len(lookup.group_province),
+        "max_candidates_exact": int(max((len(v) for v in lookup.exact.values()), default=0)),
+        "max_candidates_bec_group": int(
+            max((len(v) for v in lookup.bec_group.values()), default=0)
+        ),
+        "max_candidates_group": int(max((len(v) for v in lookup.group.values()), default=0)),
+        "candidate_arrays": len(counts),
+    }
+
+
+def _select_curve(
+    candidates: Sequence[str], age: float, catalog: Mapping[str, Curve]
+) -> tuple[Curve, int, int]:
+    """Select the closest target age with the estate-join tie-break."""
+    best: Curve | None = None
+    best_key: tuple[int, int, int] | None = None
+    for uid in candidates:
+        curve = catalog[uid]
+        distance = round(abs(curve.target_cmai_age - age) * 1_000_000)
+        key = (distance, round(abs(curve.cmai_age - age) * 1_000_000), int(uid))
+        if best_key is None or key < best_key:
+            best_key = key
+            best = curve
+    _require(best is not None and best_key is not None, "empty candidate list")
+    minimum = best_key[0]
+    ties = 0
+    for uid in candidates:
+        curve = catalog[uid]
+        distance = round(abs(curve.target_cmai_age - age) * 1_000_000)
+        if distance == minimum:
+            ties += 1
+    return best, len(candidates), ties
+
+
+def assign_curves(
+    frame: pd.DataFrame,
+    catalog: Mapping[str, Curve],
+    lookup: Lookup,
+    classifier: Any,
+) -> pd.DataFrame:
+    """Assign one curve per polygon using BEC, group, type, and age."""
+    work = frame.copy()
+    work["group"] = [
+        _classify_group(classifier, gr_ess, cover)
+        for gr_ess, cover in zip(work["gr_ess"], work["type_couv"], strict=True)
+    ]
+    work["bec"] = work["dom_bio"].map(_bec_from_dom_bio)
+    ages = [_age_from_fields(cl_age, an_origine) for cl_age, an_origine in zip(
+        work["cl_age"], work["an_origine"], strict=True
+    )]
+    work["age_vri_years"] = [age for age, _ in ages]
+    work["age_source"] = [source for _, source in ages]
+
+    assigned_uid: list[str] = []
+    match_level: list[str] = []
+    candidate_count: list[int] = []
+    ambiguity_count: list[int] = []
+    target_age: list[float] = []
+    for row in work.itertuples(index=False):
+        if row.vmb_ha is None or pd.isna(row.vmb_ha) or float(row.vmb_ha) <= 0.0:
+            assigned_uid.append("")
+            match_level.append("no_volume")
+            candidate_count.append(0)
+            ambiguity_count.append(0)
+            target_age.append(0.0)
+            continue
+        if row.age_source == "missing":
+            assigned_uid.append("")
+            match_level.append("no_age")
+            candidate_count.append(0)
+            ambiguity_count.append(0)
+            target_age.append(0.0)
+            continue
+        if row.group == "unmapped":
+            assigned_uid.append("")
+            match_level.append("group_unmapped")
+            candidate_count.append(0)
+            ambiguity_count.append(0)
+            target_age.append(0.0)
+            continue
+        if not row.bec:
+            assigned_uid.append("")
+            match_level.append("bec_unmapped")
+            candidate_count.append(0)
+            ambiguity_count.append(0)
+            target_age.append(0.0)
+            continue
+        if pd.isna(row.type_eco):
+            assigned_uid.append("")
+            match_level.append("type_missing")
+            candidate_count.append(0)
+            ambiguity_count.append(0)
+            target_age.append(0.0)
+            continue
+
+        exact_key = (row.group, row.bec, str(row.type_eco))
+        bec_group_key = (row.group, row.bec)
+        if exact_key in lookup.exact:
+            candidates = lookup.exact[exact_key]
+            level = "exact_bec_group_type"
+        elif bec_group_key in lookup.bec_group:
+            candidates = lookup.bec_group[bec_group_key]
+            level = "bec_group"
+        elif row.group in lookup.group:
+            candidates = lookup.group[row.group]
+            level = "group"
+        elif row.group in lookup.group_province:
+            candidates = lookup.group_province[row.group]
+            level = "group_province"
+        else:
+            assigned_uid.append("")
+            match_level.append("no_curve_candidate")
+            candidate_count.append(0)
+            ambiguity_count.append(0)
+            target_age.append(0.0)
+            continue
+
+        curve, n_candidates, n_ties = _select_curve(
+            candidates, float(row.age_vri_years), catalog
+        )
+        assigned_uid.append(curve.uid)
+        match_level.append(level)
+        candidate_count.append(n_candidates)
+        ambiguity_count.append(n_ties)
+        target_age.append(curve.target_cmai_age)
+
+    work["assigned_qc_uid"] = assigned_uid
+    work["match_level"] = match_level
+    work["match_candidate_count"] = candidate_count
+    work["ambiguity_count"] = ambiguity_count
+    work["target_cmai_age_years"] = target_age
+    return work
+
+
+def rotation_age(curve: Curve) -> int:
+    """Integer age of maximum MAI on the chosen curve, capped 40-200."""
+    ages = np.arange(1, CURVE_POINTS + 1, dtype=float)
+    mai = curve.chosen_volume / ages
+    if not np.isfinite(mai).all() or not (mai > 0.0).any():
+        return int(min(ROTATION_MAX, max(ROTATION_MIN, round(curve.cmai_age))))
+    age = int(np.argmax(mai)) + 1
+    return int(min(ROTATION_MAX, max(ROTATION_MIN, age)))
+
+
+def convert_and_score(
+    frame: pd.DataFrame, catalog: Mapping[str, Curve]
+) -> pd.DataFrame:
+    """Apply the gross-9.1 -> net-12.5 proxy and the bounded stand factor."""
+    work = frame.copy()
+    rotations = {uid: rotation_age(curve) for uid, curve in catalog.items()}
+    ages = np.arange(1, CURVE_POINTS + 1, dtype=float)
+
+    vri_net_m3ha: list[float] = []
+    ratio_vri: list[float] = []
+    curve_total_at_age: list[float] = []
+    curve_net_at_age: list[float] = []
+    ratio_curve: list[float] = []
+    factor: list[float] = []
+    factor_status: list[str] = []
+    scaled_curve_net_at_age: list[float] = []
+    curve_total_at_rotation: list[float] = []
+    curve_net_at_rotation: list[float] = []
+    scaled_curve_net_at_rotation: list[float] = []
+
+    for row in work.itertuples(index=False):
+        uid = str(row.assigned_qc_uid)
+        if not uid:
+            vri_net_m3ha.append(0.0)
+            ratio_vri.append(0.0)
+            curve_total_at_age.append(0.0)
+            curve_net_at_age.append(0.0)
+            ratio_curve.append(0.0)
+            factor.append(0.0)
+            factor_status.append("no_curve")
+            scaled_curve_net_at_age.append(0.0)
+            curve_total_at_rotation.append(0.0)
+            curve_net_at_rotation.append(0.0)
+            scaled_curve_net_at_rotation.append(0.0)
+            continue
+
+        curve = catalog[uid]
+        gross = float(row.vmb_ha)
+        age = float(row.age_vri_years)
+        if age < 1.0 or age > CURVE_POINTS:
+            vri_net_m3ha.append(0.0)
+            ratio_vri.append(0.0)
+            curve_total_at_age.append(0.0)
+            curve_net_at_age.append(0.0)
+            ratio_curve.append(0.0)
+            factor.append(0.0)
+            factor_status.append("age_out_of_range")
+            scaled_curve_net_at_age.append(0.0)
+            curve_total_at_rotation.append(0.0)
+            curve_net_at_rotation.append(0.0)
+            scaled_curve_net_at_rotation.append(0.0)
+            continue
+
+        ratio_observed = ratio_for_volume(gross, curve.ratio_group)
+        net_observed = gross * ratio_observed
+        total_at_age = float(np.interp(age, ages, curve.chosen_volume))
+        ratio_curve_value = ratio_for_volume(total_at_age, curve.ratio_group)
+        net_at_age = total_at_age * ratio_curve_value
+
+        if net_at_age <= 0.0 or net_observed <= 0.0:
+            factor_value = 0.0
+            status = "vri_zero" if net_observed <= 0.0 else "curve_zero"
+        else:
+            factor_value = float(np.clip(net_observed / net_at_age, 0.0, FACTOR_CAP))
+            status = "ok" if factor_value < FACTOR_CAP else "capped_at_10"
+
+        rotation = rotations[uid]
+        total_at_rotation = float(np.interp(rotation, ages, curve.chosen_volume))
+        net_at_rotation = total_at_rotation * ratio_for_volume(
+            total_at_rotation, curve.ratio_group
+        )
+
+        vri_net_m3ha.append(net_observed)
+        ratio_vri.append(ratio_observed)
+        curve_total_at_age.append(total_at_age)
+        curve_net_at_age.append(net_at_age)
+        ratio_curve.append(ratio_curve_value)
+        factor.append(factor_value)
+        factor_status.append(status)
+        scaled_curve_net_at_age.append(net_at_age * factor_value)
+        curve_total_at_rotation.append(total_at_rotation)
+        curve_net_at_rotation.append(net_at_rotation)
+        scaled_curve_net_at_rotation.append(net_at_rotation * factor_value)
+
+    work["ratio_vri"] = ratio_vri
+    work["vri_net_12_5_m3ha"] = vri_net_m3ha
+    work["curve_total_m3ha_at_age"] = curve_total_at_age
+    work["ratio_curve"] = ratio_curve
+    work["curve_net_12_5_m3ha_at_age"] = curve_net_at_age
+    work["factor"] = factor
+    work["factor_status"] = factor_status
+    work["scaled_curve_net_12_5_m3ha_at_age"] = scaled_curve_net_at_age
+    work["rotation_age_years"] = work["assigned_qc_uid"].map(rotations).fillna(0).astype(int)
+    work["curve_total_m3ha_at_rotation"] = curve_total_at_rotation
+    work["curve_net_12_5_m3ha_at_rotation"] = curve_net_at_rotation
+    work["scaled_curve_net_12_5_m3ha_at_rotation"] = scaled_curve_net_at_rotation
+    return work
+
+
+def finalize_output(
+    frame: pd.DataFrame,
+    catalog: Mapping[str, Curve],
+    raw_curve_hash_before: str,
+    raw_curve_hash_after: str,
+) -> pd.DataFrame:
+    """Add flags, m3 volumes, and a NaN-free numeric surface."""
+    work = frame.copy()
+    work["area_ha"] = work["superficie"].astype(float)
+    work["vmb_gross_9_1_m3ha"] = work["vmb_ha"].fillna(0.0).astype(float)
+    work["has_volume"] = work["vmb_gross_9_1_m3ha"] > 0.0
+    work["eligible"] = work["assigned_qc_uid"].astype(str).ne("") & (work["factor"] > 0.0)
+    work["vri_net_12_5_m3"] = work["vri_net_12_5_m3ha"] * work["area_ha"]
+    work["curve_net_12_5_m3_at_age"] = (
+        work["curve_net_12_5_m3ha_at_age"] * work["area_ha"]
+    )
+    work["scaled_curve_net_12_5_m3_at_age"] = (
+        work["scaled_curve_net_12_5_m3ha_at_age"] * work["area_ha"]
+    )
+    work["curve_net_12_5_m3_at_rotation"] = (
+        work["curve_net_12_5_m3ha_at_rotation"] * work["area_ha"]
+    )
+    work["scaled_curve_net_12_5_m3_at_rotation"] = (
+        work["scaled_curve_net_12_5_m3ha_at_rotation"] * work["area_ha"]
+    )
+
+    for column in NUMERIC_OUTPUT_COLUMNS:
+        work[column] = pd.to_numeric(work[column], errors="coerce").fillna(0.0)
+    for column in ("dhp_total_m3ha", "dhp_above_12_5_m3ha"):
+        work[column] = pd.to_numeric(work[column], errors="coerce").fillna(0.0)
+    for column in ("type_eco", "cl_age", "an_origine", "origine"):
+        work[column] = work[column].fillna("").astype(str)
+
+    work["curve_species"] = work["assigned_qc_uid"].map(
+        lambda uid: catalog[str(uid)].species if str(uid) in catalog else ""
+    )
+    work["ratio_group"] = work["assigned_qc_uid"].map(
+        lambda uid: catalog[str(uid)].ratio_group if str(uid) in catalog else ""
+    )
+    work["ratio_group_source"] = work["assigned_qc_uid"].map(
+        lambda uid: catalog[str(uid)].ratio_group_source if str(uid) in catalog else ""
+    )
+    work["curve_cmai_age_years"] = work["assigned_qc_uid"].map(
+        lambda uid: catalog[str(uid)].cmai_age if str(uid) in catalog else 0.0
+    )
+    work["curve_group"] = work["assigned_qc_uid"].map(
+        lambda uid: catalog[str(uid)].group if str(uid) in catalog else ""
+    )
+    work["factor"] = work["factor"].clip(lower=0.0, upper=FACTOR_CAP)
+    work["factor_status"] = work["factor_status"].fillna("no_curve")
+    work["match_level"] = work["match_level"].fillna("no_curve")
+
+    keep = [
+        "geocode",
+        "area_ha",
+        "group",
+        "bec",
+        "type_eco",
+        "cl_age",
+        "an_origine",
+        "origine",
+        "dhp_total_m3ha",
+        "dhp_above_12_5_m3ha",
+        "age_source",
+        "age_vri_years",
+        "has_volume",
+        "eligible",
+        "vmb_gross_9_1_m3ha",
+        "vri_net_12_5_m3ha",
+        "vri_net_12_5_m3",
+        "assigned_qc_uid",
+        "match_level",
+        "match_candidate_count",
+        "ambiguity_count",
+        "curve_group",
+        "curve_species",
+        "ratio_group",
+        "ratio_group_source",
+        "target_cmai_age_years",
+        "curve_cmai_age_years",
+        "ratio_vri",
+        "curve_total_m3ha_at_age",
+        "ratio_curve",
+        "curve_net_12_5_m3ha_at_age",
+        "factor",
+        "factor_status",
+        "scaled_curve_net_12_5_m3ha_at_age",
+        "rotation_age_years",
+        "curve_total_m3ha_at_rotation",
+        "curve_net_12_5_m3ha_at_rotation",
+        "scaled_curve_net_12_5_m3ha_at_rotation",
+        "curve_net_12_5_m3_at_age",
+        "scaled_curve_net_12_5_m3_at_age",
+        "curve_net_12_5_m3_at_rotation",
+        "scaled_curve_net_12_5_m3_at_rotation",
+        "raw_curve_hash_before",
+        "raw_curve_hash_after",
+    ]
+    work["raw_curve_hash_before"] = raw_curve_hash_before
+    work["raw_curve_hash_after"] = raw_curve_hash_after
+    return work[keep]
+
+
+def weighted_quantile(values: np.ndarray, weights: np.ndarray, q: float) -> float:
+    """Area-weighted quantile on finite non-negative weights."""
+    finite = np.isfinite(values) & np.isfinite(weights) & (weights > 0.0)
+    if not finite.any():
+        return 0.0
+    values = values[finite]
+    weights = weights[finite]
+    order = np.argsort(values)
+    values = values[order]
+    weights = weights[order]
+    cumulative = np.cumsum(weights) / weights.sum()
+    return float(np.interp(q, cumulative, values))
+
+
+def _factor_stats(values: np.ndarray, weights: np.ndarray) -> dict[str, float | int]:
+    finite = np.isfinite(values)
+    values = values[finite]
+    weights = weights[finite]
+    if values.size == 0:
+        return {
+            "n": 0,
+            "area_ha": 0.0,
+            "min": 0.0,
+            "p10": 0.0,
+            "median": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "max": 0.0,
+            "share_gt_2": 0.0,
+            "share_gt_3": 0.0,
+            "share_at_cap": 0.0,
+        }
+    return {
+        "n": int(values.size),
+        "area_ha": float(weights.sum()),
+        "min": float(values.min()),
+        "p10": weighted_quantile(values, weights, 0.10),
+        "median": weighted_quantile(values, weights, 0.50),
+        "mean": float(np.average(values, weights=weights)),
+        "p90": weighted_quantile(values, weights, 0.90),
+        "max": float(values.max()),
+        "share_gt_2": float(weights[values > 2.0].sum() / weights.sum()),
+        "share_gt_3": float(weights[values > 3.0].sum() / weights.sum()),
+        "share_at_cap": float(
+            weights[values >= FACTOR_CAP - 1e-12].sum() / weights.sum()
+        ),
+    }
+
+
+def _group_table(
+    frame: pd.DataFrame, group_column: str, order: Sequence[str] | None = None
+) -> list[dict[str, Any]]:
+    eligible = frame.loc[frame["eligible"]].copy()
+    rows: list[dict[str, Any]] = []
+    groups = list(order) if order is not None else sorted(eligible[group_column].unique())
+    for group in groups:
+        part = eligible.loc[eligible[group_column] == group]
+        if part.empty:
+            continue
+        stats = _factor_stats(
+            part["factor"].to_numpy(float), part["area_ha"].to_numpy(float)
+        )
+        stats["group"] = str(group)
+        stats["gross_m3ha_median"] = float(part["vmb_gross_9_1_m3ha"].median())
+        stats["vri_net_m3ha_median"] = float(part["vri_net_12_5_m3ha"].median())
+        stats["curve_net_m3ha_median"] = float(
+            part["curve_net_12_5_m3ha_at_age"].median()
+        )
+        rows.append(stats)
+    return rows
+
+
+def _volume_summary(frame: pd.DataFrame) -> dict[str, float]:
+    eligible = frame.loc[frame["eligible"]]
+    area = float(eligible["area_ha"].sum())
+    vri = float(eligible["vri_net_12_5_m3"].sum())
+    curve_age = float(eligible["curve_net_12_5_m3_at_age"].sum())
+    scaled_age = float(eligible["scaled_curve_net_12_5_m3_at_age"].sum())
+    curve_rotation = float(eligible["curve_net_12_5_m3_at_rotation"].sum())
+    scaled_rotation = float(eligible["scaled_curve_net_12_5_m3_at_rotation"].sum())
+    return {
+        "eligible_area_ha": area,
+        "vri_net_12_5_m3": vri,
+        "curve_net_12_5_m3_at_age": curve_age,
+        "scaled_curve_net_12_5_m3_at_age": scaled_age,
+        "curve_net_12_5_m3_at_rotation": curve_rotation,
+        "scaled_curve_net_12_5_m3_at_rotation": scaled_rotation,
+        "change_m3_at_age": scaled_age - curve_age,
+        "change_m3_at_rotation": scaled_rotation - curve_rotation,
+        "scaled_over_vri_at_age": scaled_age / vri if vri > 0.0 else 0.0,
+        "scaled_over_vri_at_rotation": scaled_rotation / vri if vri > 0.0 else 0.0,
+        "unscaled_over_vri_at_age": curve_age / vri if vri > 0.0 else 0.0,
+        "unscaled_over_vri_at_rotation": curve_rotation / vri if vri > 0.0 else 0.0,
+        "scaled_over_unscaled_at_age": scaled_age / curve_age if curve_age > 0.0 else 0.0,
+        "scaled_over_unscaled_at_rotation": (
+            scaled_rotation / curve_rotation if curve_rotation > 0.0 else 0.0
+        ),
+    }
+
+
+def _ratio_table_summary() -> tuple[pd.DataFrame, dict[str, Any]]:
+    table = pd.read_csv(RATIO_TABLE_PATH)
+    required = {
+        "species_group",
+        "volume_min_m3ha",
+        "volume_max_m3ha",
+        "n_visits",
+        "ratio",
+        "wsv_7_5_m3",
+        "dwb_12_5_m3",
+    }
+    missing = required - set(table.columns)
+    _require(not missing, f"ratio table lacks columns {sorted(missing)}")
+    table = table.copy()
+    table["volume_mid_m3ha"] = 0.5 * (
+        table["volume_min_m3ha"] + table["volume_max_m3ha"]
+    )
+    table["basis_source"] = BASIS_SOURCE
+    table["proxy"] = True
+
+    group_summary: dict[str, Any] = {}
+    for group in RATIO_GROUP_ORDER:
+        part = table.loc[table["species_group"] == group]
+        if part.empty:
+            continue
+        group_summary[group] = {
+            "cells": len(part),
+            "n_visits": int(part["n_visits"].sum()),
+            "ratio_min": float(part["ratio"].min()),
+            "ratio_median": float(part["ratio"].median()),
+            "ratio_max": float(part["ratio"].max()),
+        }
+    _require(len(group_summary) == 6, "BC PSP ratio table does not cover six groups")
+    summary = {
+        "source": str(RATIO_TABLE_PATH.relative_to(REPO_ROOT)),
+        "basis_source": BASIS_SOURCE,
+        "proxy": True,
+        "rows": len(table),
+        "n_visits_total": int(table["n_visits"].sum()),
+        "groups": group_summary,
+        "limitation": BASIS_LIMITATION,
+    }
+    return table, summary
+
+
+def _ratio_table_output(table: pd.DataFrame, catalog_frame: pd.DataFrame) -> pd.DataFrame:
+    mapped = (
+        catalog_frame.groupby("ratio_group")
+        .agg(
+            mapped_curve_count=("uid", "size"),
+            mapped_curve_groups=("group", lambda values: ";".join(sorted(set(values)))),
+        )
+        .reset_index()
+        .rename(columns={"ratio_group": "species_group"})
+    )
+    output = table.merge(mapped, on="species_group", how="left")
+    output["mapped_curve_count"] = output["mapped_curve_count"].fillna(0).astype(int)
+    output["mapped_curve_groups"] = output["mapped_curve_groups"].fillna("")
+    return output
+
+
+def _dbh_threshold_check(frame: pd.DataFrame) -> dict[str, Any]:
+    valid = frame.loc[
+        frame["dhp_total_m3ha"].notna()
+        & (frame["dhp_total_m3ha"] > 0.0)
+        & frame["dhp_above_12_5_m3ha"].notna()
+    ]
+    if valid.empty:
+        return {"n": 0, "median": 0.0, "p10": 0.0, "p90": 0.0}
+    ratio = valid["dhp_above_12_5_m3ha"] / valid["dhp_total_m3ha"]
+    return {
+        "n": len(valid),
+        "median": float(ratio.median()),
+        "p10": float(ratio.quantile(0.10)),
+        "p90": float(ratio.quantile(0.90)),
+        "purpose": (
+            "Gross DBH class 012+ (approximately 12.5 cm) / all classes from "
+            "the IEQM DBH-class table. This is not a net 12.5 cm top "
+            "conversion and is not used in the factor."
+        ),
+    }
+
+
+def build_summary(
+    frame: pd.DataFrame,
+    catalog_frame: pd.DataFrame,
+    lookup: Lookup,
+    ratio_summary: dict[str, Any],
+    dbh_check: dict[str, Any],
+    curve_hash_before: str,
+    curve_hash_after: str,
+) -> dict[str, Any]:
+    total_polygons = len(frame)
+    total_area = float(frame["area_ha"].sum())
+    volume = frame.loc[frame["has_volume"]]
+    eligible = frame.loc[frame["eligible"]]
+    no_factor = frame.loc[~frame["eligible"]]
+
+    level_counts = (
+        frame.loc[frame["eligible"]]
+        .groupby("match_level")
+        .agg(polygons=("geocode", "size"), area_ha=("area_ha", "sum"))
+        .reset_index()
+        .to_dict("records")
+    )
+    reason_counts = (
+        no_factor.groupby("match_level")
+        .agg(polygons=("geocode", "size"), area_ha=("area_ha", "sum"))
+        .reset_index()
+        .to_dict("records")
+    )
+    age_source_counts = (
+        frame.groupby("age_source")
+        .agg(polygons=("geocode", "size"), area_ha=("area_ha", "sum"))
+        .reset_index()
+        .to_dict("records")
+    )
+    factor_stats = _factor_stats(
+        eligible["factor"].to_numpy(float), eligible["area_ha"].to_numpy(float)
+    )
+    factor_stats_unweighted = {
+        key: value
+        for key, value in _factor_stats(
+            eligible["factor"].to_numpy(float), np.ones(len(eligible))
+        ).items()
+    }
+    volume_summary = _volume_summary(frame)
+
+    verification = {
+        "curve_count": len(catalog_frame),
+        "curve_arrays_sha256_before": curve_hash_before,
+        "curve_arrays_sha256_after": curve_hash_after,
+        "curve_arrays_unchanged": curve_hash_before == curve_hash_after,
+        "row_count": total_polygons,
+        "eligible_polygons": len(eligible),
+        "factor_min": float(eligible["factor"].min()) if len(eligible) else 0.0,
+        "factor_max": float(eligible["factor"].max()) if len(eligible) else 0.0,
+        "factor_within_0_10": bool(
+            len(eligible) == 0
+            or (
+                eligible["factor"].between(0.0, FACTOR_CAP).all()
+                and np.isfinite(eligible["factor"]).all()
+            )
+        ),
+        "no_nan_factor": bool(np.isfinite(eligible["factor"]).all()),
+        "no_nan_numeric_output": bool(
+            frame.loc[:, NUMERIC_OUTPUT_COLUMNS].notna().all().all()
+        ),
+        "no_nan_output": bool(frame.notna().all().all()),
+        "area_input_ha": total_area,
+        "area_output_ha": float(frame["area_ha"].sum()),
+        "area_delta_ha": float(frame["area_ha"].sum() - total_area),
+        "gross_volume_input_m3": float(
+            (volume["vmb_gross_9_1_m3ha"] * volume["area_ha"]).sum()
+        ),
+        "gross_volume_output_m3": float(
+            (frame["vmb_gross_9_1_m3ha"] * frame["area_ha"]).sum()
+        ),
+        "vri_net_volume_m3": float(frame["vri_net_12_5_m3"].sum()),
+        "assigned_uids_in_catalog": bool(
+            frame.loc[frame["assigned_qc_uid"].astype(str).ne(""), "assigned_qc_uid"]
+            .astype(str)
+            .isin(catalog_frame["uid"])
+            .all()
+        ),
+        "scaled_le_cap_at_age": bool(
+            (
+                frame["scaled_curve_net_12_5_m3ha_at_age"]
+                <= FACTOR_CAP * frame["curve_net_12_5_m3ha_at_age"] + 1e-9
+            ).all()
+        ),
+        "scaled_le_cap_at_rotation": bool(
+            (
+                frame["scaled_curve_net_12_5_m3ha_at_rotation"]
+                <= FACTOR_CAP * frame["curve_net_12_5_m3ha_at_rotation"] + 1e-9
+            ).all()
+        ),
+        "all_674_curves_in_catalog": len(catalog_frame) == EXPECTED_CURVES,
+    }
+    _require(verification["curve_arrays_unchanged"], "raw curve arrays changed")
+    _require(verification["factor_within_0_10"], "factor is outside 0-10")
+    _require(verification["no_nan_numeric_output"], "numeric output contains NaN")
+    _require(verification["no_nan_output"], "output contains NaN")
+    _require(abs(verification["area_delta_ha"]) < 1e-6, "area does not reconcile")
+    _require(
+        abs(
+            verification["gross_volume_input_m3"]
+            - verification["gross_volume_output_m3"]
+        )
+        < 1e-6,
+        "gross VRI volume does not reconcile",
+    )
+
+    return {
+        "artifact": "p9_2_qc_pilot_v1",
+        "generated_utc": datetime.now(UTC).isoformat(),
+        "basis_source": BASIS_SOURCE,
+        "basis_limitation": BASIS_LIMITATION,
+        "contract": (
+            "factor = clip(VRI_net_12_5 / curve_net_12_5_at_vri_age, 0, 10); "
+            "scaled_volume = curve_volume * factor"
+        ),
+        "age_basis": (
+            "cl_age 20-year class midpoint; otherwise 2023 - an_origine when "
+            "the origin year is valid. Both are recorded in age_source."
+        ),
+        "sample": {
+            "polygons": total_polygons,
+            "area_ha": total_area,
+            "volume_polygons": len(volume),
+            "volume_area_ha": float(volume["area_ha"].sum()),
+            "eligible_polygons": len(eligible),
+            "eligible_area_ha": float(eligible["area_ha"].sum()),
+            "zero_area_polygons": int((frame["area_ha"] <= 0.0).sum()),
+            "zero_area_ha": float(frame.loc[frame["area_ha"] <= 0.0, "area_ha"].sum()),
+            "eligible_area_share_of_total": float(eligible["area_ha"].sum() / total_area),
+            "eligible_area_share_of_volume_area": float(
+                eligible["area_ha"].sum() / volume["area_ha"].sum()
+            ),
+            "no_factor_polygons": len(no_factor),
+            "no_factor_area_ha": float(no_factor["area_ha"].sum()),
+            "gross_volume_all_m3": float(
+                (volume["vmb_gross_9_1_m3ha"] * volume["area_ha"]).sum()
+            ),
+            "gross_volume_eligible_m3": float(
+                (eligible["vmb_gross_9_1_m3ha"] * eligible["area_ha"]).sum()
+            ),
+        },
+        "join": {
+            "hierarchy": [
+                "exact_bec_group_type",
+                "bec_group",
+                "group",
+                "group_province",
+                "no_curve_candidate",
+            ],
+            "levels": level_counts,
+            "no_source_reasons": reason_counts,
+            "candidate_summary": _candidate_count_summary(lookup),
+            "selected_curve_count": int(
+                frame.loc[frame["eligible"], "assigned_qc_uid"].nunique()
+            ),
+            "age_sources": age_source_counts,
+            "candidate_count_median": float(
+                eligible["match_candidate_count"].median()
+            )
+            if len(eligible)
+            else 0.0,
+            "ambiguity_count_median": float(eligible["ambiguity_count"].median())
+            if len(eligible)
+            else 0.0,
+        },
+        "ratio": ratio_summary,
+        "ratio_validation": {
+            "bc_psp": {
+                "n_visits_total": ratio_summary["n_visits_total"],
+                "source": ratio_summary["source"],
+                "proxy": True,
+            },
+            "qc_dbh_threshold_check": dbh_check,
+        },
+        "factor": {
+            "area_weighted": factor_stats,
+            "unweighted": factor_stats_unweighted,
+            "status_counts": (
+                eligible["factor_status"].value_counts().sort_index().to_dict()
+            ),
+            "by_group": _group_table(frame, "group", CURVE_GROUP_ORDER),
+            "by_bec": _group_table(frame, "bec"),
+            "by_age_source": _group_table(frame, "age_source"),
+            "by_ratio_group": _group_table(frame, "ratio_group", RATIO_GROUP_ORDER),
+        },
+        "volume_m3": volume_summary,
+        "verification": verification,
+    }
+
+
+def write_panels(frame: pd.DataFrame, output_path: Path) -> None:
+    """Write the four-panel pilot diagnostic figure."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    eligible = frame.loc[frame["eligible"]].copy()
+    ink = "#1f2933"
+    muted = "#6b7280"
+    grid = "#d9d4cc"
+    background = "#fbfaf7"
+    accent = "#c8553d"
+    blue = "#1d3557"
+    teal = "#2a9d8f"
+
+    figure, axes = plt.subplots(2, 2, figsize=(13.5, 9.0), facecolor=background)
+    figure.subplots_adjust(hspace=0.32, wspace=0.24, left=0.08, right=0.97, top=0.92)
+
+    ax = axes[0, 0]
+    values = eligible["factor"].to_numpy(float)
+    weights = eligible["area_ha"].to_numpy(float)
+    bins = np.linspace(0.0, FACTOR_CAP, 41)
+    ax.hist(values, bins=bins, weights=weights, color=blue, alpha=0.85, edgecolor="white")
+    median = weighted_quantile(values, weights, 0.50)
+    ax.axvline(median, color=accent, linewidth=2, label=f"area median {median:.2f}")
+    ax.axvline(2.0, color=muted, linewidth=1, linestyle="--", label="factor 2")
+    ax.axvline(3.0, color=muted, linewidth=1, linestyle=":", label="factor 3")
+    ax.set_xlabel("stand factor")
+    ax.set_ylabel("area (ha)")
+    ax.set_title("A. Factor distribution", loc="left", color=ink, fontweight="bold")
+    ax.legend(frameon=False, fontsize=8)
+    ax.grid(axis="y", color=grid, linewidth=0.7, alpha=0.6)
+    ax.set_axisbelow(True)
+
+    ax = axes[0, 1]
+    sample = eligible.sample(min(len(eligible), 25_000), random_state=20261206)
+    ax.scatter(
+        sample["age_vri_years"],
+        sample["factor"],
+        s=3,
+        alpha=0.18,
+        color=blue,
+        linewidths=0,
+    )
+    age_bins = np.arange(0, 141, 10)
+    medians = []
+    centers = []
+    for low in age_bins:
+        part = eligible.loc[
+            (eligible["age_vri_years"] >= low)
+            & (eligible["age_vri_years"] < low + 10)
+        ]
+        if len(part) >= 30:
+            centers.append(low + 5)
+            medians.append(weighted_quantile(
+                part["factor"].to_numpy(float), part["area_ha"].to_numpy(float), 0.50
+            ))
+    ax.plot(centers, medians, color=accent, linewidth=2, marker="o", markersize=3)
+    ax.set_xlabel("VRI age (years)")
+    ax.set_ylabel("stand factor")
+    ax.set_title("B. Factor by VRI age", loc="left", color=ink, fontweight="bold")
+    ax.grid(color=grid, linewidth=0.7, alpha=0.6)
+    ax.set_axisbelow(True)
+
+    ax = axes[1, 0]
+    groups = [
+        group
+        for group in CURVE_GROUP_ORDER
+        if group in set(eligible["group"]) and group != "unmapped"
+    ]
+    p50 = []
+    p90 = []
+    areas = []
+    for group in groups:
+        part = eligible.loc[eligible["group"] == group]
+        weights = part["area_ha"].to_numpy(float)
+        p50.append(weighted_quantile(part["factor"].to_numpy(float), weights, 0.50))
+        p90.append(weighted_quantile(part["factor"].to_numpy(float), weights, 0.90))
+        areas.append(float(weights.sum()))
+    x = np.arange(len(groups))
+    ax.bar(x, p50, color=teal, alpha=0.85, label="area median")
+    ax.plot(x, p90, color=accent, linestyle="none", marker="D", markersize=5, label="area p90")
+    ax.set_xticks(x, [group.replace("_", "\n") for group in groups])
+    ax.set_ylabel("stand factor")
+    ax.set_title("C. Factor by species group", loc="left", color=ink, fontweight="bold")
+    ax.legend(frameon=False, fontsize=8)
+    ax.grid(axis="y", color=grid, linewidth=0.7, alpha=0.6)
+    ax.set_axisbelow(True)
+
+    ax = axes[1, 1]
+    vri = eligible["vri_net_12_5_m3"].sum() / 1e6
+    unscaled_age = eligible["curve_net_12_5_m3_at_age"].sum() / 1e6
+    scaled_age = eligible["scaled_curve_net_12_5_m3_at_age"].sum() / 1e6
+    unscaled_rot = eligible["curve_net_12_5_m3_at_rotation"].sum() / 1e6
+    scaled_rot = eligible["scaled_curve_net_12_5_m3_at_rotation"].sum() / 1e6
+    labels = ["VRI net\n12.5", "curve @VRI\nunscaled", "curve @VRI\nscaled",
+              "curve @rot.\nunscaled", "curve @rot.\nscaled"]
+    values = [vri, unscaled_age, scaled_age, unscaled_rot, scaled_rot]
+    colors = [muted, blue, teal, blue, teal]
+    ax.bar(labels, values, color=colors, alpha=0.9)
+    for index, value in enumerate(values):
+        ax.text(index, value, f"{value:,.1f}", ha="center", va="bottom", fontsize=8)
+    ax.set_ylabel("volume (Mm³)")
+    ax.set_title("D. Merchantable volume comparison", loc="left", color=ink, fontweight="bold")
+    ax.tick_params(axis="x", labelsize=8)
+    ax.grid(axis="y", color=grid, linewidth=0.7, alpha=0.6)
+    ax.set_axisbelow(True)
+
+    figure.suptitle(
+        "P9.2 QC basis-conversion pilot | gross 9.1 cm to net 12.5 cm proxy",
+        x=0.08,
+        ha="left",
+        fontsize=14,
+        color=ink,
+        fontweight="bold",
+    )
+    figure.text(
+        0.08,
+        0.945,
+        "QC 21M IEQM sample | final 674 QC curves | basis_source=bc_psp_proxy",
+        ha="left",
+        fontsize=9,
+        color=muted,
+    )
+    figure.savefig(output_path, dpi=170, facecolor=background)
+    plt.close(figure)
+
+
+def _fmt(value: float, digits: int = 2) -> str:
+    return f"{value:,.{digits}f}"
+
+
+def _table(headers: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
+    lines = [
+        "| " + " | ".join(headers) + " |",
+        "| " + " | ".join("---" for _ in headers) + " |",
+    ]
+    for row in rows:
+        lines.append("| " + " | ".join(str(value) for value in row) + " |")
+    return "\n".join(lines)
+
+
+def write_report(summary: dict[str, Any], output_path: Path) -> None:
+    sample = summary["sample"]
+    factor = summary["factor"]["area_weighted"]
+    volume = summary["volume_m3"]
+    ratio = summary["ratio"]
+    verification = summary["verification"]
+
+    group_rows = [
+        [
+            row["group"],
+            f"{row['n']:,}",
+            _fmt(row["area_ha"], 1),
+            _fmt(row["median"]),
+            _fmt(row["p90"]),
+            f"{100 * row['share_gt_2']:.1f}%",
+            f"{100 * row['share_gt_3']:.1f}%",
+            f"{100 * row['share_at_cap']:.1f}%",
+        ]
+        for row in summary["factor"]["by_group"]
+    ]
+    bec_rows = [
+        [
+            row["group"],
+            f"{row['n']:,}",
+            _fmt(row["area_ha"], 1),
+            _fmt(row["median"]),
+            _fmt(row["p90"]),
+            f"{100 * row['share_gt_2']:.1f}%",
+        ]
+        for row in summary["factor"]["by_bec"]
+    ]
+    ratio_rows = [
+        [
+            group,
+            f"{values['cells']}",
+            f"{values['n_visits']:,}",
+            _fmt(values["ratio_median"], 3),
+            f"{_fmt(values['ratio_min'], 3)}-{_fmt(values['ratio_max'], 3)}",
+        ]
+        for group, values in ratio["groups"].items()
+    ]
+    level_rows = [
+        [
+            row["match_level"],
+            f"{row['polygons']:,}",
+            _fmt(row["area_ha"], 1),
+        ]
+        for row in summary["join"]["levels"]
+    ]
+    reason_rows = [
+        [
+            row["match_level"],
+            f"{row['polygons']:,}",
+            _fmt(row["area_ha"], 1),
+        ]
+        for row in summary["join"]["no_source_reasons"]
+    ]
+
+    report = f"""# P9.2 QC basis-conversion pilot (Option 1)
+
+**Status.** Local review only. This is a one-feuillet IEQM sample pilot, not a
+province-wide QC product, not a public claim, and not a replacement for the P4
+BC layer. Raw QC curve arrays are unchanged.
+
+**Decision.** P9.1 was reviewed and accepted on 2026-12-06. Option 1
+(documented, non-province-specific basis conversion) was approved with QC as
+the first pilot jurisdiction.
+
+**Basis source.** `{summary['basis_source']}`. {summary['basis_limitation']}
+
+## 1. Inputs and scope
+
+- QC 21M IEQM sample:
+  `data/raw/qc_inventory/2023-ieqm-eighth/per_feuillet_sample/PRODUITS_IEQM_21M_GPKG.zip`.
+  The pilot reads the attribute tables; geometry is not used.
+- `dendro_pee_tiges_ori.vmb_ha` (`cat_co_cmp = 'TOT'`): gross merchantable
+  volume, live commercial stems DBH >= 9.1 cm, bark included, before defect.
+- `pee_ori.cl_age`: 20-year age-class midpoint (10, 30, 50, 70, 90, 110, 120,
+  130); `an_origine` to 2023 is used only when no numeric class exists.
+- `classi_eco_pee_ori.dom_bio` mapped to the curve BEC names.
+- `pee_ori.gr_ess` classified with the accepted QC stratum classifier, with a
+  cover-type fallback (`F`/`M`/`R`).
+- Final 674 QC curves: `tmp/qc_yield/qc_tail_closure/curves.json` and
+  `metrics.csv`; targets/type support:
+  `tmp/qc_yield/qc_layer_prior/prior_crosswalk_type_eco.csv` and
+  `tmp/qc_yield/manual_decode/type_eco_domain_distribution.csv`.
+- BC PSP basis ratio:
+  `workflows/national/biomass/parameters/psp_merchantable_12_5_ratio.csv`.
+
+**Basis search.** The repository evidence was checked for a QC-derived net
+12.5 cm basis:
+
+- IEQM `dendro_pee_tiges_ori.vmb_ha` is documented as gross merchantable
+  volume; the archived schema and readme do not define a net 12.5 cm field.
+- PEP `tmp/qc_pep/qc_plot_observations.csv` and
+  `workflows/ui/export_qc_pep_ui.py` define `volume_merch_m3ha` as gross
+  merchantable volume to a 9 cm inside-bark top; PEP has no net or 12.5 cm
+  volume field.
+- BFEC `.yld` curves are net (`.con`: "Volume brut = Volume net / 0.94") but
+  the archived evidence does not document a 12.5 cm top-diameter basis; the
+  constants give a defect factor only.
+- No QC net 12.5 cm or documented 12.5 cm top-diameter conversion was found.
+  The BC PSP table is therefore used as `bc_psp_proxy`.
+
+## 2. Join
+
+One curve is assigned per polygon in this order:
+
+1. exact BEC + species group + `type_ecologique` (type supported at
+   `PEP share >= {MIN_PEP_SHARE:.2f}`);
+2. BEC + species group (no type-specific candidate);
+3. species group;
+4. group-province fallback.
+
+Within a level, the curve whose `target_cmai_age_years` is closest to the VRI
+age is selected; ties use the closest chosen CMAI age, then the lowest UID.
+The 21M sample joined to the curve catalogue without the BFEC estate join.
+
+{_table(
+    ["match level", "polygons", "area (ha)"],
+    level_rows,
+)}
+
+Distinct curves selected: **{summary['join']['selected_curve_count']}** of
+674. The remaining catalogue curves are valid but are not the closest-target
+match for this feuillet's BEC/group/type/age combinations; this is a sample
+coverage limitation, not a curve failure.
+
+No-factor rows by reason:
+
+{_table(
+    ["reason", "polygons", "area (ha)"],
+    reason_rows,
+)}
+
+Age source counts:
+
+{_table(
+    ["age source", "polygons", "area (ha)"],
+    [[
+        row["age_source"],
+        f"{row['polygons']:,}",
+        _fmt(row["area_ha"], 1),
+    ] for row in summary["join"]["age_sources"]],
+)}
+
+## 3. Basis conversion and factor
+
+`vmb_ha` gross 9.1 cm is converted to net 12.5 cm with the BC PSP ratio
+interpolated by ratio group and volume class. The curve `chosen_volume` at the
+VRI age is converted with the same ratio table at the curve volume class.
+The factor is `clip(VRI_net / curve_net_at_age, 0, 10)`.
+
+**Ratio by group (BC PSP proxy, not QC-derived):**
+
+{_table(
+    ["ratio group", "cells", "n visits", "median ratio", "range"],
+    ratio_rows,
+)}
+
+The full species-group/volume-class table is `qc_ratio_table.csv`. The BC PSP
+validation sample is `{ratio['n_visits_total']:,}` visits across
+`{ratio['rows']}` group/volume cells. A QC check of the IEQM DBH-class table
+gives a median gross `DBH class 012+ (approximately 12.5 cm) / all classes`
+volume share of
+`{summary['ratio_validation']['qc_dbh_threshold_check']['median']:.3f}`
+(p10 `{summary['ratio_validation']['qc_dbh_threshold_check']['p10']:.3f}`,
+p90 `{summary['ratio_validation']['qc_dbh_threshold_check']['p90']:.3f}`,
+n `{summary['ratio_validation']['qc_dbh_threshold_check']['n']:,}`). This is a
+gross DBH-threshold check only; it is not a net 12.5 cm top conversion and is
+not used in the factor.
+
+**Factor distribution (area-weighted):**
+
+| metric | value |
+| --- | --- |
+| eligible polygons | {factor['n']:,} |
+| eligible area | {_fmt(factor['area_ha'], 1)} ha |
+| min | {_fmt(factor['min'], 3)} |
+| p10 | {_fmt(factor['p10'], 3)} |
+| median | {_fmt(factor['median'], 3)} |
+| mean | {_fmt(factor['mean'], 3)} |
+| p90 | {_fmt(factor['p90'], 3)} |
+| max | {_fmt(factor['max'], 3)} |
+| share > 2 | {100 * factor['share_gt_2']:.1f}% |
+| share > 3 | {100 * factor['share_gt_3']:.1f}% |
+| share at 10 cap | {100 * factor['share_at_cap']:.1f}% |
+
+**By species group:**
+
+{_table(
+    ["group", "polygons", "area (ha)", "median", "p90", ">2", ">3", "cap"],
+    group_rows,
+)}
+
+**By BEC:**
+
+{_table(
+    ["BEC", "polygons", "area (ha)", "median", "p90", ">2"],
+    bec_rows,
+)}
+
+## 4. Volume
+
+All volumes are merchantable 12.5 cm after the proxy conversion.
+
+| volume | m3 | Mm3 |
+| --- | --- | --- |
+| VRI net | {_fmt(volume['vri_net_12_5_m3'], 1)} | {_fmt(volume['vri_net_12_5_m3'] / 1e6, 3)} |
+| curve @VRI age, unscaled | {_fmt(volume['curve_net_12_5_m3_at_age'], 1)} | {_fmt(volume['curve_net_12_5_m3_at_age'] / 1e6, 3)} |
+| curve @VRI age, scaled | {_fmt(volume['scaled_curve_net_12_5_m3_at_age'], 1)} | {_fmt(volume['scaled_curve_net_12_5_m3_at_age'] / 1e6, 3)} |
+| curve @rotation, unscaled | {_fmt(volume['curve_net_12_5_m3_at_rotation'], 1)} | {_fmt(volume['curve_net_12_5_m3_at_rotation'] / 1e6, 3)} |
+| curve @rotation, scaled | {_fmt(volume['scaled_curve_net_12_5_m3_at_rotation'], 1)} | {_fmt(volume['scaled_curve_net_12_5_m3_at_rotation'] / 1e6, 3)} |
+
+| comparison | at VRI age | at rotation |
+| --- | --- | --- |
+| scaled / unscaled | {volume['scaled_over_unscaled_at_age']:.3f} | {volume['scaled_over_unscaled_at_rotation']:.3f} |
+| unscaled / VRI | {volume['unscaled_over_vri_at_age']:.3f} | {volume['unscaled_over_vri_at_rotation']:.3f} |
+| scaled / VRI | {volume['scaled_over_vri_at_age']:.3f} | {volume['scaled_over_vri_at_rotation']:.3f} |
+
+Rotation is the integer age of maximum MAI on the chosen total curve, capped
+40-200 years.
+
+## 5. Coverage
+
+- Sample polygons: **{sample['polygons']:,}** / **{_fmt(sample['area_ha'], 1)} ha**.
+- Polygons with a TOT volume: **{sample['volume_polygons']:,}** /
+  **{_fmt(sample['volume_area_ha'], 1)} ha**.
+- Eligible (volume + age + curve + positive factor):
+  **{sample['eligible_polygons']:,}** / **{_fmt(sample['eligible_area_ha'], 1)} ha**.
+- Coverage: **{100 * sample['eligible_area_share_of_volume_area']:.1f}%** of
+  the volume-bearing area and **{100 * sample['eligible_area_share_of_total']:.1f}%**
+  of the full 21M sample area.
+- No-factor polygons: **{sample['no_factor_polygons']:,}** /
+  **{_fmt(sample['no_factor_area_ha'], 1)} ha**.
+
+The main no-source class is irregular/uneven-aged stands whose `cl_age` is
+`JIN`, `VIN`, `JIR`, or `VIR` and whose `an_origine` is empty. Those stands do
+not carry a defensible single stand age for this pilot and are not assigned a
+factor.
+
+## 6. Verification
+
+- `curves.json` SHA-256 before/after:
+  `{verification['curve_arrays_sha256_before'][:16]}...` /
+  `{verification['curve_arrays_sha256_after'][:16]}...`;
+  unchanged: **{verification['curve_arrays_unchanged']}**.
+- Curve count: **{verification['curve_count']}**; all selected UIDs are in the
+  catalogue.
+- Factor range: **{verification['factor_min']:.3f}-{verification['factor_max']:.3f}**;
+  within 0-10: **{verification['factor_within_0_10']}**; no NaN:
+  **{verification['no_nan_factor']}**.
+- Area reconciliation: delta **{verification['area_delta_ha']:.9f} ha**.
+- Gross VRI volume reconciliation: input **{_fmt(verification['gross_volume_input_m3'], 1)} m3**,
+  output **{_fmt(verification['gross_volume_output_m3'], 1)} m3**.
+- Scaled volumes respect the 10 cap at the VRI age and rotation:
+  **{verification['scaled_le_cap_at_age']}** /
+  **{verification['scaled_le_cap_at_rotation']}**.
+
+## 7. Caveats and blocker
+
+1. **Basis proxy, not a QC observation.** `vmb_ha` is gross 9.1 cm; the
+   conversion uses the BC PSP 12.5/7.5 ratio table. QC PEP supplies a gross
+   merchantable 9 cm-top field, not net 12.5 cm; BFEC is net but its archived
+   evidence does not document a 12.5 cm top-diameter basis. The proxy must be
+   replaced by a QC-derived ratio before any province-wide claim.
+2. **One feuillet only.** The 21M sample is ~1.75 Mha, not the ~63 Mha
+   provincial product. Counts and volumes are pilot evidence, not a QC total.
+3. **Age is a class midpoint or origin year.** `cl_age` is a 20-year class;
+   irregular stands without a numeric class or origin year are excluded.
+4. **Partial-cut and residual stands.** `origine` values such as `CPR` may
+   describe a treatment year while `vmb_ha` includes residual volume; the VRI
+   age and the volume may not describe the same cohort. This is reported, not
+   corrected.
+5. **Curve assignment is an attribute join.** It uses BEC, species group,
+   type_ecologique, and age; it does not use a polygon-level BFEC crosswalk or
+   a spatial join. `bec_group` is the fallback for
+   `{sum(row['polygons'] for row in summary['join']['levels'] if row['match_level'] == 'bec_group'):,}`
+   polygons where the type-specific key is absent.
+6. **`conifer_mixed` ratio mapping.** The 15 `conifer_mixed` curves use the
+   `other_conifer` BC PSP group as a proxy; this is a mapping assumption, not a
+   measured mixed-conifer ratio.
+
+**Blocker for P9.3:** none for continuing the method pilot, but the QC basis
+proxy must be reviewed and either accepted as a national conversion rule or
+replaced with a QC-derived net 12.5 cm ratio before scaling. No BC P4 payload,
+WS4, chain v5.1, OSeCAN, or `data` submodule change was made.
+
+## 8. Artifacts
+
+- `tmp/qc_yield/p9_qc_pilot/qc_pilot_join.parquet` - one row per 21M polygon.
+- `tmp/qc_yield/p9_qc_pilot/qc_pilot_summary.json` - counts, factor tables,
+  volume table, verification.
+- `tmp/qc_yield/p9_qc_pilot/qc_ratio_table.csv` - BC PSP ratio by species
+  group/volume class and the mapping to QC curve groups.
+- `tmp/qc_yield/p9_qc_pilot/qc_pilot_panels.png` - factor and volume
+  diagnostics.
+- `notes/reports/p9.2-qc-pilot.md` - committed summary copy.
+- `workflows/national/vri_calibration/qc_pilot.py` - implementation.
+"""
+    output_path.write_text(report, encoding="utf-8")
+
+
+def _display_path(path: Path) -> str:
+    """Return a repository-relative path when possible."""
+    try:
+        return str(path.resolve().relative_to(REPO_ROOT))
+    except ValueError:
+        return str(path)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--gpkg",
+        type=Path,
+        default=DEFAULT_GPKG_PATH,
+        help="extracted 21M GeoPackage (default: output/work/PRODUITS_IEQM_21M.gpkg)",
+    )
+    parser.add_argument(
+        "--zip",
+        type=Path,
+        default=IEQM_ZIP_PATH,
+        help="archived 21M GeoPackage ZIP",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=DEFAULT_OUTPUT_DIR,
+        help="output directory",
+    )
+    parser.add_argument(
+        "--skip-panels",
+        action="store_true",
+        help="skip the PNG panel render",
+    )
+    return parser
+
+
+def run(args: argparse.Namespace) -> dict[str, Any]:
+    output_dir = Path(args.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    gpkg = _ensure_gpkg(Path(args.gpkg), Path(args.zip))
+
+    curve_hash_before = _sha256(CURVES_PATH)
+    curves = load_curves()
+    catalog, catalog_frame = load_catalog(curves)
+    lookup = build_lookup(catalog)
+    classifier = _load_stratum_classifier()
+    ratio_table, ratio_summary = _ratio_table_summary()
+    ratio_output = _ratio_table_output(ratio_table, catalog_frame)
+
+    frame = load_ieqm(gpkg)
+    frame = assign_curves(frame, catalog, lookup, classifier)
+    frame = convert_and_score(frame, catalog)
+    curve_hash_after = _sha256(CURVES_PATH)
+    frame = finalize_output(frame, catalog, curve_hash_before, curve_hash_after)
+
+    dbh_check = _dbh_threshold_check(frame)
+    summary = build_summary(
+        frame,
+        catalog_frame,
+        lookup,
+        ratio_summary,
+        dbh_check,
+        curve_hash_before,
+        curve_hash_after,
+    )
+
+    join_path = output_dir / "qc_pilot_join.parquet"
+    frame.to_parquet(join_path, index=False)
+    ratio_output.to_csv(output_dir / "qc_ratio_table.csv", index=False)
+    (output_dir / "qc_pilot_summary.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+    write_report(summary, output_dir / "REPORT_qc_pilot.md")
+    if not args.skip_panels:
+        write_panels(frame, output_dir / "qc_pilot_panels.png")
+
+    summary["artifacts"] = {
+        "join": _display_path(join_path),
+        "summary": _display_path(output_dir / "qc_pilot_summary.json"),
+        "ratio_table": _display_path(output_dir / "qc_ratio_table.csv"),
+        "report": _display_path(output_dir / "REPORT_qc_pilot.md"),
+        "panels": _display_path(output_dir / "qc_pilot_panels.png"),
+    }
+    (output_dir / "qc_pilot_summary.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+    return summary
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        summary = run(args)
+    except PilotError as error:
+        print(f"qc_pilot: {error}", file=sys.stderr)
+        return 2
+    sample = summary["sample"]
+    factor = summary["factor"]["area_weighted"]
+    print(
+        "qc_pilot: "
+        f"{sample['polygons']:,} polygons / {sample['area_ha']:,.1f} ha; "
+        f"eligible {sample['eligible_polygons']:,} / "
+        f"{sample['eligible_area_ha']:,.1f} ha; "
+        f"factor median {factor['median']:.3f}, p90 {factor['p90']:.3f}, "
+        f"cap {100 * factor['share_at_cap']:.2f}%"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

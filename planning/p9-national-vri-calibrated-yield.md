@@ -5,7 +5,7 @@
 | Phase | P9 |
 | Parent issue | #40 (open) |
 | Branch | `feature/p9-national-vri-calibrated-yield` |
-| Status | active; P9.1 inventory complete and awaiting review; P9.2-P9.5 not started |
+| Status | active; P9.1 reviewed and accepted 2026-12-06; P9.2 QC pilot complete and awaiting review; P9.3-P9.5 not started |
 | Predecessor | P4 BC/QC yield-curve sufficiency (closed; PR #38 squash-merged as `8c52cec`) |
 | Governing decision | Option A stand-level calibration accepted 2026-12-06 |
 
@@ -58,7 +58,7 @@ change the BC payload.
 
 ### P9.1 Inventory provincial/territorial VRI volume fields
 
-Child issue: #41. Status: inventory complete 2026-12-06, awaiting review.
+Child issue: #41. Status: inventory complete and reviewed 2026-12-06.
 
 - Search `data/`, `data/manifests/`, `metadata/source-inventory.csv`, `docs/`,
   and `planning/` for VRI or provincial/territorial forest-inventory layers.
@@ -67,9 +67,13 @@ Child issue: #41. Status: inventory complete 2026-12-06, awaiting review.
 - Name every missing jurisdiction and every non-conforming volume basis.
 - No downloads. No data-submodule, model, portal, WS4, chain, or OSeCAN change.
 - Deliverable: `notes/reports/p9.1-vri-inventory.md`.
-- Gate: P9.1 must be reviewed before P9.2 starts.
+- Gate: P9.1 must be reviewed before P9.2 starts; reviewed and accepted
+  2026-12-06.
 
 ### P9.2 One-province pilot
+
+Status: complete 2026-12-06 and awaiting review. Decision: Option 1
+(documented, non-province-specific basis conversion) approved; QC first.
 
 - Select one non-BC jurisdiction from the P9.1 review. The first choice is a
   jurisdiction whose inventory already provides net merchantable 12.5 cm volume
@@ -83,6 +87,17 @@ Child issue: #41. Status: inventory complete 2026-12-06, awaiting review.
   are unchanged.
 - Deliverables: pilot join, summary statistics, validation checks, and a short
   pilot report. No page or chain integration yet.
+- Implementation: `workflows/national/vri_calibration/qc_pilot.py`.
+  Outputs: `tmp/qc_yield/p9_qc_pilot/` (`qc_pilot_join.parquet`,
+  `qc_pilot_summary.json`, `qc_ratio_table.csv`, `REPORT_qc_pilot.md`,
+  `qc_pilot_panels.png`). Committed summary:
+  `notes/reports/p9.2-qc-pilot.md`.
+- Pilot result: 256,992 polygons / 1,747,151.9 ha sample; 119,243 eligible
+  polygons / 672,425.7 ha (60.4% of the volume-bearing area); factor median
+  2.650, p90 5.810, 69.1% of eligible area above 2, 40.0% above 3, 2.13% at
+  the 10 cap; VRI net 55.659 Mm3; scaled 55.179 Mm3 at the VRI age and
+  105.730 Mm3 at rotation. Basis source `bc_psp_proxy`; raw curve hash
+  unchanged.
 
 ### P9.3 Scale to all jurisdictions with usable VRI
 
@@ -145,8 +160,9 @@ and NS (`TOTMRVOL`) expose merchantable volume on non-conforming bases; PE
 access-gated; NB and YT are referenced but not inventoried in the repository;
 NU has no territorial forest inventory.
 
-**P9.2 does not start from this inventory alone.** The next step is a review
-decision on one of:
+**Decision (2026-12-06).** P9.1 was reviewed and accepted; Option 1 approved a
+documented, non-province-specific basis conversion, with QC as the first pilot
+jurisdiction. P9.2 is complete and awaiting review. The review options were:
 
 - approve a documented, non-province-specific basis conversion for a candidate
   such as QC, SK, or NS;
@@ -155,7 +171,8 @@ decision on one of:
 - run a BC method-control pilot and defer national scaling until a conforming
   non-BC layer is available.
 
-The decision must be recorded on #41/#40 before P9.2 work begins.
+The decision is recorded on #41/#40. QC uses `bc_psp_proxy` because no QC net
+12.5 cm field is present; this must be reviewed before P9.3 scaling.
 
 ## 7. Acceptance criteria
 
@@ -186,12 +203,18 @@ The decision must be recorded on #41/#40 before P9.2 work begins.
 ## 9. Artifacts
 
 - `notes/reports/p9.1-vri-inventory.md` - inventory and usability gate.
+- `notes/reports/p9.2-qc-pilot.md` - QC basis-conversion pilot summary.
+- `workflows/national/vri_calibration/qc_pilot.py` - pilot implementation.
 - `planning/p9-national-vri-calibrated-yield.md` - this plan.
 - `ROADMAP.md`, `CHANGE_LOG.md` - phase status and audit trail.
-- Future P9.2-P9.5 artifacts to be named in their child issues.
+- Future P9.3-P9.5 artifacts to be named in their child issues.
 
 ## 10. Status log
 
 - 2026-12-06: P9 activated; parent #40 and child #41 created; branch
   `feature/p9-national-vri-calibrated-yield` opened; P9.1 inventory completed
   and awaiting review; P9.2 not started.
+- 2026-12-06: P9.1 reviewed and accepted. Option 1 (documented,
+  non-province-specific basis conversion) approved with QC first. P9.2 QC
+  basis-conversion pilot completed and awaiting review; basis source
+  `bc_psp_proxy`; raw curves unchanged; P9.3-P9.5 not started.

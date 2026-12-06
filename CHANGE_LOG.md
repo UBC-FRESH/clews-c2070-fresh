@@ -2,6 +2,22 @@
 
 ## 2026-12-06
 
+- **P9.2 QC basis-conversion pilot completed (2026-12-06).** Option 1
+  (documented, non-province-specific basis conversion) was approved after P9.1
+  review, with QC first. The pilot joins the 21M IEQM sample to the final 674
+  QC curves by BEC, species group, `type_ecologique`, and age; converts
+  `vmb_ha` gross 9.1 cm to net 12.5 cm with the flagged `bc_psp_proxy` (BC PSP
+  12.5/7.5 ratio table, 52 cells / 21,066 visits); and applies
+  `clip(VRI_net/curve_net, 0, 10)`. Results: 256,992 polygons / 1,747,151.9 ha;
+  119,243 eligible polygons / 672,425.7 ha (60.4% of the volume-bearing area);
+  factor median 2.650, p90 5.810, 69.1% above 2, 40.0% above 3, 2.13% at the
+  10 cap; VRI net 55.659 Mm3; scaled 55.179 Mm3 at the VRI age and 105.730 Mm3
+  at rotation. Raw QC curve SHA-256 is unchanged; area, gross volume, factor
+  range, and no-NaN checks pass. Implementation:
+  `workflows/national/vri_calibration/qc_pilot.py`; outputs:
+  `tmp/qc_yield/p9_qc_pilot/`; committed summary:
+  `notes/reports/p9.2-qc-pilot.md`. No model, portal, WS4, chain, OSeCAN, or
+  data-submodule change; no tag or release. P9.3-P9.5 not started.
 - **P9 activated: national VRI-calibrated yield layer (2026-12-06).** Parent
   issue #40 and child issue #41 (P9.1) were created; branch
   `feature/p9-national-vri-calibrated-yield` was opened from `main`. P9 extends
