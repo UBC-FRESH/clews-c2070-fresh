@@ -2,6 +2,46 @@
 
 ## 2026-12-06
 
+- **P9.3 group CMAI-window decision gate and review hardening (2026-12-06;
+  awaiting review).** The P9.3 decision gate is now the group CMAI-window
+  level check, not the age-100/class tables. The group targets are
+  **spruce_fir 85**, **deciduous 60**, pine 60, larch 90, conifer_mixed 60;
+  **spruce_fir and deciduous are the decision groups**, primary window **±10
+  years**, with ±5/±20 sensitivity. For each eligible polygon,
+  `curve_at_group_cmai = np.interp(group_target_cmai, 1..200,
+  chosen_volume)` and `ratio_at_group_cmai = vmb_ha / curve_at_group_cmai`.
+  Primary ±10-year result: spruce_fir 7,356 polygons / 42,863.8 ha, median
+  1.5999, p10 0.9240, p90 2.2337, area-weighted median 1.6131, total ratio
+  1.5954; deciduous 6,118 polygons / 36,946.6 ha, median 1.0756, p10 0.6827,
+  p90 1.4759, area-weighted median 1.0807, total ratio 1.0478. ±5 sensitivity:
+  spruce_fir 5,649 polygons / 33,016.7 ha, median 1.6157, total ratio 1.6090;
+  deciduous 20 polygons / 152.2 ha, median 1.3119, total ratio 1.2632 (thin
+  window because 20-year class midpoints leave few stands within 55-65).
+  ±20 sensitivity: spruce_fir 30,881 polygons / 191,087.8 ha, median 1.7448,
+  total ratio 1.7276; deciduous 6,207 polygons / 37,444.8 ha, median 1.0762,
+  total ratio 1.0487. Supporting ±10 groups: pine 882 polygons, median 2.4434,
+  total ratio 2.3421; larch 0; conifer_mixed 278 polygons, median 1.1084,
+  total ratio 1.1070. The at-VRI-age, exact age-100 (median 1.4537, n=185),
+  and age-class-90/110 tables are supporting diagnostics only; class 110
+  remains empty in the 21M sample. New decision plot:
+  `tmp/qc_yield/qc_vri_level_check/qc_vri_cmai_window.png` (display-clipped
+  0-4, statistics unclipped).
+  Review hardening in `qc_vri_level_check.py`: assigned UIDs are checked
+  against the 674-curve catalogue with an `assigned_uid_missing` exclusion
+  path; class-90/110 rows are asserted at age 90.0/110.0; catalogue size and
+  200-point chosen arrays are asserted before interpolation/V100; `superficie`
+  is required finite and non-negative; cohort loss counts are broken down by
+  `no_volume`, `no_age`, `curve_zero_at_vri_age`, and `curve_zero_v100`.
+  P9.2 `qc_front_end_check.py` now checks `J = argmax(raw_volume)+1`
+  (660/674 match; 14 mismatches, all labelled `construction=fixed_join`),
+  requires `c2_gap_at_J >= 0` (674/674), and cross-checks metrics/prior
+  `prior_area` (674/674 match; max absolute difference 4.84e-7 ha). Raw curve
+  hashes unchanged; no curve arrays written; no factor, scaling, or basis
+  conversion; P9.4 lock not started. Durable P9.3 report:
+  `notes/reports/p9.3-qc-vri-check.md`; P9.2 report:
+  `notes/reports/p9.2-qc-front-end.md`. No model, portal, WS4, chain, OSeCAN,
+  or data-submodule change; no tag, merge, or issue close.
+
 - **P9.3 QC VRI level check completed (2026-12-06; awaiting review).**
   New `workflows/national/vri_calibration/qc_vri_level_check.py` reuses only
   the join helpers from `qc_pilot.py`; the basis conversion is quarantined and

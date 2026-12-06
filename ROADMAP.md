@@ -5,7 +5,7 @@
 | Phase | Parent issue | Branch | Status |
 | --- | --- | --- | --- |
 | P4 BC/QC yield-curve sufficiency | #32 (closed 2026-12-06) | `feature/p4-bc-qc-yield-curve` (deleted after merge) | complete (PR #38 squash-merged as `8c52cec` on 2026-12-06; no tag/release) |
-| P9 National VRI-calibrated yield layer | #40 (open) | `feature/p9-national-vri-calibrated-yield` | active (P9.1 accepted 2026-12-06; P9.2 reset to QC front-end verification and verified 2026-12-06, awaiting review; P9.3 QC VRI level check implemented 2026-12-06, awaiting user review; P9.4 lock not started; P9.5 closeout; no Option A calibration, basis conversion, scaling, tag, or merge) |
+| P9 National VRI-calibrated yield layer | #40 (open) | `feature/p9-national-vri-calibrated-yield` | active (P9.1 accepted 2026-12-06; P9.2 reset to QC front-end verification and verified 2026-12-06, awaiting review; P9.3 QC VRI level check implemented 2026-12-06 with the decision gate revised to the spruce_fir/deciduous group CMAI ±10-year window, awaiting user review; P9.4 lock not started; P9.5 closeout; no Option A calibration, basis conversion, scaling, tag, or merge) |
 
 This map covers phases on the UBC-FRESH phase/task workflow surface. Legacy
 phases below keep their historical inline parent and branch metadata.
@@ -364,7 +364,8 @@ Branch: `feature/p9-national-vri-calibrated-yield`
 Planning: `planning/p9-national-vri-calibrated-yield.md`
 Status: active (P9.1 accepted 2026-12-06; P9.2 reset to QC front-end
 verification and verified 2026-12-06, awaiting review; P9.3 QC VRI level check
-implemented 2026-12-06, awaiting user review; P9.4 lock not started; P9.5
+implemented 2026-12-06 and revised to the spruce_fir/deciduous group CMAI
+±10-year decision window, awaiting user review; P9.4 lock not started; P9.5
 closeout. No Option A per-polygon calibration, no basis conversion, no scaling,
 no tag or merge.)
 
@@ -406,33 +407,38 @@ P9.4.
   p10 0.7621, p90 0.9915; 531 type-ecologique targets and 143 documented
   group-province fallbacks (85 low PEP domain, 58 no PEP domain); 47 stale
   embedded `metrics.valid` fields reported while the authoritative
-  `metrics.csv`/`tail_status` are valid. Raw QC catalogue hash unchanged; no
+  `metrics.csv`/`tail_status` are valid. Hardened checks: `J = argmax(raw)+1`
+  660/674 (14 labelled fixed-join mismatches), `c2_gap_at_J >= 0` 674/674, and
+  metrics/prior `prior_area` 674/674. Raw QC catalogue hash unchanged; no
   curve arrays written. Committed report:
   `notes/reports/p9.2-qc-front-end.md`; machine outputs under
   `tmp/qc_yield/qc_front_end_check/`. Awaiting review. The earlier
   `qc_pilot.py`/BFEC-net/gross-QC/BC-proxy outputs are a quarantined diagnostic
   negative result, not calibration.
 - [x] P9.3 QC VRI level check (implemented 2026-12-06; awaiting user review).
-  Join the QC 21M IEQM sample to the 674 curve keys with the existing
-  `qc_pilot` hierarchy (exact BEC + group + type-ecologique where available,
-  then BEC + group, group, group-province), assign one curve per polygon by
-  closest target and the estate-join tie-break, and report the at-VRI-age
-  ratio (BC-comparable) plus the exact age-100 cohort (VRI age 91-110, V100
-  curve). Age-class 90/110 are evaluated at their own midpoints 90/110, not
-  V100, and are reported separately. Result: 256,992 polygons /
-  1,747,151.9 ha; 189,818 positive `vmb_ha`; 119,243 matched and eligible
-  (672,425.7 ha, 46 unique curves); 67,174 `no_volume` and 70,575 `no_age`
-  exclusions. At-VRI-age median 2.2272, p10 1.1151, p90 3.8647, mean 2.4981,
-  area-weighted mean 2.4339, area-weighted median 2.1845, total ratio 1.9899.
-  Exact age-100: 185 eligible (of 215 meeting the definition), median 1.4537,
-  p10 0.9934, p90 1.9052, total ratio 1.4018. Age-class 90 at midpoint 90:
-  4,467 polygons, median 1.3182, p10 0.6937, p90 2.0421, area-weighted median
-  1.3295, total ratio 1.2973. Age-class 110 at midpoint 110: zero polygons in
-  the sample; empty cohort reported, not pooled. 1:1 plots
-  and per-polygon join written under `tmp/qc_yield/qc_vri_level_check/`.
+  Decision gate: group CMAI-window ratio for **spruce_fir at CMAI 85** and
+  **deciduous at CMAI 60**, primary **±10 years**; pine/larch/conifer_mixed
+  supporting. The exact age-100 and age-class 90/110 tables are supporting
+  diagnostics only. Result: 256,992 polygons / 1,747,151.9 ha; 189,818 positive
+  `vmb_ha`; 119,243 matched and eligible (672,425.7 ha, 46 unique curves);
+  67,174 `no_volume` and 70,575 `no_age` exclusions. Primary ±10:
+  spruce_fir 7,356 polygons / 42,863.8 ha, median 1.5999, p10 0.9240, p90
+  2.2337, area-weighted median 1.6131, total ratio 1.5954; deciduous 6,118
+  polygons / 36,946.6 ha, median 1.0756, p10 0.6827, p90 1.4759,
+  area-weighted median 1.0807, total ratio 1.0478. Sensitivity ±5: spruce_fir
+  median 1.6157, total ratio 1.6090; deciduous 20 polygons, median 1.3119,
+  total ratio 1.2632 (thin window). Sensitivity ±20: spruce_fir median 1.7448,
+  total ratio 1.7276; deciduous median 1.0762, total ratio 1.0487. Supporting
+  diagnostics: at-VRI-age median 2.2272, total ratio 1.9899; exact age-100
+  median 1.4537 (185 eligible), total ratio 1.4018; age-class 90 median 1.3182;
+  age-class 110 empty. Hardened assigned-UID/catalogue/class-age/area/cohort
+  checks; P9.2 now checks J=argmax(raw)+1 (660/674 match, 14 labelled fixed
+  joins), non-negative C2, and metrics/prior `prior_area` (674/674 match).
+  1:1 plots and per-polygon join under `tmp/qc_yield/qc_vri_level_check/`.
   Raw curve hashes unchanged; no factor, scaling, or basis conversion. Durable
-  report: `notes/reports/p9.3-qc-vri-check.md`. Gate: user reviews the table and
-  plots and says "looks ok" before P9.4 lock; P9.4 is not started.
+  report: `notes/reports/p9.3-qc-vri-check.md`. Gate: user accepts the
+  spruce_fir and deciduous ±10-year ratios before P9.4 lock; P9.4 is not
+  started.
 - [ ] P9.4 Lock. Freeze the 674-curve QC set after the P9.3 gate; record the
   curve payload SHA-256, raw catalogue hash, curve count, and accepted evidence
   in `notes/reports/p9.4-qc-curve-lock.md` and
@@ -455,11 +461,13 @@ Acceptance criteria:
   present and the 143 group-province fallbacks are labelled. The 61 proxy flags,
   14 fixed joins, V100 chosen/raw, and CMAI target error are reported; raw
   curve hash is unchanged and no curve array is written.
-- P9.3 joins the QC 21M VRI and reports at-VRI-age ratios, the exact age-100
-  ratio, and age-class-90/110 ratios at their own midpoint ages
-  (median/p10/p90/area-weighted, sample size, 1:1 plots); it labels the
-  VRI-merchantable vs RSYC-total basis difference as a caveat and receives
-  "looks ok" from the user before lock.
+- P9.3 joins the QC 21M VRI and reports the group CMAI-window ratios for
+  spruce_fir at CMAI 85 and deciduous at CMAI 60, primary ±10 years with
+  ±5/±20 sensitivity (median/p10/p90/area-weighted, sample size, plots). The
+  other groups are supporting, and at-VRI-age/exact-age-100/age-class tables
+  are supporting diagnostics. It labels the VRI-merchantable vs RSYC-total
+  basis difference as a caveat and receives "looks ok" on the
+  spruce_fir/deciduous ratios before lock.
 - P9.4 records a reproducible lock hash and does not edit the curve arrays after
   lock.
 - P9.5 reconciles documentation and issues; no merge, tag, release, or issue

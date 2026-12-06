@@ -31,6 +31,9 @@ Checks
 7. V100 chosen/raw ratio distribution overall and by group; chosen-vs-target
    CMAI age error distribution.
 8. Counts of the inflection proxy flags and fixed-join constructions.
+9. ``J = argmax(raw_volume) + 1``; mismatches are reported and fail unless
+   they are the labelled ``construction = fixed_join`` curves.
+10. ``c2_gap_at_J >= 0`` and metrics/prior ``prior_area`` consistency.
 
 Inputs
 ------
@@ -302,12 +305,15 @@ def build_curve_rows(
         J = parse_int(metric["J"], "J", uid)
         if not 1 <= J <= CURVE_POINTS:
             raise VerificationError(f"UID {uid}: J={J} is outside 1..{CURVE_POINTS}")
+        J_expected = int(np.argmax(raw)) + 1
+        J_matches_expected = J == J_expected
         target = parse_float(metric["target_cmai_age_years"], "target_cmai_age", uid)
         prior_target = parse_float(
             prior["target_cmai_age_years"], "prior_target_cmai_age", uid
         )
         chosen_cmai = parse_int(metric["cmai_age_years"], "cmai_age_years", uid)
         c2_gap = parse_float(metric["c2_gap_at_J"], "c2_gap_at_J", uid)
+        c2_nonnegative = c2_gap >= 0.0
         inflections = parse_int(metric["inflections"], "inflections", uid)
         raw_exact = parse_bool(metric["raw_exact"], "raw_exact", uid)
         valid = parse_bool(metric["valid"], "valid", uid)
@@ -319,6 +325,13 @@ def build_curve_rows(
         prior_basis_source = str(prior["prior_basis"]).strip()
         fallback_reason = str(prior["fallback_reason"]).strip()
         prior_area = parse_float(metric["prior_area"], "prior_area", uid)
+        prior_area_source = parse_float(
+            prior["prior_area"], "prior_area_source", uid
+        )
+        prior_area_matches = bool(
+            abs(prior_area - prior_area_source)
+            <= max(1e-6, 1e-9 * abs(prior_area_source))
+        )
 
         backend_gap = float(np.max(np.abs(chosen[J - 1 :] - raw[J - 1 :])))
         v100_raw = float(raw[CURVE_POINTS // 2 - 1])
@@ -372,12 +385,15 @@ def build_curve_rows(
                 "uid": uid,
                 "group": str(metric["group"]).strip(),
                 "J": J,
+                "J_expected": J_expected,
+                "J_matches_expected": J_matches_expected,
                 "raw_nonnegative_finite": True,
                 "chosen_nonnegative_finite": True,
                 "backend_max_abs_gap": backend_gap,
                 "backend_within_1e6": backend_gap <= BACKEND_TOLERANCE,
                 "raw_exact_metric": raw_exact,
                 "c2_gap_at_J": c2_gap,
+                "c2_nonnegative": c2_nonnegative,
                 "c2_within_1e8": c2_gap <= C2_TOLERANCE,
                 "inflections": inflections,
                 "proxy_flag": proxy_flag,
@@ -393,6 +409,8 @@ def build_curve_rows(
                 "v100_chosen_m3ha": v100_chosen,
                 "v100_ratio": v100_ratio,
                 "prior_area_ha": prior_area,
+                "prior_area_source_ha": prior_area_source,
+                "prior_area_matches": prior_area_matches,
                 "fallback_reason": fallback_reason,
                 "tail_status_matches_metrics": tail_matches,
                 "embedded_metrics_match": embedded_matches,
@@ -486,6 +504,73 @@ def evaluate_checks(
         f"{len(rows) - len(bad_c2)}/{len(rows)} <= {C2_TOLERANCE:g}; "
         f"max gap = {max_c2:.3g}",
         bad_c2,
+    )
+
+    j_mismatch = [
+        row["uid"] for row in rows if not bool(row["J_matches_expected"])
+    ]
+    bad_j = [
+        row["uid"]
+        for row in rows
+        if not bool(row["J_matches_expected"])
+        and row["construction"] != "fixed_join"
+    ]
+    if bad_j:
+        j_detail = (
+            f"{len(bad_j)} non-fixed-join mismatches; "
+            f"{len(j_mismatch)} total mismatches"
+        )
+    elif j_mismatch:
+        j_detail = (
+            f"{len(rows) - len(j_mismatch)}/{len(rows)} match "
+            "argmax(raw_volume)+1; "
+            f"{len(j_mismatch)} labelled fixed_join mismatches"
+        )
+    else:
+        j_detail = (
+            f"{len(rows)}/{len(rows)} match argmax(raw_volume)+1"
+        )
+    record_check(
+        checks,
+        failures,
+        warnings,
+        "j_expected_argmax",
+        "fail" if bad_j else ("warn" if j_mismatch else "pass"),
+        j_detail,
+        j_mismatch,
+    )
+
+    bad_c2_negative = [
+        row["uid"] for row in rows if not bool(row["c2_nonnegative"])
+    ]
+    min_c2 = min(float(row["c2_gap_at_J"]) for row in rows)
+    record_check(
+        checks,
+        failures,
+        warnings,
+        "c2_nonnegative",
+        "fail" if bad_c2_negative else "pass",
+        f"{len(rows) - len(bad_c2_negative)}/{len(rows)} >= 0; "
+        f"min gap = {min_c2:.3g}",
+        bad_c2_negative,
+    )
+
+    bad_prior_area = [
+        row["uid"] for row in rows if not bool(row["prior_area_matches"])
+    ]
+    max_prior_area_gap = max(
+        abs(float(row["prior_area_ha"]) - float(row["prior_area_source_ha"]))
+        for row in rows
+    )
+    record_check(
+        checks,
+        failures,
+        warnings,
+        "prior_area_consistency",
+        "fail" if bad_prior_area else "pass",
+        f"{len(rows) - len(bad_prior_area)}/{len(rows)} match; "
+        f"max |metrics - prior| = {max_prior_area_gap:.3g} ha",
+        bad_prior_area,
     )
 
     bad_inflections = [
@@ -811,6 +896,21 @@ def build_summary(
             "raw_backend_exact": sum(row["backend_within_1e6"] for row in rows),
             "raw_exact_metric": sum(row["raw_exact_metric"] for row in rows),
             "c2_within_tolerance": sum(row["c2_within_1e8"] for row in rows),
+            "c2_nonnegative": sum(row["c2_nonnegative"] for row in rows),
+            "j_matches_expected": sum(
+                row["J_matches_expected"] for row in rows
+            ),
+            "j_expected_mismatch": sum(
+                not row["J_matches_expected"] for row in rows
+            ),
+            "j_expected_mismatch_fixed_join": sum(
+                not row["J_matches_expected"]
+                and row["construction"] == "fixed_join"
+                for row in rows
+            ),
+            "prior_area_matches": sum(
+                row["prior_area_matches"] for row in rows
+            ),
             "inflections_in_2_3": sum(
                 row["inflections"] in VALID_INFLECTIONS for row in rows
             ),
@@ -893,10 +993,13 @@ METRIC_FIELDS = (
     "uid",
     "group",
     "J",
+    "J_expected",
+    "J_matches_expected",
     "backend_max_abs_gap",
     "backend_within_1e6",
     "raw_exact_metric",
     "c2_gap_at_J",
+    "c2_nonnegative",
     "c2_within_1e8",
     "inflections",
     "proxy_flag",
@@ -912,6 +1015,8 @@ METRIC_FIELDS = (
     "v100_chosen_m3ha",
     "v100_ratio",
     "prior_area_ha",
+    "prior_area_source_ha",
+    "prior_area_matches",
     "fallback_reason",
     "tail_status_matches_metrics",
     "embedded_metrics_match",

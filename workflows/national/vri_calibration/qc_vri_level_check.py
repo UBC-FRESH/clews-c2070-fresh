@@ -10,8 +10,15 @@ and, for the exact age-100 cohort only,
 
     ratio_v100 = VRI vmb_ha / chosen curve volume at age 100.
 
-The age-class 90 and age-class 110 cohorts are **not** age-100 cohorts.  They
-are compared at their own class midpoints:
+The P9.3 decision gate is the group CMAI-window comparison:
+
+    ratio_at_group_cmai = VRI vmb_ha / chosen curve volume at the group CMAI
+    target (spruce_fir 85, deciduous 60, pine 60, larch 90, conifer_mixed 60)
+
+with the primary window ``|VRI age - group CMAI| <= 10`` years.  Spruce-fir and
+deciduous are the decision groups; the other groups are supporting only.  The
+age-class 90 and age-class 110 cohorts are **not** age-100 cohorts and are
+supporting diagnostics; they are compared at their own class midpoints:
 
     ratio_at_class_age = VRI vmb_ha / chosen curve volume at age 90 or 110.
 
@@ -106,7 +113,23 @@ EXACT_COHORT = "age_100_exact_91_110"
 CLASS_90_COHORT = "age_class_90_midpoint_90"
 CLASS_110_COHORT = "age_class_110_midpoint_110"
 GROUP_ORDER = ("spruce_fir", "pine", "deciduous", "larch", "conifer_mixed")
+
+# BFEC group CMAI targets from tmp/qc_yield/qc_layer_stratum/REPORT.md.
+GROUP_CMAI_TARGET = {
+    "spruce_fir": 85,
+    "deciduous": 60,
+    "pine": 60,
+    "larch": 90,
+    "conifer_mixed": 60,
+}
+DECISION_GROUPS = ("spruce_fir", "deciduous")
+CMAI_WINDOWS = (5, 10, 20)
+PRIMARY_CMAI_WINDOW = 10
+CMAI_PLOT_RATIO_CLIP = (0.0, 4.0)
+STRATUM_REPORT_PATH = REPO_ROOT / "tmp/qc_yield/qc_layer_stratum/REPORT.md"
+
 EXCLUSION_ORDER = (
+    "assigned_uid_missing",
     "no_volume",
     "no_age",
     "group_unmapped",
@@ -114,11 +137,12 @@ EXCLUSION_ORDER = (
     "type_missing",
     "no_curve_candidate",
     "age_out_of_range",
-    "curve_zero_at_age",
+    "curve_zero_at_vri_age",
 )
 TABLE_FIELDS = (
     "comparison",
     "cohort",
+    "window_years",
     "group",
     "polygons",
     "area_ha",
@@ -331,6 +355,13 @@ def _age_class_text(value: Any) -> str:
     return text.removesuffix(".0")
 
 
+def _require_curve_length(chosen: np.ndarray, uid: str) -> None:
+    _require(
+        len(chosen) == CURVE_POINTS,
+        f"curve {uid} has {len(chosen)} chosen points, expected {CURVE_POINTS}",
+    )
+
+
 def _assign_curve_volumes(
     frame: pd.DataFrame, catalog: dict[str, Any]
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -342,9 +373,119 @@ def _assign_curve_volumes(
         if not key or key not in catalog:
             continue
         chosen = catalog[key].chosen_volume
+        _require_curve_length(chosen, key)
         curve_at_age[positions] = np.interp(ages[positions], AGES, chosen)
         curve_v100[positions] = float(chosen[CURVE_POINTS // 2 - 1])
     return curve_at_age, curve_v100
+
+
+def _group_cmai_curve_values(
+    frame: pd.DataFrame, catalog: dict[str, Any]
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return each polygon's group CMAI target and curve value at that target."""
+    targets = frame["group"].map(GROUP_CMAI_TARGET).to_numpy(dtype=float)
+    curve_at_target = np.full(len(frame), np.nan, dtype=float)
+    for uid, positions in frame.groupby("assigned_qc_uid", sort=False).indices.items():
+        key = str(uid).strip()
+        if not key or key not in catalog:
+            continue
+        chosen = catalog[key].chosen_volume
+        _require_curve_length(chosen, key)
+        target_values = targets[positions]
+        target_mask = np.isfinite(target_values)
+        curve_at_target[positions[target_mask]] = np.interp(
+            target_values[target_mask], AGES, chosen
+        )
+    return targets, curve_at_target
+
+
+def _cohort_loss_breakdown(
+    frame: pd.DataFrame,
+    definition_mask: np.ndarray,
+    included_mask: np.ndarray,
+    *,
+    exact: bool,
+    v100_positive: np.ndarray,
+) -> dict[str, Any]:
+    """Count why rows that meet a cohort definition were not included."""
+    reasons = frame.loc[definition_mask, "exclusion_reason"].value_counts().to_dict()
+    no_curve_reasons = (
+        "group_unmapped",
+        "bec_unmapped",
+        "type_missing",
+        "no_curve_candidate",
+    )
+    no_volume = int(reasons.get("no_volume", 0))
+    no_age = int(reasons.get("no_age", 0))
+    assigned_missing = int(reasons.get("assigned_uid_missing", 0))
+    no_curve = int(sum(reasons.get(reason, 0) for reason in no_curve_reasons))
+    curve_zero_at_vri_age = int(reasons.get("curve_zero_at_vri_age", 0))
+    assigned_mask = (
+        frame["assigned_qc_uid"].fillna("").astype(str).ne("").to_numpy()
+    )
+    v100_zero_diagnostic = int(
+        (definition_mask & assigned_mask & ~v100_positive).sum()
+    )
+    v100_exclusion = 0
+    if exact:
+        eligible_reason = (frame["exclusion_reason"] == "eligible").to_numpy()
+        v100_exclusion = int(
+            (
+                definition_mask
+                & ~included_mask
+                & eligible_reason
+                & ~v100_positive
+            ).sum()
+        )
+    included = int(included_mask.sum())
+    total = int(definition_mask.sum())
+    accounted = (
+        included
+        + no_volume
+        + no_age
+        + assigned_missing
+        + no_curve
+        + curve_zero_at_vri_age
+        + v100_exclusion
+    )
+    return {
+        "definition_polygons": total,
+        "included_polygons": included,
+        "no_volume": no_volume,
+        "no_age": no_age,
+        "assigned_uid_missing": assigned_missing,
+        "no_assigned_curve": no_curve,
+        "curve_zero_at_vri_age": curve_zero_at_vri_age,
+        "curve_zero_v100": v100_exclusion if exact else v100_zero_diagnostic,
+        "curve_zero_v100_diagnostic": v100_zero_diagnostic,
+        "curve_zero_v100_is_diagnostic": not exact,
+        "other": max(0, total - accounted),
+    }
+
+
+def _group_cmai_window_rows(
+    frame: pd.DataFrame, window_years: int
+) -> list[dict[str, Any]]:
+    mask_column = f"in_group_cmai_window_{window_years}"
+    ordered_groups = (
+        *DECISION_GROUPS,
+        *(group for group in GROUP_ORDER if group not in DECISION_GROUPS),
+    )
+    rows: list[dict[str, Any]] = []
+    for group in ordered_groups:
+        part = frame.loc[(frame["group"] == group) & frame[mask_column]]
+        stats = _stats(part, "ratio_at_group_cmai", "curve_at_group_cmai")
+        stats.update(
+            {
+                "comparison": "group_cmai_window",
+                "cohort": f"window_pm_{window_years}",
+                "window_years": window_years,
+                "group": group,
+                "decision_group": group in DECISION_GROUPS,
+            }
+        )
+        rows.append(stats)
+    return rows
 
 
 def _markdown_table(headers: list[str], rows: list[list[Any]]) -> str:
@@ -389,8 +530,30 @@ def _stats_rows_for_report(rows: list[dict[str, Any]]) -> list[list[Any]]:
     ]
 
 
+def _window_rows_for_report(rows: list[dict[str, Any]]) -> list[list[Any]]:
+    return [
+        [
+            row["group"],
+            "decision" if row["decision_group"] else "supporting",
+            f"{row['polygons']:,}",
+            _number(row["area_ha"], 1),
+            _number(row["median"]),
+            _number(row["p10"]),
+            _number(row["p90"]),
+            _number(row["mean"]),
+            _number(row["area_weighted_mean"]),
+            _number(row["area_weighted_median"]),
+            _integer(row["vri_m3"]),
+            _integer(row["curve_m3"]),
+            _number(row["total_ratio"]),
+        ]
+        for row in rows
+    ]
+
+
 def _build_report(summary: dict[str, Any]) -> str:
     comparisons = summary["comparisons"]
+    group_cmai = comparisons["group_cmai_window"]
     sample = summary["sample"]
     join = summary["join"]
     inputs = summary["inputs"]
@@ -427,6 +590,16 @@ def _build_report(summary: dict[str, Any]) -> str:
             f"{sample['eligible_polygons']:,}",
             _number(sample["eligible_area_ha"], 1),
         ],
+        [
+            "assigned UID missing from catalogue",
+            f"{sample['assigned_missing_polygons']:,}",
+            _number(sample["assigned_missing_area_ha"], 1),
+        ],
+        [
+            "group CMAI-window ready",
+            f"{sample['group_cmai_ready_polygons']:,}",
+            _number(sample["group_cmai_ready_area_ha"], 1),
+        ],
     ]
     age_source_rows = [
         [row["age_source"], f"{row['polygons']:,}", _number(row["area_ha"], 1)]
@@ -453,6 +626,43 @@ def _build_report(summary: dict[str, Any]) -> str:
         ]
         for name, info in verification["hashes_before_after"].items()
     ]
+    primary_rows = group_cmai["windows"][str(PRIMARY_CMAI_WINDOW)]
+    window5_rows = group_cmai["windows"][str(CMAI_WINDOWS[0])]
+    deciduous_pm5 = next(
+        row for row in window5_rows if row["group"] == "deciduous"
+    )
+    larch_primary = next(
+        row for row in primary_rows if row["group"] == "larch"
+    )
+    decision_primary = [row for row in primary_rows if row["decision_group"]]
+    supporting_primary = [
+        row for row in primary_rows if not row["decision_group"]
+    ]
+    cmai_clip_counts = summary["plots"]["cmai_window"]["clip_counts"]
+    cmai_clip_note = "; ".join(
+        f"{group}: {counts['below']} below, {counts['above']} above "
+        f"({counts['share_outside']:.3%})"
+        for group, counts in cmai_clip_counts.items()
+    )
+    cohort_loss_rows = []
+    for label, key in (
+        ("exact age 91-110", "exact_age_100"),
+        ("age-class 90 at midpoint 90", "age_class_90_at_90"),
+        ("age-class 110 at midpoint 110", "age_class_110_at_110"),
+    ):
+        loss = summary["cohorts"][key]["loss_breakdown"]
+        cohort_loss_rows.append(
+            [
+                label,
+                f"{loss['definition_polygons']:,}",
+                f"{loss['included_polygons']:,}",
+                f"{loss['no_volume']:,}",
+                f"{loss['no_age']:,}",
+                f"{loss['curve_zero_at_vri_age']:,}",
+                f"{loss['curve_zero_v100']:,}",
+                f"{loss['other']:,}",
+            ]
+        )
 
     def stats_section(title: str, block: dict[str, Any], note: str) -> list[str]:
         overall = block["overall"]
@@ -497,6 +707,21 @@ def _build_report(summary: dict[str, Any]) -> str:
             "",
         ]
 
+    window_headers = [
+        "group",
+        "role",
+        "polygons",
+        "area_ha",
+        "median",
+        "p10",
+        "p90",
+        "mean",
+        "area-w mean",
+        "area-w median",
+        "VRI m3",
+        "curve m3",
+        "total ratio",
+    ]
     sections: list[str] = [
         "# P9.3 QC VRI level check",
         "",
@@ -506,6 +731,70 @@ def _build_report(summary: dict[str, Any]) -> str:
         "This is a level check, not a calibration. No factor is applied, no",
         "curve is scaled, no curve array is written, and no basis conversion is",
         "performed.",
+        "",
+        "## Decision gate",
+        "",
+        (
+            "P9.3 is decided by the group CMAI-window level check for "
+            "**spruce_fir** (group CMAI 85) and **deciduous** (group CMAI 60) "
+            "in the **primary ±10-year window**. The user accepts the ratios "
+            "for those two decision groups. The at-VRI-age, exact age-100, and "
+            "age-class-90/110 tables are supporting diagnostics only; they are "
+            "not the decision gate."
+        ),
+        "",
+        (
+            "`ratio_at_group_cmai = VRI vmb_ha / chosen curve volume at the "
+            "group CMAI target`. A polygon enters a window when its VRI age is "
+            "within that many years of its group target. The ±5, ±10, and ±20 "
+            "windows are nested sensitivities, not independent samples."
+        ),
+        "",
+        (
+            "Group targets: spruce_fir **85**, deciduous **60**, pine **60**, "
+            "larch **90**, conifer_mixed **60**. Decision groups: "
+            "**spruce_fir** and **deciduous**; the other groups are supporting "
+            "only."
+        ),
+        "",
+        (
+            f"Plot: `{summary['plots']['cmai_window']['path']}` — ratio vs VRI "
+            "age for spruce_fir and deciduous, with the group CMAI line and "
+            "±10-year window shaded; display-clipped to "
+            f"{CMAI_PLOT_RATIO_CLIP[0]:g}-{CMAI_PLOT_RATIO_CLIP[1]:g} with the "
+            "clip stated; statistics are unclipped."
+        ),
+        f"Clip counts: {cmai_clip_note}.",
+        "",
+        "### Primary ±10-year window: decision groups",
+        "",
+        _markdown_table(
+            window_headers, _window_rows_for_report(decision_primary)
+        ),
+        "",
+        "### Primary ±10-year window: supporting groups",
+        "",
+        _markdown_table(
+            window_headers, _window_rows_for_report(supporting_primary)
+        ),
+        "",
+        "### Sensitivity: ±5-year window",
+        "",
+        _markdown_table(
+            window_headers,
+            _window_rows_for_report(
+                group_cmai["windows"][str(CMAI_WINDOWS[0])]
+            ),
+        ),
+        "",
+        "### Sensitivity: ±20-year window",
+        "",
+        _markdown_table(
+            window_headers,
+            _window_rows_for_report(
+                group_cmai["windows"][str(CMAI_WINDOWS[-1])]
+            ),
+        ),
         "",
         "## Method",
         "",
@@ -533,6 +822,16 @@ def _build_report(summary: dict[str, Any]) -> str:
         "  cohort also requires `curve_v100 > 0`, and each class cohort requires",
         "  a positive curve at its own midpoint. Excluded members are counted.",
         "  Ratios are null outside the relevant cohort.",
+        (
+            "- Group CMAI window: `group_target_cmai` is the BFEC group target "
+            "(spruce_fir 85, deciduous 60, pine 60, larch 90, conifer_mixed "
+            "60); `curve_at_group_cmai = np.interp(group_target_cmai, 1..200, "
+            "chosen_volume)` and `ratio_at_group_cmai = vmb_ha / "
+            "curve_at_group_cmai`. Window masks are "
+            "`|age - group_target_cmai| <= 5`, `<= 10`, and `<= 20` years. The "
+            "primary window is **±10 years**; spruce_fir and deciduous are the "
+            "decision groups and the other groups are supporting only."
+        ),
         "",
         "## Basis caveat",
         "",
@@ -551,6 +850,10 @@ def _build_report(summary: dict[str, Any]) -> str:
         _markdown_table(["item", "polygons", "area_ha"], sample_rows),
         "",
         f"- Selected unique curves: **{join['selected_curve_count']}**.",
+        (
+            f"- Zero-area polygons: **{sample['zero_area_polygons']:,}** "
+            "(kept in polygon counts; zero area weight)."
+        ),
         (
             f"- Candidate keys: exact **{join['candidate_summary']['exact_keys']}**, "
             f"BEC+group **{join['candidate_summary']['bec_group_keys']}**, "
@@ -574,8 +877,36 @@ def _build_report(summary: dict[str, Any]) -> str:
         "",
         _markdown_table(["reason", "polygons", "area_ha"], exclusion_rows),
         "",
+        "### Cohort loss breakdown",
+        "",
+        _markdown_table(
+            [
+                "cohort",
+                "definition",
+                "included",
+                "no_volume",
+                "no_age",
+                "curve_zero_at_vri_age",
+                "curve_zero_v100",
+                "other",
+            ],
+            cohort_loss_rows,
+        ),
+        "",
+        "For exact age-100 rows, `curve_zero_v100` is an exclusion. For class",
+        "cohorts it is a diagnostic count only: a zero V100 does not exclude a",
+        "class row, because class ratios use the curve at the class midpoint.",
+        "",
     ]
 
+    sections += [
+        "## Supporting diagnostics",
+        "",
+        "These tables are supporting diagnostics, not the P9.3 decision gate.",
+        "The decision gate is the spruce_fir and deciduous group CMAI ±10-year",
+        "table above.",
+        "",
+    ]
     sections += stats_section(
         "Comparison 1: at the VRI age",
         comparisons["at_vri_age"],
@@ -605,13 +936,21 @@ def _build_report(summary: dict[str, Any]) -> str:
     sections += [
         "## Plots",
         "",
-        f"`{summary['plots']['path']}`",
-        "",
-        "Panels: (1) VRI volume vs curve at the VRI age with the 1:1 line;",
-        "(2) VRI volume vs chosen V100 for the exact age-100 cohort with the",
-        "1:1 line; (3) ratio distribution by group for comparison 1.",
         (
-            f"Panel 3 is display-clipped to {PLOT_RATIO_CLIP[0]:g}-"
+            f"- Decision plot: `{summary['plots']['cmai_window']['path']}` — "
+            "ratio vs VRI age for spruce_fir and deciduous, with the group CMAI "
+            "line and ±10-year window shaded. Display-clipped to "
+            f"{CMAI_PLOT_RATIO_CLIP[0]:g}-{CMAI_PLOT_RATIO_CLIP[1]:g}; "
+            "statistics are unclipped."
+        ),
+        (
+            f"- Supporting plot: `{summary['plots']['path']}` — (1) VRI volume "
+            "vs curve at the VRI age with the 1:1 line; (2) VRI volume vs "
+            "chosen V100 for the exact age-100 cohort with the 1:1 line; "
+            "(3) ratio distribution by group for comparison 1."
+        ),
+        (
+            f"Supporting panel 3 is display-clipped to {PLOT_RATIO_CLIP[0]:g}-"
             f"{PLOT_RATIO_CLIP[1]:g}; {summary['plots']['clip_counts']['below']} "
             f"points are below and {summary['plots']['clip_counts']['above']} "
             f"above the displayed range "
@@ -636,6 +975,19 @@ def _build_report(summary: dict[str, Any]) -> str:
             f"- The sample selects {join['selected_curve_count']} of the 674 "
             "curves. The check covers those selected curves directly; it does "
             "not evaluate the other curves against VRI polygons."
+        ),
+        (
+            "- The group CMAI targets are fixed from the BFEC group target "
+            "table (spruce_fir 85, deciduous 60, pine 60, larch 90, "
+            "conifer_mixed 60). The ±5, ±10, and ±20 windows are nested "
+            "sensitivities, not independent samples. The decision gate is the "
+            "spruce_fir and deciduous ±10-year table; the other groups and the "
+            "age-100/class tables are supporting only. The deciduous ±5 window "
+            f"is thin ({deciduous_pm5['polygons']:,} polygons / "
+            f"{_number(deciduous_pm5['area_ha'], 1)} ha) because the 20-year "
+            "class midpoints leave few stands within 55-65 years; larch has "
+            f"{larch_primary['polygons']:,} eligible polygons in the primary "
+            "±10 window."
         ),
         (
             f"- The exact age-100 cohort is small: "
@@ -682,8 +1034,20 @@ def _build_report(summary: dict[str, Any]) -> str:
         f"- Assigned curve rows: **{verification['assigned_polygons']:,}**.",
         f"- Eligible rows: **{verification['eligible_polygons']:,}**.",
         (
-            "- Every assigned UID exists in the 674-curve catalogue: "
-            f"**{verification['assigned_uids_in_catalog']}**."
+            "- Assigned UIDs all exist in the 674-curve catalogue: "
+            f"**{verification['assigned_uids_in_catalog']}**; missing: "
+            f"**{len(verification['missing_assigned_uids'])}**."
+        ),
+        (
+            f"- Catalogue size: **{verification['catalog_size']}**; every "
+            f"chosen array has 200 points: "
+            f"**{verification['chosen_volume_lengths_ok']}**."
+        ),
+        (
+            "- `superficie` finite and non-negative: "
+            f"**{verification['area_finite_nonnegative']}**; class-90 rows all "
+            f"age 90.0: **{verification['class_90_all_age_90']}**; class-110 "
+            f"rows all age 110.0: **{verification['class_110_all_age_110']}**."
         ),
         f"- Curve arrays written: **{verification['curve_arrays_written']}**.",
         "- Factor applied / basis converted: **no**.",
@@ -694,6 +1058,7 @@ def _build_report(summary: dict[str, Any]) -> str:
         f"- `{_display_path(OUTPUT_DIR / 'qc_vri_level_summary.json')}`",
         f"- `{_display_path(OUTPUT_DIR / 'qc_vri_level_table.csv')}`",
         f"- `{_display_path(OUTPUT_DIR / 'REPORT_qc_vri_level_check.md')}`",
+        f"- `{summary['plots']['cmai_window']['path']}`",
         f"- `{summary['plots']['path']}`",
         f"- `{_display_path(DURABLE_REPORT_PATH)}`",
         "",
@@ -701,9 +1066,10 @@ def _build_report(summary: dict[str, Any]) -> str:
         "",
         f"> {CAVEAT}",
         "",
-        "P9.4 lock is **not** performed. The gate remains: the user reviews this",
-        "table and the plots and says \"looks ok\" before the QC curve set is",
-        "locked.",
+        "The decision gate is user acceptance of the **spruce_fir** (CMAI 85)",
+        "and **deciduous** (CMAI 60) ratios in the primary ±10-year group",
+        "CMAI-window table. P9.4 lock is **not** performed. No scaling, tag,",
+        "merge, or release occurs before that acceptance.",
         "",
     ]
     return "\n".join(sections)
@@ -912,6 +1278,149 @@ def _write_panels(frame: pd.DataFrame, output_path: Path) -> dict[str, Any]:
     }
 
 
+def _write_cmai_window_plot(
+    frame: pd.DataFrame, output_path: Path
+) -> dict[str, Any]:
+    """Plot ratio at group CMAI vs VRI age for the decision groups."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    ink = "#1f2933"
+    muted = "#6b7280"
+    grid = "#d9d4cc"
+    background = "#fbfaf7"
+    accent = "#c8553d"
+    blue = "#1d3557"
+    teal = "#2a9d8f"
+
+    clip_low, clip_high = CMAI_PLOT_RATIO_CLIP
+    figure, axes = plt.subplots(
+        1, 2, figsize=(13.5, 5.7), facecolor=background
+    )
+    figure.subplots_adjust(
+        left=0.06, right=0.985, top=0.82, bottom=0.12, wspace=0.22
+    )
+    clip_counts: dict[str, Any] = {}
+    for axis, group in zip(axes, DECISION_GROUPS, strict=True):
+        target = GROUP_CMAI_TARGET[group]
+        part = frame.loc[
+            (frame["group"] == group) & frame["group_cmai_ready"]
+        ].copy()
+        ages = part["age_vri_years"].to_numpy(float)
+        ratios = part["ratio_at_group_cmai"].to_numpy(float)
+        sample_ages = ages
+        sample_ratios = ratios
+        if ages.size > 20_000:
+            rng = np.random.default_rng(20261206)
+            sample = rng.choice(ages.size, size=20_000, replace=False)
+            sample_ages = ages[sample]
+            sample_ratios = ratios[sample]
+        below = int((ratios < clip_low).sum())
+        above = int((ratios > clip_high).sum())
+        share_outside = (
+            float((below + above) / ratios.size) if ratios.size else 0.0
+        )
+        clip_counts[group] = {
+            "n": int(ratios.size),
+            "below": below,
+            "above": above,
+            "share_outside": share_outside,
+        }
+        axis.axvspan(
+            target - PRIMARY_CMAI_WINDOW,
+            target + PRIMARY_CMAI_WINDOW,
+            color=teal,
+            alpha=0.14,
+            linewidth=0,
+            label=f"±{PRIMARY_CMAI_WINDOW} y window",
+        )
+        axis.axvline(
+            target,
+            color=accent,
+            linewidth=1.5,
+            linestyle="--",
+            label=f"group CMAI {target}",
+        )
+        axis.axhline(
+            1.0,
+            color=muted,
+            linewidth=1.0,
+            linestyle=":",
+            label="ratio 1",
+        )
+        axis.scatter(
+            sample_ages,
+            sample_ratios,
+            s=3,
+            alpha=0.12,
+            color=blue,
+            linewidths=0,
+            rasterized=True,
+        )
+        primary = np.abs(ages - target) <= PRIMARY_CMAI_WINDOW
+        if primary.any():
+            primary_median = float(np.median(ratios[primary]))
+            primary_label = (
+                f"n={int(primary.sum()):,}; median {primary_median:.4f}"
+            )
+        else:
+            primary_label = "n=0"
+        axis.set_xlim(0.0, 130.0)
+        axis.set_ylim(clip_low, clip_high)
+        axis.set_xlabel("VRI age (years)")
+        axis.set_ylabel("VRI / curve at group CMAI")
+        axis.set_title(
+            f"{group.replace('_', ' ')}: CMAI {target} | {primary_label}",
+            loc="left",
+            color=ink,
+            fontweight="bold",
+            fontsize=10,
+        )
+        axis.text(
+            0.02,
+            0.02,
+            f"display clip {clip_low:g}-{clip_high:g}: "
+            f"{below} below, {above} above ({share_outside:.1%}); "
+            "statistics unclipped",
+            transform=axis.transAxes,
+            ha="left",
+            va="bottom",
+            fontsize=7.5,
+            color=muted,
+        )
+        axis.grid(color=grid, linewidth=0.7, alpha=0.6)
+        axis.set_axisbelow(True)
+        axis.legend(frameon=False, fontsize=8, loc="upper right")
+
+    figure.suptitle(
+        "P9.3 group CMAI-window level check | ratio at group CMAI",
+        x=0.06,
+        ha="left",
+        fontsize=14,
+        color=ink,
+        fontweight="bold",
+    )
+    figure.text(
+        0.06,
+        0.875,
+        "VRI vmb_ha is gross merchantable; RSYC is total volume. "
+        "Ratio is a level check only; no conversion applied.",
+        ha="left",
+        fontsize=9,
+        color=muted,
+    )
+    figure.savefig(
+        output_path,
+        dpi=150,
+        facecolor=background,
+        bbox_inches="tight",
+    )
+    plt.close(figure)
+    return clip_counts
+
+
 def _format_table_value(value: Any) -> str:
     if value is None:
         return ""
@@ -959,23 +1468,51 @@ def main() -> int:
         "prior_crosswalk": _input_record(PRIOR_PATH),
         "type_eco_distribution": _input_record(TYPE_DIST_PATH),
         "raw_qc_catalogue": _input_record(RAW_CATALOGUE_PATH),
+        "group_cmai_target_source": _input_record(STRATUM_REPORT_PATH),
         "ieqm_gpkg": _input_record(gpkg_path),
     }
 
     curves = qc_pilot.load_curves(CURVES_PATH)
     catalog, catalog_frame = qc_pilot.load_catalog(curves)
+    _require(
+        len(catalog) == EXPECTED_CURVES,
+        f"curve catalogue has {len(catalog)} curves, expected {EXPECTED_CURVES}",
+    )
+    _require(
+        len(catalog_frame) == EXPECTED_CURVES,
+        f"curve catalogue frame has {len(catalog_frame)} rows, "
+        f"expected {EXPECTED_CURVES}",
+    )
+    for uid, curve in catalog.items():
+        _require_curve_length(curve.chosen_volume, uid)
     lookup = qc_pilot.build_lookup(catalog)
     classifier = qc_pilot._load_stratum_classifier()
     ieqm = qc_pilot.load_ieqm(gpkg_path)
     frame = qc_pilot.assign_curves(ieqm, catalog, lookup, classifier)
 
     frame = frame.copy()
-    frame["area_ha"] = pd.to_numeric(frame["superficie"], errors="coerce").fillna(0.0)
+    area = pd.to_numeric(frame["superficie"], errors="coerce").to_numpy(float)
+    _require(
+        np.isfinite(area).all(),
+        "IEQM superficie has missing or non-finite values",
+    )
+    _require(
+        (area >= 0.0).all(),
+        "IEQM superficie contains a negative area",
+    )
+    frame["area_ha"] = area
     frame["vmb_ha"] = pd.to_numeric(frame["vmb_ha"], errors="coerce")
     ages = pd.to_numeric(frame["age_vri_years"], errors="coerce").to_numpy(float)
 
     assigned = frame["assigned_qc_uid"].fillna("").astype(str)
-    assigned_mask = assigned.ne("").to_numpy()
+    assigned_any = assigned.ne("").to_numpy()
+    catalog_uids = set(catalog)
+    assigned_missing = assigned_any & ~assigned.isin(catalog_uids).to_numpy()
+    assigned_mask = assigned_any & ~assigned_missing
+    missing_assigned_uids = sorted(
+        set(assigned[assigned_missing]) - catalog_uids,
+        key=lambda value: int(value) if str(value).isdigit() else str(value),
+    )
     vmb = frame["vmb_ha"].to_numpy(float)
     valid_volume = np.isfinite(vmb) & (vmb > 0.0)
     valid_age = np.isfinite(ages) & (ages >= 1.0) & (ages <= CURVE_POINTS)
@@ -983,6 +1520,22 @@ def main() -> int:
     curve_at_vri_age, curve_v100 = _assign_curve_volumes(frame, catalog)
     curve_positive = np.isfinite(curve_at_vri_age) & (curve_at_vri_age > 0.0)
     eligible = assigned_mask & valid_volume & valid_age & curve_positive
+
+    group_target_cmai, curve_at_group_cmai = _group_cmai_curve_values(
+        frame, catalog
+    )
+    group_cmai_positive = (
+        np.isfinite(curve_at_group_cmai) & (curve_at_group_cmai > 0.0)
+    )
+    group_cmai_ready = (
+        eligible
+        & np.isfinite(group_target_cmai)
+        & group_cmai_positive
+    )
+    ratio_at_group_cmai = np.full(len(frame), np.nan, dtype=float)
+    ratio_at_group_cmai[group_cmai_ready] = (
+        vmb[group_cmai_ready] / curve_at_group_cmai[group_cmai_ready]
+    )
 
     ratio_at_vri_age = np.full(len(frame), np.nan, dtype=float)
     ratio_at_vri_age[eligible] = vmb[eligible] / curve_at_vri_age[eligible]
@@ -1023,6 +1576,23 @@ def main() -> int:
     frame["ratio_v100"] = ratio_v100
     frame["curve_at_class_age"] = curve_at_class_age
     frame["ratio_at_class_age"] = ratio_at_class_age
+    frame["group_cmai_target_years"] = group_target_cmai
+    frame["curve_at_group_cmai"] = curve_at_group_cmai
+    frame["ratio_at_group_cmai"] = ratio_at_group_cmai
+    frame["group_cmai_ready"] = group_cmai_ready
+    for window_years in CMAI_WINDOWS:
+        frame[f"in_group_cmai_window_{window_years}"] = (
+            group_cmai_ready
+            & (np.abs(ages - group_target_cmai) <= float(window_years))
+        )
+    _require(
+        bool(np.all(ages[class_90] == 90.0)),
+        "class-90 cohort contains a row whose age is not 90.0",
+    )
+    _require(
+        bool(np.all(ages[class_110] == 110.0)),
+        "class-110 cohort contains a row whose age is not 110.0",
+    )
     frame["eligible_at_vri_age"] = eligible
     frame["cohort_exact_age100"] = exact_age
     frame["cohort_age_class"] = np.select(
@@ -1045,9 +1615,13 @@ def main() -> int:
         lambda uid: catalog[uid].cmai_age if uid in catalog else np.nan
     )
 
+    # Explicit exclusion precedence:
+    # assigned_uid_missing -> unassigned match-level reason -> no_volume ->
+    # age_out_of_range -> curve_zero_at_vri_age -> eligible.
     exclusion_reason = pd.Series("eligible", index=frame.index, dtype=object)
-    exclusion_reason.loc[~assigned_mask] = frame.loc[
-        ~assigned_mask, "match_level"
+    exclusion_reason.loc[assigned_missing] = "assigned_uid_missing"
+    exclusion_reason.loc[~assigned_any] = frame.loc[
+        ~assigned_any, "match_level"
     ].astype(str)
     exclusion_reason.loc[assigned_mask & ~valid_volume] = "no_volume"
     exclusion_reason.loc[
@@ -1055,10 +1629,20 @@ def main() -> int:
     ] = "age_out_of_range"
     exclusion_reason.loc[
         assigned_mask & valid_volume & valid_age & ~curve_positive
-    ] = "curve_zero_at_age"
+    ] = "curve_zero_at_vri_age"
     frame["exclusion_reason"] = exclusion_reason
 
     comparisons = {
+        "group_cmai_window": {
+            "targets": dict(GROUP_CMAI_TARGET),
+            "decision_groups": list(DECISION_GROUPS),
+            "primary_window_years": PRIMARY_CMAI_WINDOW,
+            "windows_years": list(CMAI_WINDOWS),
+            "windows": {
+                str(window_years): _group_cmai_window_rows(frame, window_years)
+                for window_years in CMAI_WINDOWS
+            },
+        },
         "at_vri_age": _comparison_block(
             _comparison_rows(
                 frame.loc[eligible],
@@ -1122,9 +1706,35 @@ def main() -> int:
         "age-class ratio does not equal the ratio at the class midpoint age",
     )
 
+    cohort_losses = {
+        "exact_age_100": _cohort_loss_breakdown(
+            frame,
+            exact_definition,
+            exact_age,
+            exact=True,
+            v100_positive=v100_positive,
+        ),
+        "age_class_90_at_90": _cohort_loss_breakdown(
+            frame,
+            class_90_definition,
+            class_90,
+            exact=False,
+            v100_positive=v100_positive,
+        ),
+        "age_class_110_at_110": _cohort_loss_breakdown(
+            frame,
+            class_110_definition,
+            class_110,
+            exact=False,
+            v100_positive=v100_positive,
+        ),
+    }
+
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     plot_path = OUTPUT_DIR / "qc_vri_level_check_panels.png"
     clip_counts = _write_panels(frame, plot_path)
+    cmai_plot_path = OUTPUT_DIR / "qc_vri_cmai_window.png"
+    cmai_clip_counts = _write_cmai_window_plot(frame, cmai_plot_path)
 
     curves_hash_after = _sha256(CURVES_PATH)
     raw_hash_after = _sha256(RAW_CATALOGUE_PATH)
@@ -1138,6 +1748,10 @@ def main() -> int:
     )
 
     table_rows: list[dict[str, Any]] = []
+    for window_years in CMAI_WINDOWS:
+        table_rows.extend(
+            comparisons["group_cmai_window"]["windows"][str(window_years)]
+        )
     for key in (
         "at_vri_age",
         "age_100_exact",
@@ -1147,7 +1761,7 @@ def main() -> int:
         table_rows.extend(comparisons[key]["rows"])
 
     summary: dict[str, Any] = {
-        "artifact": "qc_vri_level_check_v2",
+        "artifact": "qc_vri_level_check_v3",
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "status": "level_check_only_no_factor_no_conversion",
         "caveat": CAVEAT,
@@ -1159,6 +1773,14 @@ def main() -> int:
             "volume_area_ha": float(volume_frame["area_ha"].sum()),
             "matched_polygons": int(assigned_mask.sum()),
             "matched_area_ha": float(matched_frame["area_ha"].sum()),
+            "assigned_missing_polygons": int(assigned_missing.sum()),
+            "assigned_missing_area_ha": float(
+                frame.loc[assigned_missing, "area_ha"].sum()
+            ),
+            "group_cmai_ready_polygons": int(group_cmai_ready.sum()),
+            "group_cmai_ready_area_ha": float(
+                frame.loc[group_cmai_ready, "area_ha"].sum()
+            ),
             "eligible_polygons": int(eligible.sum()),
             "eligible_area_ha": float(eligible_frame["area_ha"].sum()),
             "eligible_area_share_of_total": (
@@ -1237,6 +1859,7 @@ def main() -> int:
                     .sort_index()
                     .items()
                 },
+                "loss_breakdown": cohort_losses["exact_age_100"],
             },
             "age_class_90_at_90": {
                 "label": CLASS_90_COHORT,
@@ -1252,6 +1875,7 @@ def main() -> int:
                     class_90_definition.sum() - class_90.sum()
                 ),
                 "sample_polygons": int(age_class.eq("90").sum()),
+                "loss_breakdown": cohort_losses["age_class_90_at_90"],
             },
             "age_class_110_at_110": {
                 "label": CLASS_110_COHORT,
@@ -1267,6 +1891,7 @@ def main() -> int:
                     class_110_definition.sum() - class_110.sum()
                 ),
                 "sample_polygons": int(age_class.eq("110").sum()),
+                "loss_breakdown": cohort_losses["age_class_110_at_110"],
                 "note": (
                     "The 21M sample contains zero polygons with cl_age = 110; "
                     "the cohort is empty and is reported as zero, not pooled."
@@ -1283,12 +1908,29 @@ def main() -> int:
             ],
             "ratio_clip": list(PLOT_RATIO_CLIP),
             "clip_counts": clip_counts,
+            "cmai_window": {
+                "path": _display_path(cmai_plot_path),
+                "panels": [
+                    "spruce_fir ratio at group CMAI 85",
+                    "deciduous ratio at group CMAI 60",
+                ],
+                "ratio_clip": list(CMAI_PLOT_RATIO_CLIP),
+                "clip_counts": cmai_clip_counts,
+            },
         },
         "verification": {
             "row_count": len(frame),
             "assigned_polygons": int(assigned_mask.sum()),
+            "assigned_any_polygons": int(assigned_any.sum()),
+            "assigned_missing_polygons": int(assigned_missing.sum()),
+            "assigned_uids_in_catalog": not missing_assigned_uids,
+            "missing_assigned_uids": missing_assigned_uids,
+            "catalog_size": len(catalog),
+            "chosen_volume_lengths_ok": True,
+            "area_finite_nonnegative": True,
+            "class_90_all_age_90": bool(np.all(ages[class_90] == 90.0)),
+            "class_110_all_age_110": bool(np.all(ages[class_110] == 110.0)),
             "eligible_polygons": int(eligible.sum()),
-            "assigned_uids_in_catalog": True,
             "curve_arrays_written": False,
             "curve_arrays_unchanged": curves_hash_before == curves_hash_after,
             "raw_catalogue_unchanged": raw_hash_before == raw_hash_after,
@@ -1342,6 +1984,13 @@ def main() -> int:
         "ratio_v100",
         "curve_at_class_age",
         "ratio_at_class_age",
+        "group_cmai_target_years",
+        "curve_at_group_cmai",
+        "ratio_at_group_cmai",
+        "group_cmai_ready",
+        "in_group_cmai_window_5",
+        "in_group_cmai_window_10",
+        "in_group_cmai_window_20",
         "eligible_at_vri_age",
         "exclusion_reason",
         "cohort_exact_age100",
@@ -1405,12 +2054,28 @@ def main() -> int:
         f"aw_median={_number(class_110['area_weighted_median'])} "
         f"total_ratio={_number(class_110['total_ratio'])}"
     )
+    print("group_cmai_window (decision groups):")
+    for window_years in CMAI_WINDOWS:
+        rows = comparisons["group_cmai_window"]["windows"][str(window_years)]
+        for group in DECISION_GROUPS:
+            row = next(item for item in rows if item["group"] == group)
+            print(
+                f"  pm{window_years} {group}: "
+                f"n={row['polygons']:,} area={row['area_ha']:,.0f} "
+                f"median={_number(row['median'])} "
+                f"p10={_number(row['p10'])} p90={_number(row['p90'])} "
+                f"aw_mean={_number(row['area_weighted_mean'])} "
+                f"aw_median={_number(row['area_weighted_median'])} "
+                f"total_ratio={_number(row['total_ratio'])}"
+            )
     print(
         "exclusions: "
         + ", ".join(
             f"{row['reason']}={row['polygons']:,}" for row in exclusion_rows
         )
     )
+    if missing_assigned_uids:
+        print(f"missing assigned UIDs: {', '.join(missing_assigned_uids)}")
     print(
         "hashes unchanged: "
         f"curves={curves_hash_before == curves_hash_after} "
