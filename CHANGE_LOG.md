@@ -12,7 +12,9 @@
   top-diameter field that can support a net 12.5 cm / gross 9.1 cm ratio. The
   IEQM tree table is gross volume plus DBH (`dhpq`, `vmb_ha`, `vmb_tige`);
   `cl_dhp` is a DBH class, `b_arbv_souche` is stump biomass, and `in_son_boi`
-  is a sampling indicator. PEP `dendro_arbres` has qualitative defect fields
+  is a sampling indicator; the `cat_co_cmp` components (ESS/GAT/TES/EXP/TOT)
+  are alternative decompositions of the same gross volume, not additive defect
+  components. PEP `dendro_arbres` has qualitative defect fields
   (`defaut`, `defautbas`, `defauthaut`, `hauteurdef`, `dic`, `hauteurdic`,
   `cl_qual`, `prio_recol`) but `vmb_tige`/`vmb_ha` are 100% null and there is
   no top-diameter field; `htboisoeuv` is usable-wood height, not a top

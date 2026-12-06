@@ -1,6 +1,6 @@
 {
   "artifact": "p9_2_qc_net_field_audit_v1",
-  "generated_utc": "2026-12-06T08:15:00.041581+00:00",
+  "generated_utc": "2026-12-06T08:18:53.699497+00:00",
   "question": "Is there a QC defect/net/top-diameter field that can produce a net 12.5 cm / gross 9.1 cm ratio by species group and volume class?",
   "terms": [
     "defect",
@@ -906,7 +906,44 @@
         }
       ],
       "usable_for_net_12_5": false,
-      "reason": "dendro_pee_tiges_ori is gross merchantable volume (vmb_ha / vmb_tige, DBH >= 9.1 cm, before defect) plus exact DBH dhpq. It has no net-volume, defect/quality, top-diameter, stump, waste, or decay field. cl_dhp is a DBH class, not a top diameter; b_arbv_souche is stump biomass; in_son_boi is a sampling indicator.",
+      "reason": "dendro_pee_tiges_ori is gross merchantable volume (vmb_ha / vmb_tige, DBH >= 9.1 cm, before defect) plus exact DBH dhpq. It has no net-volume, defect/quality, top-diameter, stump, waste, or decay field. cl_dhp is a DBH class, not a top diameter; b_arbv_souche is stump biomass; in_son_boi is a sampling indicator; cat_co_cmp categories are alternative volume decompositions, not additive defect components.",
+      "component_decomposition": {
+        "categories": [
+          {
+            "category": "ESS",
+            "rows": 1848597,
+            "volume_m3": 147459983.7498
+          },
+          {
+            "category": "EXP",
+            "rows": 359066,
+            "volume_m3": 147460529.3422
+          },
+          {
+            "category": "GAT",
+            "rows": 670207,
+            "volume_m3": 147460439.4449
+          },
+          {
+            "category": "TES",
+            "rows": 379636,
+            "volume_m3": 147460684.0496
+          },
+          {
+            "category": "TOT",
+            "rows": 189818,
+            "volume_m3": 147460681.5295
+          }
+        ],
+        "relative_to_TOT": {
+          "ESS": 0.9999952680287872,
+          "EXP": 0.9999989679465847,
+          "GAT": 0.9999983583108563,
+          "TES": 1.0000000170899792,
+          "TOT": 1.0
+        },
+        "interpretation": "ESS, GAT, TES, EXP, and TOT are alternative decompositions of the same gross volume (all within 0.001 of TOT), not additive defect or cull components. GAT is a species grouping, not 'gâté'."
+      },
       "key_fields": {
         "dendro_pee_tiges_ori": {
           "vmb_ha": 3447324,

@@ -129,6 +129,7 @@ DEFECT_QUALITY_FIELDS: frozenset[str] = frozenset(
 
 #: Curated interpretations for fields that would otherwise be ambiguous.
 FIELD_ROLES: dict[str, str] = {
+    "cat_co_cmp": "alternative volume decompositions (ESS/GAT/TES/EXP/TOT), not additive defect components",
     "dhpq": "exact DBH (cm), not a top diameter",
     "cl_dhp": "DBH class, not a top-diameter class",
     "vmb_ha": "gross merchantable volume per hectare (DBH >= 9.1 cm, before defect)",
@@ -321,6 +322,48 @@ def _count_non_null(
     return {column: int(value or 0) for column, value in zip(present, row)}
 
 
+def _component_decomposition(gpkg: Path) -> dict[str, Any]:
+    """Check that ``cat_co_cmp`` is a decomposition, not a cull component."""
+    connection = sqlite3.connect(gpkg)
+    try:
+        rows = connection.execute(
+            """
+            SELECT t.cat_co_cmp, COUNT(*), SUM(t.vmb_ha * p.superficie)
+            FROM dendro_pee_tiges_ori AS t
+            JOIN pee_ori AS p ON p.geocode = t.geocode
+            GROUP BY 1
+            ORDER BY 1
+            """
+        ).fetchall()
+    finally:
+        connection.close()
+    _require(bool(rows), "dendro_pee_tiges_ori has no cat_co_cmp components")
+    totals = {str(category): float(volume or 0.0) for category, _, volume in rows}
+    reference = totals.get("TOT")
+    _require(reference is not None and reference > 0.0, "cat_co_cmp has no TOT volume")
+    relative = {category: volume / reference for category, volume in totals.items()}
+    _require(
+        all(abs(value - 1.0) < 1e-3 for value in relative.values()),
+        "cat_co_cmp components do not sum to TOT; they may be additive",
+    )
+    return {
+        "categories": [
+            {
+                "category": str(category),
+                "rows": int(count),
+                "volume_m3": float(volume or 0.0),
+            }
+            for category, count, volume in rows
+        ],
+        "relative_to_TOT": relative,
+        "interpretation": (
+            "ESS, GAT, TES, EXP, and TOT are alternative decompositions of the "
+            "same gross volume (all within 0.001 of TOT), not additive defect "
+            "or cull components. GAT is a species grouping, not 'gâté'."
+        ),
+    }
+
+
 def _ieqm_findings(gpkg: Path, scan: dict[str, Any]) -> dict[str, Any]:
     tree_columns = _column_lookup(scan, "dendro_pee_tiges_ori")
     _column_lookup(scan, "dendro_pee_tiges_dhp_ori")
@@ -359,8 +402,10 @@ def _ieqm_findings(gpkg: Path, scan: dict[str, Any]) -> dict[str, Any]:
             "It has no net-volume, defect/quality, top-diameter, stump, "
             "waste, or decay field. cl_dhp is a DBH class, not a top "
             "diameter; b_arbv_souche is stump biomass; in_son_boi is a "
-            "sampling indicator."
+            "sampling indicator; cat_co_cmp categories are alternative "
+            "volume decompositions, not additive defect components."
         ),
+        "component_decomposition": _component_decomposition(gpkg),
         "key_fields": {
             "dendro_pee_tiges_ori": tree_counts,
             "dendro_pee_tiges_dhp_ori": dhp_counts,
@@ -537,7 +582,7 @@ def _bfec_findings(bundles: Path, curves_path: Path) -> dict[str, Any]:
 
 
 KEY_TABLE_FIELDS: dict[str, tuple[str, ...]] = {
-    "dendro_pee_tiges_ori": ("dhpq", "vmb_ha", "vmb_tige"),
+    "dendro_pee_tiges_ori": ("cat_co_cmp", "dhpq", "vmb_ha", "vmb_tige"),
     "dendro_pee_tiges_dhp_ori": ("cl_dhp", "vmb_ha"),
     "biomasse_carbone_pee_ori": ("b_arbv_souche", "c_arbv_souche"),
     "proprietes_bois_pee_ori": ("in_son_boi",),
