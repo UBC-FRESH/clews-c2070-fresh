@@ -2,7 +2,21 @@
 
 ## 2026-12-06
 
-- **P4.6 final RYSC layer: stocked-subset VRI comparison is primary.**
+- **P4.6 H4/SBPS pine keys use the local H4 tile PINU.CON curve.**
+  `H4|SBPS|PINU.CON` and any `H4|SBPS|pine` group key now attach
+  `rsyc_volume_national_tile_pinu_con_h4` (uid 900560) with source label
+  `tile_exact` and note `tile_model_no_bec`. The RSYC catalogue has no BEC
+  field, so this is a tile-level H4 pine model, not an SBPS-specific fit.
+  Only the H4 key record changes: stocked ratio 1.7613 -> 1.0499,
+  whole-key ratio 2.9808 -> 1.9214, high-volume ratio 0.9586 -> 0.6355,
+  curve 2098 -> `rsyc_volume_national_tile_pinu_con_h4`. The source mix moves
+  by the H4 area only: `tile_exact` 638 keys / 28,934,974.3 ha / 60.8858%,
+  `cross_tile_exact` 320 keys / 5,204,915.5 ha / 10.9523%; 1,647 keys,
+  0 unmatched, 100% RYSC. Referenced curves 598 (485 base pool, 353
+  referenced; +1 local H4). Coverage, page source mix, panels, and the H4 key
+  diagnostic are updated. Cache-bust `final-20261206b`. Gates:
+  `.venv/bin/python scripts/check_bc_delivery.py` exit 0, pytest 65 passed,
+  QC proxy exit 0, ruff exit 0. No other curve record changed.
   Replaced the whole-key mean ratio as the primary VRI comparison in
   `ui/public/data/yield_curves/final_bc_layer.json` and the review page. The
   stocked subset is `BASAL_AREA >= 15 m2/ha` and `CROWN_CLOSURE >= 30%`;

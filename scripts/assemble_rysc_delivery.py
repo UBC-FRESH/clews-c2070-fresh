@@ -48,6 +48,7 @@ NINE_TSA_PLAN = NINE_TSA_DIR / "missing_tsa_plan.csv"
 NINE_TSA_VRI_SUMMARY = NINE_TSA_DIR / "missing_tsa_vri_summary.json"
 NINE_TSA_VRI_JOIN = NINE_TSA_DIR / "missing_tsa_vri_join.parquet"
 NO_SOURCE_CURVES = ASSEMBLY_DIR / "no_source_build.json"
+H4_LOCAL_CANDIDATE = REPO / "notes/reports/p4.6-h4-local-candidate.json"
 COVERAGE_KEYS = REPO / "tmp/bc_all/vri_full_join/coverage_keys/coverage_keys.csv"
 CURRENT_PAYLOAD = REPO / "ui/public/data/yield_curves/final_bc_layer.json"
 POLYGON_JOIN = REPO / "tmp/bc_all/vri_full_join/final/final_polygon_join.parquet"
@@ -78,6 +79,13 @@ AGES = np.arange(1, 201, dtype=float)
 CURVE_POINTS = 200
 FORBIDDEN_CMAI_AGES = frozenset({2, 20, 24})
 NO_RYSC_SOURCE_CURVE_ID = "NO_RYSC_SOURCE"
+H4_LOCAL_CURVE_ID = "rsyc_volume_national_tile_pinu_con_h4"
+H4_LOCAL_SOURCE_LABEL = "tile_exact"
+H4_LOCAL_NOTE = "tile_model_no_bec"
+H4_LOCAL_SPECIES = "PINU.CON"
+H4_LOCAL_SPECIES_GROUP = "pine"
+H4_LOCAL_TILE = "H4"
+H4_LOCAL_BEC = "SBPS"
 STOCKED_MIN_BASAL_AREA = 15.0
 STOCKED_MIN_CROWN_CLOSURE = 30.0
 HIGH_VOLUME_MIN = 150.0
@@ -467,6 +475,87 @@ def load_no_source_curves() -> list[Curve]:
     return curves
 
 
+def load_h4_local_curve() -> Curve:
+    """Load the materialized H4 tile PINU.CON curve.
+
+    The RSYC catalogue has no BEC field.  This tile-level H4 PINU.CON volume
+    row therefore carries an empty BEC, and the assembly attaches it only to
+    the explicit ``H4|SBPS|PINU.CON`` / ``H4|SBPS|pine`` keys through
+    ``assign_key`` rather than through a BEC-qualified index lookup.
+    """
+
+    require(H4_LOCAL_CANDIDATE.is_file(), f"missing {H4_LOCAL_CANDIDATE}")
+    payload = read_json(H4_LOCAL_CANDIDATE)
+    model = payload.get("rsyc_model")
+    require(isinstance(model, dict), "H4 candidate has no rsyc_model object")
+    require(
+        model.get("model_id") == H4_LOCAL_CURVE_ID,
+        f"H4 candidate model is {model.get('model_id')!r}",
+    )
+    require(
+        model.get("bec_qualified") is False,
+        "H4 candidate must record that the RSYC model has no BEC field",
+    )
+    record = payload.get("selected_curve")
+    require(isinstance(record, dict), "H4 candidate has no selected_curve object")
+    require(
+        record.get("curve_id") == H4_LOCAL_CURVE_ID,
+        f"H4 selected curve is {record.get('curve_id')!r}",
+    )
+    require(record.get("bec") is None, "H4 selected curve must have no BEC")
+    require(
+        record.get("species") == H4_LOCAL_SPECIES,
+        f"H4 selected species is {record.get('species')!r}",
+    )
+    require(
+        record.get("species_group") == H4_LOCAL_SPECIES_GROUP,
+        f"H4 selected group is {record.get('species_group')!r}",
+    )
+    require(
+        record.get("source_label") == H4_LOCAL_SOURCE_LABEL,
+        f"H4 selected source label is {record.get('source_label')!r}",
+    )
+    require(
+        record.get("note") == H4_LOCAL_NOTE,
+        f"H4 selected note is {record.get('note')!r}",
+    )
+    chosen = np.asarray(record.get("chosen"), dtype=float)
+    raw = np.asarray(record.get("raw"), dtype=float)
+    require(
+        chosen.shape == (CURVE_POINTS,) and np.isfinite(chosen).all(),
+        "H4 selected chosen curve is not 200 finite points",
+    )
+    require(
+        raw.shape == (CURVE_POINTS,) and np.isfinite(raw).all(),
+        "H4 selected raw curve is not 200 finite points",
+    )
+    require((chosen >= 0).all(), "H4 selected chosen curve has negative volume")
+    require((raw >= 0).all(), "H4 selected raw curve has negative volume")
+    join_age = int(record["J"])
+    require(1 <= join_age <= CURVE_POINTS, f"H4 selected J={join_age} is outside 1..200")
+    require(
+        np.allclose(chosen[join_age - 1 :], raw[join_age - 1 :], atol=1e-9),
+        "H4 selected curve does not use the raw backend after J",
+    )
+    species = str(record["species"])
+    return Curve(
+        curve_id=H4_LOCAL_CURVE_ID,
+        uid=int(record["uid"]),
+        source_kind="local_h4",
+        tile=H4_LOCAL_TILE,
+        bec="",
+        tsa="29",
+        species=species,
+        exact_species=species,
+        species_group=str(record["species_group"]),
+        chosen=chosen,
+        raw=raw,
+        J=join_age,
+        cmai_age=int(record["cmai_age"]),
+        cmai_value=float(record["cmai_value"]),
+    )
+
+
 def load_no_source_donor_targets() -> list[dict[str, Any]]:
     """Load the 37 IMA/BG donor-target rows from the no-source build."""
 
@@ -488,7 +577,9 @@ def validate_pool(pool: list[Curve]) -> None:
     no_source_count = sum(
         1 for curve in pool if curve.source_kind == "no_source_build"
     )
-    expected = 485 + 221 + no_source_count
+    local_h4_count = sum(1 for curve in pool if curve.source_kind == "local_h4")
+    require(local_h4_count == 1, f"RYSC pool has {local_h4_count} local H4 curves")
+    expected = 485 + 221 + no_source_count + local_h4_count
     require(
         len(pool) == expected,
         f"RYSC pool has {len(pool)} curves, expected {expected}",
@@ -822,12 +913,29 @@ def no_source_reason(key: DemandKey, pool_becs: frozenset[str]) -> str:
     return "no_pool_curve_for_bec_species_or_group"
 
 
+def is_h4_local_key(key: DemandKey) -> bool:
+    """Return whether the key uses the local H4 tile PINU.CON curve."""
+
+    if key.tile != H4_LOCAL_TILE or key.bec != H4_LOCAL_BEC:
+        return False
+    return key.species == H4_LOCAL_SPECIES or key.species_group == H4_LOCAL_SPECIES_GROUP
+
+
 def assign_key(
     key: DemandKey,
     indexes: dict[str, dict[Any, list[Curve]]],
     pool_becs: frozenset[str],
+    local_h4: Curve,
 ) -> Assignment:
     """Apply the RYSC hierarchy to one demand key."""
+
+    if is_h4_local_key(key):
+        return Assignment(
+            H4_LOCAL_SOURCE_LABEL,
+            local_h4,
+            H4_LOCAL_NOTE,
+            None,
+        )
 
     if key.species_kind == "exact":
         candidates = indexes["exact_tile"].get(
@@ -1343,6 +1451,7 @@ def build_summary(
         NINE_TSA_PLAN,
         NINE_TSA_VRI_SUMMARY,
         NO_SOURCE_CURVES,
+        H4_LOCAL_CANDIDATE,
         COVERAGE_KEYS,
         CURRENT_PAYLOAD,
     ]
@@ -1360,6 +1469,9 @@ def build_summary(
             ),
             "no_source_build_curves": sum(
                 1 for curve in pool if curve.source_kind == "no_source_build"
+            ),
+            "local_h4_curves": sum(
+                1 for curve in pool if curve.source_kind == "local_h4"
             ),
             "total_curves": len(pool),
             "vdyp_donor_curves": 0,
@@ -1385,6 +1497,7 @@ def build_summary(
             "base": referenced_kinds.get("base", 0),
             "nine_tsa": referenced_kinds.get("nine_tsa", 0),
             "no_source_build": referenced_kinds.get("no_source_build", 0),
+            "local_h4": referenced_kinds.get("local_h4", 0),
         },
         "stocked_comparison": {
             "definition": (
@@ -1418,6 +1531,7 @@ def build_summary(
                 "key": h4["key"],
                 "curve_id": h4["curve_id"],
                 "source_label": h4["source_label"],
+                "note": h4["note"],
                 "stocked_area_ha": h4["stocked_area_ha"],
                 "stocked_pct": h4["stocked_pct"],
                 "stocked_age_median": h4["stocked_age_median"],
@@ -1615,8 +1729,9 @@ def build_report(
         "",
         (
             "Assembly completed from the frozen 485-curve v3.10 delivery, the "
-            "221 missing-TSA curves, and the demand-key no-source build. No VDYP "
-            "donor curve and no invented source curve was added. "
+            "221 missing-TSA curves, the demand-key no-source build, and the "
+            "local H4 tile PINU.CON curve (no BEC field). No VDYP donor curve "
+            "and no invented source curve was added. "
             f"{summary['keys']['no_rysc_source']:,} keys remain "
             "`no_rysc_source`; "
             f"{summary['no_source_donor_targets']['count']:,} IMA/BG keys use a "
@@ -1644,6 +1759,10 @@ def build_report(
                     "no-source demand-key build",
                     f"{summary['pool']['no_source_build_curves']:,}",
                 ],
+                [
+                    "local H4 tile PINU.CON (no BEC)",
+                    f"{summary['pool']['local_h4_curves']:,}",
+                ],
                 ["**total**", f"**{summary['pool']['total_curves']:,}**"],
                 ["VDYP donors", "0"],
             ],
@@ -1666,6 +1785,14 @@ def build_report(
             "`cross_tile_group` with `unmapped_species_proxy`;"
         ),
         "6. otherwise -> `no_rysc_source`, with no curve.",
+        "",
+        (
+            "`H4|SBPS|PINU.CON` and any `H4|SBPS|pine` group key are an explicit "
+            "tile-exact exception: they use the local H4 tile PINU.CON curve "
+            "`rsyc_volume_national_tile_pinu_con_h4` with note "
+            "`tile_model_no_bec`, because the RSYC catalogue has no BEC field. "
+            "No other H4/SBPS species key uses this curve."
+        ),
         "",
         (
             "Within a tier the order is same TSA, tile-grid distance, VRI volume "
@@ -1693,7 +1820,8 @@ def build_report(
             f"Referenced curves: **{summary['curves_referenced']:,}** "
             f"(base {summary['curve_source_mix']['base']:,}, "
             f"9-TSA {summary['curve_source_mix']['nine_tsa']:,}, "
-            f"no-source build {summary['curve_source_mix']['no_source_build']:,})."
+            f"no-source build {summary['curve_source_mix']['no_source_build']:,}, "
+            f"local H4 {summary['curve_source_mix']['local_h4']:,})."
         ),
         "",
         "## Stocked-subset VRI comparison",
@@ -1825,6 +1953,13 @@ def build_report(
                     f"{summary['stocked_comparison']['h4_reference']['sparse_share_pct']:.2f}%",
                 ]
             ],
+        ),
+        "",
+        (
+            "The H4 key now uses the local tile-level PINU.CON curve "
+            "`rsyc_volume_national_tile_pinu_con_h4` (`tile_exact`, note "
+            "`tile_model_no_bec`). The RSYC catalogue has no BEC field, so the "
+            "curve is a tile-level H4 pine model, not an SBPS-specific fit."
         ),
         "",
         "## No-source IMA/BG donor catalog targets",
@@ -2023,6 +2158,7 @@ def build_coverage(summary: dict[str, Any]) -> dict[str, Any]:
             "base_curves_485": summary["pool"]["base_curves_485"],
             "nine_tsa_curves_221": summary["pool"]["nine_tsa_curves_221"],
             "no_source_build_curves": summary["pool"]["no_source_build_curves"],
+            "local_h4_curves": summary["pool"]["local_h4_curves"],
             "vdyp_donor_curves": 0,
             "keys_assigned": keys["assigned"],
             "keys_no_rysc_source": keys["no_rysc_source"],
@@ -2166,7 +2302,8 @@ def main(argv: list[str] | None = None) -> int:
     base = load_base_curves()
     nine_tsa = load_nine_tsa_curves()
     no_source = load_no_source_curves()
-    pool = base + nine_tsa + no_source
+    local_h4 = load_h4_local_curve()
+    pool = base + nine_tsa + no_source + [local_h4]
     validate_pool(pool)
     indexes = build_indexes(pool)
     pool_becs = frozenset(indexes["bec_all"])
@@ -2174,7 +2311,7 @@ def main(argv: list[str] | None = None) -> int:
     stocked_stats = load_stocked_vri_stats(keys)
 
     key_assignments = [
-        (key, assign_key(key, indexes, pool_becs)) for key in keys
+        (key, assign_key(key, indexes, pool_becs, local_h4)) for key in keys
     ]
     payload, curves = build_payload(key_assignments, stocked_stats)
     require(len(payload["keys"]) == EXPECTED_KEYS, "payload key count is not 1,647")
@@ -2203,9 +2340,25 @@ def main(argv: list[str] | None = None) -> int:
         record for record in payload["keys"] if record["key"] == "H4|SBPS|PINU.CON"
     )
     require(
+        h4["curve_id"] == H4_LOCAL_CURVE_ID,
+        f"H4 curve is {h4['curve_id']}, expected {H4_LOCAL_CURVE_ID}",
+    )
+    require(
+        h4["source_label"] == H4_LOCAL_SOURCE_LABEL,
+        f"H4 source label is {h4['source_label']}",
+    )
+    require(
+        h4["note"] == H4_LOCAL_NOTE,
+        f"H4 note is {h4['note']}, expected {H4_LOCAL_NOTE}",
+    )
+    require(
         h4["stocked_ratio"] is not None
-        and 1.76 <= float(h4["stocked_ratio"]) <= 1.85,
-        f"H4 stocked ratio is {h4['stocked_ratio']}, expected 1.76-1.85",
+        and 1.04 <= float(h4["stocked_ratio"]) <= 1.06,
+        f"H4 stocked ratio is {h4['stocked_ratio']}, expected 1.04-1.06",
+    )
+    require(
+        h4["ratio"] is not None and 1.90 <= float(h4["ratio"]) <= 1.95,
+        f"H4 whole-key ratio is {h4['ratio']}, expected 1.90-1.95",
     )
     referenced = {
         record["curve_id"]
@@ -2275,13 +2428,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     print(
         "H4|SBPS|PINU.CON: "
+        f"curve_id={stocked['h4_reference']['curve_id']}, "
+        f"source_label={stocked['h4_reference']['source_label']}, "
+        f"note={stocked['h4_reference']['note']}, "
         f"stocked_ratio={stocked['h4_reference']['stocked_ratio']}, "
         f"high_volume_ratio={stocked['h4_reference']['high_volume_ratio']}, "
         f"whole_key_ratio={stocked['h4_reference']['whole_key_ratio']}"
     )
     print(
         f"pool: {len(base):,} base + {len(nine_tsa):,} nine-TSA + "
-        f"{len(no_source):,} no-source build = {len(pool):,}"
+        f"{len(no_source):,} no-source build + 1 local H4 = {len(pool):,}"
     )
     for record in summary["source_labels"]:
         print(

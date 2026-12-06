@@ -31,6 +31,11 @@ LAYER = REPO / "ui/public/data/yield_curves/final_bc_layer.json"
 OUTPUT = REPO / "notes/reports/p4.6-h4-local-candidate.json"
 KEY = "H4|SBPS|PINU.CON"
 LOCAL_MODEL_ID = "rsyc_volume_national_tile_pinu_con_h4"
+LOCAL_UID = 900560
+AFFECTED_KEY_PATTERNS = (
+    ("H4|SBPS|PINU.CON", "tile + BEC + exact species PINU.CON"),
+    ("H4|SBPS|pine", "tile + BEC + species group pine"),
+)
 AGES = np.arange(1, 201, dtype=float)
 
 
@@ -149,6 +154,10 @@ def main() -> int:
             str(candidate["au_id"]),
         ),
     )
+    selected_result = bt.build_result(model, float(selected["target_cmai_age"]))
+    if selected_result.chosen is None:
+        raise RuntimeError("selected H4 local target no longer has a chosen curve")
+    selected_curve = selected_result.chosen
 
     payload = {
         "artifact": "h4_local_curve_candidate",
@@ -185,6 +194,32 @@ def main() -> int:
         },
         "candidates": candidates,
         "selected": selected,
+        "selected_curve": {
+            "curve_id": model.model_id,
+            "uid": LOCAL_UID,
+            "tile": "H4",
+            "bec": None,
+            "species": model.species,
+            "species_group": "pine",
+            "source_label": "tile_exact",
+            "note": "tile_model_no_bec",
+            "J": selected_curve.J,
+            "s": selected_curve.s,
+            "cmai_age": selected_curve.cmai_age,
+            "cmai_value": selected_curve.cmai,
+            "raw": [round(float(value), 6) for value in selected_result.raw],
+            "chosen": [round(float(value), 6) for value in selected_curve.curve],
+        },
+        "affected_keys": [
+            {
+                "key": affected_key,
+                "match": match,
+                "present_in_current_layer": any(
+                    record["key"] == affected_key for record in layer["keys"]
+                ),
+            }
+            for affected_key, match in AFFECTED_KEY_PATTERNS
+        ],
         "stocked_ratio_range": [
             min(float(candidate["stocked_ratio"]) for candidate in valid),
             max(float(candidate["stocked_ratio"]) for candidate in valid),
@@ -227,7 +262,10 @@ def main() -> int:
         f"stocked_ratio={selected['stocked_ratio']:.4f}, "
         f"whole_key_ratio={selected['curve_at_vri_age'] / key['vri_volume_m3ha']:.4f}"
     )
-    print("no final-layer replacement: the eligible BEC-qualified curve is unchanged")
+    print(
+        f"materialized local curve {model.model_id} (uid {LOCAL_UID}) for "
+        f"assembly use; this script does not edit the final layer"
+    )
     return 0
 
 

@@ -7,7 +7,7 @@ checks failed and the exact failure list is printed at the end.
 
 Required delivery contract
 --------------------------
-* Page: HTTP 200, the versioned ``final-bc-layer.js?v=final-20261206a`` script
+* Page: HTTP 200, the versioned ``final-bc-layer.js?v=final-20261206b`` script
   reference, a ``data-chart-build`` marker, exactly 1,647 key options, and a
   live 200-point ECharts curve from age 1 through 200.  The browser console
   and page error lists must be empty, and the chart screenshot must be
@@ -70,7 +70,7 @@ SCREENSHOT_FILENAME = "validator_chart.png"
 EXPECTED_KEYS = 1_647
 EXPECTED_AREA_HA = 47_523_330.7
 EXPECTED_CURVE_POINTS = 200
-SCRIPT_MARKER = "final-bc-layer.js?v=final-20261206a"
+SCRIPT_MARKER = "final-bc-layer.js?v=final-20261206b"
 CHART_BUILD_MARKER = "data-chart-build"
 STOCKED_PRIMARY_MARKER = 'id="final-meta-stocked-ratio"'
 WHOLE_KEY_DIAGNOSTIC_MARKER = "Whole-key mean ratio"
@@ -101,8 +101,11 @@ STOCKED_FINITE_FIELDS = (
     "sparse_share_pct",
 )
 H4_KEY = "H4|SBPS|PINU.CON"
-H4_STOCKED_RATIO_MIN = 1.76
-H4_STOCKED_RATIO_MAX = 1.85
+H4_STOCKED_RATIO_MIN = 1.04
+H4_STOCKED_RATIO_MAX = 1.06
+H4_CURVE_ID = "rsyc_volume_national_tile_pinu_con_h4"
+H4_SOURCE_LABEL = "tile_exact"
+H4_NOTE = "tile_model_no_bec"
 REQUIRED_PANEL_FILES = ("all_curves_overview.png", "outliers.png", "PANELS.md")
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 PANELS_CURRENT_MARKER = "Final RYSC curve panels"
@@ -926,6 +929,22 @@ def check_stocked_comparison(keys: list[dict[str, Any]], report: Report) -> None
             f"stocked_ratio={h4_ratio}, whole-key ratio={h4.get('ratio')}"
             if not h4_missing
             else f"{H4_KEY} lacks finite fields: {', '.join(h4_missing)}"
+        ),
+    )
+    h4_local_ok = (
+        h4.get("curve_id") == H4_CURVE_ID
+        and h4.get("source_label") == H4_SOURCE_LABEL
+        and h4.get("note") == H4_NOTE
+    )
+    report.add(
+        "payload.h4_local_curve",
+        h4_local_ok,
+        (
+            f"{H4_KEY} uses curve_id={H4_CURVE_ID}, "
+            f"source_label={H4_SOURCE_LABEL}, note={H4_NOTE}"
+            if h4_local_ok
+            else f"{H4_KEY} uses curve_id={h4.get('curve_id')}, "
+            f"source_label={h4.get('source_label')}, note={h4.get('note')}"
         ),
     )
 

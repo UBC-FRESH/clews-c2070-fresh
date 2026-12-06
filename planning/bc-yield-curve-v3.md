@@ -329,3 +329,22 @@ Artifacts: `scripts/build_missing_tsas.py`,
 `notes/reports/p4.6-missing-tsas-verification.json`; heavy panel and parquet
 remain in `tmp/bc_all/vri_full_join/missing_tsas/`. No curve, data, portal, or
 model change; no completion claim.
+
+## 12. H4/SBPS pine local tile curve (2026-12-06)
+
+The H4 tile carries the published RSYC volume model
+`rsyc_volume_national_tile_pinu_con_h4`; it is a tile-level H4 PINU.CON model
+with no BEC field, so it is not SBPS-specific. The 485 front/J/s logic was run
+against every H4/SBPS PL and PLI VDYP catalogue CMAI target. The selected L
+target (AU 2901000, CMAI 167, J=200, s=0.01) gives the delivered H4 key a
+stocked-subset ratio of 1.0499 and a whole-key sparse diagnostic of 1.9214.
+
+`H4|SBPS|PINU.CON` and any `H4|SBPS|pine` group key now attach that local
+curve with source label `tile_exact` and note `tile_model_no_bec`; curve 2098 is
+replaced only for those keys. The local curve is materialized in
+`notes/reports/p4.6-h4-local-candidate.json` by
+`scripts/analysis/h4_local_curve_candidate.py` and consumed by
+`scripts/assemble_rysc_delivery.py`. The source mix moves by the H4 area only
+(`tile_exact` +210,829.5 ha, `cross_tile_exact` -210,829.5 ha); 1,647 keys /
+0 unmatched / 100% RYSC is unchanged. No other H4/SBPS species key, curve
+record, or data payload changed.

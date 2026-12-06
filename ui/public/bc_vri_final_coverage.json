@@ -1,7 +1,7 @@
 {
   "artifact": "bc_vri_final_coverage",
   "schema_version": "1.0",
-  "generated_utc": "2026-12-06T00:34:16.104059+00:00",
+  "generated_utc": "2026-12-06T01:05:21.698419+00:00",
   "title": "Final full-BC RYSC coverage \u2014 100.00%",
   "coverage": {
     "demand_keys": 1647,
@@ -13,24 +13,24 @@
     "assigned_area_ha": 47523330.7,
     "unmatched_eligible_polygons": 0,
     "unmatched_eligible_area_ha": 0,
-    "tile_exact_share_pct": 60.4422
+    "tile_exact_share_pct": 60.8858
   },
   "source_mix": {
     "total_area_ha": 47523330.7,
     "groups": [
       {
         "source_group": "tile_exact",
-        "keys": 637,
-        "area_ha": 28724144.8,
-        "share_pct": 60.4422,
-        "polygons": 2691903
+        "keys": 638,
+        "area_ha": 28934974.3,
+        "share_pct": 60.8858,
+        "polygons": 2707447
       },
       {
         "source_group": "cross_tile_exact",
-        "keys": 321,
-        "area_ha": 5415745.0,
-        "share_pct": 11.396,
-        "polygons": 505550
+        "keys": 320,
+        "area_ha": 5204915.5,
+        "share_pct": 10.9523,
+        "polygons": 490006
       },
       {
         "source_group": "cross_tile_group",
@@ -52,10 +52,10 @@
     "keys_stocked_median_lt100": 280,
     "keys_stocked_ratio_gt2": 155,
     "curves_stocked_ratio_gt2": 109,
-    "keys_whole_key_ratio_gt2": 359,
+    "keys_whole_key_ratio_gt2": 358,
     "curves_whole_key_ratio_gt2": 200,
     "ratio_gt2_reclassification": {
-      "whole_key_ratio_gt2_keys": 359,
+      "whole_key_ratio_gt2_keys": 358,
       "whole_key_ratio_gt2_curves": 200,
       "old_curve_high_curves": 54,
       "old_curve_high_remaining": 31,
@@ -68,24 +68,26 @@
     },
     "h4_reference": {
       "key": "H4|SBPS|PINU.CON",
-      "curve_id": "2098",
-      "source_label": "cross_tile_exact",
+      "curve_id": "rsyc_volume_national_tile_pinu_con_h4",
+      "source_label": "tile_exact",
+      "note": "tile_model_no_bec",
       "stocked_area_ha": 76871.7,
       "stocked_pct": 36.4615,
       "stocked_age_median": 94.0,
       "stocked_volume_median": 92.804,
-      "stocked_curve_at_age": 163.4511,
-      "stocked_ratio": 1.7613,
-      "high_volume_ratio": 0.9586,
-      "whole_key_ratio": 2.9808,
+      "stocked_curve_at_age": 97.436,
+      "stocked_ratio": 1.0499,
+      "high_volume_ratio": 0.6355,
+      "whole_key_ratio": 1.9214,
       "sparse_share_pct": 60.3432
     }
   },
   "validation": {
-    "rysc_curves": 892,
+    "rysc_curves": 893,
     "base_curves_485": 485,
     "nine_tsa_curves_221": 221,
     "no_source_build_curves": 186,
+    "local_h4_curves": 1,
     "vdyp_donor_curves": 0,
     "keys_assigned": 1647,
     "keys_no_rysc_source": 0,
