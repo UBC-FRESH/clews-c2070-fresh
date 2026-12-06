@@ -693,7 +693,15 @@ def _require_table_columns(
 
 
 def load_ieqm(gpkg: Path) -> pd.DataFrame:
-    """Read the attribute tables needed by the pilot; geometry is not used."""
+    """Read the attribute tables needed by the pilot; geometry is not used.
+
+    The ``etage_ori`` join selects one row per polygon: the polygon's
+    dominant storey ``pee_ori.et_domi`` when present, otherwise the maximum
+    ``densite`` storey.  Ties are broken by null-last ``densite`` descending,
+    ``etage``, and ``fid``.  ``etage_source`` records
+    ``exact_dominant_storey``, ``max_densite_fallback``, or ``missing``.
+    ``st_ha`` comes from the ``cat_co_cmp = 'TOT'`` dendro row.
+    """
     _require(gpkg.is_file(), f"missing 21M GeoPackage: {gpkg}")
     connection = sqlite3.connect(gpkg)
     try:
@@ -709,17 +717,23 @@ def load_ieqm(gpkg: Path) -> pd.DataFrame:
                 "gr_ess",
                 "type_eco",
                 "superficie",
+                "et_domi",
             ),
         )
         _require_table_columns(
             connection,
             "dendro_pee_tiges_ori",
-            ("geocode", "cat_co_cmp", "vmb_ha"),
+            ("geocode", "cat_co_cmp", "vmb_ha", "st_ha"),
         )
         _require_table_columns(
             connection,
             "classi_eco_pee_ori",
             ("geocode", "dom_bio"),
+        )
+        _require_table_columns(
+            connection,
+            "etage_ori",
+            ("fid", "geocode", "etage", "densite"),
         )
 
         polygon_count = connection.execute("SELECT COUNT(*) FROM pee_ori").fetchone()[0]
@@ -730,6 +744,29 @@ def load_ieqm(gpkg: Path) -> pd.DataFrame:
 
         frame = pd.read_sql_query(
             """
+            WITH etage_ranked AS (
+                SELECT
+                    e.geocode,
+                    e.etage,
+                    e.densite,
+                    e.fid,
+                    CASE
+                        WHEN e.etage = p.et_domi
+                        THEN 'exact_dominant_storey'
+                        ELSE 'max_densite_fallback'
+                    END AS etage_source,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY e.geocode
+                        ORDER BY
+                            CASE WHEN e.etage = p.et_domi THEN 0 ELSE 1 END,
+                            CASE WHEN e.densite IS NULL THEN 1 ELSE 0 END,
+                            e.densite DESC,
+                            e.etage,
+                            e.fid
+                    ) AS rn
+                FROM etage_ori AS e
+                JOIN pee_ori AS p ON p.geocode = e.geocode
+            )
             SELECT
                 p.geocode,
                 p.cl_age,
@@ -739,11 +776,18 @@ def load_ieqm(gpkg: Path) -> pd.DataFrame:
                 p.gr_ess,
                 p.type_eco,
                 p.superficie,
+                p.et_domi,
                 d.vmb_ha,
+                d.st_ha,
+                e.etage,
+                e.densite,
+                COALESCE(e.etage_source, 'missing') AS etage_source,
                 c.dom_bio
             FROM pee_ori AS p
             LEFT JOIN dendro_pee_tiges_ori AS d
                 ON p.geocode = d.geocode AND d.cat_co_cmp = 'TOT'
+            LEFT JOIN etage_ranked AS e
+                ON e.geocode = p.geocode AND e.rn = 1
             LEFT JOIN classi_eco_pee_ori AS c
                 ON p.geocode = c.geocode
             """,

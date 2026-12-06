@@ -128,6 +128,18 @@ PRIMARY_CMAI_WINDOW = 10
 CMAI_PLOT_RATIO_CLIP = (0.0, 4.0)
 STRATUM_REPORT_PATH = REPO_ROOT / "tmp/qc_yield/qc_layer_stratum/REPORT.md"
 
+# BC stocked mask: BASAL_AREA >= 15 and CROWN_CLOSURE >= 30.
+STOCKED_MIN_BASAL_AREA = 15.0
+STOCKED_MIN_CROWN_CLOSURE = 30.0
+STOCKED_STATUS_ORDER = (
+    "stocked",
+    "low_basal_area",
+    "low_crown_closure",
+    "low_basal_area_and_crown_closure",
+    "missing_basal_area",
+    "missing_crown_closure",
+)
+
 EXCLUSION_ORDER = (
     "assigned_uid_missing",
     "no_volume",
@@ -464,9 +476,13 @@ def _cohort_loss_breakdown(
 
 
 def _group_cmai_window_rows(
-    frame: pd.DataFrame, window_years: int
+    frame: pd.DataFrame,
+    window_years: int,
+    *,
+    mask_suffix: str = "",
+    scope: str = "all_eligible",
 ) -> list[dict[str, Any]]:
-    mask_column = f"in_group_cmai_window_{window_years}"
+    mask_column = f"in_group_cmai_window_{window_years}{mask_suffix}"
     ordered_groups = (
         *DECISION_GROUPS,
         *(group for group in GROUP_ORDER if group not in DECISION_GROUPS),
@@ -478,14 +494,32 @@ def _group_cmai_window_rows(
         stats.update(
             {
                 "comparison": "group_cmai_window",
-                "cohort": f"window_pm_{window_years}",
+                "cohort": f"{scope}_window_pm_{window_years}",
                 "window_years": window_years,
                 "group": group,
                 "decision_group": group in DECISION_GROUPS,
+                "scope": scope,
             }
         )
         rows.append(stats)
     return rows
+
+
+def _stocked_table(frame: pd.DataFrame) -> list[dict[str, Any]]:
+    eligible = frame.loc[frame["eligible_at_vri_age"]]
+    grouped = (
+        eligible.groupby("stocked_status")
+        .agg(polygons=("geocode", "size"), area_ha=("area_ha", "sum"))
+        .to_dict("index")
+    )
+    return [
+        {
+            "status": status,
+            "polygons": int(grouped.get(status, {}).get("polygons", 0)),
+            "area_ha": float(grouped.get(status, {}).get("area_ha", 0.0)),
+        }
+        for status in STOCKED_STATUS_ORDER
+    ]
 
 
 def _markdown_table(headers: list[str], rows: list[list[Any]]) -> str:
@@ -551,10 +585,42 @@ def _window_rows_for_report(rows: list[dict[str, Any]]) -> list[list[Any]]:
     ]
 
 
+def _scope_rows_for_report(
+    group_cmai: dict[str, Any],
+) -> list[list[Any]]:
+    rows: list[list[Any]] = []
+    for group in DECISION_GROUPS:
+        for window_years in CMAI_WINDOWS:
+            for scope, key in (
+                ("all eligible", "all_eligible_windows"),
+                ("stocked", "windows"),
+                ("unstocked only", "unstocked_windows"),
+            ):
+                row = next(
+                    item
+                    for item in group_cmai[key][str(window_years)]
+                    if item["group"] == group
+                )
+                rows.append(
+                    [
+                        group,
+                        f"±{window_years}",
+                        scope,
+                        f"{row['polygons']:,}",
+                        _number(row["area_ha"], 1),
+                        _number(row["median"]),
+                        _number(row["area_weighted_median"]),
+                        _number(row["total_ratio"]),
+                    ]
+                )
+    return rows
+
+
 def _build_report(summary: dict[str, Any]) -> str:
     comparisons = summary["comparisons"]
     group_cmai = comparisons["group_cmai_window"]
     sample = summary["sample"]
+    stocked = summary["stocked"]
     join = summary["join"]
     inputs = summary["inputs"]
     verification = summary["verification"]
@@ -591,6 +657,11 @@ def _build_report(summary: dict[str, Any]) -> str:
             _number(sample["eligible_area_ha"], 1),
         ],
         [
+            "stocked (BC-style)",
+            f"{sample['stocked_polygons']:,}",
+            _number(sample["stocked_area_ha"], 1),
+        ],
+        [
             "assigned UID missing from catalogue",
             f"{sample['assigned_missing_polygons']:,}",
             _number(sample["assigned_missing_area_ha"], 1),
@@ -616,6 +687,10 @@ def _build_report(summary: dict[str, Any]) -> str:
     exclusion_rows = [
         [row["reason"], f"{row['polygons']:,}", _number(row["area_ha"], 1)]
         for row in summary["exclusions"]["rows"]
+    ]
+    stocked_rows = [
+        [row["status"], f"{row['polygons']:,}", _number(row["area_ha"], 1)]
+        for row in stocked["excluded"]
     ]
     hash_rows = [
         [
@@ -732,15 +807,47 @@ def _build_report(summary: dict[str, Any]) -> str:
         "curve is scaled, no curve array is written, and no basis conversion is",
         "performed.",
         "",
+        "## Stocked subset (BC-style)",
+        "",
+        (
+            "BC compared VRI and curves on the stocked subset "
+            "(`BASAL_AREA >= 15`, `CROWN_CLOSURE >= 30`). The QC analogue is "
+            f"`dendro_pee_tiges_ori.st_ha >= {STOCKED_MIN_BASAL_AREA:g}` and "
+            f"dominant-storey `etage_ori.densite >= "
+            f"{STOCKED_MIN_CROWN_CLOSURE:g}`. `st_ha` is taken from the "
+            "`cat_co_cmp = 'TOT'` dendro row."
+        ),
+        "",
+        (
+            "`etage_ori` is joined to the polygon's dominant storey "
+            "`pee_ori.et_domi` when that storey is present; otherwise the "
+            "maximum `densite` row for the polygon is used. Ties are broken "
+            "by null-last `densite` descending, then `etage`, then `fid`; the "
+            "ranked join returns one row per polygon."
+        ),
+        "",
+        _markdown_table(["status", "polygons", "area_ha"], stocked_rows),
+        "",
+        (
+            f"All eligible: **{stocked['eligible_all']['polygons']:,}** "
+            f"polygons / **{_number(stocked['eligible_all']['area_ha'], 1)} "
+            f"ha**; stocked: **{stocked['stocked']['polygons']:,}** / "
+            f"**{_number(stocked['stocked']['area_ha'], 1)} ha**. The status "
+            "rows are disjoint; the low/missing rows are excluded. "
+            "`low_basal_area_any` and `low_crown_closure_any` marginal counts "
+            "are in the JSON summary."
+        ),
+        "",
         "## Decision gate",
         "",
         (
-            "P9.3 is decided by the group CMAI-window level check for "
-            "**spruce_fir** (group CMAI 85) and **deciduous** (group CMAI 60) "
-            "in the **primary ±10-year window**. The user accepts the ratios "
-            "for those two decision groups. The at-VRI-age, exact age-100, and "
-            "age-class-90/110 tables are supporting diagnostics only; they are "
-            "not the decision gate."
+            "P9.3 is decided by the **stocked** group CMAI-window level check "
+            "for **spruce_fir** (group CMAI 85) and **deciduous** (group CMAI "
+            "60) in the **primary ±10-year window**. The user accepts the "
+            "stocked ratios for those two decision groups. All-eligible and "
+            "unstocked ratios are shown alongside as diagnostics; the "
+            "at-VRI-age, exact age-100, and age-class-90/110 tables are "
+            "supporting diagnostics only; none is the decision gate."
         ),
         "",
         (
@@ -766,19 +873,19 @@ def _build_report(summary: dict[str, Any]) -> str:
         ),
         f"Clip counts: {cmai_clip_note}.",
         "",
-        "### Primary ±10-year window: decision groups",
+        "### Primary ±10-year window: decision groups (stocked)",
         "",
         _markdown_table(
             window_headers, _window_rows_for_report(decision_primary)
         ),
         "",
-        "### Primary ±10-year window: supporting groups",
+        "### Primary ±10-year window: supporting groups (stocked)",
         "",
         _markdown_table(
             window_headers, _window_rows_for_report(supporting_primary)
         ),
         "",
-        "### Sensitivity: ±5-year window",
+        "### Sensitivity: ±5-year window (stocked)",
         "",
         _markdown_table(
             window_headers,
@@ -787,13 +894,35 @@ def _build_report(summary: dict[str, Any]) -> str:
             ),
         ),
         "",
-        "### Sensitivity: ±20-year window",
+        "### Sensitivity: ±20-year window (stocked)",
         "",
         _markdown_table(
             window_headers,
             _window_rows_for_report(
                 group_cmai["windows"][str(CMAI_WINDOWS[-1])]
             ),
+        ),
+        "",
+        "### Stocked vs all-eligible vs unstocked (decision groups)",
+        "",
+        (
+            "The stocked rows are the decision gate. All-eligible rows are the "
+            "previous unfiltered ratios; unstocked-only rows are the eligible "
+            "polygons excluded by the stocked mask."
+        ),
+        "",
+        _markdown_table(
+            [
+                "group",
+                "window",
+                "scope",
+                "polygons",
+                "area_ha",
+                "median",
+                "area-w median",
+                "total ratio",
+            ],
+            _scope_rows_for_report(group_cmai),
         ),
         "",
         "## Method",
@@ -808,6 +937,16 @@ def _build_report(summary: dict[str, Any]) -> str:
         "  when valid, otherwise `2023 - an_origine`, recorded in `age_source`.",
         "- At-VRI-age eligibility: assigned curve non-empty, `vmb_ha > 0`,",
         "  `1 <= age <= 200`, and `curve_at_vri_age > 0`.",
+        (
+            "- Stocked subset: `dendro_pee_tiges_ori.st_ha >= "
+            f"{STOCKED_MIN_BASAL_AREA:g}` on the `cat_co_cmp = 'TOT'` row and "
+            "`etage_ori.densite >= "
+            f"{STOCKED_MIN_CROWN_CLOSURE:g}`. `etage_ori` is joined to "
+            "`pee_ori.et_domi` when present; otherwise the maximum `densite` "
+            "row is used. The ranked join returns one row per polygon and "
+            "ties are broken by null-last `densite` descending, `etage`, and "
+            "`fid`."
+        ),
         "- `curve_at_vri_age = np.interp(age, 1..200, chosen_volume)`;",
         "  `ratio_at_vri_age = vmb_ha / curve_at_vri_age`.",
         "- Exact age-100 cohort: `age_source = an_origine_2023` and",
@@ -830,7 +969,9 @@ def _build_report(summary: dict[str, Any]) -> str:
             "curve_at_group_cmai`. Window masks are "
             "`|age - group_target_cmai| <= 5`, `<= 10`, and `<= 20` years. The "
             "primary window is **±10 years**; spruce_fir and deciduous are the "
-            "decision groups and the other groups are supporting only."
+            "decision groups and the other groups are supporting only. The "
+            "decision tables use the **stocked subset**; all-eligible and "
+            "unstocked-only ratios are reported alongside."
         ),
         "",
         "## Basis caveat",
@@ -990,6 +1131,24 @@ def _build_report(summary: dict[str, Any]) -> str:
             "±10 window."
         ),
         (
+            "- Stocked filter fields: `st_ha` from the TOT dendro row and "
+            "`etage_ori.densite` joined through `pee_ori.et_domi` with the "
+            "maximum-`densite` fallback when the dominant storey row is "
+            "absent. Across all sample polygons the join is exact for "
+            f"{stocked['etage_join']['exact_dominant_storey_polygons']:,}, "
+            "fallback for "
+            f"{stocked['etage_join']['max_densite_fallback_polygons']:,}, and "
+            f"missing for {stocked['etage_join']['missing_etage_polygons']:,}; "
+            "no polygon is duplicated. Eligible stocked/excluded counts are "
+            "in the stocked table."
+        ),
+        (
+            "- The prior candidate group-level spruce_fir factor 1.6131 is "
+            "stopped and is not applied. The "
+            "`tmp/qc_yield/qc_group_adjusted/` candidate is superseded and "
+            "unadjusted. P9.4 remains gated and is not locked."
+        ),
+        (
             f"- The exact age-100 cohort is small: "
             f"{summary['cohorts']['exact_age_100']['definition_polygons']:,} "
             "polygons meet the exact-age definition, and "
@@ -1066,10 +1225,10 @@ def _build_report(summary: dict[str, Any]) -> str:
         "",
         f"> {CAVEAT}",
         "",
-        "The decision gate is user acceptance of the **spruce_fir** (CMAI 85)",
-        "and **deciduous** (CMAI 60) ratios in the primary ±10-year group",
-        "CMAI-window table. P9.4 lock is **not** performed. No scaling, tag,",
-        "merge, or release occurs before that acceptance.",
+        "The decision gate is user acceptance of the **stocked spruce_fir**",
+        "(CMAI 85) and **stocked deciduous** (CMAI 60) ratios in the primary",
+        "±10-year group CMAI-window table. P9.4 lock is **not** performed. No",
+        "scaling, tag, merge, or release occurs before that acceptance.",
         "",
     ]
     return "\n".join(sections)
@@ -1306,7 +1465,9 @@ def _write_cmai_window_plot(
     for axis, group in zip(axes, DECISION_GROUPS, strict=True):
         target = GROUP_CMAI_TARGET[group]
         part = frame.loc[
-            (frame["group"] == group) & frame["group_cmai_ready"]
+            (frame["group"] == group)
+            & frame["group_cmai_ready"]
+            & frame["stocked"]
         ].copy()
         ages = part["age_vri_years"].to_numpy(float)
         ratios = part["ratio_at_group_cmai"].to_numpy(float)
@@ -1372,7 +1533,7 @@ def _write_cmai_window_plot(
         axis.set_xlabel("VRI age (years)")
         axis.set_ylabel("VRI / curve at group CMAI")
         axis.set_title(
-            f"{group.replace('_', ' ')}: CMAI {target} | {primary_label}",
+            f"{group.replace('_', ' ')} stock: CMAI {target} | {primary_label}",
             loc="left",
             color=ink,
             fontweight="bold",
@@ -1395,7 +1556,7 @@ def _write_cmai_window_plot(
         axis.legend(frameon=False, fontsize=8, loc="upper right")
 
     figure.suptitle(
-        "P9.3 group CMAI-window level check | ratio at group CMAI",
+        "P9.3 group CMAI-window level check | stocked subset",
         x=0.06,
         ha="left",
         fontsize=14,
@@ -1405,8 +1566,8 @@ def _write_cmai_window_plot(
     figure.text(
         0.06,
         0.875,
-        "VRI vmb_ha is gross merchantable; RSYC is total volume. "
-        "Ratio is a level check only; no conversion applied.",
+        "Stocked: st_ha >= 15 and densite >= 30. VRI vmb_ha is gross "
+        "merchantable; RSYC is total volume. Level check only; no conversion.",
         ha="left",
         fontsize=9,
         color=muted,
@@ -1521,6 +1682,53 @@ def main() -> int:
     curve_positive = np.isfinite(curve_at_vri_age) & (curve_at_vri_age > 0.0)
     eligible = assigned_mask & valid_volume & valid_age & curve_positive
 
+    st_ha = pd.to_numeric(frame["st_ha"], errors="coerce").to_numpy(float)
+    densite = pd.to_numeric(frame["densite"], errors="coerce").to_numpy(float)
+    basal_missing = ~np.isfinite(st_ha)
+    crown_missing = ~np.isfinite(densite)
+    basal_low = np.isfinite(st_ha) & (st_ha < STOCKED_MIN_BASAL_AREA)
+    crown_low = np.isfinite(densite) & (densite < STOCKED_MIN_CROWN_CLOSURE)
+    stocked = (
+        eligible
+        & ~basal_missing
+        & ~crown_missing
+        & ~basal_low
+        & ~crown_low
+    )
+    unstocked = eligible & ~stocked
+    stocked_status = pd.Series("not_eligible", index=frame.index, dtype=object)
+    stocked_status.loc[eligible & basal_missing] = "missing_basal_area"
+    stocked_status.loc[
+        eligible & ~basal_missing & crown_missing
+    ] = "missing_crown_closure"
+    stocked_status.loc[
+        eligible
+        & ~basal_missing
+        & ~crown_missing
+        & basal_low
+        & crown_low
+    ] = "low_basal_area_and_crown_closure"
+    stocked_status.loc[
+        eligible
+        & ~basal_missing
+        & ~crown_missing
+        & basal_low
+        & ~crown_low
+    ] = "low_basal_area"
+    stocked_status.loc[
+        eligible
+        & ~basal_missing
+        & ~crown_missing
+        & ~basal_low
+        & crown_low
+    ] = "low_crown_closure"
+    stocked_status.loc[stocked] = "stocked"
+    frame["st_ha"] = st_ha
+    frame["densite"] = densite
+    frame["stocked"] = stocked
+    frame["unstocked"] = unstocked
+    frame["stocked_status"] = stocked_status
+
     group_target_cmai, curve_at_group_cmai = _group_cmai_curve_values(
         frame, catalog
     )
@@ -1581,9 +1789,16 @@ def main() -> int:
     frame["ratio_at_group_cmai"] = ratio_at_group_cmai
     frame["group_cmai_ready"] = group_cmai_ready
     for window_years in CMAI_WINDOWS:
-        frame[f"in_group_cmai_window_{window_years}"] = (
+        window_mask = (
             group_cmai_ready
             & (np.abs(ages - group_target_cmai) <= float(window_years))
+        )
+        frame[f"in_group_cmai_window_{window_years}"] = window_mask
+        frame[f"in_group_cmai_window_{window_years}_stocked"] = (
+            window_mask & stocked
+        )
+        frame[f"in_group_cmai_window_{window_years}_unstocked"] = (
+            window_mask & unstocked
         )
     _require(
         bool(np.all(ages[class_90] == 90.0)),
@@ -1638,8 +1853,35 @@ def main() -> int:
             "decision_groups": list(DECISION_GROUPS),
             "primary_window_years": PRIMARY_CMAI_WINDOW,
             "windows_years": list(CMAI_WINDOWS),
+            "scope": "stocked",
+            "stocked_definition": (
+                f"st_ha >= {STOCKED_MIN_BASAL_AREA:g} and "
+                f"densite >= {STOCKED_MIN_CROWN_CLOSURE:g}"
+            ),
             "windows": {
-                str(window_years): _group_cmai_window_rows(frame, window_years)
+                str(window_years): _group_cmai_window_rows(
+                    frame,
+                    window_years,
+                    mask_suffix="_stocked",
+                    scope="stocked",
+                )
+                for window_years in CMAI_WINDOWS
+            },
+            "all_eligible_windows": {
+                str(window_years): _group_cmai_window_rows(
+                    frame,
+                    window_years,
+                    scope="all_eligible",
+                )
+                for window_years in CMAI_WINDOWS
+            },
+            "unstocked_windows": {
+                str(window_years): _group_cmai_window_rows(
+                    frame,
+                    window_years,
+                    mask_suffix="_unstocked",
+                    scope="unstocked_only",
+                )
                 for window_years in CMAI_WINDOWS
             },
         },
@@ -1682,9 +1924,22 @@ def main() -> int:
     }
 
     eligible_frame = frame.loc[eligible]
+    stocked_frame = frame.loc[stocked]
     matched_frame = frame.loc[assigned_mask]
     volume_frame = frame.loc[valid_volume]
     exclusion_rows = _exclusion_table(frame)
+    stocked_rows = _stocked_table(frame)
+    etage_source_counts = {
+        str(key): int(value)
+        for key, value in frame["etage_source"]
+        .fillna("missing")
+        .value_counts()
+        .items()
+    }
+    low_basal_area_any = int((eligible & basal_low).sum())
+    low_crown_closure_any = int((eligible & crown_low).sum())
+    missing_basal_area = int((eligible & basal_missing).sum())
+    missing_crown_closure = int((eligible & crown_missing).sum())
     selected_uids = set(eligible_frame["assigned_qc_uid"])
     _require(
         all(uid in catalog for uid in selected_uids),
@@ -1749,9 +2004,14 @@ def main() -> int:
 
     table_rows: list[dict[str, Any]] = []
     for window_years in CMAI_WINDOWS:
-        table_rows.extend(
-            comparisons["group_cmai_window"]["windows"][str(window_years)]
-        )
+        for key in (
+            "windows",
+            "all_eligible_windows",
+            "unstocked_windows",
+        ):
+            table_rows.extend(
+                comparisons["group_cmai_window"][key][str(window_years)]
+            )
     for key in (
         "at_vri_age",
         "age_100_exact",
@@ -1783,12 +2043,68 @@ def main() -> int:
             ),
             "eligible_polygons": int(eligible.sum()),
             "eligible_area_ha": float(eligible_frame["area_ha"].sum()),
+            "stocked_polygons": int(stocked.sum()),
+            "stocked_area_ha": float(stocked_frame["area_ha"].sum()),
+            "stocked_area_share_of_eligible": (
+                float(
+                    stocked_frame["area_ha"].sum()
+                    / eligible_frame["area_ha"].sum()
+                )
+                if eligible_frame["area_ha"].sum() > 0.0
+                else None
+            ),
             "eligible_area_share_of_total": (
                 float(eligible_frame["area_ha"].sum() / frame["area_ha"].sum())
                 if frame["area_ha"].sum() > 0.0
                 else None
             ),
             "zero_area_polygons": int((frame["area_ha"] <= 0.0).sum()),
+        },
+        "stocked": {
+            "definition": (
+                f"st_ha >= {STOCKED_MIN_BASAL_AREA:g} and "
+                f"densite >= {STOCKED_MIN_CROWN_CLOSURE:g}"
+            ),
+            "source_fields": {
+                "st_ha": (
+                    "dendro_pee_tiges_ori.st_ha "
+                    "(cat_co_cmp='TOT')"
+                ),
+                "densite": "etage_ori.densite",
+                "dominant_storey": "pee_ori.et_domi",
+                "join_rule": (
+                    "Join etage_ori to the polygon's dominant storey "
+                    "pee_ori.et_domi when that storey is present; otherwise "
+                    "use the maximum densite row for the polygon. Ties are "
+                    "broken by null-last densite desc, etage code, and fid. "
+                    "The ranked CTE returns one etage row per polygon."
+                ),
+            },
+            "eligible_all": {
+                "polygons": int(eligible.sum()),
+                "area_ha": float(eligible_frame["area_ha"].sum()),
+            },
+            "stocked": {
+                "polygons": int(stocked.sum()),
+                "area_ha": float(stocked_frame["area_ha"].sum()),
+            },
+            "excluded": stocked_rows,
+            "marginal": {
+                "low_basal_area_any": low_basal_area_any,
+                "low_crown_closure_any": low_crown_closure_any,
+                "missing_basal_area": missing_basal_area,
+                "missing_crown_closure": missing_crown_closure,
+            },
+            "etage_join": {
+                "exact_dominant_storey_polygons": etage_source_counts.get(
+                    "exact_dominant_storey", 0
+                ),
+                "max_densite_fallback_polygons": etage_source_counts.get(
+                    "max_densite_fallback", 0
+                ),
+                "missing_etage_polygons": etage_source_counts.get("missing", 0),
+                "duplicate_polygons": 0,
+            },
         },
         "join": {
             "hierarchy": [
@@ -1931,6 +2247,9 @@ def main() -> int:
             "class_90_all_age_90": bool(np.all(ages[class_90] == 90.0)),
             "class_110_all_age_110": bool(np.all(ages[class_110] == 110.0)),
             "eligible_polygons": int(eligible.sum()),
+            "stocked_mask_applied": True,
+            "stocked_polygons": int(stocked.sum()),
+            "stocked_area_ha": float(stocked_frame["area_ha"].sum()),
             "curve_arrays_written": False,
             "curve_arrays_unchanged": curves_hash_before == curves_hash_after,
             "raw_catalogue_unchanged": raw_hash_before == raw_hash_after,
@@ -1970,6 +2289,14 @@ def main() -> int:
         "cl_age",
         "age_vri_years",
         "age_source",
+        "et_domi",
+        "st_ha",
+        "densite",
+        "etage",
+        "etage_source",
+        "stocked",
+        "unstocked",
+        "stocked_status",
         "assigned_qc_uid",
         "curve_group",
         "match_level",
@@ -1991,6 +2318,12 @@ def main() -> int:
         "in_group_cmai_window_5",
         "in_group_cmai_window_10",
         "in_group_cmai_window_20",
+        "in_group_cmai_window_5_stocked",
+        "in_group_cmai_window_10_stocked",
+        "in_group_cmai_window_20_stocked",
+        "in_group_cmai_window_5_unstocked",
+        "in_group_cmai_window_10_unstocked",
+        "in_group_cmai_window_20_unstocked",
         "eligible_at_vri_age",
         "exclusion_reason",
         "cohort_exact_age100",
@@ -2054,7 +2387,7 @@ def main() -> int:
         f"aw_median={_number(class_110['area_weighted_median'])} "
         f"total_ratio={_number(class_110['total_ratio'])}"
     )
-    print("group_cmai_window (decision groups):")
+    print("group_cmai_window stocked (decision groups):")
     for window_years in CMAI_WINDOWS:
         rows = comparisons["group_cmai_window"]["windows"][str(window_years)]
         for group in DECISION_GROUPS:

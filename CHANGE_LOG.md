@@ -2,6 +2,40 @@
 
 ## 2026-12-06
 
+- **P9.3 BC-style stocked crown-closure filter (2026-12-06; awaiting review).**
+  The P9.3 group CMAI-window decision gate is now computed on the stocked
+  subset, not all matched polygons. Stocked is the BC analogue
+  `dendro_pee_tiges_ori.st_ha >= 15` on the `cat_co_cmp='TOT'` row and
+  dominant-storey `etage_ori.densite >= 30`. `etage_ori` is joined to
+  `pee_ori.et_domi` when that storey is present; otherwise the maximum
+  `densite` row for the polygon is used. Ties are broken by null-last
+  `densite` descending, `etage`, and `fid`; the ranked join returns one row
+  per polygon. `qc_pilot.load_ieqm` now carries `st_ha`, `et_domi`, `etage`,
+  `densite`, and `etage_source`; no polygon is duplicated. Counts: 119,243
+  eligible / 672,425.7 ha; 112,441 stocked / 633,479.8 ha; excluded 5,311
+  low basal area (31,408.8 ha), 1,104 low crown closure (5,358.1 ha), 387 both
+  (2,179.0 ha), 0 missing; marginal 5,698 any low basal area and 1,491 any low
+  crown closure. The etage join is exact for 2,589 polygons, max-densite
+  fallback for 220,230, and missing for 34,173 across the full sample.
+  Stocked group CMAI ±10 decision ratios: spruce_fir (CMAI 85) 6,979 polygons
+  / 40,868.9 ha, median 1.6265, p10 1.0241, p90 2.2481, area-weighted median
+  1.6407, total ratio 1.6370; deciduous (CMAI 60) 5,946 polygons / 36,061.8
+  ha, median 1.0849, p10 0.6981, p90 1.4814, area-weighted median 1.0867,
+  total ratio 1.0572. Stocked ±5: spruce_fir median 1.6500, total ratio
+  1.6586; deciduous 19 polygons, median 1.2729, total ratio 1.2572. Stocked
+  ±20: spruce_fir median 1.7665, total ratio 1.7616; deciduous median 1.0851,
+  total ratio 1.0582. All-eligible/unstocked diagnostics at ±10: spruce_fir
+  all 7,356 polygons, median 1.5999, total ratio 1.5954, unstocked-only 377
+  polygons, median 0.6256, total ratio 0.7444; deciduous all 6,118 polygons,
+  median 1.0756, total ratio 1.0478, unstocked-only 172 polygons, median
+  0.5760, total ratio 0.6603. The unstocked ratios are diagnostic only; the
+  stocked ratios are the gate. The earlier candidate group-level spruce_fir
+  factor 1.6131 is stopped and not applied; `tmp/qc_yield/qc_group_adjusted/`
+  is marked superseded/unadjusted. Base curve hashes unchanged; no
+  per-polygon factor, scaling, or basis conversion; P9.4 lock not started.
+  Durable report: `notes/reports/p9.3-qc-vri-check.md`. No model, portal, WS4,
+  chain, OSeCAN, or data-submodule change; no tag, merge, or issue close.
+
 - **P9.3 group CMAI-window decision gate and review hardening (2026-12-06;
   awaiting review).** The P9.3 decision gate is now the group CMAI-window
   level check, not the age-100/class tables. The group targets are

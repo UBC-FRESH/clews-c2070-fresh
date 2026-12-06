@@ -5,7 +5,7 @@
 | Phase | P9 |
 | Parent issue | #40 (open) |
 | Branch | `feature/p9-national-vri-calibrated-yield` |
-| Status | P9.1 accepted 2026-12-06; P9.2 reset to QC front-end verification and verified 2026-12-06 (`pass_with_labelled_exceptions`, awaiting review); P9.3 QC VRI level check implemented 2026-12-06 with the decision gate revised to the spruce_fir/deciduous group CMAI ±10-year window, awaiting user review; P9.4 lock not started; P9.5 closeout. No Option A per-polygon calibration, no basis conversion, no scaling, no tag, no merge. |
+| Status | P9.1 accepted 2026-12-06; P9.2 reset to QC front-end verification and verified 2026-12-06 (`pass_with_labelled_exceptions`, awaiting review); P9.3 QC VRI level check implemented 2026-12-06, rerun on the BC-style stocked subset (`st_ha >= 15`, `densite >= 30`), awaiting user review; the candidate group-level spruce_fir factor is stopped/superseded; P9.4 lock gated; P9.5 closeout. No Option A per-polygon calibration, no basis conversion, no scaling, no tag, no merge. |
 | Predecessor | P4 BC/QC yield-curve sufficiency (closed; PR #38 squash-merged as `8c52cec`) |
 | Governing decision | Replicate the BC front-ended RSYC method for QC (2026-12-06) |
 
@@ -187,20 +187,23 @@ The BC-method front end is the scope.
 
 ### P9.3 QC VRI level check
 
-Status: implemented 2026-12-06 with the decision gate revised to the
-spruce_fir/deciduous group CMAI ±10-year window; awaiting user review. This is
-a level check, not a calibration, and it produces no factor. No curve is
-scaled and no basis conversion is applied.
+Status: implemented 2026-12-06 with the spruce_fir/deciduous group CMAI ±10
+decision window, then rerun on the **BC-style stocked subset** (`st_ha >= 15`,
+`densite >= 30`); awaiting user review. This is a level check, not a
+calibration, and it produces no factor. No curve is scaled and no basis
+conversion is applied. The earlier candidate group-level spruce_fir factor is
+stopped and superseded until the stocked ratios are accepted.
 
 Join the QC 21M VRI to the 674 curve keys and compare the modified RSYC curves
 with VRI as a level check. This is not a calibration and produces no factor.
 
-**Decision cohort.** The P9.3 decision gate is the group CMAI-window ratio for
-**spruce_fir at CMAI 85** and **deciduous at CMAI 60**, primary window **±10
-years**. The other groups (pine 60, larch 90, conifer_mixed 60) are supporting
-only. The exact age-100 and age-class 90/110 tables are supporting diagnostics,
-not the decision gate. The gate is user acceptance of the spruce_fir and
-deciduous ratios.
+**Decision cohort.** The P9.3 decision gate is the **stocked** group CMAI-window
+ratio for **spruce_fir at CMAI 85** and **deciduous at CMAI 60**, primary
+window **±10 years**. The other groups (pine 60, larch 90, conifer_mixed 60)
+are supporting only. The exact age-100 and age-class 90/110 tables are
+supporting diagnostics, not the decision gate. The gate is user acceptance of
+the stocked spruce_fir and deciduous ratios. All-eligible and unstocked-only
+ratios are reported alongside; they are diagnostic, not the gate.
 
 - Input: QC 21M IEQM sample
   `data/raw/qc_inventory/2023-ieqm-eighth/per_feuillet_sample/PRODUITS_IEQM_21M_GPKG.zip`
@@ -210,6 +213,12 @@ deciduous ratios.
   group-province; assign one curve per polygon with the existing closest-target
   and estate-join tie-break (smallest target distance, then CMAI distance, then
   UID). Report match-level counts and exclusions.
+- Stocked subset (BC-style): `dendro_pee_tiges_ori.st_ha >= 15` on the
+  `cat_co_cmp = 'TOT'` row and dominant-storey `etage_ori.densite >= 30`.
+  `etage_ori` is joined to `pee_ori.et_domi` when that storey is present;
+  otherwise the maximum `densite` row for the polygon is used. Ties are broken
+  by null-last `densite` descending, `etage`, and `fid`; the ranked join
+  returns one row per polygon. Missing fields are excluded and reported.
 - At-VRI-age ratio (BC-comparable): for each matched polygon with a positive
   curve volume, `R_age = VRI volume at VRI age / chosen curve volume at VRI
   age`. This mirrors the BC factor ratio before any clipping, but it is a
@@ -220,7 +229,9 @@ deciduous ratios.
   and `ratio_at_group_cmai = vmb_ha / curve_at_group_cmai`; window masks are
   `abs(age_vri_years - group_target_cmai) <= 5`, `<= 10`, and `<= 20`.
   Spruce_fir and deciduous are the decision groups; the other groups are
-  supporting. Primary window is ±10 years; ±5/±20 are sensitivity.
+  supporting. Primary window is ±10 years; ±5/±20 are sensitivity. The decision
+  tables use the stocked subset; all-eligible and unstocked-only ratios are
+  reported alongside.
 - Supporting diagnostics: at-VRI-age ratio, exact age-100 cohort, and
   age-class 90/110 cohorts. The exact age-100 cohort uses polygons with exact
   VRI age 91-110 and evaluates `R_100 = VRI volume / chosen curve volume at
@@ -243,26 +254,38 @@ deciduous ratios.
   137,749 excluded polygons are 67,174 `no_volume` (634,722.9 ha) and 70,575
   `no_age` (440,003.3 ha); no group, BEC, type-ecologique, or candidate
   exclusion remains among positive-volume/age polygons.
-- **Decision gate, primary ±10-year group CMAI window.**
-  - **spruce_fir (CMAI 85):** 7,356 polygons / 42,863.8 ha; median 1.5999,
-    p10 0.9240, p90 2.2337, mean 1.5964, area-weighted mean 1.6076,
-    area-weighted median 1.6131; total VRI 6.359 Mm3 vs curve 3.986 Mm3,
-    total ratio 1.5954.
-  - **deciduous (CMAI 60):** 6,118 polygons / 36,946.6 ha; median 1.0756,
-    p10 0.6827, p90 1.4759, mean 1.0762, area-weighted mean 1.0812,
-    area-weighted median 1.0807; total VRI 5.363 Mm3 vs curve 5.119 Mm3,
-    total ratio 1.0478.
-- Sensitivity ±5 years: spruce_fir 5,649 polygons / 33,016.7 ha, median
-  1.6157, p10 0.9086, p90 2.2673, total ratio 1.6090; deciduous 20 polygons /
-  152.2 ha, median 1.3119, p10 1.0272, p90 1.5218, total ratio 1.2632. The
-  deciduous ±5 window is thin because 20-year class midpoints leave few stands
-  within 55-65.
-- Sensitivity ±20 years: spruce_fir 30,881 polygons / 191,087.8 ha, median
-  1.7448, p10 1.0390, p90 2.4402, total ratio 1.7276; deciduous 6,207 polygons
-  / 37,444.8 ha, median 1.0762, p10 0.6831, p90 1.4802, total ratio 1.0487.
-  Supporting groups at ±10: pine 882 polygons, median 2.4434, total ratio
-  2.3421; larch 0 polygons; conifer_mixed 278 polygons, median 1.1084, total
-  ratio 1.1070.
+- Stocked counts: 112,441 polygons / 633,479.8 ha of 119,243 eligible /
+  672,425.7 ha. Excluded: 5,311 low basal area (31,408.8 ha), 1,104 low crown
+  closure (5,358.1 ha), 387 both (2,179.0 ha), 0 missing fields. Marginal
+  counts: 5,698 any low basal area, 1,491 any low crown closure. The etage
+  join is exact for 2,589 polygons, fallback for 220,230, and missing for
+  34,173 across the full sample; no polygon is duplicated.
+- **Stocked decision gate, primary ±10-year group CMAI window.**
+  - **spruce_fir (CMAI 85):** 6,979 polygons / 40,868.9 ha; median 1.6265,
+    p10 1.0241, p90 2.2481, mean 1.6403, area-weighted mean 1.6495,
+    area-weighted median 1.6407; total VRI 6.221 Mm3 vs curve 3.800 Mm3,
+    total ratio 1.6370.
+  - **deciduous (CMAI 60):** 5,946 polygons / 36,061.8 ha; median 1.0849,
+    p10 0.6981, p90 1.4814, mean 1.0886, area-weighted mean 1.0915,
+    area-weighted median 1.0867; total VRI 5.282 Mm3 vs curve 4.997 Mm3,
+    total ratio 1.0572.
+- Stocked sensitivity ±5 years: spruce_fir 5,315 polygons / 31,277.9 ha,
+  median 1.6500, p10 1.0168, p90 2.2836, total ratio 1.6586; deciduous 19
+  polygons / 145.9 ha, median 1.2729, p10 1.0247, p90 1.5254, total ratio
+  1.2572. The deciduous ±5 window is thin because 20-year class midpoints leave
+  few stands within 55-65.
+- Stocked sensitivity ±20 years: spruce_fir 29,788 polygons / 184,941.8 ha,
+  median 1.7665, p10 1.1180, p90 2.4518, total ratio 1.7616; deciduous 6,031
+  polygons / 36,537.6 ha, median 1.0851, p10 0.6980, p90 1.4856, total ratio
+  1.0582. Stocked supporting groups at ±10: pine 775 polygons, median 2.5401,
+  total ratio 2.4920; larch 0 polygons; conifer_mixed 264 polygons, median
+  1.1250, total ratio 1.1223.
+- Unstocked comparison at ±10: spruce_fir all-eligible 7,356 polygons, median
+  1.5999, total ratio 1.5954; unstocked-only 377 polygons, median 0.6256,
+  total ratio 0.7444. Deciduous all-eligible 6,118 polygons, median 1.0756,
+  total ratio 1.0478; unstocked-only 172 polygons, median 0.5760, total ratio
+  0.6603. The stocked ratios are the gate; all-eligible/unstocked ratios are
+  diagnostic only.
 - Supporting diagnostics: at-VRI-age median 2.2272, p10 1.1151, p90 3.8647,
   area-weighted median 2.1845, total ratio 1.9899; exact age-100 median 1.4537
   (185 eligible), p10 0.9934, p90 1.9052, total ratio 1.4018; age-class 90 at
@@ -276,13 +299,17 @@ deciduous ratios.
   `J = argmax(raw_volume)+1` (660/674 match; 14 mismatches are labelled
   fixed-join curves), `c2_gap_at_J >= 0`, and the metrics/prior `prior_area`
   cross-check (674/674 match).
+- The earlier candidate group-level spruce_fir factor 1.6131 is stopped and
+  not applied; `tmp/qc_yield/qc_group_adjusted/` is marked
+  superseded/unadjusted. The stocked ratios supersede the unstocked ratio for
+  the gate.
 - Raw curve hashes unchanged; no curve arrays written; no factor applied and
   no basis conversion. The result is a level check with the gross-merchantable
   vs total-volume caveat, not a calibration.
-- Gate: the user accepts the **spruce_fir (CMAI 85)** and **deciduous (CMAI
-  60)** ratios in the primary ±10-year group CMAI-window table before P9.4
-  lock. No lock, scaling, or publication before that acceptance. P9.4 is not
-  started.
+- Gate: the user accepts the **stocked spruce_fir (CMAI 85)** and **stocked
+  deciduous (CMAI 60)** ratios in the primary ±10-year group CMAI-window table
+  before P9.4 lock. No lock, scaling, or publication before that acceptance.
+  P9.4 is not started.
 
 ### P9.4 Lock
 
@@ -319,13 +346,16 @@ After the P9.3 gate, freeze the 674-curve QC set.
 - P9.2 reports the 61 inflection proxy flags, the 14 fixed-join curves, V100
   chosen/raw, and the CMAI target error; raw curve hash is unchanged and no
   curve array is written.
-- P9.3 joins the QC 21M VRI with the existing hierarchy and reports the group
-  CMAI-window ratios for spruce_fir at CMAI 85 and deciduous at CMAI 60, with
-  the primary ±10-year window and ±5/±20 sensitivity (median/p10/p90/
-  area-weighted, sample size, plots). The other groups are supporting, and the
-  at-VRI-age/exact-age-100/age-class tables are supporting diagnostics. It
-  labels the VRI-merchantable vs RSYC-total basis difference as a caveat and
-  receives "looks ok" on the spruce_fir/deciduous ratios before lock.
+- P9.3 joins the QC 21M VRI with the existing hierarchy and reports the
+  **stocked** group CMAI-window ratios for spruce_fir at CMAI 85 and deciduous
+  at CMAI 60, with the primary ±10-year window and ±5/±20 sensitivity
+  (median/p10/p90/area-weighted, sample size, plots). Stocked means
+  `st_ha >= 15` on the TOT dendro row and dominant-storey `densite >= 30`;
+  all-eligible and unstocked-only ratios are reported alongside. The other
+  groups are supporting, and the at-VRI-age/exact-age-100/age-class tables are
+  supporting diagnostics. It labels the VRI-merchantable vs RSYC-total basis
+  difference as a caveat and receives user acceptance of the stocked
+  spruce_fir/deciduous ratios before lock.
 - P9.4 records a reproducible lock hash and does not edit the curve arrays after
   lock.
 - P9.5 reconciles documentation and issues; no merge, tag, release, or issue
@@ -374,19 +404,24 @@ After the P9.3 gate, freeze the 674-curve QC set.
   labelled; 47 stale embedded `metrics.valid` fields are reported but the
   authoritative `metrics.csv` and `tail_status` are valid. Raw QC catalogue
   hash unchanged; no curve arrays written. Awaiting review.
-- 2026-12-06: P9.3 QC VRI level check implemented, then the decision gate was
-  revised to the user-specified group CMAI window. The 21M IEQM sample has
+- 2026-12-06: P9.3 QC VRI level check implemented, then rerun on the BC-style
+  stocked subset (`st_ha >= 15`, `densite >= 30`). The 21M IEQM sample has
   256,992 polygons / 1,747,151.9 ha; 189,818 positive `vmb_ha`; 119,243 matched
-  and eligible (672,425.7 ha, 46 unique curves). Primary ±10-year decision
-  ratios: spruce_fir (CMAI 85) 7,356 polygons / 42,863.8 ha, median 1.5999,
-  p10 0.9240, p90 2.2337, area-weighted median 1.6131, total ratio 1.5954;
-  deciduous (CMAI 60) 6,118 polygons / 36,946.6 ha, median 1.0756, p10 0.6827,
-  p90 1.4759, area-weighted median 1.0807, total ratio 1.0478. The ±5/±20
-  sensitivities are recorded; the deciduous ±5 window is thin (20 polygons /
-  152.2 ha). At-VRI-age, exact age-100, and class-90/110 tables are supporting
-  diagnostics only. Assigned UID, class-age, catalogue/array, area, and cohort
-  loss checks were hardened; P9.2 now checks J=argmax(raw)+1 (660/674 match,
-  14 fixed-join mismatches), non-negative C2, and metrics/prior `prior_area`
-  (674/674 match). Raw curve hashes unchanged; no factor or basis conversion
-  applied. Durable report: `notes/reports/p9.3-qc-vri-check.md`. Awaiting user
-  review; P9.4 lock not started.
+  and eligible (672,425.7 ha, 46 unique curves); 112,441 stocked (633,479.8
+  ha). Excluded: 5,311 low basal area, 1,104 low crown closure, 387 both, 0
+  missing. The etage join is exact for 2,589 polygons, max-densite fallback for
+  220,230, and missing for 34,173 across the full sample; no duplicates.
+  Stocked primary ±10: spruce_fir (CMAI 85) 6,979 polygons / 40,868.9 ha,
+  median 1.6265, p10 1.0241, p90 2.2481, area-weighted median 1.6407, total
+  ratio 1.6370; deciduous (CMAI 60) 5,946 polygons / 36,061.8 ha, median
+  1.0849, p10 0.6981, p90 1.4814, area-weighted median 1.0867, total ratio
+  1.0572. Unstocked-only ±10 medians: spruce_fir 0.6256 (total 0.7444),
+  deciduous 0.5760 (total 0.6603). The candidate group-level spruce_fir factor
+  1.6131 is stopped and not applied; `tmp/qc_yield/qc_group_adjusted/` is
+  marked superseded/unadjusted. Assigned UID, class-age, catalogue/array,
+  area, and cohort-loss checks were hardened; P9.2 checks J=argmax(raw)+1
+  (660/674 match, 14 fixed-join mismatches), non-negative C2, and
+  metrics/prior `prior_area` (674/674 match). Raw curve hashes unchanged; no
+  per-polygon factor or basis conversion applied. Durable report:
+  `notes/reports/p9.3-qc-vri-check.md`. Awaiting user review; P9.4 lock not
+  started.
