@@ -2,6 +2,28 @@
 
 ## 2026-12-06
 
+- **P4.6 per-polygon stocking scaler applied to the final BC RYSC layer.**
+  `scripts/apply_stocking_scaler.py` reads the 4,240,756 eligible VRI
+  polygons, interpolates the current `chosen` curve at the clipped 1–200 VRI
+  age, converts the curve total to merchantable with the Boudewyn et al.
+  (2007) Table 14 fraction used by the v3.10 `build_merch_curves`, and applies
+  `stocking_factor = clip(VRI net merchantable 12.5 cm / curve merchantable at
+  VRI age, 0, 1)` to the whole curve. Area-weighted factor mean 0.884597,
+  median 1.000000, p10 0.478413, p90 1.000000; 72.5719% of area capped at
+  1.0; 0.1450% no-factor. Estate merchantable at the VRI age: 5,883.733 Mm3
+  unscaled -> 4,980.465 Mm3 scaled (-903.269 Mm3, -15.3500%); at the WS4
+  maximum-MAI rotation (40–200 cap): 6,314.511 -> 5,413.676 Mm3
+  (-900.835 Mm3). VRI net merchantable is 9,644.462 Mm3; unscaled/VRI 0.6101,
+  scaled/VRI 0.5164. Every one of the 598 current curves is unchanged; the
+  payload adds `stocking_factor`, `scaled_curve_at_vri_age`,
+  `scaled_merch_at_rotation`, and rotation metadata per key, and the explorer
+  draws the stocking-scaled series. Page/JS cache-bust `final-20261206c`.
+  Gates: `.venv/bin/python scripts/check_bc_delivery.py` exit 0; pytest 59
+  passed; `scripts/check_qc_proxy_flags.py` exit 0; ruff exit 0. Outputs:
+  `tmp/bc_all/vri_full_join/stocking/scaled_polygon_join.parquet`,
+  `stocking_summary.json`, `stocking_curve_metadata.csv`,
+  `REPORT_stocking.md`. No curve refit, no VDYP curve, no data-submodule or
+  live BC v4.21 change.
 - **P4.6 H4/SBPS pine keys use the local H4 tile PINU.CON curve.**
   `H4|SBPS|PINU.CON` and any `H4|SBPS|pine` group key now attach
   `rsyc_volume_national_tile_pinu_con_h4` (uid 900560) with source label

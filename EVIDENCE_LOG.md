@@ -6,6 +6,50 @@ CLEWS-C2070 FRESH project. Each entry follows the format defined in
 
 ---
 
+## 2026-12-06 — P4.6 per-polygon stocking scaler
+
+### Entry: EL-20261206-002
+**Claim**: The final BC RYSC layer now carries a per-polygon stocking scaler
+on the common merchantable basis. VRI `LIVE_STAND_VOLUME_125` (net merchantable
+12.5 cm) is compared to the current `chosen` curve converted to merchantable
+with the Boudewyn et al. (2007) Table 14 fraction at the polygon's clipped
+1–200 VRI age. `stocking_factor = clip(VRI_merch / curve_merch_at_age, 0, 1)`
+is applied to the whole curve. Across 4,240,756 eligible polygons /
+47,523,330.7 ha, the area-weighted factor mean is 0.884597, median 1.000000,
+p10 0.478413, p90 1.000000; 72.5719% of area is capped at 1.0 and 0.1450% is
+`no_factor`. Estate merchantable at the VRI age moves from 5,883.733 Mm3
+unscaled to 4,980.465 Mm3 scaled (-903.269 Mm3, -15.3500%); at the WS4
+maximum-MAI rotation (40–200 cap) from 6,314.511 to 5,413.676 Mm3
+(-900.835 Mm3, -14.2661%). VRI net merchantable is 9,644.462 Mm3; the
+unscaled/VRI ratio is 0.6101 and scaled/VRI is 0.5164. No curve was refit, no
+VDYP curve was used, and all 598 current `raw`/`chosen`/`J` arrays are
+unchanged.
+**Evidence**:
+`tmp/bc_all/vri_full_join/stocking/scaled_polygon_join.parquet` (172,933,102
+bytes; 4,240,756 rows; sha256
+`dea907810c4d722278bf00f8b84d6e399f2511f03c6addffe94d060761551a55`),
+`tmp/bc_all/vri_full_join/stocking/stocking_summary.json` (sha256
+`26cf96e29a223344cc94b27bb3f2bed126e275b3d8866700f85a42aa55a232d2`),
+`tmp/bc_all/vri_full_join/stocking/stocking_curve_metadata.csv` (sha256
+`7ee83e7de43c50bcfb1931b26a01a2ac41f35c8640e3938efcf2d83efc50d844`),
+`tmp/bc_all/vri_full_join/stocking/REPORT_stocking.md` (sha256
+`bc17569f20fe116514c1d414ab97b4214393c7caa3f87fd455fd313ee1ae0d1d`),
+`ui/public/data/yield_curves/final_bc_layer.json` (sha256
+`6dfced0718b1e049450b23a9b5cdaf9f3a08353f90172cc7b635661796b1b7e4`).
+**Reproduce**:
+`.venv/bin/python scripts/apply_stocking_scaler.py --publish`;
+`.venv/bin/python scripts/check_bc_delivery.py`.
+**Gate**: `.venv/bin/python scripts/check_bc_delivery.py` exit 0 (including
+`page.stocking_note`, `payload.stocking_fields`,
+`payload.stocking_factor_range`, `payload.stocking_scaled`,
+`payload.stocking_rotation`); pytest 59 passed;
+`scripts/check_qc_proxy_flags.py` exit 0; ruff exit 0. The build fail-closed
+checks cover row count 4,240,756, area 47,523,330.7 ha, factor range 0..1, no
+NaN, scaled <= unscaled at VRI age and rotation, all 1,647 keys / 598 curves,
+VRI volume reconciliation, and unchanged curve arrays.
+
+---
+
 ## 2026-12-06 — P4.6 final RYSC stocked-subset VRI comparison
 
 ### Entry: EL-20261206-001

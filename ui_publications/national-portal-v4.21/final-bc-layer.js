@@ -1,14 +1,15 @@
 (function () {
   'use strict';
 
-  var BUILD = 'final-20261206b';
-  var DATA_PATH = 'public/data/yield_curves/final_bc_layer.json?v=final-20261206b';
+  var BUILD = 'final-20261206c';
+  var DATA_PATH = 'public/data/yield_curves/final_bc_layer.json?v=final-20261206c';
   var EXPECTED_KEYS = 1647;
   var CURVE_POINTS = 200;
   var AGE_MIN = 1;
   var AGE_MAX = 200;
   var SERIES_RAW = 'Raw RSYC backend';
   var SERIES_CHOSEN = 'Chosen final';
+  var SERIES_SCALED = 'Stocked (scaled)';
   var SOURCE_ORDER = [
     'tile_exact',
     'cross_tile_exact',
@@ -18,6 +19,7 @@
   var COLORS = {
     chosen: '#1f5f8b',
     raw: '#8b8f8a',
+    scaled: '#2a7f62',
     curveFillTop: 'rgba(79, 125, 128, 0.28)',
     curveFillBottom: 'rgba(79, 125, 128, 0.015)',
     cmai: '#a94f31',
@@ -176,6 +178,11 @@
     setText('final-meta-vri-age', format(key.vri_age_mean, 1) + ' yr');
     setText('final-meta-vri-volume', format(key.vri_volume_m3ha, 1) + ' m³/ha');
     setText('final-meta-curve-at-vri', format(key.curve_volume_at_vri_age_m3ha, 1) + ' m³/ha');
+    setText('final-meta-stocking-factor', format(key.stocking_factor, 3));
+    setText('final-meta-scaled-curve', format(key.scaled_curve_at_vri_age, 1) + ' m³/ha');
+    setText('final-meta-scaled-merch-vri', format(key.scaled_merch_at_vri_age, 1) + ' m³/ha');
+    setText('final-meta-scaled-merch-rotation', format(key.scaled_merch_at_rotation, 1) + ' m³/ha');
+    setText('final-meta-rotation-age', formatInt(key.ws4_rotation_age) + ' yr');
     setText('final-meta-stocked-pct', format(key.stocked_pct, 1) + '% of area');
     setText('final-meta-stocked-age', format(key.stocked_age_median, 1) + ' yr');
     setText('final-meta-stocked-volume', format(key.stocked_volume_median, 1) + ' m³/ha');
@@ -253,11 +260,16 @@
       AGE_MAX
     );
     var stockedCurve = finite(key.stocked_curve_at_age);
+    var stockingFactor = finite(key.stocking_factor);
+    var rotationAge = finite(key.ws4_rotation_age);
     var maxVolume = Math.max(maxValue(chosen), maxValue(raw || []));
     var rawSeries = chosen.map(function (value, index) {
       return [index + 1, raw === null ? null : finite(raw[index])];
     });
     var chosenSeries = chosen.map(function (value, index) { return [index + 1, value]; });
+    var scaledSeries = chosen.map(function (value, index) {
+      return [index + 1, stockingFactor === null ? null : value * stockingFactor];
+    });
     var audio = $('final-chart-caption');
     if (audio) {
       var suffix = vriAgeExact !== null && (vriAgeExact < AGE_MIN || vriAgeExact > AGE_MAX)
@@ -299,6 +311,17 @@
         [7, 3, 2, 3]
       ));
     }
+    if (rotationAge !== null) {
+      markLines.push(markLine(
+        clamp(rotationAge, AGE_MIN, AGE_MAX),
+        COLORS.scaled,
+        1.2,
+        'WS4 rotation ' + formatInt(rotationAge),
+        'insideEndTop',
+        [7, 0],
+        [2, 3]
+      ));
+    }
 
     var option = {
       animationDuration: 520,
@@ -319,13 +342,16 @@
           var age = first.value[0];
           var rawValue = null;
           var chosenValue = null;
+          var scaledValue = null;
           points.forEach(function (point) {
             if (point.seriesName === SERIES_RAW) rawValue = point.value[1];
             if (point.seriesName === SERIES_CHOSEN) chosenValue = point.value[1];
+            if (point.seriesName === SERIES_SCALED) scaledValue = point.value[1];
           });
           return 'Age ' + format(age, 0) + ' yr<br>'
             + 'Raw: <strong>' + format(rawValue, 1) + '</strong> m³/ha<br>'
-            + 'Chosen: <strong>' + format(chosenValue, 1) + '</strong> m³/ha';
+            + 'Chosen: <strong>' + format(chosenValue, 1) + '</strong> m³/ha<br>'
+            + 'Stocked (scaled): <strong>' + format(scaledValue, 1) + '</strong> m³/ha';
         }
       },
       xAxis: {
@@ -392,6 +418,15 @@
           label: { show: false },
           data: [{ coord: [stockedAge, stockedCurve === null ? 0 : stockedCurve] }]
         }
+      }, {
+        name: SERIES_SCALED,
+        type: 'line',
+        data: scaledSeries,
+        showSymbol: false,
+        smooth: false,
+        z: 3,
+        lineStyle: { width: 2.0, color: COLORS.scaled },
+        itemStyle: { color: COLORS.scaled }
       }]
     };
 
@@ -472,6 +507,12 @@
         if (!Array.isArray(curve.raw) || curve.raw.length !== CURVE_POINTS) {
           throw new Error('Curve ' + key.curve_id + ' raw series is incomplete.');
         }
+      }
+      if (finite(key.stocking_factor) === null
+          || finite(key.scaled_curve_at_vri_age) === null
+          || finite(key.scaled_merch_at_rotation) === null
+          || finite(key.ws4_rotation_age) === null) {
+        throw new Error('Key ' + key.key + ' lacks stocking metadata.');
       }
     });
   }

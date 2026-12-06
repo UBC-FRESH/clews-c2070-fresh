@@ -234,6 +234,7 @@
       border-top: 2px dashed #8b8f8a;
     }
     .final-chart-legend i.is-chosen { border-top: 2.4px solid #1f5f8b; }
+    .final-chart-legend i.is-scaled { border-top: 2px solid #2a7f62; }
     .final-chart-legend i.is-j { border-top: 2px dashed #e0761f; }
     .final-meta-card {
       display: flex;
@@ -522,7 +523,7 @@
       </div>
     </section>
 
-    <section class="review-panel tsa-section final-explorer" id="final-layer-explorer" data-chart-build="final-20261206b" aria-label="Final-layer curve explorer">
+    <section class="review-panel tsa-section final-explorer" id="final-layer-explorer" data-chart-build="final-20261206c" aria-label="Final-layer curve explorer">
       <p class="review-kicker">Final layer · curve explorer</p>
       <h2>Final-layer curve explorer</h2>
       <p class="final-explorer-intro">All 1,647 demand keys are tied to a final chosen RYSC curve; 0 are flagged no_rysc_source. Pick a key to see the 200-year volume curve, the CMAI marker, the stocked-subset VRI comparison, and the RYSC source label behind it.</p>
@@ -544,7 +545,7 @@
           <div class="final-chart" id="final-curve-chart" role="img" aria-label="Raw RSYC backend and chosen final volume by stand age for the selected final-layer curve"></div>
           <figcaption>
             <span id="final-chart-caption">Loading final-layer curves…</span>
-            <span class="final-chart-legend" id="final-chart-legend"><i aria-hidden="true"></i><i class="is-chosen" aria-hidden="true"></i><i class="is-j" aria-hidden="true"></i>Raw RSYC backend (dashed) vs chosen final (solid); J, CMAI, stocked-VRI and mean-VRI markers.</span>
+            <span class="final-chart-legend" id="final-chart-legend"><i aria-hidden="true"></i><i class="is-chosen" aria-hidden="true"></i><i class="is-scaled" aria-hidden="true"></i><i class="is-j" aria-hidden="true"></i>Raw RSYC backend (dashed) vs chosen final (solid) vs stocking-scaled (green); J, CMAI, stocked-VRI, WS4-rotation and mean-VRI markers.</span>
           </figcaption>
         </figure>
 
@@ -567,6 +568,11 @@
             <div><dt>VRI mean age (all)</dt><dd id="final-meta-vri-age">—</dd></div>
             <div><dt>VRI mean volume (all)</dt><dd id="final-meta-vri-volume">—</dd></div>
             <div><dt>Curve at mean VRI age</dt><dd id="final-meta-curve-at-vri">—</dd></div>
+            <div><dt>Stocking factor · area mean</dt><dd id="final-meta-stocking-factor">—</dd></div>
+            <div><dt>Scaled curve at VRI age</dt><dd id="final-meta-scaled-curve">—</dd></div>
+            <div><dt>Scaled merch at VRI age</dt><dd id="final-meta-scaled-merch-vri">—</dd></div>
+            <div><dt>Scaled merch at WS4 rotation</dt><dd id="final-meta-scaled-merch-rotation">—</dd></div>
+            <div><dt>WS4 rotation age</dt><dd id="final-meta-rotation-age">—</dd></div>
           </dl>
           <div class="final-ratio">
             <div class="final-ratio-head"><span>Curve / VRI stocked ratio · primary</span><strong id="final-meta-stocked-ratio">—</strong></div>
@@ -580,10 +586,11 @@
       <p class="final-note"><strong>Reading the explorer:</strong> Curves are shown by source label. tile_exact, cross_tile_exact and cross_tile_group are RYSC assignments; every key has a curve and there are no no_rysc_source gaps.</p>
       <p class="final-note"><strong>Stocked VRI comparison (primary):</strong> the stocked subset is BASAL_AREA ≥ 15 m²/ha and CROWN_CLOSURE ≥ 30% over the eligible VRI 2025 polygons in the key. Age and volume are unweighted polygon medians; the ratio is the chosen curve at the stocked median age divided by the stocked median LIVE_STAND_VOLUME_125. The curves describe fully stocked potential on a 7.5 cm whole-stem gross basis, while VRI volume is net merchantable 12.5 cm, so a stocked ratio near 1 is the like-for-like target rather than an exact validation. The ratio bar saturates at 2×; the printed ratio is unclipped.</p>
       <p class="final-note"><strong>Whole-key ratio (sparse diagnostic):</strong> the area-weighted mean age and mean volume over all eligible VRI polygons are retained for diagnostics only. Non-stocked and sparse stands depress the whole-key volume, so the whole-key ratio overstates the curve/VRI gap and is not the primary comparison. A mean age outside 1–200 is evaluated at the nearest curve endpoint, never extrapolated. Where a preserved key carries more than one old curve UID, the explorer shows the curve covering the largest area.</p>
-      <p class="vri-footnote">chart build final-20261206b</p>
+      <p class="final-note"><strong>Stocking scaler:</strong> Scaled by per-stand stocking (VRI net merchantable / curve net merchantable at VRI age), capped at 1.0; the raw curve is the fully stocked potential.</p>
+      <p class="vri-footnote">chart build final-20261206c</p>
 
       <div class="v310-downloads">
-        <a href="public/data/yield_curves/final_bc_layer.json?v=final-20261206b">final_bc_layer.json · 1,647 keys · 598 referenced curves · stocked VRI fields</a>
+        <a href="public/data/yield_curves/final_bc_layer.json?v=final-20261206c">final_bc_layer.json · 1,647 keys · 598 referenced curves · stocked VRI + stocking-scaled fields</a>
       </div>
     </section>
 
@@ -615,6 +622,6 @@
   </main>
 
   <script src="vendor/echarts.min.js"></script>
-  <script src="final-bc-layer.js?v=final-20261206b"></script>
+  <script src="final-bc-layer.js?v=final-20261206c"></script>
 </body>
 </html>

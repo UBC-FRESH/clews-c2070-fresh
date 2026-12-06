@@ -7,7 +7,7 @@ checks failed and the exact failure list is printed at the end.
 
 Required delivery contract
 --------------------------
-* Page: HTTP 200, the versioned ``final-bc-layer.js?v=final-20261206b`` script
+* Page: HTTP 200, the versioned ``final-bc-layer.js?v=final-20261206c`` script
   reference, a ``data-chart-build`` marker, exactly 1,647 key options, and a
   live 200-point ECharts curve from age 1 through 200.  The browser console
   and page error lists must be empty, and the chart screenshot must be
@@ -70,7 +70,7 @@ SCREENSHOT_FILENAME = "validator_chart.png"
 EXPECTED_KEYS = 1_647
 EXPECTED_AREA_HA = 47_523_330.7
 EXPECTED_CURVE_POINTS = 200
-SCRIPT_MARKER = "final-bc-layer.js?v=final-20261206b"
+SCRIPT_MARKER = "final-bc-layer.js?v=final-20261206c"
 CHART_BUILD_MARKER = "data-chart-build"
 STOCKED_PRIMARY_MARKER = 'id="final-meta-stocked-ratio"'
 WHOLE_KEY_DIAGNOSTIC_MARKER = "Whole-key mean ratio"
@@ -100,6 +100,13 @@ STOCKED_FINITE_FIELDS = (
     "stocked_pct",
     "sparse_share_pct",
 )
+STOCKING_FIELDS = (
+    "stocking_factor",
+    "scaled_curve_at_vri_age",
+    "scaled_merch_at_rotation",
+    "ws4_rotation_age",
+)
+STOCKING_NOTE_MARKER = "Scaled by per-stand stocking"
 H4_KEY = "H4|SBPS|PINU.CON"
 H4_STOCKED_RATIO_MIN = 1.04
 H4_STOCKED_RATIO_MAX = 1.06
@@ -309,6 +316,15 @@ def check_page(url: str, screenshot: Path, report: Report) -> None:
             if STOCKED_PRIMARY_MARKER in html and WHOLE_KEY_DIAGNOSTIC_MARKER in html
             else "the stocked ratio is not the primary metadata field or the "
             "whole-key diagnostic label is missing"
+        ),
+    )
+    report.add(
+        "page.stocking_note",
+        STOCKING_NOTE_MARKER in html,
+        (
+            f"found {STOCKING_NOTE_MARKER!r}"
+            if STOCKING_NOTE_MARKER in html
+            else f"missing required stocking note {STOCKING_NOTE_MARKER!r}"
         ),
     )
     check_page_playwright(url, screenshot, report)
@@ -949,6 +965,81 @@ def check_stocked_comparison(keys: list[dict[str, Any]], report: Report) -> None
     )
 
 
+def check_stocking_scaler(keys: list[dict[str, Any]], report: Report) -> None:
+    """Verify the key-level stocking fields are finite and bounded."""
+
+    missing = [
+        (record.get("key"), field)
+        for record in keys
+        for field in STOCKING_FIELDS
+        if finite_number(record.get(field)) is None
+    ]
+    report.add(
+        "payload.stocking_fields",
+        not missing,
+        (
+            f"all {len(keys):,} keys have finite {', '.join(STOCKING_FIELDS)}"
+            if not missing
+            else f"{len(missing)} missing stocking values: "
+            + format_number_list(
+                [f"{key}:{field}" for key, field in missing]
+            )
+        ),
+    )
+    bad_factor = [
+        (record.get("key"), finite_number(record.get("stocking_factor")))
+        for record in keys
+        if finite_number(record.get("stocking_factor")) is None
+        or not 0.0 <= float(finite_number(record.get("stocking_factor"))) <= 1.0
+    ]
+    report.add(
+        "payload.stocking_factor_range",
+        not bad_factor,
+        (
+            "every stocking_factor is within 0..1"
+            if not bad_factor
+            else f"{len(bad_factor)} factors are outside 0..1: "
+            + format_number_list(
+                [f"{key} ({value})" for key, value in bad_factor]
+            )
+        ),
+    )
+    bad_scaled = [
+        record.get("key")
+        for record in keys
+        if (
+            finite_number(record.get("scaled_curve_at_vri_age")) is None
+            or finite_number(record.get("scaled_curve_at_vri_age")) < 0.0
+        )
+    ]
+    report.add(
+        "payload.stocking_scaled",
+        not bad_scaled,
+        (
+            "every scaled_curve_at_vri_age is finite and non-negative"
+            if not bad_scaled
+            else f"{len(bad_scaled)} keys have an invalid scaled curve: "
+            + format_number_list(bad_scaled)
+        ),
+    )
+    bad_rotation = [
+        record.get("key")
+        for record in keys
+        if finite_number(record.get("ws4_rotation_age")) is None
+        or not 1.0 <= float(finite_number(record.get("ws4_rotation_age"))) <= 200.0
+    ]
+    report.add(
+        "payload.stocking_rotation",
+        not bad_rotation,
+        (
+            "every ws4_rotation_age is within 1..200"
+            if not bad_rotation
+            else f"{len(bad_rotation)} keys have an invalid rotation age: "
+            + format_number_list(bad_rotation)
+        ),
+    )
+
+
 def check_payload(path: Path, report: Report) -> None:
     """Validate key coverage, VRI comparison, curves, sources, and CMAI."""
 
@@ -1026,6 +1117,7 @@ def check_payload(path: Path, report: Report) -> None:
         )
 
     check_stocked_comparison(keys, report)
+    check_stocking_scaler(keys, report)
 
     bad_lengths: list[tuple[str, int | None]] = []
     bad_values: list[str] = []
