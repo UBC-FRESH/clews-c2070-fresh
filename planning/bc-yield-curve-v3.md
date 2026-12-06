@@ -1,8 +1,7 @@
 # BC yield-curve v3 layer (P4.6)
 
-Status: in progress / review-only (2026-12-02). The v3.5 front-end splice build
-runs separately under `tmp/bc_all/v3/v35_splice/`; no v3.5 result is verified or
-claimed here.
+Status: delivered for review 2026-12-06 at `5465c27`; issue #39 remains open.
+The v3.5 front-end splice is historical and no v3.5 result is claimed here.
 
 **2026-12-05 version correction:** the actual current artifacts are v3.10/final
 (`tmp/bc_all/v3/v310_delivery/validation_v310.json` `all_pass=true` for 485;
@@ -402,9 +401,9 @@ curve equations. The WS4/estate calibration is the production surface; the
 raw-curve ratios remain diagnostics, not WS4 errors.
 
 **Boundary:** no curve, payload, model, data-submodule, or live BC v4.21
-change; P4.6 remains in progress and no completion claim is made. Page copy
-and cache-bust `final-20261206g`; gate/QC/ruff evidence is recorded in
-`EVIDENCE_LOG.md`.
+change; P4.6 is review-ready and #39 remains open, so no completion claim is
+made. Page copy and cache-bust `final-20261206g`; gate/QC/ruff evidence is
+recorded in `EVIDENCE_LOG.md`.
 
 ## 15. P4.6 open items closed (2026-12-06)
 

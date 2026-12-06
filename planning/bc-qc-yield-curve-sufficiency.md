@@ -6,11 +6,14 @@ SANE_PSP, 94 LOCAL, 90 VDYP TSA, 0 tail; 3 verified), while QC remains the live
 v4.16 **156/362/156**. The user accepted the **107** no-sane curves as explicit
 data limits on 2026-11-30 (90 VDYP TSA/AU + 17 local/donor; not fitted; not
 local rotations). P4.3's QC 148/370/156 set was not published; #36 is closed as
-deferred to the QC phase. #34, #35, and #37 are closed. See
-`notes/reports/p4-closeout.md`.
+deferred to the QC phase. #34, #35, and #37 are closed. P4.6 (#39) is a
+post-P4.5 follow-on for the BC yield-curve v3 layer; it does not reopen
+P4.0-P4.5 acceptance. See `notes/reports/p4-closeout.md` and
+`planning/bc-yield-curve-v3.md`.
 
-Governing surfaces: `ROADMAP.md` (Phase 4 section), this note, and the P4
-parent/child GitHub issues. Decision record:
+Governing surfaces: `ROADMAP.md` (Phase 4 section), this note,
+`planning/bc-yield-curve-v3.md`, and the P4 parent/child GitHub issues. Decision
+record:
 `notes/adr/0010-bc-qc-yield-curve-phase-and-gate.md`.
 
 ## 1. Source hierarchy and citations
@@ -147,8 +150,9 @@ section 6 and is never described as "green" under the seed workflow.
 
 ## 4. Phase design
 
-One phase, P4, with five tasks. BC comes first because it is the only province
-that can freeze without reopening the staged QC state.
+One phase, P4, with six tasks. P4.0-P4.5 are the close-out tasks; P4.6 is a
+post-close-out follow-on for the BC yield-curve v3 layer. BC comes first because
+it is the only province that can freeze without reopening the staged QC state.
 
 ### P4.0 Scaffold and reconcile (this task)
 
@@ -213,6 +217,29 @@ correction, the cloud-fit out-of-scope test, and evidence commit `eb9ec5d`.
 
 Exclusions: no model, portal, WS4, OSeCAN, chain, data, tag, or merge change.
 
+### P4.6 BC yield-curve v3 layer (follow-on, delivered for review 2026-12-06)
+
+Status: implemented and verified for review at `5465c27`; issue #39 remains
+open. Planning surface `planning/bc-yield-curve-v3.md`; close-out evidence in
+`notes/reports/p4-closeout.md`.
+
+Outcome: the final BC RYSC layer is **1,647 keys / 598 curves**, covering
+4,240,756 polygons / 47,523,330.7 ha at **100% RYSC+sigmoid / 0 unmatched**.
+The 598 curves are 353 v3.10 base + 66 9-TSA + 178 no-source-build + 1 local
+H4 tile PINU.CON; all 598 `raw`/`chosen`/`J` arrays are unchanged. Option A
+keeps the raw curves exact and applies the stand-level
+`clip(VRI net merchantable 12.5 cm / curve net merchantable 12.5 cm at VRI
+age, 0, 10)` factor in the WS4/estate only (median 1.545744; 36.5759% of area
+above 2; 18.3793% above 3). The separate 9-TSA gap layer resolves 239/262 keys
+/ 450,318.6 ha and records 23 keys / 4,824.6 ha as `no_rysc_source`. Of 62
+above-raw-max CMAI targets, 6 resolve at a specific stratum and 56 remain
+`cmai_target_unreachable` with the target unchanged. The 133 no-stocked keys
+(10,477.9 ha) carry `stocked_status=no_stocked_subset` and a null
+`stocked_ratio`; factor monitoring covers 101 species-group x BEC cells.
+
+Exclusions: no live BC v4.21, model, data-submodule, or curve-array change;
+no merge/tag/close; does not reopen P4.0-P4.5 acceptance.
+
 ## 5. Acceptance gate
 
 The phase is acceptable only when all of these hold on the evidence head:
@@ -235,6 +262,9 @@ The phase is acceptable only when all of these hold on the evidence head:
 Record the ADR exception in every close-out: CLEWS has no canonical seed
 dashboard, and the phase is never called "green" under the seed. Report the
 project gates and their command evidence instead.
+
+P4.6 is a post-close-out follow-on and is not part of the P4.0-P4.5 acceptance
+gate.
 
 ## 6. Verification plan
 
@@ -287,6 +317,8 @@ Additional P4 gates:
 - No national expansion or national claim.
 - No external data acquisition, DUA, or raw-payload change.
 - No threshold tuning and no new model rescue.
+- P4.6 is a separate follow-on v3 layer; it is not a P4.0-P4.5 rescue and does
+  not reopen the close-out acceptance.
 - No change to official OSeCAN, frozen chain v5.1, or the data submodule.
 - No portal publication in P4.0.
 
@@ -303,3 +335,4 @@ Parent issue and child issue numbers are backfilled after `gh issue create` and
 | P4.3 | #36 | P4.3: Freeze QC at 148/370/156 (deferred 2026-11-30; closed) |
 | P4.4 | #37 | P4.4: Close out the phase with the 1,159-row audit |
 | P4.5 | - | Accept the 107 no-sane data limits and close the P4 administration |
+| P4.6 | #39 | Build and review the BC yield-curve v3 layer |
