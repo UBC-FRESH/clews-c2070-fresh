@@ -29,11 +29,11 @@ unchanged.
 bytes; 4,240,756 rows; sha256
 `dea907810c4d722278bf00f8b84d6e399f2511f03c6addffe94d060761551a55`),
 `tmp/bc_all/vri_full_join/stocking/stocking_summary.json` (sha256
-`26cf96e29a223344cc94b27bb3f2bed126e275b3d8866700f85a42aa55a232d2`),
+`742ffe5bb227bb45fd345069fed061a2c7bc867f76ef8bf2c22f366dfc08d8f7`),
 `tmp/bc_all/vri_full_join/stocking/stocking_curve_metadata.csv` (sha256
 `7ee83e7de43c50bcfb1931b26a01a2ac41f35c8640e3938efcf2d83efc50d844`),
 `tmp/bc_all/vri_full_join/stocking/REPORT_stocking.md` (sha256
-`bc17569f20fe116514c1d414ab97b4214393c7caa3f87fd455fd313ee1ae0d1d`),
+`2103becad22b7aab3ea8f7e2096b822f76392afa7b1b95b9d3021cc8868e1bcd`),
 `ui/public/data/yield_curves/final_bc_layer.json` (sha256
 `6dfced0718b1e049450b23a9b5cdaf9f3a08353f90172cc7b635661796b1b7e4`).
 **Reproduce**:
