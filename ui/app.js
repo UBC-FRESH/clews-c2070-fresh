@@ -329,6 +329,7 @@
       ageMax: 200,
       chart: null,
       controlsBound: false,
+      legacyToggleBound: false,
       keyboardBound: false
     },
     spatial: {
@@ -10695,6 +10696,16 @@
     var yc = state.yieldCurves;
     if (yc.controlsBound) return;
     yc.controlsBound = true;
+    var legacyPanel = $('yield-legacy');
+    if (legacyPanel && !yc.legacyToggleBound) {
+      yc.legacyToggleBound = true;
+      legacyPanel.addEventListener('toggle', function () {
+        if (!legacyPanel.open) return;
+        window.requestAnimationFrame(function () {
+          if (yc.chart) yc.chart.resize();
+        });
+      });
+    }
     $('yield-province').addEventListener('change', function (event) {
       changeYieldProvince(event.target.value);
     });

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Archive &amp; review pages — Forest Ledger</title>
+  <meta name="description" content="Legacy and review surfaces for the national RSYC yield curve work: TSA 08, QC estate join, BC v3.1–v3.10 review explorers, and national method notes. Review/legacy only, not the default view.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="vendor/fonts.css">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .archive-shell {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: clamp(24px, 4vw, 48px) clamp(18px, 4vw, 44px) 56px;
+    }
+    .archive-back {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 22px;
+      margin: 0 0 24px;
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.04em;
+    }
+    .archive-section {
+      margin: 0 0 28px;
+      border-top: 1px solid var(--line);
+      padding-top: 18px;
+    }
+    .archive-section h2 {
+      margin: 0 0 4px;
+      font-family: var(--display);
+      font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+      font-weight: 560;
+      letter-spacing: -0.02em;
+      color: var(--pine-900);
+    }
+    .archive-section > p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.55;
+    }
+    .archive-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--line);
+    }
+    .archive-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 4px 18px;
+      padding: 13px 2px;
+      border-bottom: 1px solid var(--line);
+    }
+    .archive-item h3 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: 1.06rem;
+      font-weight: 560;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+    .archive-item h3 a,
+    .archive-item h3 code {
+      color: var(--pine-800);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+      overflow-wrap: anywhere;
+    }
+    .archive-item h3 code {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+    }
+    .archive-item p {
+      grid-column: 1;
+      margin: 0;
+      max-width: 82ch;
+      color: var(--ink-soft);
+      font-size: 0.76rem;
+      line-height: 1.55;
+    }
+    .archive-flag {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      align-self: start;
+      padding: 3px 7px;
+      border: 1px solid rgba(169, 79, 49, 0.42);
+      background: rgba(169, 79, 49, 0.08);
+      color: var(--rust-dark);
+      font-family: var(--mono);
+      font-size: 0.53rem;
+      letter-spacing: 0.05em;
+      line-height: 1.35;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .archive-note {
+      margin: 26px 0 0;
+      padding: 12px 14px;
+      border-left: 3px solid var(--amber);
+      background: rgba(242, 180, 92, 0.09);
+      color: var(--ink-soft);
+      font-size: 0.75rem;
+      line-height: 1.55;
+    }
+    @media (max-width: 720px) {
+      .archive-item { grid-template-columns: 1fr; }
+      .archive-flag { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#archive-main">Skip to the archive list</a>
+
+  <header class="site-header">
+    <div class="header-contours" aria-hidden="true">
+      <svg viewBox="0 0 760 340" preserveAspectRatio="xMidYMid slice">
+        <g fill="none" stroke="currentColor" stroke-width="1">
+          <path d="M-40 280C90 150 160 330 310 205S540 60 800 155"/>
+          <path d="M-40 250C80 135 180 300 320 180S560 45 800 125"/>
+          <path d="M-40 320C100 205 200 360 350 245S600 115 800 190"/>
+          <path d="M-30 205C100 90 210 240 340 140S590 5 810 85"/>
+        </g>
+      </svg>
+    </div>
+    <div class="header-sun" aria-hidden="true"></div>
+    <div class="header-inner">
+      <div class="brand-block">
+        <p class="eyebrow">UBC FRESH · CLEWS-C2070 · legacy surfaces</p>
+        <h1>Archive &amp;<br><em>review pages</em></h1>
+        <p class="subtitle">Legacy and review views kept for audit traceability. None of these pages is the default yield-curve view.</p>
+      </div>
+      <div class="header-aside">
+        <p class="release-chip">Review/legacy only</p>
+        <p class="header-note">The live national curve explorer is the primary surface. Return to the Yield curves tab for the default view.</p>
+      </div>
+    </div>
+  </header>
+
+  <main id="archive-main" class="archive-shell">
+    <p class="archive-back">
+      <a href="index.html#yield-curves">← Back to National yield curves</a>
+      <a href="national-front-end.html">Open the 3,948-curve national explorer →</a>
+    </p>
+
+    <section class="archive-section" aria-labelledby="archive-national-title">
+      <h2 id="archive-national-title">National yield-curve method notes / P9 reports</h2>
+      <p>Durable build reports and method notes. Repository paths are shown as text because these files live outside the static <code>ui/</code> server root.</p>
+      <ul class="archive-list">
+        <li class="archive-item">
+          <h3><a href="public/data/yield_curves/national_front_end/index.json">National front-end index · static payload</a></h3>
+          <p>The deployed 3,948-curve index with source hashes, filter domains, and per-curve metadata. This is the data behind the primary explorer.</p>
+          <span class="archive-flag">review/legacy, not the default view</span>
+        </li>
+        <li class="archive-item">
+          <h3><code>data/derived/national/rsyc_front_end_v1/REPORT.md</code></h3>
+          <p>National RSYC front-end v1 build report: method, target sources, caveats, and the 2,789 built / 485 accepted BC / 674 accepted QC split.</p>
+          <span class="archive-flag">review/legacy, not the default view</span>
+        </li>
+        <li class="archive-item">
+          <h3><code>data/derived/national/rsyc_front_end_v1/manifest.json</code></h3>
+          <p>Source commit, input and output hashes/sizes, status counts, target sources, and the 61 inherited QC exceptions.</p>
+          <span class="archive-flag">review/legacy, not the default view</span>
+        </li>
+        <li class="archive-item">
+          <h3><code>notes/reports/p9.2-qc-front-end.md</code></h3>
+          <p>QC front-end method note covering the accepted QC curve surface and its evidence boundary.</p>
+          <span class="archive-flag">review/legacy, not the default view</span>
+        </li>
+        <li class="archive-item">
+          <h3><code>notes/reports/p9.2-qc-pilot.md</code></h3>
+          <p>P9.2 QC pilot report and ratio diagnostics for the QC yield-curve work.</p>
+          <span class="archive-flag">review/legacy, not the default view</span>
+        </li>
+        <li class="archive-item">
+          <h3><code>notes/reports/p9.3-qc-pep-comparison.md</code></h3>
+          <p>P9.3 QC PEP versus RSYC comparison note; diagnostic evidence, not a default curve selection.</p>
+          <span class="archive-flag">review/legacy, not the default view</span>
+        </li>
+        <li class="archive-item">
+          <h3><code>notes/reports/p9.3-qc-vri-check.md</code></h3>
+          <p>P9.3 QC VRI/RSYC ratio check; mixed-basis diagnostic retained for audit.</p>
+          <span class="archive-flag">review/legacy, not the default view</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="archive-section" aria-labelledby="archive-bc-title">
+      <h2 id="archive-bc-title">Estate joins and BC review explorers</h2>
+      <p>Historical review pages. They are not linked from the default Yield curves panel.</p>
+      <ul class="archive-list">
+        <li class="archive-item">
+          <h3><a href="tsa08-estate-join.html?v=v310-20261204#v310">TSA 08 pilot join</a></h3>
+          <p>Pilot VRI join used to validate the curve-to-estate method; TSA 08 only, not the BC estate and not a national BC join.</p>
+          <span class="archive-flag">review/legacy, not the default view</span>
+        </li>
+        <li class="archive-item">
+          <h3><a href="qc-estate-join.html">QC estate join</a></h3>
+          <p>Polygon-level join of BFEC polygons to the final 674 QC curves; coverage and CMAI-ratio diagnostics only.</p>
+          <span class="archive-flag">review/legacy, not the default view</span>
+        </li>
+        <li class="archive-item">
+          <h3><a href="bc-v310-review.html?v=final-20261206g">BC v3.10 — final coverage review</a></h3>
+          <p>Full-BC yield-layer coverage review with demand keys, RYSC assignments, and no-source labels.</p>
+          <span class="archive-flag">review/legacy, not the default view</span>
+        </li>
+        <li class="archive-item">
+          <h3><a href="bc-v31-review.html">BC v3.1 review</a></h3>
+          <p>All-485 v3.1 comparison against raw RSYC and the live BC v4.21 set.</p>
+          <span class="archive-flag">review/legacy, not the default view</span>
+        </li>
+        <li class="archive-item">
+          <h3><a href="bc-v32-review.html">BC v3.2 hybrid review</a></h3>
+          <p>All-485 v3.2 hybrid selection across current v3, A/pool, observed raw, and donor/CMAI-gap sources.</p>
+          <span class="archive-flag">review/legacy, not the default view</span>
+        </li>
+        <li class="archive-item">
+          <h3><a href="bc-v33-review.html?v=e8311af5710a">BC v3.3 test — 2/24 CMAI fix</a></h3>
+          <p>Targeted 191-row test of per-stand-type CMAI targets; not a full-set selection.</p>
+          <span class="archive-flag">review/legacy, not the default view</span>
+        </li>
+        <li class="archive-item">
+          <h3><a href="bc-v34-review.html">BC v3.4 comparator</a></h3>
+          <p>Full-set comparator retained with the v3.7 splice review; not the live BC set.</p>
+          <span class="archive-flag">review/legacy, not the default view</span>
+        </li>
+        <li class="archive-item">
+          <h3><a href="bc-v35-review.html">BC v3.5 review</a></h3>
+          <p>Interim BC curve review retained for audit comparison.</p>
+          <span class="archive-flag">review/legacy, not the default view</span>
+        </li>
+        <li class="archive-item">
+          <h3><a href="bc-v36-review.html">BC v3.6 review</a></h3>
+          <p>Interim BC curve review retained as a comparator for the v3.7 splice.</p>
+          <span class="archive-flag">review/legacy, not the default view</span>
+        </li>
+        <li class="archive-item">
+          <h3><a href="bc-v37-review.html?v=2676708d9050">BC v3.7 — rounded raw-backend splice</a></h3>
+          <p>Full-485 v3.7 5-year rounded raw-backend splice, with v3.6 and v3.4 as comparators.</p>
+          <span class="archive-flag">review/legacy, not the default view</span>
+        </li>
+      </ul>
+    </section>
+
+    <p class="archive-note"><strong>Status:</strong> every page on this archive is review/legacy and not the default view. The live default is the <a href="national-front-end.html">3,948-curve national explorer</a>, reached from the <a href="index.html#yield-curves">National yield curves</a> tab.</p>
+
+    <footer class="site-footer" style="padding-left:0;padding-right:0;">
+      <p><span class="footer-mark" aria-hidden="true"></span>Archive &amp; review pages · read-only · no data changes.</p>
+      <p><a href="index.html#yield-curves">Back to the Yield curves tab</a> · <a href="national-front-end.html">National explorer</a></p>
+    </footer>
+  </main>
+</body>
+</html>

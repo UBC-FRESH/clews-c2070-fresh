@@ -341,7 +341,7 @@ def test_portal_page_and_link_are_wired() -> None:
     assert "Showing " in javascript
     assert "3,948" in html
     assert 'href="national-front-end.html"' in site_index
-    assert "National RSYC front-end — 3,948 curves" in site_index
+    assert "Open 3,948-curve explorer" in site_index
     assert "</html>" in html
     assert "http://" not in html and "https://" not in html
     assert "http://" not in javascript and "https://" not in javascript
