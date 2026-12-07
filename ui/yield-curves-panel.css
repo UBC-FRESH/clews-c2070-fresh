@@ -1,5 +1,22 @@
 /* National yield-curves panel — simplified front door + collapsed legacy audit view. */
 
+.app-shell.is-yield-focus {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.app-shell.is-yield-focus .rail,
+.app-shell.is-yield-focus #scenario-navigator,
+.app-shell.is-yield-focus .rail-toggle,
+.app-shell.is-yield-focus .time-deck,
+.app-shell.is-yield-focus #time-deck,
+.app-shell.is-yield-focus #tab-scenario-meta {
+  display: none;
+}
+
+.app-shell.is-yield-focus .workspace {
+  grid-column: 1 / -1;
+}
+
 .yield-national-panel .yield-national-heading {
   margin-bottom: 18px;
 }

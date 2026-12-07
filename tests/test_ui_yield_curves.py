@@ -410,6 +410,28 @@ def test_ui_is_lazy_static_and_wired_after_facilities() -> None:
     assert ".solve" not in app[app.index("/* ---------------- Yield curves ---------------- */") : app.index("/* ---------------- Boot ---------------- */")]
 
 
+def test_yield_focus_layout_hides_scenario_chrome() -> None:
+    app = APP_JS.read_text(encoding="utf-8")
+    css = PANEL_CSS.read_text(encoding="utf-8")
+
+    assert "document.querySelector('.app-shell')" in app
+    assert "classList.toggle('is-yield-focus', state.tab === 'yield-curves')" in app
+    assert ".app-shell.is-yield-focus" in css
+    for selector in (
+        ".app-shell.is-yield-focus .rail",
+        ".app-shell.is-yield-focus .rail-toggle",
+        ".app-shell.is-yield-focus #scenario-navigator",
+        ".app-shell.is-yield-focus .time-deck",
+        ".app-shell.is-yield-focus #time-deck",
+        ".app-shell.is-yield-focus #tab-scenario-meta",
+    ):
+        assert selector in css
+    focus_block = css.split(".app-shell.is-yield-focus {", 1)[1].split("}", 1)[0]
+    assert "grid-template-columns: minmax(0, 1fr)" in focus_block
+    assert "grid-column: 1 / -1" in css
+    assert "state.yieldCurves.chart.resize()" in app
+
+
 def test_archive_page_archives_legacy_review_surfaces() -> None:
     assert ARCHIVE_HTML.is_file()
     archive = ARCHIVE_HTML.read_text(encoding="utf-8")

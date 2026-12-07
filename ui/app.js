@@ -1236,6 +1236,8 @@
   function activateTab(tab, options) {
     var opts = options || {};
     state.tab = validTab(tab);
+    var appShell = document.querySelector('.app-shell');
+    if (appShell) appShell.classList.toggle('is-yield-focus', state.tab === 'yield-curves');
     qsa('.tab').forEach(function (button) {
       var active = button.getAttribute('data-tab') === state.tab;
       button.classList.toggle('is-active', active);
