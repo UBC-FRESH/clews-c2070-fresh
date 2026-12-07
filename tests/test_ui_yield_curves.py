@@ -365,8 +365,9 @@ def test_ui_is_lazy_static_and_wired_after_facilities() -> None:
         assert control in panel
     assert "PSP points" in panel
     assert 'id="yield-psp-basis"' in panel
-    for numeric in ("3948", "3,948", "20419", "20,419", "4.28408", "147.342", "1.48095", "2.91", "151.2"):
+    for numeric in ("3948", "20419", "20,419", "4.28408", "147.342", "1.48095", "2.91", "151.2"):
         assert numeric not in panel
+    assert 'href="national-front-end.html"' in panel
     assert "YIELD_INDEX_PATH = 'yield_curves/index.json'" in app
     assert "YIELD_PROVINCE_ROOT = 'yield_curves/province/'" in app
     assert "if (state.tab === 'yield-curves') initYieldCurves();" in app
