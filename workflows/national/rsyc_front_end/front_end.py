@@ -39,6 +39,7 @@ MATURE_LO, MATURE_HI = 100, 150
 LATE_LO, LATE_HI = 151, 200
 BAD_CMAI_AGES = frozenset((2, 20, 24))
 TARGET_MIN, TARGET_MAX = 20.0, 200.0
+TARGET_EXACT_TOL = 0.5e-9
 
 
 class FrontEndError(ValueError):
@@ -53,7 +54,7 @@ class FrontCandidate:
     p: float
     s: float
     age: int
-    error: int
+    error: float
     inflections: int
     c2_gap_at_J: float
     raw_backend_exact: bool
@@ -128,6 +129,10 @@ def build_curve(
         raise FrontEndError(f"p outside {P_MIN}-{P_MAX}: {p}")
     if not 0.0 <= s <= 1.0:
         raise FrontEndError(f"s outside 0-1: {s}")
+    if q <= 2.0 / 3.0:
+        raise FrontEndError(
+            f"three-parameter q={q} <= 2/3 cannot satisfy C2 at J={J}"
+        )
 
     curve = raw.copy()
     scale = np.ones(0, dtype=float)
@@ -232,23 +237,18 @@ def inflection_counts(curves: np.ndarray) -> np.ndarray:
 
 
 def c2_gap_at_J(p: float, s: float, J: int, *, q: float = 1.0) -> float:
-    """Analytic value/slope/curvature gap at the join J."""
-    if q > 2.0 / 3.0:
-        # u ~ (1-a/J)^3 near the join, so u**q has zero first and second
-        # derivatives there for q > 2/3.
-        return 0.0
-    smoothstep_at_1 = 1.0
-    smoothstep_prime_at_1 = 0.0
-    smoothstep_second_at_1 = 0.0
-    dt_da = p / J
-    d2t_da2 = p * (p - 1.0) / (J * J)
-    g_at_J = 1.0 - (1.0 - s) * (1.0 - smoothstep_at_1)
-    g_prime_at_J = (1.0 - s) * smoothstep_prime_at_1 * dt_da
-    g_second_at_J = (1.0 - s) * (
-        smoothstep_second_at_1 * dt_da * dt_da
-        + smoothstep_prime_at_1 * d2t_da2
-    )
-    return float(max(abs(g_at_J - 1.0), abs(g_prime_at_J), abs(g_second_at_J)))
+    """Analytic value/slope/curvature gap at the join J.
+
+    For the three-parameter taper ``g=1-(1-s)(1-S(u))**q`` the join behaviour
+    is governed by ``u=(a/J)**p`` and ``1-S(u) ~ (1-u)**3`` at ``u=1``.
+    The second derivative of ``g`` is proportional to
+    ``(1-u)**(3q-2)``; it therefore vanishes only for ``q > 2/3``.  A
+    ``q <= 2/3`` candidate is explicitly non-compliant and is rejected by
+    returning infinity (and by ``build_curve`` raising a labelled error).
+    """
+    if q <= 2.0 / 3.0:
+        return float("inf")
+    return 0.0
 
 
 def select_valid(
@@ -334,7 +334,7 @@ def search_j(raw: np.ndarray, J: int, target: float) -> FrontCandidate:
     index, _, valid = select_valid(local, raw, J, target)
     used_full = False
 
-    if not valid or int(local["age"][index]) != int(target):
+    if not valid or abs(float(local["age"][index]) - target) > TARGET_EXACT_TOL:
         full_p = np.round(np.arange(P_MIN, P_MAX + 1e-9, P_FINE_STEP), 10)
         local = merge_rows([evaluate_p(raw, J, float(p)) for p in full_p])
         index, _, valid = select_valid(local, raw, J, target)
@@ -369,7 +369,7 @@ def search_j(raw: np.ndarray, J: int, target: float) -> FrontCandidate:
         p=p,
         s=s,
         age=age,
-        error=int(age - target),
+        error=float(age - target),
         inflections=inflections,
         c2_gap_at_J=c2_gap,
         raw_backend_exact=raw_exact,
@@ -389,7 +389,15 @@ def search_curve(raw: np.ndarray, target: float) -> FrontResult:
     attempts = [search_j(raw, J, target) for J in candidate_J]
     valid = [attempt for attempt in attempts if attempt.valid]
     pool = valid if valid else attempts
-    best = min(pool, key=lambda row: (abs(row.error), row.inflections, row.max_f2, row.mature_delta))
+    best = min(
+        pool,
+        key=lambda row: (
+            abs(row.error),
+            row.inflections,
+            row.max_f2,
+            row.mature_delta,
+        ),
+    )
     reachable_ages = tuple(sorted({attempt.age for attempt in valid}))
     if not valid:
         return FrontResult(
@@ -401,7 +409,7 @@ def search_curve(raw: np.ndarray, target: float) -> FrontResult:
             nearest_achievable_age=None,
             target_gap_years=None,
         )
-    if best.error == 0:
+    if abs(best.error) <= TARGET_EXACT_TOL:
         return FrontResult(
             J_base=j_base,
             candidate_J=candidate_J,
@@ -418,7 +426,7 @@ def search_curve(raw: np.ndarray, target: float) -> FrontResult:
         reachable_ages=reachable_ages,
         status="cmai_target_unreachable",
         nearest_achievable_age=best.age,
-        target_gap_years=float(best.age - target),
+        target_gap_years=float(abs(best.age - target)),
     )
 
 

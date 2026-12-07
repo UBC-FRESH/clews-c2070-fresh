@@ -46,6 +46,7 @@ METADATA_COLUMNS = frozenset(
 EXPECTED_NATIONAL_CELLS = 3_948
 EXPECTED_BC_CURVES = 485
 EXPECTED_QC_CURVES = 674
+FINAL_LAYER_IDENTITY_TOL = 1e-6
 
 
 class InputError(ValueError):
@@ -113,6 +114,8 @@ class AcceptedMap:
     duplicate_keys: tuple[str, ...]
     missing_uid_in_curves: tuple[str, ...]
     also_in_final_layer: int
+    not_in_final_layer: int
+    final_layer_mismatches: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -155,6 +158,60 @@ def _clean_geo(value: Any, tile_id: str) -> str:
             return " ".join(parts[1:])
         return line
     return text
+
+
+def _require_complete_map(
+    source: str,
+    by_key: dict[tuple[str, str], AcceptedCurve],
+    total: int,
+    expected: int,
+    missing: list[str],
+) -> None:
+    """Fail loudly unless every accepted UID produced one reuse row."""
+    if missing:
+        raise InputError(
+            f"{source.upper()} accepted curves missing {len(missing)} UIDs: "
+            f"{missing[:10]}"
+        )
+    if len(by_key) != total or len(by_key) != expected:
+        raise InputError(
+            f"{source.upper()} accepted map covers {len(by_key)} of {total} "
+            f"curves; expected an exact {expected}/{expected} mapping"
+        )
+
+
+def _require_final_layer_identity(
+    source: str,
+    chosen_by_uid: dict[str, tuple[float, ...]],
+    final_curves: dict[str, Any],
+) -> int:
+    """Compare every overlapping final-layer chosen array; return the count."""
+    identical = 0
+    mismatches: list[str] = []
+    for uid, chosen in chosen_by_uid.items():
+        final_record = final_curves.get(uid)
+        if final_record is None:
+            continue
+        final_chosen = np.asarray(final_record.get("chosen"), dtype=float)
+        if final_chosen.shape != AGES.shape:
+            raise InputError(
+                f"{source} final layer uid {uid}: chosen is not a 200-point curve"
+            )
+        if not np.allclose(
+            final_chosen,
+            np.asarray(chosen),
+            rtol=0.0,
+            atol=FINAL_LAYER_IDENTITY_TOL,
+        ):
+            mismatches.append(uid)
+        else:
+            identical += 1
+    if mismatches:
+        raise InputError(
+            f"{source} final layer chosen arrays differ for accepted UIDs: "
+            f"{mismatches[:10]}"
+        )
+    return identical
 
 
 def load_cells(library_path: Path, metadata_path: Path) -> list[Cell]:
@@ -359,15 +416,24 @@ def load_bc_accepted(
             accepted_status=str(check.get("status")),
         )
 
+    _require_complete_map(
+        "bc", by_key, len(mapping), EXPECTED_BC_CURVES, missing_uids
+    )
+    final_layer_identical = _require_final_layer_identity(
+        "BC",
+        {curve.uid: curve.chosen for curve in by_key.values()},
+        final_curves,
+    )
+
     return AcceptedMap(
         source="bc",
         by_key=by_key,
         total=len(mapping),
         duplicate_keys=(),
         missing_uid_in_curves=tuple(missing_uids),
-        also_in_final_layer=sum(
-            1 for curve in by_key.values() if curve.uid in final_curves
-        ),
+        also_in_final_layer=final_layer_identical,
+        not_in_final_layer=len(by_key) - final_layer_identical,
+        final_layer_mismatches=(),
     )
 
 
@@ -459,6 +525,10 @@ def load_qc_accepted(
             accepted_status=str(metric["status"]),
         )
 
+    _require_complete_map(
+        "qc", by_key, len(crosswalk), EXPECTED_QC_CURVES, missing_uids
+    )
+
     return AcceptedMap(
         source="qc",
         by_key=by_key,
@@ -466,6 +536,8 @@ def load_qc_accepted(
         duplicate_keys=(),
         missing_uid_in_curves=tuple(missing_uids),
         also_in_final_layer=0,
+        not_in_final_layer=0,
+        final_layer_mismatches=(),
     )
 
 

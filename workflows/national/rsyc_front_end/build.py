@@ -666,6 +666,8 @@ def _mapping_summary(
         "duplicate_keys": list(accepted.duplicate_keys),
         "missing_uid_in_curves": list(accepted.missing_uid_in_curves),
         "also_in_final_layer": accepted.also_in_final_layer,
+        "not_in_final_layer": accepted.not_in_final_layer,
+        "final_layer_mismatches": list(accepted.final_layer_mismatches),
         "mapping_rule": (
             "exact tile_id + species"
             if province in {"BC", "QC"}
@@ -737,6 +739,15 @@ def _check_summary(records: list[CurveRecord]) -> dict[str, Any]:
             sum(bool(record.metrics.get("all_pass", False)) for record in reused)
         ),
         "reused_inherited_nonconforming": inherited,
+    }
+
+
+def _age_distribution(ages: Any) -> dict[str, int]:
+    """Count targets by exact age, preserving fractional ages."""
+    counts = Counter(float(age) for age in ages)
+    return {
+        f"{age:g}": int(count)
+        for age, count in sorted(counts.items())
     }
 
 
@@ -821,11 +832,24 @@ def _build_summary(
             ),
         ),
         "target_sources": dict(sorted(target_sources.items())),
-        "target_distribution": {
-            str(int(age)): int(count)
-            for age, count in sorted(
-                Counter(record.target.age for record in records).items()
+        "target_distribution": _age_distribution(
+            record.target.age for record in records
+        ),
+        "target_distribution_by_source": {
+            source: _age_distribution(
+                record.target.age
+                for record in records
+                if record.target.source == source
             )
+            for source in sorted(target_sources)
+        },
+        "target_distribution_by_status": {
+            status: _age_distribution(
+                record.target.age
+                for record in records
+                if record.status == status
+            )
+            for status in STATUSES
         },
         "target_error": errors,
         "worst_gaps": _worst_gaps(records),
@@ -896,9 +920,51 @@ def _group_table(summary: dict[str, Any]) -> str:
 
 
 def _target_table(summary: dict[str, Any]) -> str:
-    lines = ["| Target CMAI age (y) | Cells |", "|---:|---:|"]
-    for age, count in summary["target_distribution"].items():
-        lines.append(f"| {age} | {count} |")
+    by_source = summary["target_distribution_by_source"]
+    sources = list(by_source)
+    ages = sorted(
+        {
+            float(age)
+            for distribution in by_source.values()
+            for age in distribution
+        }
+    )
+    header = (
+        "| Target CMAI age (y) | "
+        + " | ".join(f"`{source}`" for source in sources)
+        + " | Total |"
+    )
+    lines = [
+        header,
+        "|---:|" + "---:|" * len(sources) + "---:|",
+    ]
+    for age in ages:
+        key = f"{age:g}"
+        counts = [int(by_source[source].get(key, 0)) for source in sources]
+        lines.append(
+            f"| {key} | "
+            + " | ".join(str(count) for count in counts)
+            + f" | {sum(counts)} |"
+        )
+    return "\n".join(lines)
+
+
+def _target_source_summary(summary: dict[str, Any]) -> str:
+    lines = [
+        "| Target source | n | min (y) | p10 (y) | median (y) | p90 (y) | max (y) | Distinct ages |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for source, distribution in summary["target_distribution_by_source"].items():
+        values = np.asarray(
+            [float(age) for age, count in distribution.items() for _ in range(count)],
+            dtype=float,
+        )
+        lines.append(
+            f"| `{source}` | {values.size} | {values.min():g} | "
+            f"{np.quantile(values, 0.10):g} | {np.median(values):g} | "
+            f"{np.quantile(values, 0.90):g} | {values.max():g} | "
+            f"{len(distribution)} |"
+        )
     return "\n".join(lines)
 
 
@@ -1077,15 +1143,26 @@ delta. No curve is forced when the target is unreachable.
 
 {_source_table(summary)}
 
-### Target distribution
+### Target distribution by source
+
+{_target_source_summary(summary)}
+
+Exact-age distribution (ages are not collapsed):
 
 {_target_table(summary)}
+
+The national-prior targets are the natural-transform `cmai_age_transformed`
+prior, not provincial CMAI observations. Exact target attainment is by
+construction of the selected front end; this report does not claim
+independent validation of the prior as a provincial observation.
 
 ## CMAI target error
 
 Error is `chosen CMAI age - target CMAI age` in years. Reused BC/QC curves
 anchor at zero by construction, so built-only and reused rows are shown
-separately.
+separately. The built rows target the national natural-transform prior, not a
+provincial CMAI observation; exact agreement means the front end attained its
+input target, not that the prior was independently validated.
 
 {_error_table(summary)}
 
@@ -1103,9 +1180,13 @@ separately.
 - Ambiguous/duplicate BC keys: **{len(bc_map['duplicate_keys'])}**.
 
 The frozen 485-curve v3.10 delivery is the accepted BC front-end payload. Its
-chosen arrays are identical to the 598-curve final layer for the 353 curves
-referenced there; the remaining 132 accepted base curves are not re-keyed into
+chosen arrays are identical to the 598-curve final layer for the
+**{bc_map['also_in_final_layer']}** curves referenced there; the remaining
+**{bc_map['not_in_final_layer']}** accepted base curves are not re-keyed into
 the final layer but remain the exact accepted curve for their national cell.
+All **{bc_map['also_in_final_layer']}** overlapping chosen arrays were compared
+element-by-element at 1e-6 absolute tolerance (the final layer stores
+6-decimal chosen values); mismatches: **{len(bc_map['final_layer_mismatches'])}**.
 Raw BC backends are the accepted 1-decimal arrays and equal
 `round(national RSYC raw, 1)` for all reused cells.
 

@@ -1,6 +1,6 @@
 # National RSYC front end v1
 
-Generated 2026-12-07T08:02:44.085001+00:00.
+Generated 2026-12-07T08:29:42.577467+00:00.
 
 ## Scope
 
@@ -78,122 +78,137 @@ delta. No curve is forced when the target is unreachable.
 | `accepted_qc_front_end` | 674 |
 | `national_natural_transform_prior` | 2789 |
 
-### Target distribution
+### Target distribution by source
 
-| Target CMAI age (y) | Cells |
-|---:|---:|
-| 42 | 2 |
-| 43 | 2 |
-| 44 | 4 |
-| 45 | 3 |
-| 46 | 2 |
-| 47 | 2 |
-| 48 | 2 |
-| 49 | 4 |
-| 50 | 16 |
-| 51 | 3 |
-| 53 | 2 |
-| 54 | 6 |
-| 55 | 57 |
-| 56 | 4 |
-| 58 | 1 |
-| 59 | 15 |
-| 60 | 112 |
-| 61 | 13 |
-| 62 | 2 |
-| 63 | 6 |
-| 64 | 22 |
-| 65 | 88 |
-| 66 | 7 |
-| 67 | 1 |
-| 68 | 1 |
-| 69 | 11 |
-| 70 | 30 |
-| 71 | 2 |
-| 73 | 1 |
-| 74 | 3 |
-| 75 | 10 |
-| 76 | 47 |
-| 77 | 9 |
-| 78 | 17 |
-| 79 | 25 |
-| 80 | 46 |
-| 81 | 9 |
-| 82 | 10 |
-| 83 | 7 |
-| 84 | 6 |
-| 85 | 38 |
-| 86 | 14 |
-| 87 | 10 |
-| 88 | 11 |
-| 89 | 7 |
-| 90 | 21 |
-| 91 | 16 |
-| 92 | 7 |
-| 93 | 8 |
-| 94 | 16 |
-| 95 | 31 |
-| 96 | 10 |
-| 97 | 20 |
-| 98 | 5 |
-| 99 | 13 |
-| 100 | 165 |
-| 101 | 2 |
-| 102 | 31 |
-| 103 | 611 |
-| 104 | 7 |
-| 105 | 9 |
-| 106 | 24 |
-| 107 | 27 |
-| 108 | 20 |
-| 109 | 65 |
-| 110 | 14 |
-| 111 | 917 |
-| 112 | 14 |
-| 113 | 4 |
-| 114 | 5 |
-| 115 | 23 |
-| 116 | 6 |
-| 117 | 1 |
-| 118 | 12 |
-| 119 | 242 |
-| 120 | 11 |
-| 121 | 46 |
-| 122 | 8 |
-| 123 | 26 |
-| 124 | 10 |
-| 125 | 1 |
-| 126 | 4 |
-| 127 | 7 |
-| 128 | 9 |
-| 129 | 59 |
-| 130 | 3 |
-| 131 | 12 |
-| 132 | 3 |
-| 133 | 1 |
-| 134 | 1 |
-| 135 | 8 |
-| 136 | 2 |
-| 137 | 11 |
-| 138 | 4 |
-| 139 | 7 |
-| 140 | 4 |
-| 141 | 8 |
-| 142 | 7 |
-| 143 | 8 |
-| 144 | 2 |
-| 145 | 7 |
-| 150 | 1 |
-| 153 | 3 |
-| 154 | 156 |
-| 161 | 110 |
-| 163 | 373 |
+| Target source | n | min (y) | p10 (y) | median (y) | p90 (y) | max (y) | Distinct ages |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `accepted_bc_front_end` | 485 | 64 | 92 | 107 | 137 | 145 | 66 |
+| `accepted_qc_front_end` | 674 | 42 | 55 | 65 | 87 | 100 | 53 |
+| `national_natural_transform_prior` | 2789 | 76 | 103 | 111 | 163 | 163 | 28 |
+
+Exact-age distribution (ages are not collapsed):
+
+| Target CMAI age (y) | `accepted_bc_front_end` | `accepted_qc_front_end` | `national_natural_transform_prior` | Total |
+|---:|---:|---:|---:|---:|
+| 42 | 0 | 2 | 0 | 2 |
+| 43 | 0 | 2 | 0 | 2 |
+| 44 | 0 | 4 | 0 | 4 |
+| 45 | 0 | 3 | 0 | 3 |
+| 46 | 0 | 2 | 0 | 2 |
+| 47 | 0 | 2 | 0 | 2 |
+| 48 | 0 | 2 | 0 | 2 |
+| 49 | 0 | 4 | 0 | 4 |
+| 50 | 0 | 16 | 0 | 16 |
+| 51 | 0 | 3 | 0 | 3 |
+| 53 | 0 | 2 | 0 | 2 |
+| 54 | 0 | 6 | 0 | 6 |
+| 55 | 0 | 57 | 0 | 57 |
+| 56 | 0 | 4 | 0 | 4 |
+| 58 | 0 | 1 | 0 | 1 |
+| 59 | 0 | 15 | 0 | 15 |
+| 60 | 0 | 112 | 0 | 112 |
+| 61 | 0 | 13 | 0 | 13 |
+| 62 | 0 | 2 | 0 | 2 |
+| 63 | 0 | 6 | 0 | 6 |
+| 64 | 3 | 19 | 0 | 22 |
+| 65 | 0 | 88 | 0 | 88 |
+| 66 | 0 | 7 | 0 | 7 |
+| 67 | 0 | 1 | 0 | 1 |
+| 68 | 0 | 1 | 0 | 1 |
+| 69 | 0 | 11 | 0 | 11 |
+| 70 | 0 | 30 | 0 | 30 |
+| 71 | 0 | 2 | 0 | 2 |
+| 73 | 0 | 1 | 0 | 1 |
+| 74 | 0 | 3 | 0 | 3 |
+| 75 | 0 | 10 | 0 | 10 |
+| 76 | 0 | 7 | 40 | 47 |
+| 77 | 0 | 9 | 0 | 9 |
+| 78 | 1 | 16 | 0 | 17 |
+| 79 | 0 | 19 | 6 | 25 |
+| 80 | 0 | 44 | 2 | 46 |
+| 81 | 3 | 6 | 0 | 9 |
+| 82 | 1 | 8 | 1 | 10 |
+| 83 | 2 | 5 | 0 | 7 |
+| 84 | 0 | 6 | 0 | 6 |
+| 85 | 1 | 37 | 0 | 38 |
+| 86 | 1 | 13 | 0 | 14 |
+| 87 | 4 | 6 | 0 | 10 |
+| 88 | 11 | 0 | 0 | 11 |
+| 89 | 2 | 5 | 0 | 7 |
+| 90 | 2 | 19 | 0 | 21 |
+| 91 | 13 | 3 | 0 | 16 |
+| 92 | 6 | 1 | 0 | 7 |
+| 93 | 6 | 2 | 0 | 8 |
+| 94 | 4 | 12 | 0 | 16 |
+| 95 | 14 | 17 | 0 | 31 |
+| 96 | 6 | 4 | 0 | 10 |
+| 97 | 18 | 2 | 0 | 20 |
+| 98 | 5 | 0 | 0 | 5 |
+| 99 | 13 | 0 | 0 | 13 |
+| 100 | 14 | 2 | 149 | 165 |
+| 101 | 2 | 0 | 0 | 2 |
+| 102 | 27 | 0 | 4 | 31 |
+| 103 | 27 | 0 | 584 | 611 |
+| 104 | 7 | 0 | 0 | 7 |
+| 105 | 9 | 0 | 0 | 9 |
+| 106 | 23 | 0 | 1 | 24 |
+| 107 | 18 | 0 | 9 | 27 |
+| 108 | 20 | 0 | 0 | 20 |
+| 109 | 10 | 0 | 55 | 65 |
+| 110 | 14 | 0 | 0 | 14 |
+| 111 | 8 | 0 | 909 | 917 |
+| 112 | 2 | 0 | 12 | 14 |
+| 113 | 4 | 0 | 0 | 4 |
+| 114 | 5 | 0 | 0 | 5 |
+| 115 | 23 | 0 | 0 | 23 |
+| 116 | 6 | 0 | 0 | 6 |
+| 117 | 1 | 0 | 0 | 1 |
+| 118 | 5 | 0 | 7 | 12 |
+| 119 | 3 | 0 | 239 | 242 |
+| 120 | 2 | 0 | 9 | 11 |
+| 121 | 7 | 0 | 39 | 46 |
+| 122 | 8 | 0 | 0 | 8 |
+| 123 | 12 | 0 | 14 | 26 |
+| 124 | 10 | 0 | 0 | 10 |
+| 125 | 1 | 0 | 0 | 1 |
+| 126 | 4 | 0 | 0 | 4 |
+| 127 | 4 | 0 | 3 | 7 |
+| 128 | 8 | 0 | 1 | 9 |
+| 129 | 4 | 0 | 55 | 59 |
+| 130 | 3 | 0 | 0 | 3 |
+| 131 | 11 | 0 | 1 | 12 |
+| 132 | 3 | 0 | 0 | 3 |
+| 133 | 1 | 0 | 0 | 1 |
+| 134 | 1 | 0 | 0 | 1 |
+| 135 | 7 | 0 | 1 | 8 |
+| 136 | 2 | 0 | 0 | 2 |
+| 137 | 11 | 0 | 0 | 11 |
+| 138 | 4 | 0 | 0 | 4 |
+| 139 | 7 | 0 | 0 | 7 |
+| 140 | 4 | 0 | 0 | 4 |
+| 141 | 8 | 0 | 0 | 8 |
+| 142 | 7 | 0 | 0 | 7 |
+| 143 | 3 | 0 | 5 | 8 |
+| 144 | 2 | 0 | 0 | 2 |
+| 145 | 7 | 0 | 0 | 7 |
+| 150 | 0 | 0 | 1 | 1 |
+| 153 | 0 | 0 | 3 | 3 |
+| 154 | 0 | 0 | 156 | 156 |
+| 161 | 0 | 0 | 110 | 110 |
+| 163 | 0 | 0 | 373 | 373 |
+
+The national-prior targets are the natural-transform `cmai_age_transformed`
+prior, not provincial CMAI observations. Exact target attainment is by
+construction of the selected front end; this report does not claim
+independent validation of the prior as a provincial observation.
 
 ## CMAI target error
 
 Error is `chosen CMAI age - target CMAI age` in years. Reused BC/QC curves
 anchor at zero by construction, so built-only and reused rows are shown
-separately.
+separately. The built rows target the national natural-transform prior, not a
+provincial CMAI observation; exact agreement means the front end attained its
+input target, not that the prior was independently validated.
 
 | Metric | All retained | Built only | Reused BC+QC | Unreachable |
 |---|---:|---:|---:|---:|
@@ -222,9 +237,13 @@ _All 3948 retained curves reached their target CMAI age exactly; there is no non
 - Ambiguous/duplicate BC keys: **0**.
 
 The frozen 485-curve v3.10 delivery is the accepted BC front-end payload. Its
-chosen arrays are identical to the 598-curve final layer for the 353 curves
-referenced there; the remaining 132 accepted base curves are not re-keyed into
+chosen arrays are identical to the 598-curve final layer for the
+**353** curves referenced there; the remaining
+**132** accepted base curves are not re-keyed into
 the final layer but remain the exact accepted curve for their national cell.
+All **353** overlapping chosen arrays were compared
+element-by-element at 1e-6 absolute tolerance (the final layer stores
+6-decimal chosen values); mismatches: **0**.
 Raw BC backends are the accepted 1-decimal arrays and equal
 `round(national RSYC raw, 1)` for all reused cells.
 
@@ -344,4 +363,4 @@ accepted arrays to be preserved; the flags are not hidden.
 
 ## Runtime
 
-- Full build: **713.5 s (11.9 min)**.
+- Full build: **728.7 s (12.1 min)**.
