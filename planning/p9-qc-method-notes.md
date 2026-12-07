@@ -62,5 +62,25 @@ Do not require the user to repeat an established BC method requirement for QC.
   gate.
 - The candidate 1.6131 `spruce_fir` level factor is stopped/superseded until
   the stocked ratios are known.
-- Stocked-filter rerun is in progress.
+- Stocked-filter rerun completed, then corrected to a mixed-basis diagnostic
+  (2026-12-07).
 - P9.4 lock and P9.5 closeout are **not** done.
+
+## 6. Correction: QC VRI/RSYC mixed basis (2026-12-07)
+
+- The RSYC curve basis is **national**, not BC-specific. BC and QC use the same
+  curve basis; they differ in the VRI basis and conversion.
+- BC VRI is net 12.5 cm with a BC-specific PSP conversion (7.5 cm whole-stem
+  gross to net 12.5 cm). QC VRI is gross merchantable 9.0 cm top with bark,
+  15 cm stump, branches included, before defect, with **no equivalent
+  QC-specific conversion**.
+- Do not equate RSYC total volume with QC VRI gross merchantable.
+- The stocked spruce-fir 1.6265 and deciduous 1.0849 ratios are **mixed-basis
+  diagnostics**, not calibration targets. They are invalid for the gate and
+  must not be used for any factor or lock.
+- Summary status: `not_like_for_like_mixed_basis_diagnostic`;
+  `conversion_applied=false`, `like_for_like=false`, `gate_eligible=false`;
+  decision gate `not_estimable_without_qc_basis_conversion`.
+- No factor, scaling, or basis conversion is applied; P9.4 is blocked and not
+  locked. A valid QC comparison requires a documented QC-specific conversion
+  or an explicit not-like-for-like decision.

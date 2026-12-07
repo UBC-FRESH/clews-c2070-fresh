@@ -5,7 +5,7 @@
 | Phase | P9 |
 | Parent issue | #40 (open) |
 | Branch | `feature/p9-national-vri-calibrated-yield` |
-| Status | P9.1 accepted 2026-12-06; P9.2 reset to QC front-end verification and verified 2026-12-06 (`pass_with_labelled_exceptions`, awaiting review); P9.3 QC VRI level check implemented 2026-12-06, rerun on the BC-style stocked subset (`st_ha >= 15`, `densite >= 30`), awaiting user review; the candidate group-level spruce_fir factor is stopped/superseded; P9.4 lock gated; P9.5 closeout. No Option A per-polygon calibration, no basis conversion, no scaling, no tag, no merge. |
+| Status | P9.1 accepted 2026-12-06; P9.2 reset to QC front-end verification and verified 2026-12-06 (`pass_with_labelled_exceptions`, awaiting review); P9.3 QC VRI/RSYC level check is a mixed-basis diagnostic, not estimable without a QC-specific conversion; the stocked ratios are not gate eligible; the candidate group-level spruce_fir factor is stopped/superseded; P9.4 lock blocked; P9.5 closeout. No Option A per-polygon calibration, no basis conversion, no scaling, no tag, no merge. |
 | Predecessor | P4 BC/QC yield-curve sufficiency (closed; PR #38 squash-merged as `8c52cec`) |
 | Governing decision | Replicate the BC front-ended RSYC method for QC (2026-12-06) |
 
@@ -187,23 +187,26 @@ The BC-method front end is the scope.
 
 ### P9.3 QC VRI level check
 
-Status: implemented 2026-12-06 with the spruce_fir/deciduous group CMAI ±10
-decision window, then rerun on the **BC-style stocked subset** (`st_ha >= 15`,
-`densite >= 30`); awaiting user review. This is a level check, not a
-calibration, and it produces no factor. No curve is scaled and no basis
-conversion is applied. The earlier candidate group-level spruce_fir factor is
-stopped and superseded until the stocked ratios are accepted.
+Status: implemented 2026-12-06 and rerun on the BC-style stocked subset
+(`st_ha >= 15`, `densite >= 30`), then corrected to a **mixed-basis
+diagnostic**. The stocked 1.6265/1.0849 ratios compare RSYC total volume with
+QC VRI gross merchantable and are **not like-for-like**. The level check is
+**not estimable without a QC-specific basis conversion**; the ratios are not a
+gate, not calibration targets, and must not be used for lock or a factor. P9.4
+lock is blocked. No curve is scaled and no basis conversion is applied. The
+earlier candidate group-level spruce_fir factor is stopped and superseded.
 
 Join the QC 21M VRI to the 674 curve keys and compare the modified RSYC curves
-with VRI as a level check. This is not a calibration and produces no factor.
+with VRI as a **mixed-basis diagnostic**. This is not a calibration and
+produces no factor.
 
-**Decision cohort.** The P9.3 decision gate is the **stocked** group CMAI-window
-ratio for **spruce_fir at CMAI 85** and **deciduous at CMAI 60**, primary
-window **±10 years**. The other groups (pine 60, larch 90, conifer_mixed 60)
-are supporting only. The exact age-100 and age-class 90/110 tables are
-supporting diagnostics, not the decision gate. The gate is user acceptance of
-the stocked spruce_fir and deciduous ratios. All-eligible and unstocked-only
-ratios are reported alongside; they are diagnostic, not the gate.
+**Diagnostic focus.** The stocked group CMAI-window tables for **spruce_fir at
+CMAI 85** and **deciduous at CMAI 60** remain as **mixed-basis diagnostics**,
+with the primary window ±10 years and ±5/±20 sensitivity. The other groups
+(pine 60, larch 90, conifer_mixed 60) are supporting only. The exact age-100
+and age-class 90/110 tables are supporting diagnostics. **No gate is
+estimable** because RSYC total volume is compared directly with QC VRI gross
+merchantable and no QC-specific conversion exists in this work.
 
 - Input: QC 21M IEQM sample
   `data/raw/qc_inventory/2023-ieqm-eighth/per_feuillet_sample/PRODUITS_IEQM_21M_GPKG.zip`
@@ -223,15 +226,15 @@ ratios are reported alongside; they are diagnostic, not the gate.
   curve volume, `R_age = VRI volume at VRI age / chosen curve volume at VRI
   age`. This mirrors the BC factor ratio before any clipping, but it is a
   level check only.
-- Group CMAI window (decision): group targets are spruce_fir 85, deciduous 60,
-  pine 60, larch 90, conifer_mixed 60. For each eligible polygon,
+- Group CMAI window (mixed-basis diagnostic): group targets are spruce_fir 85,
+  deciduous 60, pine 60, larch 90, conifer_mixed 60. For each eligible polygon,
   `curve_at_group_cmai = np.interp(group_target_cmai, 1..200, chosen_volume)`
   and `ratio_at_group_cmai = vmb_ha / curve_at_group_cmai`; window masks are
   `abs(age_vri_years - group_target_cmai) <= 5`, `<= 10`, and `<= 20`.
-  Spruce_fir and deciduous are the decision groups; the other groups are
-  supporting. Primary window is ±10 years; ±5/±20 are sensitivity. The decision
-  tables use the stocked subset; all-eligible and unstocked-only ratios are
-  reported alongside.
+  Spruce_fir and deciduous are the focus groups; the other groups are
+  supporting. Primary window is ±10 years; ±5/±20 are sensitivity. The
+  diagnostic tables use the stocked subset; all-eligible and unstocked-only
+  ratios are reported alongside. No row is gate eligible.
 - Supporting diagnostics: at-VRI-age ratio, exact age-100 cohort, and
   age-class 90/110 cohorts. The exact age-100 cohort uses polygons with exact
   VRI age 91-110 and evaluates `R_100 = VRI volume / chosen curve volume at
@@ -242,12 +245,16 @@ ratios are reported alongside; they are diagnostic, not the gate.
   total VRI m3, total curve m3, total ratio
   (`sum(VRI volume * area) / sum(curve volume * area)`), sample size, and 1:1
   plots. Include matched/eligible/excluded counts and cohort-loss breakdowns.
-- Label the known basis difference: QC VRI `vmb_ha` is gross merchantable
-  (9.1 cm, bark included, before decay/defect/unusable deductions), while RSYC
-  is total volume. The ratio includes that basis difference and stocking; it is
-  a level-check caveat, not a conversion. Do not apply the ratio to any curve.
+- Basis mismatch: QC VRI `vmb_ha` is gross merchantable (9.0 cm top with bark,
+  15 cm stump, branches included, before defect), while the RSYC curve is total
+  volume on the national basis. No QC-specific conversion exists in this work.
+  The ratio is mixed-basis, not like-for-like, and not gate eligible. The
+  stocked 1.6265/1.0849 ratios are diagnostic only, not calibration targets.
+  Do not apply the ratio to any curve. A valid comparison requires a documented
+  QC-specific conversion or an explicit not-like-for-like decision; BC used a
+  BC-specific PSP conversion (7.5 cm whole-stem gross to net 12.5 cm).
 - Deliverables: join table, ratio tables, 1:1 plots, the group CMAI-window
-  decision plot `qc_vri_cmai_window.png`, and
+  diagnostic plot `qc_vri_cmai_window.png`, and
   `notes/reports/p9.3-qc-vri-check.md`.
 - Result 2026-12-06: 256,992 polygons / 1,747,151.9 ha; 189,818 with positive
   `vmb_ha`; 119,243 matched and eligible (672,425.7 ha, 46 unique curves). The
@@ -260,7 +267,7 @@ ratios are reported alongside; they are diagnostic, not the gate.
   counts: 5,698 any low basal area, 1,491 any low crown closure. The etage
   join is exact for 2,589 polygons, fallback for 220,230, and missing for
   34,173 across the full sample; no polygon is duplicated.
-- **Stocked decision gate, primary ±10-year group CMAI window.**
+- **Stocked mixed-basis diagnostic, primary ±10-year group CMAI window.**
   - **spruce_fir (CMAI 85):** 6,979 polygons / 40,868.9 ha; median 1.6265,
     p10 1.0241, p90 2.2481, mean 1.6403, area-weighted mean 1.6495,
     area-weighted median 1.6407; total VRI 6.221 Mm3 vs curve 3.800 Mm3,
@@ -284,8 +291,8 @@ ratios are reported alongside; they are diagnostic, not the gate.
   1.5999, total ratio 1.5954; unstocked-only 377 polygons, median 0.6256,
   total ratio 0.7444. Deciduous all-eligible 6,118 polygons, median 1.0756,
   total ratio 1.0478; unstocked-only 172 polygons, median 0.5760, total ratio
-  0.6603. The stocked ratios are the gate; all-eligible/unstocked ratios are
-  diagnostic only.
+  0.6603. All three scopes are mixed-basis diagnostics and non-gateable; the
+  stocked 1.6265/1.0849 ratios are not calibration targets.
 - Supporting diagnostics: at-VRI-age median 2.2272, p10 1.1151, p90 3.8647,
   area-weighted median 2.1845, total ratio 1.9899; exact age-100 median 1.4537
   (185 eligible), p10 0.9934, p90 1.9052, total ratio 1.4018; age-class 90 at
@@ -301,19 +308,19 @@ ratios are reported alongside; they are diagnostic, not the gate.
   cross-check (674/674 match).
 - The earlier candidate group-level spruce_fir factor 1.6131 is stopped and
   not applied; `tmp/qc_yield/qc_group_adjusted/` is marked
-  superseded/unadjusted. The stocked ratios supersede the unstocked ratio for
-  the gate.
+  superseded/unadjusted.
 - Raw curve hashes unchanged; no curve arrays written; no factor applied and
-  no basis conversion. The result is a level check with the gross-merchantable
-  vs total-volume caveat, not a calibration.
-- Gate: the user accepts the **stocked spruce_fir (CMAI 85)** and **stocked
-  deciduous (CMAI 60)** ratios in the primary ±10-year group CMAI-window table
-  before P9.4 lock. No lock, scaling, or publication before that acceptance.
-  P9.4 is not started.
+  no basis conversion. The result is a **mixed-basis diagnostic**, not a
+  calibration. The level check is **not estimable without a QC-specific basis
+  conversion**.
+- Gate: **not estimable**. P9.4 lock is **blocked**; no factor, lock, scaling,
+  tag, merge, or publication. A valid QC comparison requires a documented
+  QC-specific conversion or an explicit not-like-for-like decision.
 
 ### P9.4 Lock
 
-After the P9.3 gate, freeze the 674-curve QC set.
+P9.4 is blocked: P9.3 has no like-for-like gate without a QC-specific basis
+conversion. Do not freeze the curve set on the mixed-basis ratios.
 
 - Record the SHA-256 of `tmp/qc_yield/qc_tail_closure/curves.json`, the raw
   catalogue hash, the curve count, and the accepted P9.2/P9.3 evidence in
@@ -322,8 +329,9 @@ After the P9.3 gate, freeze the 674-curve QC set.
 - No curve edit, re-selection, rescale, or rebase after lock. A later change
   requires a new review and a new hash.
 - Deliverables: lock report and machine-readable lock manifest.
-- Gate: P9.3 spruce_fir/deciduous group CMAI ±10 ratios accepted and the
-  recorded hashes reproduce the locked payload.
+- Gate: a valid P9.3 like-for-like comparison (documented QC-specific
+  conversion or explicit not-like-for-like decision) is accepted, and the
+  recorded hashes reproduce the payload.
 
 ### P9.5 Closeout
 
@@ -347,15 +355,18 @@ After the P9.3 gate, freeze the 674-curve QC set.
   chosen/raw, and the CMAI target error; raw curve hash is unchanged and no
   curve array is written.
 - P9.3 joins the QC 21M VRI with the existing hierarchy and reports the
-  **stocked** group CMAI-window ratios for spruce_fir at CMAI 85 and deciduous
-  at CMAI 60, with the primary ±10-year window and ±5/±20 sensitivity
-  (median/p10/p90/area-weighted, sample size, plots). Stocked means
-  `st_ha >= 15` on the TOT dendro row and dominant-storey `densite >= 30`;
-  all-eligible and unstocked-only ratios are reported alongside. The other
-  groups are supporting, and the at-VRI-age/exact-age-100/age-class tables are
-  supporting diagnostics. It labels the VRI-merchantable vs RSYC-total basis
-  difference as a caveat and receives user acceptance of the stocked
-  spruce_fir/deciduous ratios before lock.
+  stocked group CMAI-window ratios for spruce_fir at CMAI 85 and deciduous at
+  CMAI 60 as **mixed-basis diagnostics**, with the primary ±10-year window and
+  ±5/±20 sensitivity (median/p10/p90/area-weighted, sample size, plots).
+  Stocked means `st_ha >= 15` on the TOT dendro row and dominant-storey
+  `densite >= 30`; all-eligible and unstocked-only ratios are reported
+  alongside. The other groups are supporting, and the
+  at-VRI-age/exact-age-100/age-class tables are supporting diagnostics. The
+  records state that RSYC total volume is compared with QC VRI gross
+  merchantable without a QC-specific conversion, so the ratio is not
+  like-for-like and the level check is **not estimable**; the 1.6265/1.0849
+  ratios are not calibration targets, no factor is applied, and P9.4 is
+  blocked.
 - P9.4 records a reproducible lock hash and does not edit the curve arrays after
   lock.
 - P9.5 reconciles documentation and issues; no merge, tag, release, or issue
@@ -425,3 +436,10 @@ After the P9.3 gate, freeze the 674-curve QC set.
   per-polygon factor or basis conversion applied. Durable report:
   `notes/reports/p9.3-qc-vri-check.md`. Awaiting user review; P9.4 lock not
   started.
+- 2026-12-07: P9.3 corrected to a **mixed-basis diagnostic**. The stocked
+  1.6265/1.0849 ratios compare RSYC total volume on the national basis with QC
+  VRI gross merchantable; no QC-specific conversion exists in this work. The
+  summary status is `not_like_for_like_mixed_basis_diagnostic`, with
+  `conversion_applied=false`, `like_for_like=false`, `gate_eligible=false`, and
+  decision gate `not_estimable_without_qc_basis_conversion`. The ratios are not
+  calibration targets; no factor is applied and P9.4 is blocked.

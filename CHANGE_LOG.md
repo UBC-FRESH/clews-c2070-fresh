@@ -1,5 +1,25 @@
 # Change Log
 
+## 2026-12-07
+
+- **P9.3 QC VRI/RSYC ratio corrected to a mixed-basis diagnostic (2026-12-07;
+  no gate).** The stocked 1.6265/1.0849 ratios compare QC VRI gross
+  merchantable volume directly with RSYC total volume. They are **not
+  like-for-like**, are **invalid for the P9.3 gate**, and must not be used for
+  lock or any factor. Summary status is
+  `not_like_for_like_mixed_basis_diagnostic`; `basis.conversion_applied=false`,
+  `basis.like_for_like=false`, `basis.gate_eligible=false`, and `decision_gate`
+  is `not_estimable_without_qc_basis_conversion`. BC used a BC-specific PSP
+  conversion (7.5 cm whole-stem gross to net 12.5 cm); QC has no equivalent
+  conversion. The national RSYC curve basis is the same for BC and QC; the
+  difference is the VRI basis/conversion. The stocked/all-stand tables remain
+  as diagnostics, with the stock/etage join and counts unchanged. No factor,
+  scaling, or basis conversion is applied; the candidate spruce_fir factor
+  1.6131 remains stopped/superseded; P9.4 is blocked and not locked. Durable
+  report: `notes/reports/p9.3-qc-vri-check.md`; governing method notes:
+  `planning/p9-qc-method-notes.md`. No model, portal, WS4, chain, OSeCAN, or
+  data-submodule change; no tag, merge, or issue close.
+
 ## 2026-12-06
 
 - **P9.3 BC-style stocked crown-closure filter (2026-12-06; awaiting review).**

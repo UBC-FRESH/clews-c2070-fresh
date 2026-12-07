@@ -5,7 +5,7 @@
 | Phase | Parent issue | Branch | Status |
 | --- | --- | --- | --- |
 | P4 BC/QC yield-curve sufficiency | #32 (closed 2026-12-06) | `feature/p4-bc-qc-yield-curve` (deleted after merge) | complete (PR #38 squash-merged as `8c52cec` on 2026-12-06; no tag/release) |
-| P9 National VRI-calibrated yield layer | #40 (open) | `feature/p9-national-vri-calibrated-yield` | active (P9.1 accepted 2026-12-06; P9.2 reset to QC front-end verification and verified 2026-12-06, awaiting review; P9.3 QC VRI level check implemented 2026-12-06 and rerun on the BC-style stocked subset (`st_ha >= 15`, `densite >= 30`), awaiting user review; candidate spruce_fir factor stopped/superseded; P9.4 lock gated; P9.5 closeout; no Option A calibration, basis conversion, scaling, tag, or merge) |
+| P9 National VRI-calibrated yield layer | #40 (open) | `feature/p9-national-vri-calibrated-yield` | active (P9.1 accepted 2026-12-06; P9.2 reset to QC front-end verification and verified 2026-12-06, awaiting review; P9.3 QC VRI/RSYC check is a mixed-basis diagnostic, not estimable without a QC-specific conversion; stocked ratios are not gate eligible; candidate spruce_fir factor stopped/superseded; P9.4 lock blocked; P9.5 closeout; no Option A calibration, basis conversion, scaling, tag, or merge) |
 
 This map covers phases on the UBC-FRESH phase/task workflow surface. Legacy
 phases below keep their historical inline parent and branch metadata.
@@ -363,10 +363,10 @@ Parent issue: #40 (open)
 Branch: `feature/p9-national-vri-calibrated-yield`
 Planning: `planning/p9-national-vri-calibrated-yield.md`
 Status: active (P9.1 accepted 2026-12-06; P9.2 reset to QC front-end
-verification and verified 2026-12-06, awaiting review; P9.3 QC VRI level check
-implemented 2026-12-06 and rerun on the BC-style stocked subset (`st_ha >= 15`,
-`densite >= 30`), awaiting user review; candidate spruce_fir factor
-stopped/superseded; P9.4 lock gated; P9.5 closeout. No Option A per-polygon
+verification and verified 2026-12-06, awaiting review; P9.3 QC VRI/RSYC check
+is a mixed-basis diagnostic, not estimable without a QC-specific conversion;
+stocked ratios are not gate eligible; candidate spruce_fir factor
+stopped/superseded; P9.4 lock blocked; P9.5 closeout. No Option A per-polygon
 calibration, no basis conversion, no scaling, no tag or merge.)
 
 Goal: replicate the BC front-ended RSYC method for Quebec. Fit the existing QC
@@ -415,14 +415,19 @@ P9.4.
   `tmp/qc_yield/qc_front_end_check/`. Awaiting review. The earlier
   `qc_pilot.py`/BFEC-net/gross-QC/BC-proxy outputs are a quarantined diagnostic
   negative result, not calibration.
-- [x] P9.3 QC VRI level check (implemented 2026-12-06 and rerun on the stocked
-  subset; awaiting user review). Decision gate: **stocked** group CMAI-window
-  ratio for **spruce_fir at CMAI 85** and **deciduous at CMAI 60**, primary
-  **±10 years**; pine/larch/conifer_mixed supporting. The exact age-100 and
-  age-class 90/110 tables and all-eligible/unstocked ratios are supporting
-  diagnostics only. Stocked mask: `dendro_pee_tiges_ori.st_ha >= 15` on the
-  TOT row and `etage_ori.densite >= 30`, joined through `pee_ori.et_domi`
-  with a maximum-densite fallback when the exact storey is absent.
+- [x] P9.3 QC VRI level check (**mixed-basis diagnostic**; awaiting review).
+  The stocked group CMAI-window ratios for **spruce_fir at CMAI 85** and
+  **deciduous at CMAI 60** are **diagnostic only**, primary **±10 years**;
+  pine/larch/conifer_mixed supporting. The exact age-100 and age-class 90/110
+  tables and all-eligible/unstocked ratios are supporting diagnostics only.
+  Stocked mask: `dendro_pee_tiges_ori.st_ha >= 15` on the TOT row and
+  `etage_ori.densite >= 30`, joined through `pee_ori.et_domi` with a
+  maximum-densite fallback when the exact storey is absent. The summary status
+  is `not_like_for_like_mixed_basis_diagnostic`: RSYC total volume on the
+  national basis is compared with QC VRI gross merchantable, with
+  `conversion_applied=false`, `like_for_like=false`, and
+  `gate_eligible=false`. The decision gate is
+  `not_estimable_without_qc_basis_conversion`.
   Result: 256,992 polygons / 1,747,151.9 ha; 189,818 positive `vmb_ha`;
   119,243 matched and eligible (672,425.7 ha, 46 unique curves); 112,441
   stocked (633,479.8 ha). Excluded: 5,311 low basal area, 1,104 low crown
@@ -443,11 +448,13 @@ P9.4.
   J=argmax(raw)+1 (660/674 match, 14 labelled fixed joins), non-negative C2,
   and metrics/prior `prior_area` (674/674 match). 1:1 plots and per-polygon
   join under `tmp/qc_yield/qc_vri_level_check/`. Raw curve hashes unchanged;
-  no per-polygon factor, scaling, or basis conversion. Durable report:
-  `notes/reports/p9.3-qc-vri-check.md`. Gate: user accepts the stocked
-  spruce_fir and deciduous ±10-year ratios before P9.4 lock; P9.4 is not
-  started.
-- [ ] P9.4 Lock. Freeze the 674-curve QC set after the P9.3 gate; record the
+  no per-polygon factor, scaling, or basis conversion. The stocked ratios are
+  mixed-basis diagnostics and are **not gate eligible**; the level check is
+  not estimable without a QC-specific conversion. Durable report:
+  `notes/reports/p9.3-qc-vri-check.md`. Gate: **not estimable**; P9.4 lock is
+  blocked.
+- [ ] P9.4 Lock (blocked). Do not freeze the 674-curve QC set on the mixed-basis
+  ratios; record the
   curve payload SHA-256, raw catalogue hash, curve count, and accepted evidence
   in `notes/reports/p9.4-qc-curve-lock.md` and
   `tmp/qc_yield/qc_front_end_check/lock.json`. No curve edit, re-selection, or
@@ -469,16 +476,18 @@ Acceptance criteria:
   present and the 143 group-province fallbacks are labelled. The 61 proxy flags,
   14 fixed joins, V100 chosen/raw, and CMAI target error are reported; raw
   curve hash is unchanged and no curve array is written.
-- P9.3 joins the QC 21M VRI and reports the **stocked** group CMAI-window
-  ratios for spruce_fir at CMAI 85 and deciduous at CMAI 60, primary ±10 years
-  with ±5/±20 sensitivity (median/p10/p90/area-weighted, sample size, plots).
-  Stocked means `st_ha >= 15` on the TOT dendro row and dominant-storey
-  `densite >= 30`; all-eligible and unstocked-only ratios are reported
-  alongside. The other groups are supporting, and
-  at-VRI-age/exact-age-100/age-class tables are supporting diagnostics. It
-  labels the VRI-merchantable vs RSYC-total basis difference as a caveat and
-  receives user acceptance of the stocked spruce_fir/deciduous ratios before
-  lock.
+- P9.3 joins the QC 21M VRI and reports the stocked group CMAI-window ratios
+  for spruce_fir at CMAI 85 and deciduous at CMAI 60 as **mixed-basis
+  diagnostics**, primary ±10 years with ±5/±20 sensitivity
+  (median/p10/p90/area-weighted, sample size, plots). Stocked means
+  `st_ha >= 15` on the TOT dendro row and dominant-storey `densite >= 30`;
+  all-eligible and unstocked-only ratios are reported alongside. The other
+  groups are supporting, and at-VRI-age/exact-age-100/age-class tables are
+  supporting diagnostics. The records state that RSYC total volume is compared
+  with QC VRI gross merchantable without a QC-specific conversion, so the
+  ratio is not like-for-like and the level check is **not estimable**; the
+  stocked 1.6265/1.0849 ratios are not calibration targets, no factor is
+  applied, and P9.4 is blocked.
 - P9.4 records a reproducible lock hash and does not edit the curve arrays after
   lock.
 - P9.5 reconciles documentation and issues; no merge, tag, release, or issue

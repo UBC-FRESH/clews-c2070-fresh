@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""P9.3 QC VRI level check for the front-ended RSYC curves.
+"""P9.3 QC VRI/RSYC mixed-basis diagnostic for the front-ended RSYC curves.
 
-This is a level check, not a calibration.  It joins the open Quebec 21M IEQM
-sample to the final 674 front-ended QC curves and reports
+This is a **mixed-basis diagnostic, not a calibration and not a gate**.  It
+joins the open Quebec 21M IEQM sample to the final 674 front-ended QC curves
+and reports
 
     ratio_at_vri_age = VRI vmb_ha / chosen curve volume at the VRI age
 
@@ -10,20 +11,23 @@ and, for the exact age-100 cohort only,
 
     ratio_v100 = VRI vmb_ha / chosen curve volume at age 100.
 
-The P9.3 decision gate is the group CMAI-window comparison:
+The stocked group CMAI-window comparison is retained as a diagnostic:
 
     ratio_at_group_cmai = VRI vmb_ha / chosen curve volume at the group CMAI
     target (spruce_fir 85, deciduous 60, pine 60, larch 90, conifer_mixed 60)
 
 with the primary window ``|VRI age - group CMAI| <= 10`` years.  Spruce-fir and
-deciduous are the decision groups; the other groups are supporting only.  The
+deciduous are the focus groups; the other groups are supporting only.  The
 age-class 90 and age-class 110 cohorts are **not** age-100 cohorts and are
 supporting diagnostics; they are compared at their own class midpoints:
 
     ratio_at_class_age = VRI vmb_ha / chosen curve volume at age 90 or 110.
 
-No factor is applied to any curve, no curve is scaled, no curve array is
-written, and no VRI or curve volume is converted between bases.
+The curve is RSYC total volume on the national basis; no QC-specific conversion
+is applied.  QC VRI ``vmb_ha`` is gross merchantable, not net merchantable and
+not total volume.  The ratios are therefore not like-for-like and are not gate
+eligible.  No factor is applied to any curve, no curve is scaled, no curve array
+is written, and no VRI or curve volume is converted between bases.
 
 Join helpers
 ------------
@@ -171,9 +175,24 @@ TABLE_FIELDS = (
 PLOT_RATIO_CLIP = (0.0, 3.0)
 CAVEAT = (
     "VRI `vmb_ha` is gross merchantable; RSYC is total volume. The ratio is a "
-    "level check only, not a basis-corrected validation, and no conversion is "
-    "applied."
+    "mixed-basis diagnostic only, not a basis-corrected validation, and no "
+    "conversion is applied."
 )
+BASIS = {
+    "curve": "RSYC total volume (national basis; no QC-specific conversion)",
+    "vri": (
+        "QC vmb_ha gross merchantable, 9.0 cm top with bark, 15 cm stump, "
+        "branches included, before defect"
+    ),
+    "conversion_applied": False,
+    "like_for_like": False,
+    "gate_eligible": False,
+    "reason": (
+        "RSYC total volume is not QC VRI gross merchantable; no QC-specific "
+        "conversion exists in this work. The ratio is mixed-basis."
+    ),
+}
+DECISION_GATE = "not_estimable_without_qc_basis_conversion"
 
 
 class LevelCheckError(RuntimeError):
@@ -497,7 +516,7 @@ def _group_cmai_window_rows(
                 "cohort": f"{scope}_window_pm_{window_years}",
                 "window_years": window_years,
                 "group": group,
-                "decision_group": group in DECISION_GROUPS,
+                "focus_group": group in DECISION_GROUPS,
                 "scope": scope,
             }
         )
@@ -568,7 +587,7 @@ def _window_rows_for_report(rows: list[dict[str, Any]]) -> list[list[Any]]:
     return [
         [
             row["group"],
-            "decision" if row["decision_group"] else "supporting",
+            "focus" if row["focus_group"] else "supporting",
             f"{row['polygons']:,}",
             _number(row["area_ha"], 1),
             _number(row["median"]),
@@ -621,6 +640,8 @@ def _build_report(summary: dict[str, Any]) -> str:
     group_cmai = comparisons["group_cmai_window"]
     sample = summary["sample"]
     stocked = summary["stocked"]
+    basis = summary["basis"]
+    decision_gate = summary["decision_gate"]
     join = summary["join"]
     inputs = summary["inputs"]
     verification = summary["verification"]
@@ -709,9 +730,9 @@ def _build_report(summary: dict[str, Any]) -> str:
     larch_primary = next(
         row for row in primary_rows if row["group"] == "larch"
     )
-    decision_primary = [row for row in primary_rows if row["decision_group"]]
+    focus_primary = [row for row in primary_rows if row["focus_group"]]
     supporting_primary = [
-        row for row in primary_rows if not row["decision_group"]
+        row for row in primary_rows if not row["focus_group"]
     ]
     cmai_clip_counts = summary["plots"]["cmai_window"]["clip_counts"]
     cmai_clip_note = "; ".join(
@@ -798,14 +819,41 @@ def _build_report(summary: dict[str, Any]) -> str:
         "total ratio",
     ]
     sections: list[str] = [
-        "# P9.3 QC VRI level check",
+        "# P9.3 QC VRI/RSYC mixed-basis diagnostic",
         "",
         f"Generated: {summary['generated_at']}",
         f"Status: **{summary['status']}**",
         "",
-        "This is a level check, not a calibration. No factor is applied, no",
-        "curve is scaled, no curve array is written, and no basis conversion is",
-        "performed.",
+        "## CORRECTION",
+        "",
+        (
+            "**This report is a mixed-basis diagnostic, not a calibration.** "
+            "The stocked spruce_fir ±10 median **1.6265** and deciduous ±10 "
+            "median **1.0849** compare QC VRI gross merchantable volume "
+            "directly with RSYC total volume. **They are invalid for the P9.3 "
+            "gate and must not be used for lock or any factor.**"
+        ),
+        "",
+        f"- Curve basis: {basis['curve']}.",
+        f"- VRI basis: {basis['vri']}.",
+        (
+            f"- Conversion applied: **{str(basis['conversion_applied']).lower()}**; "
+            f"like-for-like: **{str(basis['like_for_like']).lower()}**; "
+            f"gate eligible: **{str(basis['gate_eligible']).lower()}**."
+        ),
+        (
+            "- BC used a BC-specific PSP conversion (7.5 cm whole-stem gross "
+            "to net 12.5 cm); QC has no equivalent conversion. The national "
+            "RSYC curve basis is the same for BC and QC; the difference is the "
+            "VRI basis and conversion."
+        ),
+        f"- Decision gate: `{decision_gate}`.",
+        "",
+        (
+            "This is a level-check diagnostic, not a calibration. No factor is "
+            "applied, no curve is scaled, no curve array is written, and no "
+            "basis conversion is performed."
+        ),
         "",
         "## Stocked subset (BC-style)",
         "",
@@ -838,16 +886,12 @@ def _build_report(summary: dict[str, Any]) -> str:
             "are in the JSON summary."
         ),
         "",
-        "## Decision gate",
+        "## Stocked group CMAI diagnostic (mixed basis)",
         "",
         (
-            "P9.3 is decided by the **stocked** group CMAI-window level check "
-            "for **spruce_fir** (group CMAI 85) and **deciduous** (group CMAI "
-            "60) in the **primary ±10-year window**. The user accepts the "
-            "stocked ratios for those two decision groups. All-eligible and "
-            "unstocked ratios are shown alongside as diagnostics; the "
-            "at-VRI-age, exact age-100, and age-class-90/110 tables are "
-            "supporting diagnostics only; none is the decision gate."
+            "The tables in this section are **mixed-basis diagnostics only**. "
+            "They are not a gate, not calibration targets, and must not be "
+            "used for lock or any factor."
         ),
         "",
         (
@@ -859,33 +903,32 @@ def _build_report(summary: dict[str, Any]) -> str:
         "",
         (
             "Group targets: spruce_fir **85**, deciduous **60**, pine **60**, "
-            "larch **90**, conifer_mixed **60**. Decision groups: "
-            "**spruce_fir** and **deciduous**; the other groups are supporting "
-            "only."
+            "larch **90**, conifer_mixed **60**. Focus groups: **spruce_fir** "
+            "and **deciduous**; the other groups are supporting only."
         ),
         "",
         (
-            f"Plot: `{summary['plots']['cmai_window']['path']}` — ratio vs VRI "
-            "age for spruce_fir and deciduous, with the group CMAI line and "
-            "±10-year window shaded; display-clipped to "
+            f"Diagnostic plot: `{summary['plots']['cmai_window']['path']}` — "
+            "ratio vs VRI age for spruce_fir and deciduous, with the group "
+            "CMAI line and ±10-year window shaded; display-clipped to "
             f"{CMAI_PLOT_RATIO_CLIP[0]:g}-{CMAI_PLOT_RATIO_CLIP[1]:g} with the "
             "clip stated; statistics are unclipped."
         ),
         f"Clip counts: {cmai_clip_note}.",
         "",
-        "### Primary ±10-year window: decision groups (stocked)",
+        "### Primary ±10-year window: focus groups (stocked, diagnostic)",
         "",
         _markdown_table(
-            window_headers, _window_rows_for_report(decision_primary)
+            window_headers, _window_rows_for_report(focus_primary)
         ),
         "",
-        "### Primary ±10-year window: supporting groups (stocked)",
+        "### Primary ±10-year window: supporting groups (stocked, diagnostic)",
         "",
         _markdown_table(
             window_headers, _window_rows_for_report(supporting_primary)
         ),
         "",
-        "### Sensitivity: ±5-year window (stocked)",
+        "### Sensitivity: ±5-year window (stocked, diagnostic)",
         "",
         _markdown_table(
             window_headers,
@@ -894,7 +937,7 @@ def _build_report(summary: dict[str, Any]) -> str:
             ),
         ),
         "",
-        "### Sensitivity: ±20-year window (stocked)",
+        "### Sensitivity: ±20-year window (stocked, diagnostic)",
         "",
         _markdown_table(
             window_headers,
@@ -903,12 +946,12 @@ def _build_report(summary: dict[str, Any]) -> str:
             ),
         ),
         "",
-        "### Stocked vs all-eligible vs unstocked (decision groups)",
+        "### Stocked vs all-eligible vs unstocked (focus groups, diagnostic)",
         "",
         (
-            "The stocked rows are the decision gate. All-eligible rows are the "
-            "previous unfiltered ratios; unstocked-only rows are the eligible "
-            "polygons excluded by the stocked mask."
+            "These rows are all diagnostic and non-gateable. Stocked rows are "
+            "the stocked subset; all-eligible rows are unfiltered; "
+            "unstocked-only rows are eligible polygons excluded by the mask."
         ),
         "",
         _markdown_table(
@@ -969,9 +1012,10 @@ def _build_report(summary: dict[str, Any]) -> str:
             "curve_at_group_cmai`. Window masks are "
             "`|age - group_target_cmai| <= 5`, `<= 10`, and `<= 20` years. The "
             "primary window is **±10 years**; spruce_fir and deciduous are the "
-            "decision groups and the other groups are supporting only. The "
-            "decision tables use the **stocked subset**; all-eligible and "
-            "unstocked-only ratios are reported alongside."
+            "focus groups and the other groups are supporting only. The "
+            "diagnostic tables use the **stocked subset**; all-eligible and "
+            "unstocked-only ratios are reported alongside. No row is gate "
+            "eligible."
         ),
         "",
         "## Basis caveat",
@@ -1043,9 +1087,9 @@ def _build_report(summary: dict[str, Any]) -> str:
     sections += [
         "## Supporting diagnostics",
         "",
-        "These tables are supporting diagnostics, not the P9.3 decision gate.",
-        "The decision gate is the spruce_fir and deciduous group CMAI ±10-year",
-        "table above.",
+        "These tables are mixed-basis supporting diagnostics. No P9.3 gate is",
+        "estimable without a QC-specific basis conversion; none of these tables",
+        "is a calibration target or lock evidence.",
         "",
     ]
     sections += stats_section(
@@ -1078,7 +1122,7 @@ def _build_report(summary: dict[str, Any]) -> str:
         "## Plots",
         "",
         (
-            f"- Decision plot: `{summary['plots']['cmai_window']['path']}` — "
+            f"- Diagnostic plot: `{summary['plots']['cmai_window']['path']}` — "
             "ratio vs VRI age for spruce_fir and deciduous, with the group CMAI "
             "line and ±10-year window shaded. Display-clipped to "
             f"{CMAI_PLOT_RATIO_CLIP[0]:g}-{CMAI_PLOT_RATIO_CLIP[1]:g}; "
@@ -1121,9 +1165,10 @@ def _build_report(summary: dict[str, Any]) -> str:
             "- The group CMAI targets are fixed from the BFEC group target "
             "table (spruce_fir 85, deciduous 60, pine 60, larch 90, "
             "conifer_mixed 60). The ±5, ±10, and ±20 windows are nested "
-            "sensitivities, not independent samples. The decision gate is the "
-            "spruce_fir and deciduous ±10-year table; the other groups and the "
-            "age-100/class tables are supporting only. The deciduous ±5 window "
+            "sensitivities, not independent samples. The stocked focus-group "
+            "rows are mixed-basis diagnostics only; no gate is estimable. The "
+            "other groups and the age-100/class tables are supporting only. "
+            "The deciduous ±5 window "
             f"is thin ({deciduous_pm5['polygons']:,} polygons / "
             f"{_number(deciduous_pm5['area_ha'], 1)} ha) because the 20-year "
             "class midpoints leave few stands within 55-65 years; larch has "
@@ -1146,7 +1191,7 @@ def _build_report(summary: dict[str, Any]) -> str:
             "- The prior candidate group-level spruce_fir factor 1.6131 is "
             "stopped and is not applied. The "
             "`tmp/qc_yield/qc_group_adjusted/` candidate is superseded and "
-            "unadjusted. P9.4 remains gated and is not locked."
+            "unadjusted. P9.4 is blocked and is not locked."
         ),
         (
             f"- The exact age-100 cohort is small: "
@@ -1209,7 +1254,12 @@ def _build_report(summary: dict[str, Any]) -> str:
             f"rows all age 110.0: **{verification['class_110_all_age_110']}**."
         ),
         f"- Curve arrays written: **{verification['curve_arrays_written']}**.",
-        "- Factor applied / basis converted: **no**.",
+        (
+            "- Per-polygon factor applied: **no**; basis conversion applied: "
+            f"**{str(basis['conversion_applied']).lower()}**; like-for-like: "
+            f"**{str(basis['like_for_like']).lower()}**; gate eligible: "
+            f"**{str(basis['gate_eligible']).lower()}**."
+        ),
         "",
         "## Artifacts",
         "",
@@ -1221,14 +1271,15 @@ def _build_report(summary: dict[str, Any]) -> str:
         f"- `{summary['plots']['path']}`",
         f"- `{_display_path(DURABLE_REPORT_PATH)}`",
         "",
-        "## Caveat and gate",
+        "## Basis caveat and lock status",
         "",
         f"> {CAVEAT}",
         "",
-        "The decision gate is user acceptance of the **stocked spruce_fir**",
-        "(CMAI 85) and **stocked deciduous** (CMAI 60) ratios in the primary",
-        "±10-year group CMAI-window table. P9.4 lock is **not** performed. No",
-        "scaling, tag, merge, or release occurs before that acceptance.",
+        "No P9.3 gate is estimable without a documented QC-specific basis",
+        "conversion; the stocked 1.6265/1.0849 ratios are mixed-basis",
+        "diagnostics and are not calibration targets. P9.4 lock is **blocked**",
+        "and is **not** performed. No factor, scaling, tag, merge, or release",
+        "occurs.",
         "",
     ]
     return "\n".join(sections)
@@ -1407,7 +1458,7 @@ def _write_panels(frame: pd.DataFrame, output_path: Path) -> dict[str, Any]:
     axis.set_axisbelow(True)
 
     figure.suptitle(
-        "P9.3 QC VRI level check | QC 21M IEQM vs 674 front-ended RSYC curves",
+        "P9.3 QC VRI/RSYC mixed-basis diagnostic | QC 21M IEQM vs 674 curves",
         x=0.055,
         ha="left",
         fontsize=14,
@@ -1440,7 +1491,7 @@ def _write_panels(frame: pd.DataFrame, output_path: Path) -> dict[str, Any]:
 def _write_cmai_window_plot(
     frame: pd.DataFrame, output_path: Path
 ) -> dict[str, Any]:
-    """Plot ratio at group CMAI vs VRI age for the decision groups."""
+    """Plot the mixed-basis ratio at group CMAI for the focus groups."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -1556,7 +1607,7 @@ def _write_cmai_window_plot(
         axis.legend(frameon=False, fontsize=8, loc="upper right")
 
     figure.suptitle(
-        "P9.3 group CMAI-window level check | stocked subset",
+        "P9.3 stocked group CMAI diagnostic | mixed basis (not like-for-like)",
         x=0.06,
         ha="left",
         fontsize=14,
@@ -1850,7 +1901,7 @@ def main() -> int:
     comparisons = {
         "group_cmai_window": {
             "targets": dict(GROUP_CMAI_TARGET),
-            "decision_groups": list(DECISION_GROUPS),
+            "focus_groups": list(DECISION_GROUPS),
             "primary_window_years": PRIMARY_CMAI_WINDOW,
             "windows_years": list(CMAI_WINDOWS),
             "scope": "stocked",
@@ -2023,7 +2074,9 @@ def main() -> int:
     summary: dict[str, Any] = {
         "artifact": "qc_vri_level_check_v3",
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
-        "status": "level_check_only_no_factor_no_conversion",
+        "status": "not_like_for_like_mixed_basis_diagnostic",
+        "decision_gate": DECISION_GATE,
+        "basis": dict(BASIS),
         "caveat": CAVEAT,
         "inputs": inputs,
         "sample": {
@@ -2387,7 +2440,7 @@ def main() -> int:
         f"aw_median={_number(class_110['area_weighted_median'])} "
         f"total_ratio={_number(class_110['total_ratio'])}"
     )
-    print("group_cmai_window stocked (decision groups):")
+    print("group_cmai_window stocked (focus groups, diagnostic):")
     for window_years in CMAI_WINDOWS:
         rows = comparisons["group_cmai_window"]["windows"][str(window_years)]
         for group in DECISION_GROUPS:
@@ -2409,6 +2462,15 @@ def main() -> int:
     )
     if missing_assigned_uids:
         print(f"missing assigned UIDs: {', '.join(missing_assigned_uids)}")
+    print(
+        f"status={summary['status']} decision_gate={summary['decision_gate']}"
+    )
+    print(
+        "basis: "
+        f"like_for_like={summary['basis']['like_for_like']} "
+        f"conversion_applied={summary['basis']['conversion_applied']} "
+        f"gate_eligible={summary['basis']['gate_eligible']}"
+    )
     print(
         "hashes unchanged: "
         f"curves={curves_hash_before == curves_hash_after} "
