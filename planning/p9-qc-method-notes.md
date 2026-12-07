@@ -60,10 +60,11 @@ Do not require the user to repeat an established BC method requirement for QC.
 - P9.3 group CMAI check: `b72f835`; join-helper boundary `5846128`.
 - The unstocked ratios (spruce-fir 1.60, deciduous 1.08) are superseded for the
   gate.
-- The candidate 1.6131 `spruce_fir` level factor is stopped/superseded until
-  the stocked ratios are known.
-- Stocked-filter rerun completed, then corrected to a mixed-basis diagnostic
-  (2026-12-07).
+- The candidate 1.6131 `spruce_fir` level factor is stopped/superseded and is
+  not applied.
+- Stocked-filter rerun completed; mixed-basis correction and the QC Schneider
+  2013 taper basis added 2026-12-07 (`qc_taper_stem_merch_9cm_partial`,
+  partial).
 - P9.4 lock and P9.5 closeout are **not** done.
 
 ## 6. Correction: QC VRI/RSYC mixed basis (2026-12-07)
@@ -84,3 +85,32 @@ Do not require the user to repeat an established BC method requirement for QC.
 - No factor, scaling, or basis conversion is applied; P9.4 is blocked and not
   locked. A valid QC comparison requires a documented QC-specific conversion
   or an explicit not-like-for-like decision.
+
+## 7. QC taper basis (partial; 2026-12-07)
+
+- Use the Quebec Schneider (2013) stem taper from
+  `workflows/national/bucking/rules/qc_schneider2013_taper.csv` on the measured
+  PEP tree list
+  `data/derived/national/bucking/qc_pep_validation_v0/tree_list.csv`.
+- Per supported tree: `total = taper.total_volume_m3(dbh_cm, height_m,
+  stump_height_m=0.15)`; find the under-bark 9.0 cm height `h9` by bisection;
+  `merch = taper.volume_between_m3(dbh_cm, height_m, 0.15, h9)`; require
+  `0 <= merch <= total`; weight by `expansion_factor_stems_ha`.
+- Group species mapping: spruce_fir `EPB, EPN, EPR, SAB`; deciduous
+  `BOP, PEG, PET`; conifer_mixed `THO` (supporting); pine/larch have no PEP
+  taper species and are not available.
+- Weighted taper ratios: **spruce_fir 0.886815** (7,001 trees), **deciduous
+  0.915196** (737), **conifer_mixed 0.955862** (29). 7,767 trees total; 245
+  below 9 cm under-bark at 1.3 m with merch = 0; 415 endpoint-epsilon total
+  retries.
+- Apply `curve_merch_9 = curve_at_group_cmai * taper_ratio` and
+  `ratio_taper = vmb_ha / curve_merch_9`. Stocked taper ±10 medians:
+  spruce_fir **1.8341**, deciduous **1.1855** (total-basis 1.6265/1.0849).
+- The taper conversion does **not close the gap**; it widens the ratio because
+  the stem-only under-bark taper lowers the curve denominator.
+- Status `qc_taper_stem_merch_9cm_partial`; conversion applied true,
+  like-for-like false, gate eligible false. Residual caveat: VRI `vmb_ha`
+  includes branches and uses a 9.0 cm outside-bark top while the taper is
+  stem-only under-bark; the stump is 0.15 m in both. This is a partial basis,
+  not a full like-for-like calibration. No factor, lock, scaling, or tag;
+  P9.4 remains blocked pending user review.

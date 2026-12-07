@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""P9.3 QC VRI/RSYC mixed-basis diagnostic for the front-ended RSYC curves.
+"""P9.3 QC VRI/RSYC taper-basis diagnostic for the front-ended RSYC curves.
 
-This is a **mixed-basis diagnostic, not a calibration and not a gate**.  It
-joins the open Quebec 21M IEQM sample to the final 674 front-ended QC curves
-and reports
+This is a **partial taper-basis diagnostic, not a calibration and not a full
+like-for-like gate**.  It joins the open Quebec 21M IEQM sample to the final
+674 front-ended QC curves and reports
 
     ratio_at_vri_age = VRI vmb_ha / chosen curve volume at the VRI age
 
@@ -23,11 +23,18 @@ supporting diagnostics; they are compared at their own class midpoints:
 
     ratio_at_class_age = VRI vmb_ha / chosen curve volume at age 90 or 110.
 
-The curve is RSYC total volume on the national basis; no QC-specific conversion
-is applied.  QC VRI ``vmb_ha`` is gross merchantable, not net merchantable and
-not total volume.  The ratios are therefore not like-for-like and are not gate
-eligible.  No factor is applied to any curve, no curve is scaled, no curve array
-is written, and no VRI or curve volume is converted between bases.
+The curve is RSYC total volume converted to a QC **stem-only, under-bark 9.0 cm
+merchantable** basis with the Schneider (2013) taper ratios from
+``tmp/qc_yield/qc_taper_basis/summary.json``:
+
+    curve_merch_9 = curve_at_group_cmai * taper_ratio
+    ratio_taper = VRI vmb_ha / curve_merch_9
+
+QC VRI ``vmb_ha`` includes branches and uses a 9.0 cm outside-bark top, so the
+residual branch/bark difference remains.  The result is a partial taper basis,
+not full like-for-like; it is not gate eligible until the user reviews it.  No
+factor is applied to any curve, no curve is scaled, no curve array is written,
+and no further VRI or curve basis conversion is applied.
 
 Join helpers
 ------------
@@ -131,6 +138,11 @@ CMAI_WINDOWS = (5, 10, 20)
 PRIMARY_CMAI_WINDOW = 10
 CMAI_PLOT_RATIO_CLIP = (0.0, 4.0)
 STRATUM_REPORT_PATH = REPO_ROOT / "tmp/qc_yield/qc_layer_stratum/REPORT.md"
+TAPER_SUMMARY_PATH = (
+    REPO_ROOT / "tmp/qc_yield/qc_taper_basis/summary.json"
+)
+TAPER_STATUS = "qc_taper_stem_merch_9cm_partial"
+TAPER_GROUPS = ("spruce_fir", "deciduous", "conifer_mixed")
 
 # BC stocked mask: BASAL_AREA >= 15 and CROWN_CLOSURE >= 30.
 STOCKED_MIN_BASAL_AREA = 15.0
@@ -174,25 +186,32 @@ TABLE_FIELDS = (
 )
 PLOT_RATIO_CLIP = (0.0, 3.0)
 CAVEAT = (
-    "VRI `vmb_ha` is gross merchantable; RSYC is total volume. The ratio is a "
-    "mixed-basis diagnostic only, not a basis-corrected validation, and no "
-    "conversion is applied."
+    "VRI `vmb_ha` is gross merchantable with branches and a 9.0 cm "
+    "outside-bark top; the curve is RSYC total volume converted with a "
+    "stem-only under-bark Schneider 2013 taper. The residual branch/bark "
+    "difference remains; this is a partial taper diagnostic, not a full "
+    "like-for-like validation."
 )
 BASIS = {
-    "curve": "RSYC total volume (national basis; no QC-specific conversion)",
-    "vri": (
-        "QC vmb_ha gross merchantable, 9.0 cm top with bark, 15 cm stump, "
-        "branches included, before defect"
+    "curve": (
+        "RSYC total volume converted to QC stem-only under-bark 9.0 cm "
+        "merchantable via Schneider 2013 taper (partial)"
     ),
-    "conversion_applied": False,
+    "vri": (
+        "QC vmb_ha gross merchantable, 9.0 cm outside-bark top with bark, "
+        "15 cm stump, branches included, before defect"
+    ),
+    "conversion_applied": True,
     "like_for_like": False,
     "gate_eligible": False,
+    "partial": True,
     "reason": (
-        "RSYC total volume is not QC VRI gross merchantable; no QC-specific "
-        "conversion exists in this work. The ratio is mixed-basis."
+        "The taper conversion is stem-only and under-bark, while QC VRI "
+        "vmb_ha includes branches and uses a 9.0 cm outside-bark top. The "
+        "residual branch/bark difference remains; the comparison is partial."
     ),
 }
-DECISION_GATE = "not_estimable_without_qc_basis_conversion"
+DECISION_GATE = "pending_user_review_partial_taper_basis"
 
 
 class LevelCheckError(RuntimeError):
@@ -500,6 +519,10 @@ def _group_cmai_window_rows(
     *,
     mask_suffix: str = "",
     scope: str = "all_eligible",
+    ratio_column: str = "ratio_at_group_cmai",
+    curve_column: str = "curve_at_group_cmai",
+    comparison: str = "group_cmai_window",
+    basis: str = "total",
 ) -> list[dict[str, Any]]:
     mask_column = f"in_group_cmai_window_{window_years}{mask_suffix}"
     ordered_groups = (
@@ -509,15 +532,16 @@ def _group_cmai_window_rows(
     rows: list[dict[str, Any]] = []
     for group in ordered_groups:
         part = frame.loc[(frame["group"] == group) & frame[mask_column]]
-        stats = _stats(part, "ratio_at_group_cmai", "curve_at_group_cmai")
+        stats = _stats(part, ratio_column, curve_column)
         stats.update(
             {
-                "comparison": "group_cmai_window",
+                "comparison": comparison,
                 "cohort": f"{scope}_window_pm_{window_years}",
                 "window_years": window_years,
                 "group": group,
                 "focus_group": group in DECISION_GROUPS,
                 "scope": scope,
+                "basis": basis,
             }
         )
         rows.append(stats)
@@ -604,6 +628,42 @@ def _window_rows_for_report(rows: list[dict[str, Any]]) -> list[list[Any]]:
     ]
 
 
+def _taper_compare_rows_for_report(
+    group_cmai: dict[str, Any],
+    taper_group_cmai: dict[str, Any],
+) -> list[list[Any]]:
+    rows: list[list[Any]] = []
+    for group in DECISION_GROUPS:
+        taper_ratio = taper_group_cmai["group_ratios"].get(group)
+        for window_years in CMAI_WINDOWS:
+            total = next(
+                item
+                for item in group_cmai["windows"][str(window_years)]
+                if item["group"] == group
+            )
+            taper = next(
+                item
+                for item in taper_group_cmai["windows"][str(window_years)]
+                if item["group"] == group
+            )
+            rows.append(
+                [
+                    group,
+                    f"±{window_years}",
+                    f"{total['polygons']:,}",
+                    _number(total["area_ha"], 1),
+                    _number(total["median"]),
+                    _number(taper["median"]),
+                    _number(total["area_weighted_median"]),
+                    _number(taper["area_weighted_median"]),
+                    _number(total["total_ratio"]),
+                    _number(taper["total_ratio"]),
+                    _number(taper_ratio, 6),
+                ]
+            )
+    return rows
+
+
 def _scope_rows_for_report(
     group_cmai: dict[str, Any],
 ) -> list[list[Any]]:
@@ -638,6 +698,8 @@ def _scope_rows_for_report(
 def _build_report(summary: dict[str, Any]) -> str:
     comparisons = summary["comparisons"]
     group_cmai = comparisons["group_cmai_window"]
+    taper_group_cmai = comparisons["group_cmai_window_taper"]
+    taper_basis = summary["taper_basis"]
     sample = summary["sample"]
     stocked = summary["stocked"]
     basis = summary["basis"]
@@ -713,6 +775,21 @@ def _build_report(summary: dict[str, Any]) -> str:
         [row["status"], f"{row['polygons']:,}", _number(row["area_ha"], 1)]
         for row in stocked["excluded"]
     ]
+    taper_group_rows = [
+        [
+            row["group"],
+            f"{row['n_trees']:,}",
+            _number(row["dbh_min_cm"], 1),
+            _number(row["dbh_max_cm"], 1),
+            _number(row["height_min_m"], 1),
+            _number(row["height_max_m"], 1),
+            _number(row["total_volume_m3_weighted"], 1),
+            _number(row["merch_volume_m3_weighted"], 1),
+            _number(row["ratio"], 6),
+            row["status"],
+        ]
+        for row in taper_basis["group_summary"].values()
+    ]
     hash_rows = [
         [
             name,
@@ -734,6 +811,22 @@ def _build_report(summary: dict[str, Any]) -> str:
     supporting_primary = [
         row for row in primary_rows if not row["focus_group"]
     ]
+    primary_total_by_group = {
+        group: next(
+            row for row in primary_rows if row["group"] == group
+        )
+        for group in DECISION_GROUPS
+    }
+    primary_taper_by_group = {
+        group: next(
+            row
+            for row in taper_group_cmai["windows"][
+                str(PRIMARY_CMAI_WINDOW)
+            ]
+            if row["group"] == group
+        )
+        for group in DECISION_GROUPS
+    }
     cmai_clip_counts = summary["plots"]["cmai_window"]["clip_counts"]
     cmai_clip_note = "; ".join(
         f"{group}: {counts['below']} below, {counts['above']} above "
@@ -819,7 +912,7 @@ def _build_report(summary: dict[str, Any]) -> str:
         "total ratio",
     ]
     sections: list[str] = [
-        "# P9.3 QC VRI/RSYC mixed-basis diagnostic",
+        "# P9.3 QC taper-basis diagnostic (partial)",
         "",
         f"Generated: {summary['generated_at']}",
         f"Status: **{summary['status']}**",
@@ -827,11 +920,14 @@ def _build_report(summary: dict[str, Any]) -> str:
         "## CORRECTION",
         "",
         (
-            "**This report is a mixed-basis diagnostic, not a calibration.** "
-            "The stocked spruce_fir ±10 median **1.6265** and deciduous ±10 "
-            "median **1.0849** compare QC VRI gross merchantable volume "
-            "directly with RSYC total volume. **They are invalid for the P9.3 "
-            "gate and must not be used for lock or any factor.**"
+            "**The earlier total-basis ratios were mixed-basis and invalid.** "
+            "The stocked spruce_fir ±10 total-basis median **1.6265** and "
+            "deciduous ±10 total-basis median **1.0849** compared QC VRI gross "
+            "merchantable directly with RSYC total volume; they must not be "
+            "used for the gate, lock, or any factor. This report now applies "
+            "the QC Schneider (2013) stem-only under-bark taper conversion. "
+            "That conversion is **partial**, not full like-for-like: the "
+            "residual branch/bark difference remains."
         ),
         "",
         f"- Curve basis: {basis['curve']}.",
@@ -839,21 +935,55 @@ def _build_report(summary: dict[str, Any]) -> str:
         (
             f"- Conversion applied: **{str(basis['conversion_applied']).lower()}**; "
             f"like-for-like: **{str(basis['like_for_like']).lower()}**; "
-            f"gate eligible: **{str(basis['gate_eligible']).lower()}**."
+            f"partial: **{str(basis['partial']).lower()}**; gate eligible: "
+            f"**{str(basis['gate_eligible']).lower()}**."
         ),
         (
-            "- BC used a BC-specific PSP conversion (7.5 cm whole-stem gross "
-            "to net 12.5 cm); QC has no equivalent conversion. The national "
-            "RSYC curve basis is the same for BC and QC; the difference is the "
-            "VRI basis and conversion."
+            "- This does not use BC 7.5 cm/PSP ratios or AGB. It uses only "
+            "the Quebec Schneider 2013 taper and the measured PEP tree list."
         ),
-        f"- Decision gate: `{decision_gate}`.",
+        f"- Decision gate: `{decision_gate}` (P9.4 remains blocked).",
+        "",
+        "## QC taper basis (partial)",
         "",
         (
-            "This is a level-check diagnostic, not a calibration. No factor is "
-            "applied, no curve is scaled, no curve array is written, and no "
-            "basis conversion is performed."
+            f"The taper basis uses **{taper_basis['tree_counts']['trees_total']:,}** "
+            "measured PEP trees; all are tapered "
+            f"({taper_basis['tree_counts']['trees_tapered']:,}); "
+            f"{taper_basis['tree_counts']['below_9_at_1_3']:,} are below 9 cm "
+            "under-bark at 1.3 m and carry zero merchantable stem, and "
+            f"{taper_basis['tree_counts']['endpoint_epsilon_fallback']:,} use "
+            "the endpoint-epsilon total-volume retry. DBH range "
+            f"{_number(taper_basis['tree_counts']['dbh_min_cm'], 1)}-"
+            f"{_number(taper_basis['tree_counts']['dbh_max_cm'], 1)} cm; height "
+            f"range {_number(taper_basis['tree_counts']['height_min_m'], 1)}-"
+            f"{_number(taper_basis['tree_counts']['height_max_m'], 1)} m."
         ),
+        "",
+        (
+            "`curve_merch_9 = curve_at_group_cmai * taper_ratio`; "
+            "`ratio_taper = vmb_ha / curve_merch_9`. Pine and larch have no "
+            "PEP taper species in this tree list and remain not available."
+        ),
+        "",
+        _markdown_table(
+            [
+                "group",
+                "trees",
+                "dbh min",
+                "dbh max",
+                "height min",
+                "height max",
+                "total m3 (weighted)",
+                "merch m3 (weighted)",
+                "taper ratio",
+                "status",
+            ],
+            taper_group_rows,
+        ),
+        "",
+        "Residual caveats: "
+        + " ".join(taper_basis["caveats"]),
         "",
         "## Stocked subset (BC-style)",
         "",
@@ -886,12 +1016,14 @@ def _build_report(summary: dict[str, Any]) -> str:
             "are in the JSON summary."
         ),
         "",
-        "## Stocked group CMAI diagnostic (mixed basis)",
+        "## Stocked group CMAI diagnostics (total and taper bases)",
         "",
         (
-            "The tables in this section are **mixed-basis diagnostics only**. "
-            "They are not a gate, not calibration targets, and must not be "
-            "used for lock or any factor."
+            "The total-basis tables compare RSYC total volume directly with "
+            "VRI gross merchantable and are mixed-basis diagnostics. The "
+            "taper-basis tables apply the QC Schneider 2013 stem-only "
+            "under-bark conversion and are partial-basis diagnostics. Neither "
+            "is a full like-for-like gate, calibration target, or lock basis."
         ),
         "",
         (
@@ -908,27 +1040,28 @@ def _build_report(summary: dict[str, Any]) -> str:
         ),
         "",
         (
-            f"Diagnostic plot: `{summary['plots']['cmai_window']['path']}` — "
-            "ratio vs VRI age for spruce_fir and deciduous, with the group "
-            "CMAI line and ±10-year window shaded; display-clipped to "
+            f"Partial-taper diagnostic plot: "
+            f"`{summary['plots']['cmai_window']['path']}` — taper-basis ratio "
+            "vs VRI age for spruce_fir and deciduous, with the group CMAI "
+            "line and ±10-year window shaded; display-clipped to "
             f"{CMAI_PLOT_RATIO_CLIP[0]:g}-{CMAI_PLOT_RATIO_CLIP[1]:g} with the "
             "clip stated; statistics are unclipped."
         ),
         f"Clip counts: {cmai_clip_note}.",
         "",
-        "### Primary ±10-year window: focus groups (stocked, diagnostic)",
+        "### Primary ±10-year window: focus groups (stocked, total basis, diagnostic)",
         "",
         _markdown_table(
             window_headers, _window_rows_for_report(focus_primary)
         ),
         "",
-        "### Primary ±10-year window: supporting groups (stocked, diagnostic)",
+        "### Primary ±10-year window: supporting groups (stocked, total basis, diagnostic)",
         "",
         _markdown_table(
             window_headers, _window_rows_for_report(supporting_primary)
         ),
         "",
-        "### Sensitivity: ±5-year window (stocked, diagnostic)",
+        "### Sensitivity: ±5-year window (stocked, total basis, diagnostic)",
         "",
         _markdown_table(
             window_headers,
@@ -937,13 +1070,61 @@ def _build_report(summary: dict[str, Any]) -> str:
             ),
         ),
         "",
-        "### Sensitivity: ±20-year window (stocked, diagnostic)",
+        "### Sensitivity: ±20-year window (stocked, total basis, diagnostic)",
         "",
         _markdown_table(
             window_headers,
             _window_rows_for_report(
                 group_cmai["windows"][str(CMAI_WINDOWS[-1])]
             ),
+        ),
+        "",
+        "### Taper basis: primary ±10-year window (stocked, focus groups)",
+        "",
+        _markdown_table(
+            window_headers,
+            _window_rows_for_report(
+                [
+                    row
+                    for row in taper_group_cmai["windows"][
+                        str(PRIMARY_CMAI_WINDOW)
+                    ]
+                    if row["focus_group"]
+                ]
+            ),
+        ),
+        "",
+        "### Total basis vs taper basis (stocked, focus groups)",
+        "",
+        _markdown_table(
+            [
+                "group",
+                "window",
+                "polygons",
+                "area_ha",
+                "total median",
+                "taper median",
+                "total area-w median",
+                "taper area-w median",
+                "total total ratio",
+                "taper total ratio",
+                "taper factor",
+            ],
+            _taper_compare_rows_for_report(group_cmai, taper_group_cmai),
+        ),
+        "",
+        (
+            "Taper effect at the primary ±10 window: spruce_fir median "
+            f"{_number(primary_total_by_group['spruce_fir']['median'])} "
+            "total-basis → "
+            f"{_number(primary_taper_by_group['spruce_fir']['median'])} "
+            "taper-basis; deciduous "
+            f"{_number(primary_total_by_group['deciduous']['median'])} → "
+            f"{_number(primary_taper_by_group['deciduous']['median'])}. "
+            "The taper conversion **does not close the gap**; it widens the "
+            "VRI/curve ratio because the stem-only under-bark taper reduces "
+            "the merchantable curve denominator. The residual branch/bark "
+            "difference remains, so this is not a full like-for-like basis."
         ),
         "",
         "### Stocked vs all-eligible vs unstocked (focus groups, diagnostic)",
@@ -1165,9 +1346,10 @@ def _build_report(summary: dict[str, Any]) -> str:
             "- The group CMAI targets are fixed from the BFEC group target "
             "table (spruce_fir 85, deciduous 60, pine 60, larch 90, "
             "conifer_mixed 60). The ±5, ±10, and ±20 windows are nested "
-            "sensitivities, not independent samples. The stocked focus-group "
-            "rows are mixed-basis diagnostics only; no gate is estimable. The "
-            "other groups and the age-100/class tables are supporting only. "
+            "sensitivities, not independent samples. Total-basis rows are "
+            "mixed-basis diagnostics; taper-basis rows are partial "
+            "diagnostics. Neither is a full like-for-like gate. The other "
+            "groups and the age-100/class tables are supporting only. "
             "The deciduous ±5 window "
             f"is thin ({deciduous_pm5['polygons']:,} polygons / "
             f"{_number(deciduous_pm5['area_ha'], 1)} ha) because the 20-year "
@@ -1186,6 +1368,14 @@ def _build_report(summary: dict[str, Any]) -> str:
             f"missing for {stocked['etage_join']['missing_etage_polygons']:,}; "
             "no polygon is duplicated. Eligible stocked/excluded counts are "
             "in the stocked table."
+        ),
+        (
+            "- The QC taper basis is stem-only and under-bark. QC VRI vmb_ha "
+            "includes branches and uses a 9.0 cm outside-bark top, so the "
+            "residual branch/bark difference remains. The taper uses a 0.15 m "
+            "stump (VRI 15 cm); pine and larch have no PEP taper species in "
+            "the tree list. The taper basis is partial and not a full "
+            "like-for-like calibration."
         ),
         (
             "- The prior candidate group-level spruce_fir factor 1.6131 is "
@@ -1225,9 +1415,11 @@ def _build_report(summary: dict[str, Any]) -> str:
             "pooled with exact ages or class 90."
         ),
         (
-            "- VRI `vmb_ha` is gross merchantable and the curve is RSYC total "
-            "volume; the ratio contains that basis difference and stocking. "
-            "No conversion or factor is applied."
+            "- VRI `vmb_ha` is gross merchantable with branches and a 9.0 cm "
+            "outside-bark top. The curve is RSYC total volume converted with "
+            "the partial stem-only under-bark taper. Residual branch/bark "
+            "difference remains; no adjustment factor is applied and no lock "
+            "is performed."
         ),
         "",
         "## Verification",
@@ -1255,9 +1447,10 @@ def _build_report(summary: dict[str, Any]) -> str:
         ),
         f"- Curve arrays written: **{verification['curve_arrays_written']}**.",
         (
-            "- Per-polygon factor applied: **no**; basis conversion applied: "
-            f"**{str(basis['conversion_applied']).lower()}**; like-for-like: "
-            f"**{str(basis['like_for_like']).lower()}**; gate eligible: "
+            "- Per-polygon factor applied: **no**; partial taper basis "
+            f"conversion applied: **{str(basis['conversion_applied']).lower()}**; "
+            f"full like-for-like: **{str(basis['like_for_like']).lower()}**; "
+            "gate eligible: "
             f"**{str(basis['gate_eligible']).lower()}**."
         ),
         "",
@@ -1269,17 +1462,21 @@ def _build_report(summary: dict[str, Any]) -> str:
         f"- `{_display_path(OUTPUT_DIR / 'REPORT_qc_vri_level_check.md')}`",
         f"- `{summary['plots']['cmai_window']['path']}`",
         f"- `{summary['plots']['path']}`",
+        f"- `{summary['taper_basis']['artifacts']['tree_taper']}`",
+        f"- `{summary['taper_basis']['artifacts']['species_ratios']}`",
+        f"- `{summary['taper_basis']['artifacts']['summary']}`",
+        f"- `{summary['taper_basis']['artifacts']['report']}`",
         f"- `{_display_path(DURABLE_REPORT_PATH)}`",
         "",
         "## Basis caveat and lock status",
         "",
         f"> {CAVEAT}",
         "",
-        "No P9.3 gate is estimable without a documented QC-specific basis",
-        "conversion; the stocked 1.6265/1.0849 ratios are mixed-basis",
-        "diagnostics and are not calibration targets. P9.4 lock is **blocked**",
-        "and is **not** performed. No factor, scaling, tag, merge, or release",
-        "occurs.",
+        "The total-basis 1.6265/1.0849 ratios remain invalid. The taper-basis",
+        "results are a partial conversion, not a full like-for-like calibration,",
+        "and are not calibration targets. P9.4 lock is **blocked pending user**",
+        "**review** and is **not** performed. No factor, scaling, tag, merge, or",
+        "release occurs.",
         "",
     ]
     return "\n".join(sections)
@@ -1491,7 +1688,7 @@ def _write_panels(frame: pd.DataFrame, output_path: Path) -> dict[str, Any]:
 def _write_cmai_window_plot(
     frame: pd.DataFrame, output_path: Path
 ) -> dict[str, Any]:
-    """Plot the mixed-basis ratio at group CMAI for the focus groups."""
+    """Plot the partial taper-basis ratio at group CMAI for the focus groups."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -1517,11 +1714,11 @@ def _write_cmai_window_plot(
         target = GROUP_CMAI_TARGET[group]
         part = frame.loc[
             (frame["group"] == group)
-            & frame["group_cmai_ready"]
+            & frame["taper_ready"]
             & frame["stocked"]
         ].copy()
         ages = part["age_vri_years"].to_numpy(float)
-        ratios = part["ratio_at_group_cmai"].to_numpy(float)
+        ratios = part["ratio_taper"].to_numpy(float)
         sample_ages = ages
         sample_ratios = ratios
         if ages.size > 20_000:
@@ -1582,9 +1779,9 @@ def _write_cmai_window_plot(
         axis.set_xlim(0.0, 130.0)
         axis.set_ylim(clip_low, clip_high)
         axis.set_xlabel("VRI age (years)")
-        axis.set_ylabel("VRI / curve at group CMAI")
+        axis.set_ylabel("VRI / curve merch 9 cm (taper)")
         axis.set_title(
-            f"{group.replace('_', ' ')} stock: CMAI {target} | {primary_label}",
+            f"{group.replace('_', ' ')} stock taper: CMAI {target} | {primary_label}",
             loc="left",
             color=ink,
             fontweight="bold",
@@ -1607,7 +1804,7 @@ def _write_cmai_window_plot(
         axis.legend(frameon=False, fontsize=8, loc="upper right")
 
     figure.suptitle(
-        "P9.3 stocked group CMAI diagnostic | mixed basis (not like-for-like)",
+        "P9.3 stocked group CMAI diagnostic | partial taper basis",
         x=0.06,
         ha="left",
         fontsize=14,
@@ -1617,8 +1814,9 @@ def _write_cmai_window_plot(
     figure.text(
         0.06,
         0.875,
-        "Stocked: st_ha >= 15 and densite >= 30. VRI vmb_ha is gross "
-        "merchantable; RSYC is total volume. Level check only; no conversion.",
+        "Stocked: st_ha >= 15 and densite >= 30. VRI vmb_ha includes "
+        "branches/outside-bark top; curve is stem-only under-bark taper. "
+        "Partial basis; no factor.",
         ha="left",
         fontsize=9,
         color=muted,
@@ -1673,6 +1871,31 @@ def main() -> int:
     curves_hash_before = _sha256(CURVES_PATH)
     raw_hash_before = _sha256(RAW_CATALOGUE_PATH)
 
+    taper_summary_path = TAPER_SUMMARY_PATH.resolve()
+    _require(
+        taper_summary_path.is_file(),
+        f"missing QC taper basis summary: {taper_summary_path}",
+    )
+    taper_summary = json.loads(taper_summary_path.read_text(encoding="utf-8"))
+    _require(
+        isinstance(taper_summary, dict),
+        f"{taper_summary_path} must contain a JSON object",
+    )
+    _require(
+        taper_summary.get("status") == TAPER_STATUS,
+        f"QC taper basis status is {taper_summary.get('status')!r}, "
+        f"expected {TAPER_STATUS!r}",
+    )
+    taper_group_ratios = {
+        group: float(item["ratio"])
+        for group, item in taper_summary["group_ratios"].items()
+        if item.get("ratio") is not None
+    }
+    _require(
+        all(group in taper_group_ratios for group in TAPER_GROUPS),
+        "QC taper basis lacks a required group ratio",
+    )
+
     gpkg_path = qc_pilot._ensure_gpkg(GPKG_PATH, GPKG_ZIP_PATH)
     inputs = {
         "curves": _input_record(CURVES_PATH),
@@ -1681,6 +1904,7 @@ def main() -> int:
         "type_eco_distribution": _input_record(TYPE_DIST_PATH),
         "raw_qc_catalogue": _input_record(RAW_CATALOGUE_PATH),
         "group_cmai_target_source": _input_record(STRATUM_REPORT_PATH),
+        "qc_taper_basis": _input_record(taper_summary_path),
         "ieqm_gpkg": _input_record(gpkg_path),
     }
 
@@ -1796,6 +2020,25 @@ def main() -> int:
         vmb[group_cmai_ready] / curve_at_group_cmai[group_cmai_ready]
     )
 
+    group_taper_ratio = (
+        frame["group"].map(taper_group_ratios).to_numpy(dtype=float)
+    )
+    curve_merch_9 = np.full(len(frame), np.nan, dtype=float)
+    taper_ready_mask = (
+        group_cmai_ready
+        & np.isfinite(group_taper_ratio)
+        & (group_taper_ratio > 0.0)
+        & (curve_at_group_cmai > 0.0)
+    )
+    curve_merch_9[taper_ready_mask] = (
+        curve_at_group_cmai[taper_ready_mask]
+        * group_taper_ratio[taper_ready_mask]
+    )
+    ratio_taper = np.full(len(frame), np.nan, dtype=float)
+    taper_positive = np.isfinite(curve_merch_9) & (curve_merch_9 > 0.0)
+    taper_ready = eligible & taper_positive
+    ratio_taper[taper_ready] = vmb[taper_ready] / curve_merch_9[taper_ready]
+
     ratio_at_vri_age = np.full(len(frame), np.nan, dtype=float)
     ratio_at_vri_age[eligible] = vmb[eligible] / curve_at_vri_age[eligible]
 
@@ -1839,6 +2082,10 @@ def main() -> int:
     frame["curve_at_group_cmai"] = curve_at_group_cmai
     frame["ratio_at_group_cmai"] = ratio_at_group_cmai
     frame["group_cmai_ready"] = group_cmai_ready
+    frame["group_taper_ratio"] = group_taper_ratio
+    frame["curve_merch_9"] = curve_merch_9
+    frame["ratio_taper"] = ratio_taper
+    frame["taper_ready"] = taper_ready
     for window_years in CMAI_WINDOWS:
         window_mask = (
             group_cmai_ready
@@ -1850,6 +2097,15 @@ def main() -> int:
         )
         frame[f"in_group_cmai_window_{window_years}_unstocked"] = (
             window_mask & unstocked
+        )
+        frame[f"in_group_cmai_window_{window_years}_taper_stocked"] = (
+            window_mask & stocked & taper_ready
+        )
+        frame[f"in_group_cmai_window_{window_years}_taper_all_eligible"] = (
+            window_mask & eligible & taper_ready
+        )
+        frame[f"in_group_cmai_window_{window_years}_taper_unstocked"] = (
+            window_mask & unstocked & taper_ready
         )
     _require(
         bool(np.all(ages[class_90] == 90.0)),
@@ -1932,6 +2188,50 @@ def main() -> int:
                     window_years,
                     mask_suffix="_unstocked",
                     scope="unstocked_only",
+                )
+                for window_years in CMAI_WINDOWS
+            },
+        },
+        "group_cmai_window_taper": {
+            "status": TAPER_STATUS,
+            "group_ratios": dict(taper_group_ratios),
+            "scope": "stocked",
+            "windows": {
+                str(window_years): _group_cmai_window_rows(
+                    frame,
+                    window_years,
+                    mask_suffix="_taper_stocked",
+                    scope="stocked",
+                    ratio_column="ratio_taper",
+                    curve_column="curve_merch_9",
+                    comparison="group_cmai_window_taper",
+                    basis="taper_9cm_stem",
+                )
+                for window_years in CMAI_WINDOWS
+            },
+            "all_eligible_windows": {
+                str(window_years): _group_cmai_window_rows(
+                    frame,
+                    window_years,
+                    mask_suffix="_taper_all_eligible",
+                    scope="all_eligible",
+                    ratio_column="ratio_taper",
+                    curve_column="curve_merch_9",
+                    comparison="group_cmai_window_taper",
+                    basis="taper_9cm_stem",
+                )
+                for window_years in CMAI_WINDOWS
+            },
+            "unstocked_windows": {
+                str(window_years): _group_cmai_window_rows(
+                    frame,
+                    window_years,
+                    mask_suffix="_taper_unstocked",
+                    scope="unstocked_only",
+                    ratio_column="ratio_taper",
+                    curve_column="curve_merch_9",
+                    comparison="group_cmai_window_taper",
+                    basis="taper_9cm_stem",
                 )
                 for window_years in CMAI_WINDOWS
             },
@@ -2054,15 +2354,19 @@ def main() -> int:
     )
 
     table_rows: list[dict[str, Any]] = []
-    for window_years in CMAI_WINDOWS:
-        for key in (
-            "windows",
-            "all_eligible_windows",
-            "unstocked_windows",
-        ):
-            table_rows.extend(
-                comparisons["group_cmai_window"][key][str(window_years)]
-            )
+    for comparison_key in (
+        "group_cmai_window",
+        "group_cmai_window_taper",
+    ):
+        for window_years in CMAI_WINDOWS:
+            for key in (
+                "windows",
+                "all_eligible_windows",
+                "unstocked_windows",
+            ):
+                table_rows.extend(
+                    comparisons[comparison_key][key][str(window_years)]
+                )
     for key in (
         "at_vri_age",
         "age_100_exact",
@@ -2074,9 +2378,25 @@ def main() -> int:
     summary: dict[str, Any] = {
         "artifact": "qc_vri_level_check_v3",
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
-        "status": "not_like_for_like_mixed_basis_diagnostic",
+        "status": TAPER_STATUS,
         "decision_gate": DECISION_GATE,
         "basis": dict(BASIS),
+        "taper_basis": {
+            "status": taper_summary["status"],
+            "path": _display_path(taper_summary_path),
+            "sha256": inputs["qc_taper_basis"]["sha256"],
+            "group_ratios": dict(taper_group_ratios),
+            "group_summary": taper_summary["group_ratios"],
+            "tree_counts": taper_summary["tree_counts"],
+            "species_ratios": taper_summary["species_ratios"],
+            "caveats": taper_summary["caveats"],
+            "curve_merch_9_definition": (
+                "curve_at_group_cmai * group_taper_ratio"
+            ),
+            "ratio_taper_definition": "vmb_ha / curve_merch_9",
+            "partial": True,
+            "artifacts": taper_summary["artifacts"],
+        },
         "caveat": CAVEAT,
         "inputs": inputs,
         "sample": {
@@ -2279,9 +2599,10 @@ def main() -> int:
             "clip_counts": clip_counts,
             "cmai_window": {
                 "path": _display_path(cmai_plot_path),
+                "basis": "taper_9cm_stem_partial",
                 "panels": [
-                    "spruce_fir ratio at group CMAI 85",
-                    "deciduous ratio at group CMAI 60",
+                    "spruce_fir taper ratio at group CMAI 85",
+                    "deciduous taper ratio at group CMAI 60",
                 ],
                 "ratio_clip": list(CMAI_PLOT_RATIO_CLIP),
                 "clip_counts": cmai_clip_counts,
@@ -2303,11 +2624,15 @@ def main() -> int:
             "stocked_mask_applied": True,
             "stocked_polygons": int(stocked.sum()),
             "stocked_area_ha": float(stocked_frame["area_ha"].sum()),
+            "taper_status": TAPER_STATUS,
+            "taper_ready_polygons": int(taper_ready.sum()),
+            "taper_basis_conversion_applied": True,
+            "full_like_for_like": False,
             "curve_arrays_written": False,
             "curve_arrays_unchanged": curves_hash_before == curves_hash_after,
             "raw_catalogue_unchanged": raw_hash_before == raw_hash_after,
             "factor_applied": False,
-            "basis_conversion_applied": False,
+            "basis_conversion_applied": True,
             "hashes_before_after": {
                 "qc_tail_closure_curves_json": {
                     "before": curves_hash_before,
@@ -2367,7 +2692,11 @@ def main() -> int:
         "group_cmai_target_years",
         "curve_at_group_cmai",
         "ratio_at_group_cmai",
+        "group_taper_ratio",
+        "curve_merch_9",
+        "ratio_taper",
         "group_cmai_ready",
+        "taper_ready",
         "in_group_cmai_window_5",
         "in_group_cmai_window_10",
         "in_group_cmai_window_20",
@@ -2377,6 +2706,15 @@ def main() -> int:
         "in_group_cmai_window_5_unstocked",
         "in_group_cmai_window_10_unstocked",
         "in_group_cmai_window_20_unstocked",
+        "in_group_cmai_window_5_taper_stocked",
+        "in_group_cmai_window_10_taper_stocked",
+        "in_group_cmai_window_20_taper_stocked",
+        "in_group_cmai_window_5_taper_all_eligible",
+        "in_group_cmai_window_10_taper_all_eligible",
+        "in_group_cmai_window_20_taper_all_eligible",
+        "in_group_cmai_window_5_taper_unstocked",
+        "in_group_cmai_window_10_taper_unstocked",
+        "in_group_cmai_window_20_taper_unstocked",
         "eligible_at_vri_age",
         "exclusion_reason",
         "cohort_exact_age100",
@@ -2454,6 +2792,22 @@ def main() -> int:
                 f"aw_median={_number(row['area_weighted_median'])} "
                 f"total_ratio={_number(row['total_ratio'])}"
             )
+    print("group_cmai_window_taper stocked (focus groups, partial taper basis):")
+    for window_years in CMAI_WINDOWS:
+        rows = comparisons["group_cmai_window_taper"]["windows"][
+            str(window_years)
+        ]
+        for group in DECISION_GROUPS:
+            row = next(item for item in rows if item["group"] == group)
+            print(
+                f"  pm{window_years} {group}: "
+                f"n={row['polygons']:,} area={row['area_ha']:,.0f} "
+                f"median={_number(row['median'])} "
+                f"p10={_number(row['p10'])} p90={_number(row['p90'])} "
+                f"aw_mean={_number(row['area_weighted_mean'])} "
+                f"aw_median={_number(row['area_weighted_median'])} "
+                f"total_ratio={_number(row['total_ratio'])}"
+            )
     print(
         "exclusions: "
         + ", ".join(
@@ -2469,7 +2823,15 @@ def main() -> int:
         "basis: "
         f"like_for_like={summary['basis']['like_for_like']} "
         f"conversion_applied={summary['basis']['conversion_applied']} "
-        f"gate_eligible={summary['basis']['gate_eligible']}"
+        f"gate_eligible={summary['basis']['gate_eligible']} "
+        f"partial={summary['basis']['partial']}"
+    )
+    print(
+        "taper_ratios: "
+        + ", ".join(
+            f"{group}={ratio:.6f}"
+            for group, ratio in taper_group_ratios.items()
+        )
     )
     print(
         "hashes unchanged: "

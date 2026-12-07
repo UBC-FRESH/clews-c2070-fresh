@@ -5,7 +5,7 @@
 | Phase | P9 |
 | Parent issue | #40 (open) |
 | Branch | `feature/p9-national-vri-calibrated-yield` |
-| Status | P9.1 accepted 2026-12-06; P9.2 reset to QC front-end verification and verified 2026-12-06 (`pass_with_labelled_exceptions`, awaiting review); P9.3 QC VRI/RSYC level check is a mixed-basis diagnostic, not estimable without a QC-specific conversion; the stocked ratios are not gate eligible; the candidate group-level spruce_fir factor is stopped/superseded; P9.4 lock blocked; P9.5 closeout. No Option A per-polygon calibration, no basis conversion, no scaling, no tag, no merge. |
+| Status | P9.1 accepted 2026-12-06; P9.2 reset to QC front-end verification and verified 2026-12-06 (`pass_with_labelled_exceptions`, awaiting review); P9.3 QC VRI/RSYC check now uses a QC Schneider 2013 stem-only under-bark taper conversion and is `qc_taper_stem_merch_9cm_partial` (partial, not full like-for-like); P9.4 lock blocked pending user review; candidate group-level spruce_fir factor stopped/superseded; P9.5 closeout. No factor, no full basis conversion, no scaling, no tag, no merge. |
 | Predecessor | P4 BC/QC yield-curve sufficiency (closed; PR #38 squash-merged as `8c52cec`) |
 | Governing decision | Replicate the BC front-ended RSYC method for QC (2026-12-06) |
 
@@ -187,26 +187,28 @@ The BC-method front end is the scope.
 
 ### P9.3 QC VRI level check
 
-Status: implemented 2026-12-06 and rerun on the BC-style stocked subset
-(`st_ha >= 15`, `densite >= 30`), then corrected to a **mixed-basis
-diagnostic**. The stocked 1.6265/1.0849 ratios compare RSYC total volume with
-QC VRI gross merchantable and are **not like-for-like**. The level check is
-**not estimable without a QC-specific basis conversion**; the ratios are not a
-gate, not calibration targets, and must not be used for lock or a factor. P9.4
-lock is blocked. No curve is scaled and no basis conversion is applied. The
-earlier candidate group-level spruce_fir factor is stopped and superseded.
+Status: implemented 2026-12-06, rerun on the BC-style stocked subset
+(`st_ha >= 15`, `densite >= 30`), and now using the QC Schneider 2013
+**stem-only under-bark taper** conversion. The status is
+`qc_taper_stem_merch_9cm_partial`: it is a **partial** basis, not full
+like-for-like, because QC VRI `vmb_ha` includes branches and uses a 9.0 cm
+outside-bark top while the taper is stem-only under-bark. The taper-basis
+ratios are diagnostics, not calibration targets; no factor is applied and P9.4
+lock is blocked pending user review. The earlier total-basis 1.6265/1.0849
+ratios and the candidate group-level spruce_fir factor remain invalid/stopped.
 
 Join the QC 21M VRI to the 674 curve keys and compare the modified RSYC curves
-with VRI as a **mixed-basis diagnostic**. This is not a calibration and
-produces no factor.
+with VRI on the **partial taper basis**. This is not a calibration and produces
+no factor.
 
 **Diagnostic focus.** The stocked group CMAI-window tables for **spruce_fir at
-CMAI 85** and **deciduous at CMAI 60** remain as **mixed-basis diagnostics**,
-with the primary window ±10 years and ±5/±20 sensitivity. The other groups
-(pine 60, larch 90, conifer_mixed 60) are supporting only. The exact age-100
-and age-class 90/110 tables are supporting diagnostics. **No gate is
-estimable** because RSYC total volume is compared directly with QC VRI gross
-merchantable and no QC-specific conversion exists in this work.
+CMAI 85** and **deciduous at CMAI 60** are reported on both the total basis
+(diagnostic) and the taper basis (partial), with the primary window ±10 years
+and ±5/±20 sensitivity. The other groups (pine 60, larch 90, conifer_mixed 60)
+are supporting only; pine and larch have no PEP taper species. The exact
+age-100 and age-class 90/110 tables are supporting diagnostics. The taper
+conversion is **not a full like-for-like basis**; the residual branch/bark
+difference remains, and no gate is declared without user review.
 
 - Input: QC 21M IEQM sample
   `data/raw/qc_inventory/2023-ieqm-eighth/per_feuillet_sample/PRODUITS_IEQM_21M_GPKG.zip`
@@ -222,11 +224,24 @@ merchantable and no QC-specific conversion exists in this work.
   otherwise the maximum `densite` row for the polygon is used. Ties are broken
   by null-last `densite` descending, `etage`, and `fid`; the ranked join
   returns one row per polygon. Missing fields are excluded and reported.
+- QC taper basis (partial): use the measured PEP tree list
+  `data/derived/national/bucking/qc_pep_validation_v0/tree_list.csv` and the
+  Schneider 2013 registry
+  `workflows/national/bucking/rules/qc_schneider2013_taper.csv`. For every
+  supported tree, `total = taper.total_volume_m3(dbh, height,
+  stump_height_m=0.15)`, `h9` is the under-bark 9.0 cm height by bisection, and
+  `merch = taper.volume_between_m3(dbh, height, 0.15, h9)`, with
+  `0 <= merch <= total`; weight by `expansion_factor_stems_ha` and aggregate
+  by species/group. Group ratios: spruce_fir EPB/EPN/EPR/SAB, deciduous
+  BOP/PEG/PET, conifer_mixed THO; pine/larch not available. Then
+  `curve_merch_9 = curve_at_group_cmai * taper_ratio` and
+  `ratio_taper = vmb_ha / curve_merch_9`.
 - At-VRI-age ratio (BC-comparable): for each matched polygon with a positive
   curve volume, `R_age = VRI volume at VRI age / chosen curve volume at VRI
   age`. This mirrors the BC factor ratio before any clipping, but it is a
   level check only.
-- Group CMAI window (mixed-basis diagnostic): group targets are spruce_fir 85,
+- Group CMAI window (total and taper diagnostics): group targets are
+  spruce_fir 85,
   deciduous 60, pine 60, larch 90, conifer_mixed 60. For each eligible polygon,
   `curve_at_group_cmai = np.interp(group_target_cmai, 1..200, chosen_volume)`
   and `ratio_at_group_cmai = vmb_ha / curve_at_group_cmai`; window masks are
@@ -267,7 +282,7 @@ merchantable and no QC-specific conversion exists in this work.
   counts: 5,698 any low basal area, 1,491 any low crown closure. The etage
   join is exact for 2,589 polygons, fallback for 220,230, and missing for
   34,173 across the full sample; no polygon is duplicated.
-- **Stocked mixed-basis diagnostic, primary ±10-year group CMAI window.**
+- **Stocked total-basis diagnostic, primary ±10-year group CMAI window.**
   - **spruce_fir (CMAI 85):** 6,979 polygons / 40,868.9 ha; median 1.6265,
     p10 1.0241, p90 2.2481, mean 1.6403, area-weighted mean 1.6495,
     area-weighted median 1.6407; total VRI 6.221 Mm3 vs curve 3.800 Mm3,
@@ -293,6 +308,23 @@ merchantable and no QC-specific conversion exists in this work.
   total ratio 1.0478; unstocked-only 172 polygons, median 0.5760, total ratio
   0.6603. All three scopes are mixed-basis diagnostics and non-gateable; the
   stocked 1.6265/1.0849 ratios are not calibration targets.
+- **QC taper basis (partial).** 7,767 measured PEP trees, all tapered; 245
+  below 9 cm under-bark at 1.3 m (merch = 0) and 415 endpoint-epsilon total
+  retries. Weighted taper ratios: **spruce_fir 0.886815** (7,001 trees;
+  9.1-57.0 cm DBH, 5.1-24.6 m height), **deciduous 0.915196** (737 trees;
+  9.1-54.4 cm, 6.0-27.9 m), **conifer_mixed 0.955862** (29 trees; supporting).
+  Pine/larch are not available (no PEP taper species).
+- **Stocked taper basis, primary ±10 years.** spruce_fir 6,979 polygons /
+  40,868.9 ha; median 1.8341, p10 1.1548, p90 2.5351, area-weighted median
+  1.8501, total ratio 1.8459. Deciduous 5,946 polygons / 36,061.8 ha; median
+  1.1855, p10 0.7627, p90 1.6187, area-weighted median 1.1874, total ratio
+  1.1552. Taper ±5: spruce_fir median 1.8606, total ratio 1.8703; deciduous
+  median 1.3909, total ratio 1.3737. Taper ±20: spruce_fir median 1.9920, total
+  ratio 1.9864; deciduous median 1.1856, total ratio 1.1562.
+- The taper conversion **does not close the gap**: total-basis 1.6265/1.0849
+  becomes taper-basis 1.8341/1.1855 (median), because the stem-only under-bark
+  taper lowers the curve denominator. The residual branch/bark and
+  outside-bark-top difference remains; this is not a full like-for-like basis.
 - Supporting diagnostics: at-VRI-age median 2.2272, p10 1.1151, p90 3.8647,
   area-weighted median 2.1845, total ratio 1.9899; exact age-100 median 1.4537
   (185 eligible), p10 0.9934, p90 1.9052, total ratio 1.4018; age-class 90 at
@@ -309,18 +341,17 @@ merchantable and no QC-specific conversion exists in this work.
 - The earlier candidate group-level spruce_fir factor 1.6131 is stopped and
   not applied; `tmp/qc_yield/qc_group_adjusted/` is marked
   superseded/unadjusted.
-- Raw curve hashes unchanged; no curve arrays written; no factor applied and
-  no basis conversion. The result is a **mixed-basis diagnostic**, not a
-  calibration. The level check is **not estimable without a QC-specific basis
-  conversion**.
-- Gate: **not estimable**. P9.4 lock is **blocked**; no factor, lock, scaling,
-  tag, merge, or publication. A valid QC comparison requires a documented
-  QC-specific conversion or an explicit not-like-for-like decision.
+- Raw curve hashes unchanged; no curve arrays written; no factor applied. The
+  QC taper conversion is a **partial** basis, not a full like-for-like
+  calibration; the residual branch/bark difference remains.
+- Gate: **pending user review** of the partial taper basis
+  (`qc_taper_stem_merch_9cm_partial`). P9.4 lock is **blocked**; no factor,
+  lock, scaling, tag, merge, or publication.
 
 ### P9.4 Lock
 
-P9.4 is blocked: P9.3 has no like-for-like gate without a QC-specific basis
-conversion. Do not freeze the curve set on the mixed-basis ratios.
+P9.4 is blocked: P9.3 is a partial taper basis, not a full like-for-like
+comparison, and awaits user review. Do not freeze the curve set.
 
 - Record the SHA-256 of `tmp/qc_yield/qc_tail_closure/curves.json`, the raw
   catalogue hash, the curve count, and the accepted P9.2/P9.3 evidence in
@@ -356,19 +387,20 @@ conversion. Do not freeze the curve set on the mixed-basis ratios.
   curve array is written.
 - P9.3 joins the QC 21M VRI with the existing hierarchy and reports the
   stocked group CMAI-window ratios for spruce_fir at CMAI 85 and deciduous at
-  CMAI 60 as **mixed-basis diagnostics**, with the primary ±10-year window and
-  ±5/±20 sensitivity (median/p10/p90/area-weighted, sample size, plots).
-  Stocked means `st_ha >= 15` on the TOT dendro row and dominant-storey
-  `densite >= 30`; all-eligible and unstocked-only ratios are reported
-  alongside. The other groups are supporting, and the
-  at-VRI-age/exact-age-100/age-class tables are supporting diagnostics. The
-  records state that RSYC total volume is compared with QC VRI gross
-  merchantable without a QC-specific conversion, so the ratio is not
-  like-for-like and the level check is **not estimable**; the 1.6265/1.0849
-  ratios are not calibration targets, no factor is applied, and P9.4 is
-  blocked.
-- P9.4 records a reproducible lock hash and does not edit the curve arrays after
-  lock.
+  CMAI 60 on both the total basis (diagnostic) and the QC Schneider 2013
+  stem-only under-bark taper basis (`qc_taper_stem_merch_9cm_partial`), with the
+  primary ±10-year window and ±5/±20 sensitivity (median/p10/p90/
+  area-weighted, sample size, plots). Stocked means `st_ha >= 15` on the TOT
+  dendro row and dominant-storey `densite >= 30`; all-eligible and
+  unstocked-only ratios are reported alongside. The other groups are
+  supporting, and the at-VRI-age/exact-age-100/age-class tables are supporting
+  diagnostics. The records state the taper is stem-only under-bark while VRI
+  includes branches and a 9.0 cm outside-bark top, so the taper basis is
+  partial and not full like-for-like; no factor is applied, the total-basis
+  1.6265/1.0849 ratios are not calibration targets, and P9.4 is blocked
+  pending user review.
+- P9.4 records a reproducible lock hash after a valid like-for-like comparison
+  is accepted and does not edit the curve arrays after lock.
 - P9.5 reconciles documentation and issues; no merge, tag, release, or issue
   close before approval.
 - Open data only; no DUA; no provincial scale-out, portal, WS4/chain, OSeCAN, or
@@ -395,8 +427,12 @@ conversion. Do not freeze the curve set on the mixed-basis ratios.
 - `notes/reports/p9.2-qc-front-end.md` - P9.2 durable report.
 - `tmp/qc_yield/qc_front_end_check/summary.json`, `metrics.csv`, `REPORT.md` -
   P9.2 machine and review outputs (untracked).
-- `notes/reports/p9.3-qc-vri-check.md` - P9.3 level check (implemented
-  2026-12-06; awaiting review).
+- `workflows/national/vri_calibration/qc_taper_basis.py` - QC Schneider 2013
+  stem taper basis builder.
+- `tmp/qc_yield/qc_taper_basis/tree_taper.csv`, `species_ratios.csv`,
+  `summary.json`, `REPORT.md` - taper outputs (untracked).
+- `notes/reports/p9.3-qc-vri-check.md` - P9.3 taper-basis diagnostic
+  (implemented 2026-12-06; updated 2026-12-07; awaiting review).
 - `notes/reports/p9.4-qc-curve-lock.md` - P9.4 lock (future).
 - `notes/reports/p9.5-closeout.md` - P9.5 closeout (future).
 - `planning/p9-national-vri-calibrated-yield.md` - this plan.
@@ -443,3 +479,14 @@ conversion. Do not freeze the curve set on the mixed-basis ratios.
   `conversion_applied=false`, `like_for_like=false`, `gate_eligible=false`, and
   decision gate `not_estimable_without_qc_basis_conversion`. The ratios are not
   calibration targets; no factor is applied and P9.4 is blocked.
+- 2026-12-07: P9.3 now uses the QC Schneider 2013 stem-only under-bark taper
+  basis. All 7,767 measured PEP trees are tapered; 245 are below 9 cm
+  under-bark at 1.3 m (merch = 0) and 415 use the endpoint-epsilon total
+  retry. Weighted taper ratios: spruce_fir **0.886815** (7,001 trees),
+  deciduous **0.915196** (737), conifer_mixed **0.955862** (29); pine/larch
+  not available. Stocked taper ±10 medians: spruce_fir **1.8341**,
+  deciduous **1.1855** (total-basis 1.6265/1.0849). The taper conversion does
+  not close the gap; it widens the ratio because the stem-only under-bark
+  taper lowers the curve denominator. Status `qc_taper_stem_merch_9cm_partial`;
+  residual branch/bark and outside-bark-top difference remains; no factor,
+  no lock, P9.4 blocked pending user review.

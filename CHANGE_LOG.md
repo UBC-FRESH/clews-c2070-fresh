@@ -2,6 +2,39 @@
 
 ## 2026-12-07
 
+- **P9.3 QC taper-basis conversion (partial; 2026-12-07; no factor/lock).**
+  Added the QC Schneider (2013) stem-taper conversion of the RSYC total-volume
+  curves to a QC stem-only, under-bark 9.0 cm merchantable basis. Source tree
+  list: `data/derived/national/bucking/qc_pep_validation_v0/tree_list.csv`;
+  taper registry:
+  `workflows/national/bucking/rules/qc_schneider2013_taper.csv`. For every
+  measured PEP tree, total stem volume uses
+  `taper.total_volume_m3(dbh_cm, height_m, stump_height_m=0.15)`; `h9` is the
+  under-bark 9.0 cm height by bisection; merchantable volume uses
+  `taper.volume_between_m3(dbh_cm, height_m, 0.15, h9)`, with
+  `0 <= merch <= total`. Expansion weights `expansion_factor_stems_ha` are
+  applied. 7,767 trees are tapered; 245 are below 9 cm under-bark at 1.3 m
+  (merch = 0) and 415 use the endpoint-epsilon total-volume retry. Weighted
+  taper ratios: **spruce_fir 0.886815** (7,001 trees), **deciduous 0.915196**
+  (737), **conifer_mixed 0.955862** (29); pine/larch are not available because
+  no PEP taper species exist in the tree list. The P9.3 curve comparison now
+  uses `curve_merch_9 = curve_at_group_cmai * taper_ratio` and
+  `ratio_taper = vmb_ha / curve_merch_9`. Stocked taper-basis ±10 medians:
+  spruce_fir **1.8341** (area-weighted median 1.8501, total ratio 1.8459);
+  deciduous **1.1855** (area-weighted median 1.1874, total ratio 1.1552).
+  Total-basis diagnostics remain 1.6265/1.0849 and are not calibration
+  targets. The taper conversion does **not** close the gap; it widens the
+  ratio because the stem-only under-bark taper lowers the curve denominator.
+  Status `qc_taper_stem_merch_9cm_partial`, conversion applied true,
+  like-for-like false, gate eligible false. Residual caveat: VRI `vmb_ha`
+  includes branches and uses a 9.0 cm outside-bark top while the taper is
+  stem-only under-bark; the stump is 0.15 m in both. This is a partial basis,
+  not a full like-for-like calibration. No factor, scaling, tag, lock, or
+  merge; P9.4 remains blocked pending user review. Durable report:
+  `notes/reports/p9.3-qc-vri-check.md`; taper outputs under
+  `tmp/qc_yield/qc_taper_basis/` (untracked). No model, portal, WS4, chain,
+  OSeCAN, or data-submodule change.
+
 - **P9.3 QC VRI/RSYC ratio corrected to a mixed-basis diagnostic (2026-12-07;
   no gate).** The stocked 1.6265/1.0849 ratios compare QC VRI gross
   merchantable volume directly with RSYC total volume. They are **not
