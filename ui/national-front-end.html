@@ -14,6 +14,7 @@
 </head>
 <body class="nf-page">
   <a class="skip-link" href="#nf-main">Skip to the curve explorer</a>
+  <a class="skip-link nf-skip-list" href="#nf-curve-list">Skip to curve list</a>
 
   <header class="site-header nf-header">
     <div class="header-contours" aria-hidden="true">
@@ -94,6 +95,8 @@
       <p class="nf-count" id="nf-count" aria-live="polite">Loading 3,948 curves…</p>
       <p class="nf-count-note">All provinces is the default. Selecting a province narrows the tile, ecozone, ecoprovince, species, and species-group options.</p>
     </div>
+    <p class="nf-keyboard-help" id="nf-keyboard-help">Keyboard: / search · ↑/↓ move · Home/End jump · Enter load · Esc leave list</p>
+    <p class="live-region" id="nf-announce" role="status" aria-live="polite"></p>
 
     <div class="nf-workspace">
       <section class="nf-list-panel" aria-labelledby="nf-list-title">
@@ -105,10 +108,10 @@
           <span class="nf-list-badge" id="nf-list-badge">—</span>
         </div>
         <label class="nf-search-label" for="nf-curve-search">Search this list</label>
-        <input id="nf-curve-search" class="nf-list-search" type="search" placeholder="Filter the visible list — species, tile, ecozone…" autocomplete="off" spellcheck="false">
+        <input id="nf-curve-search" class="nf-list-search" type="search" placeholder="Filter the visible list — species, tile, ecozone…" autocomplete="off" spellcheck="false" aria-keyshortcuts="/ Escape">
         <p class="nf-list-note" id="nf-list-note">Use ↑/↓ to move, Home/End to jump, Enter to load the active curve.</p>
         <p class="nf-list-empty" id="nf-list-empty" hidden>No curve matches this list search.</p>
-        <ul class="nf-curve-list" id="nf-curve-list" role="listbox" tabindex="0" aria-label="Filtered national front-end curves" aria-describedby="nf-list-note"></ul>
+        <ul class="nf-curve-list" id="nf-curve-list" role="listbox" tabindex="0" aria-label="Filtered national front-end curves" aria-keyshortcuts="ArrowUp ArrowDown Home End Enter Escape" aria-describedby="nf-list-note nf-keyboard-help"></ul>
       </section>
 
       <section class="nf-detail" aria-label="Selected curve">

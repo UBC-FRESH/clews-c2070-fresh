@@ -326,6 +326,33 @@ def test_check_mode_accepts_the_committed_bundle() -> None:
     assert len(result["index_sha256"]) == 64
 
 
+def test_portal_keyboard_shortcuts_are_wired() -> None:
+    html = PAGE_HTML.read_text(encoding="utf-8")
+    javascript = PAGE_JS.read_text(encoding="utf-8")
+    css = PAGE_CSS.read_text(encoding="utf-8")
+
+    assert 'id="nf-announce"' in html
+    assert 'aria-live="polite"' in html
+    assert 'href="#nf-curve-list"' in html
+    assert "Skip to curve list" in html
+    assert "Keyboard: / search · ↑/↓ move · Home/End jump · Enter load · Esc leave list" in html
+    assert 'aria-keyshortcuts="/ Escape"' in html
+    assert (
+        'aria-keyshortcuts="ArrowUp ArrowDown Home End Enter Escape"' in html
+    )
+    assert "function handlePageKeydown(event)" in javascript
+    assert "document.addEventListener('keydown', handlePageKeydown)" in javascript
+    assert "event.key === '/'" in javascript
+    assert "event.key === 'Escape'" in javascript
+    assert "function focusCurveList()" in javascript
+    assert "function announceLoadedCurve(curve)" in javascript
+    assert "announceLoadedCurve(curve);" in javascript
+    assert "function isTypingTarget(target)" in javascript
+    assert "INPUT" in javascript and "TEXTAREA" in javascript and "isContentEditable" in javascript
+    assert ".nf-skip-list" in css
+    assert ".nf-keyboard-help" in css
+
+
 def test_portal_page_and_link_are_wired() -> None:
     for path in (PAGE_HTML, PAGE_JS, PAGE_CSS):
         assert path.is_file()

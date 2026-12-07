@@ -10,6 +10,20 @@
     var(--paper);
 }
 
+.nf-skip-list {
+  top: 64px;
+  transform: translateY(-260%);
+}
+
+.nf-keyboard-help {
+  margin: -4px 0 16px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+}
+
 .nf-header .brand-block h1 {
   font-size: clamp(3.2rem, 7.4vw, 6.9rem);
 }

@@ -98,6 +98,7 @@
     els.statTiles = $('nf-stat-tiles');
     els.statSpecies = $('nf-stat-species');
     els.sourceCommit = $('nf-source-commit');
+    els.announce = $('nf-announce');
   }
 
   function fmtNumber(value, digits) {
@@ -483,7 +484,6 @@
 
     els.count.textContent =
       'Showing ' + fmtInt(state.filtered.length) + ' of ' + fmtInt(EXPECTED_CURVES) + ' curves';
-    els.listBadge.textContent = fmtInt(state.filtered.length) + ' / ' + fmtInt(EXPECTED_CURVES);
     renderCurveList();
 
     if (!state.filtered.length) {
@@ -541,6 +541,7 @@
     els.list.textContent = '';
     els.list.appendChild(fragment);
     els.listEmpty.hidden = visible.length > 0;
+    els.listBadge.textContent = fmtInt(visible.length) + ' / ' + fmtInt(state.filtered.length);
     els.listNote.textContent =
       'Showing ' +
       fmtInt(visible.length) +
@@ -579,6 +580,135 @@
   function scrollSelectedOption() {
     if (!state.selectedElement) return;
     state.selectedElement.scrollIntoView({ block: 'nearest' });
+  }
+
+  function focusCurveList() {
+    if (document.activeElement !== els.list) els.list.focus();
+  }
+
+  function isTypingTarget(target) {
+    if (!target) return false;
+    var tag = String(target.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return true;
+    return target.isContentEditable === true;
+  }
+
+  function isInteractiveTarget(target) {
+    if (!target || !target.closest) return false;
+    return !!target.closest('a, button, summary, [role="button"], [role="tab"]');
+  }
+
+  function selectVisibleIndex(index) {
+    var key = state.visibleKeys[index];
+    if (!key) {
+      scrollSelectedOption();
+      return Promise.resolve();
+    }
+    if (key === state.selectedKey) {
+      scrollSelectedOption();
+      return Promise.resolve();
+    }
+    return selectCurve(key).then(function () {
+      scrollSelectedOption();
+    });
+  }
+
+  function moveVisibleSelection(delta) {
+    var keys = state.visibleKeys;
+    if (!keys.length) return;
+    var current = keys.indexOf(state.selectedKey);
+    var next = current < 0 ? 0 : current + delta;
+    next = Math.max(0, Math.min(keys.length - 1, next));
+    selectVisibleIndex(next);
+  }
+
+  function announceLoadedCurve(curve) {
+    if (!els.announce) return;
+    els.announce.textContent =
+      'Loaded ' +
+      curve.province +
+      ' ' +
+      curve.tile_id +
+      ' ' +
+      curve.species +
+      ', CMAI ' +
+      fmtInt(curve.cmai_age_chosen) +
+      ' years.';
+  }
+
+  function leaveCurveList() {
+    if (document.activeElement && document.activeElement.blur) {
+      document.activeElement.blur();
+    }
+  }
+
+  function handlePageKeydown(event) {
+    if (event.defaultPrevented || event.isComposing) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    var target = event.target;
+    var listFocused = target === els.list || els.list.contains(target);
+    var searchFocused = target === els.curveSearch;
+
+    if (event.key === 'Escape') {
+      if (!listFocused && !searchFocused) return;
+      event.preventDefault();
+      leaveCurveList();
+      return;
+    }
+
+    if (isTypingTarget(target)) return;
+
+    if (event.key === '/') {
+      event.preventDefault();
+      els.curveSearch.focus();
+      els.curveSearch.select();
+      return;
+    }
+
+    if (listFocused) return;
+    if (event.shiftKey) return;
+
+    if (event.key === 'Enter') {
+      if (isInteractiveTarget(target)) return;
+      if (
+        !state.selectedKey ||
+        state.visibleKeys.indexOf(state.selectedKey) < 0
+      ) {
+        return;
+      }
+      event.preventDefault();
+      focusCurveList();
+      selectCurve(state.selectedKey).then(function () {
+        scrollSelectedOption();
+      });
+      return;
+    }
+
+    if (!state.visibleKeys.length) return;
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      focusCurveList();
+      moveVisibleSelection(1);
+      return;
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      focusCurveList();
+      moveVisibleSelection(-1);
+      return;
+    }
+    if (event.key === 'Home') {
+      event.preventDefault();
+      focusCurveList();
+      selectVisibleIndex(0);
+      return;
+    }
+    if (event.key === 'End') {
+      event.preventDefault();
+      focusCurveList();
+      selectVisibleIndex(state.visibleKeys.length - 1);
+    }
   }
 
   function setChartMessage(message, kind) {
@@ -672,6 +802,7 @@
     appendMetaRow('Filters', message, 'is-empty');
     if (state.chart) state.chart.clear();
     setChartMessage(message, 'empty');
+    if (els.announce) els.announce.textContent = message;
   }
 
   function loadProvince(code) {
@@ -726,6 +857,7 @@
           ' · raw RSYC dashed vs chosen solid · target CMAI ' +
           fmtAge(curve.target_cmai_age_years) +
           '.';
+        announceLoadedCurve(curve);
       })
       .catch(function (error) {
         if (state.selectedKey !== cellKey) return;
@@ -734,6 +866,10 @@
           'error'
         );
         els.chartCaption.textContent = 'Province payload unavailable.';
+        if (els.announce) {
+          els.announce.textContent =
+            'Could not load ' + curve.province + ' ' + curve.tile_id + ' ' + curve.species + '.';
+        }
       });
   }
 
@@ -978,6 +1114,7 @@
       selectCurve(option.dataset.key);
       els.list.focus();
     });
+    document.addEventListener('keydown', handlePageKeydown);
 
     window.addEventListener('resize', function () {
       window.clearTimeout(resizeTimer);
