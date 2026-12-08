@@ -8,12 +8,13 @@
   <link rel="stylesheet" href="vendor/fonts.css">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <link rel="stylesheet" href="styles.css?v=ae8a102ab802">
+  <link rel="stylesheet" href="portal-shell.css">
   <link rel="stylesheet" href="yield-curves-panel.css">
   <script defer src="vendor/echarts.min.js"></script>
   <script defer src="vendor/maplibre-gl.js"></script>
   <script defer src="publication-mode.js?v=a46b04b12be8"></script>
   <script defer src="api.js"></script>
-  <script defer src="app.js?v=511d135e8a8a"></script>
+  <script defer src="app.js?v=d4fdf1fa8b7e"></script>
 </head>
 <body>
   <a class="skip-link" href="#scenario-navigator">Skip to scenario navigator</a>
@@ -40,8 +41,10 @@
       <div class="header-aside">
         <p class="release-chip" id="header-release" data-release="">Release: loading…</p>
         <p class="provisional-banner"><span class="pulse-dot" aria-hidden="true"></span>FRESH-side provisional — not C2070 official</p>
-        <p class="mode-badge is-checking" id="mode-badge"><span class="mode-dot" aria-hidden="true"></span><span id="mode-badge-text">Checking live API…</span></p>
-        <p class="role-badge is-checking" id="role-badge" hidden><span class="role-dot" aria-hidden="true"></span><span id="role-badge-text">Role · checking</span></p>
+        <div class="header-status-line" aria-live="polite">
+          <span class="mode-badge is-checking" id="mode-badge"><span class="mode-dot" aria-hidden="true"></span><span id="mode-badge-text">Checking live API…</span></span>
+          <span class="role-badge is-checking" id="role-badge" hidden><span class="role-dot" aria-hidden="true"></span><span id="role-badge-text">Role · checking</span></span>
+        </div>
         <dl class="header-stats">
           <div><dt>Scenarios</dt><dd id="header-scenario-count">—</dd></div>
           <div><dt>Pareto eligible</dt><dd id="header-eligible-count">—</dd></div>
@@ -84,16 +87,19 @@
         <div class="tabbar" role="tablist" aria-label="Explorer views">
           <button class="tab is-active" id="tab-overview" role="tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview" type="button">Overview</button>
           <button class="tab" id="tab-dispatch" role="tab" aria-selected="false" aria-controls="panel-dispatch" data-tab="dispatch" tabindex="-1" type="button">Dispatch</button>
-          <button class="tab" id="tab-tradeoff" role="tab" aria-selected="false" aria-controls="panel-tradeoff" data-tab="tradeoff" tabindex="-1" type="button">Trade-off</button>
-          <button class="tab" id="tab-explore" role="tab" aria-selected="false" aria-controls="panel-explore" data-tab="explore" tabindex="-1" type="button">Explore</button>
-          <button class="tab" id="tab-map" role="tab" aria-selected="false" aria-controls="panel-map" data-tab="map" tabindex="-1" type="button">Map</button>
-          <button class="tab" id="tab-facilities" role="tab" aria-selected="false" aria-controls="panel-facilities" data-tab="facilities" tabindex="-1" type="button">Facilities</button>
           <button class="tab" id="tab-yield-curves" role="tab" aria-selected="false" aria-controls="panel-yield-curves" data-tab="yield-curves" tabindex="-1" type="button">Yield curves</button>
-          <button class="tab" id="tab-zones" role="tab" aria-selected="false" aria-controls="panel-zones" data-tab="zones" tabindex="-1" type="button">Zones</button>
+          <button class="tab" id="tab-map" role="tab" aria-selected="false" aria-controls="panel-map" data-tab="map" tabindex="-1" type="button">Map</button>
           <button class="tab" id="tab-economics" role="tab" aria-selected="false" aria-controls="panel-economics" data-tab="economics" tabindex="-1" type="button">Economics</button>
-          <button class="tab" id="tab-osecan" role="tab" aria-selected="false" aria-controls="panel-osecan" data-tab="osecan" tabindex="-1" type="button">OSeCAN Links</button>
-          <button class="tab" id="tab-run" role="tab" aria-selected="false" aria-controls="panel-run" data-tab="run" tabindex="-1" type="button">Run</button>
           <button class="tab" id="tab-inputs" role="tab" aria-selected="false" aria-controls="panel-inputs" data-tab="inputs" tabindex="-1" type="button">Inputs</button>
+          <button class="tab-more" id="tab-more" aria-haspopup="menu" aria-expanded="false" aria-controls="tab-more-menu" aria-label="More views" type="button">More</button>
+        </div>
+        <div class="tab-more-menu" id="tab-more-menu" role="menu" aria-labelledby="tab-more" hidden>
+          <button class="tab-more-item" id="tab-tradeoff" role="menuitem" aria-controls="panel-tradeoff" data-tab="tradeoff" type="button">Trade-off</button>
+          <button class="tab-more-item" id="tab-explore" role="menuitem" aria-controls="panel-explore" data-tab="explore" type="button">Explore</button>
+          <button class="tab-more-item" id="tab-facilities" role="menuitem" aria-controls="panel-facilities" data-tab="facilities" type="button">Facilities</button>
+          <button class="tab-more-item" id="tab-zones" role="menuitem" aria-controls="panel-zones" data-tab="zones" type="button">Zones</button>
+          <button class="tab-more-item" id="tab-osecan" role="menuitem" aria-controls="panel-osecan" data-tab="osecan" type="button">OSeCAN Links</button>
+          <button class="tab-more-item" id="tab-run" role="menuitem" aria-controls="panel-run" data-tab="run" type="button">Run</button>
         </div>
         <div class="tab-meta" id="tab-scenario-meta" aria-live="polite"></div>
       </div>

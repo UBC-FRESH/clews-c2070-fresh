@@ -32,6 +32,15 @@
   var CANADA_BOUNDS = [[-141, 41], [-52, 84]];
   var CANADA_FIT_OPTIONS = { padding: 34 };
   var MOBILE_RAIL_QUERY = '(max-width: 720px)';
+  var MORE_TAB_LABELS = {
+    tradeoff: 'Trade-off',
+    explore: 'Explore',
+    facilities: 'Facilities',
+    zones: 'Zones',
+    osecan: 'OSeCAN Links',
+    run: 'Run'
+  };
+  var SECONDARY_TABS = ['tradeoff', 'explore', 'facilities', 'zones', 'osecan', 'run'];
   var TEMPORAL_DEFAULT = 2050;
   var FACILITY_DATA_PATH = 'facilities/facilities.json';
   var FACILITY_MANIFEST_PATH = 'facilities/manifest.json';
@@ -693,6 +702,7 @@
     selectScenario(initialId, { silent: true });
     bindRailToggle();
     bindTabs();
+    bindMoreMenu();
     bindEconomicsSubtabs();
     activateEconomicsView('national', { silent: true });
     bindDispatchControls();
@@ -1238,12 +1248,33 @@
     state.tab = validTab(tab);
     var appShell = document.querySelector('.app-shell');
     if (appShell) appShell.classList.toggle('is-yield-focus', state.tab === 'yield-curves');
-    qsa('.tab').forEach(function (button) {
+    closeMoreMenu();
+    var moreActive = SECONDARY_TABS.indexOf(state.tab) !== -1;
+    qsa('.tab[data-tab]').forEach(function (button) {
       var active = button.getAttribute('data-tab') === state.tab;
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-selected', active ? 'true' : 'false');
       button.tabIndex = active ? 0 : -1;
       if (active && opts.focus) button.focus();
+    });
+    var moreTab = $('tab-more');
+    if (moreTab) {
+      moreTab.classList.toggle('is-active', moreActive);
+      moreTab.tabIndex = 0;
+      moreTab.textContent = moreActive ? 'More · ' + MORE_TAB_LABELS[state.tab] : 'More';
+      moreTab.setAttribute(
+        'aria-label',
+        moreActive ? 'More views, current: ' + MORE_TAB_LABELS[state.tab] : 'More views'
+      );
+      if (moreActive) moreTab.setAttribute('aria-current', 'page');
+      else moreTab.removeAttribute('aria-current');
+      if (moreActive && opts.focus) moreTab.focus();
+    }
+    qsa('.tab-more-item').forEach(function (item) {
+      var active = item.getAttribute('data-tab') === state.tab;
+      item.classList.toggle('is-active', active);
+      if (active) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
     });
     qsa('.panel').forEach(function (panel) {
       var active = panel.id === 'panel-' + state.tab;
@@ -1347,20 +1378,24 @@
   }
 
   function bindTabs() {
-    qsa('.tab').forEach(function (button) {
+    qsa('.tab[data-tab]').forEach(function (button) {
       button.addEventListener('click', function () {
         activateTab(button.getAttribute('data-tab'));
       });
+    });
+    qsa('.tab').forEach(function (button) {
       button.addEventListener('keydown', function (event) {
         if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft' && event.key !== 'Home' && event.key !== 'End') return;
         event.preventDefault();
-        var tabs = qsa('.tab');
+        var tabs = qsa('.tab').filter(function (item) { return item.offsetParent !== null; });
         var index = tabs.indexOf(button);
         if (event.key === 'ArrowRight') index = (index + 1) % tabs.length;
         if (event.key === 'ArrowLeft') index = (index - 1 + tabs.length) % tabs.length;
         if (event.key === 'Home') index = 0;
         if (event.key === 'End') index = tabs.length - 1;
-        activateTab(tabs[index].getAttribute('data-tab'), { focus: true });
+        var target = tabs[index];
+        if (!target) return;
+        activateTab(target.getAttribute('data-tab'), { focus: true });
       });
     });
     var search = $('scenario-search');
@@ -1385,6 +1420,120 @@
       var tab = link.getAttribute('data-linked-tab');
       if (tab !== 'map' && tab !== 'dispatch') return;
       activateTab(tab);
+    });
+  }
+
+  function moreMenuItems() {
+    return qsa('.tab-more-item');
+  }
+
+  function moreMenuIsOpen() {
+    var menu = $('tab-more-menu');
+    return !!(menu && !menu.hidden);
+  }
+
+  function openMoreMenu(focusIndex) {
+    var menu = $('tab-more-menu');
+    var button = $('tab-more');
+    if (!menu || !button) return;
+    menu.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    button.classList.add('is-open');
+    var items = moreMenuItems();
+    var index = typeof focusIndex === 'number' ? focusIndex : -1;
+    if (index < 0) {
+      index = items.findIndex(function (item) {
+        return item.getAttribute('data-tab') === state.tab;
+      });
+    }
+    if (index < 0) index = 0;
+    if (items[index]) items[index].focus();
+  }
+
+  function closeMoreMenu(options) {
+    var opts = options || {};
+    var menu = $('tab-more-menu');
+    var button = $('tab-more');
+    if (menu) menu.hidden = true;
+    if (button) {
+      button.setAttribute('aria-expanded', 'false');
+      button.classList.remove('is-open');
+    }
+    if (opts.returnFocus && button) button.focus();
+  }
+
+  function toggleMoreMenu() {
+    if (moreMenuIsOpen()) closeMoreMenu();
+    else openMoreMenu();
+  }
+
+  function bindMoreMenu() {
+    var button = $('tab-more');
+    var menu = $('tab-more-menu');
+    if (!button || !menu) return;
+
+    button.addEventListener('click', function (event) {
+      event.preventDefault();
+      toggleMoreMenu();
+    });
+
+    button.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        openMoreMenu(0);
+        return;
+      }
+      if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        openMoreMenu(moreMenuItems().length - 1);
+        return;
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeMoreMenu({ returnFocus: true });
+      }
+    });
+
+    menu.addEventListener('keydown', function (event) {
+      var items = moreMenuItems();
+      var index = items.indexOf(document.activeElement);
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeMoreMenu({ returnFocus: true });
+        return;
+      }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        var next = event.key === 'ArrowDown' ? index + 1 : index - 1;
+        if (next < 0) next = items.length - 1;
+        if (next >= items.length) next = 0;
+        if (items[next]) items[next].focus();
+        return;
+      }
+      if (event.key === 'Home' || event.key === 'End') {
+        event.preventDefault();
+        var edge = event.key === 'Home' ? 0 : items.length - 1;
+        if (items[edge]) items[edge].focus();
+      }
+    });
+
+    moreMenuItems().forEach(function (item) {
+      item.addEventListener('click', function () {
+        activateTab(item.getAttribute('data-tab'));
+        closeMoreMenu({ returnFocus: true });
+      });
+    });
+
+    document.addEventListener('click', function (event) {
+      if (!moreMenuIsOpen()) return;
+      if (event.target.closest && event.target.closest('#tab-more, #tab-more-menu')) return;
+      closeMoreMenu();
+    });
+
+    document.addEventListener('focusin', function (event) {
+      if (!moreMenuIsOpen()) return;
+      if (event.target.closest && event.target.closest('#tab-more, #tab-more-menu')) return;
+      closeMoreMenu();
     });
   }
 

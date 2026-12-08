@@ -350,7 +350,7 @@ def test_ui_is_lazy_static_and_wired_after_facilities() -> None:
     assert 'id="tab-yield-curves"' in html
     assert 'data-tab="yield-curves"' in html
     assert 'id="panel-yield-curves"' in html
-    assert html.index('id="tab-facilities"') < html.index('id="tab-yield-curves"') < html.index('id="tab-zones"')
+    assert html.index('id="tab-yield-curves"') < html.index('id="tab-more"') < html.index('id="tab-more-menu"')
     assert html.index('id="panel-facilities"') < html.index('id="panel-yield-curves"') < html.index('id="panel-zones"')
     panel = html[html.index('id="panel-yield-curves"') : html.index('id="panel-zones"')]
     for control in (
