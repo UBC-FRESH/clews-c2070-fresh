@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-store, max-age=0">
+  <meta http-equiv="Pragma" content="no-cache">
+  <link rel="icon" href="data:,">
+  <title>Full-BC yield layer — final coverage review — Forest Ledger</title>
+  <meta name="description" content="Read-only review of the final full-BC RYSC yield layer: 1,647 demand keys, 4,240,756 eligible polygons and 47,523,330.7 ha. All 1,647 keys (100.0000% of area) carry a 485-base, 9-TSA, or demand-key RYSC curve; 0 keys remain no_rysc_source. 37 IMA/BG keys use a same-TSA adjacent-BEC catalogue CMAI-age target, not a donor curve.">
+  <link rel="stylesheet" href="vendor/fonts.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="tsa08-estate-join.css">
+  <style>
+    .v310-hero-mark {
+      display: inline-block;
+      margin-left: 10px;
+      padding: 4px 8px;
+      border: 1px solid rgba(243, 234, 215, 0.32);
+      color: rgba(243, 234, 215, 0.78);
+      font-family: var(--mono);
+      font-size: 0.56rem;
+      font-style: normal;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      line-height: 1.4;
+      text-transform: uppercase;
+      vertical-align: middle;
+    }
+    .v310-table-wrap {
+      max-height: 430px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      background: rgba(255, 253, 247, 0.55);
+    }
+    .v310-defs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .v310-def {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      background: rgba(255, 253, 247, 0.56);
+    }
+    .v310-def strong {
+      display: block;
+      color: var(--pine-800);
+      font-family: var(--display);
+      font-size: 0.95rem;
+      font-weight: 560;
+    }
+    .v310-def span {
+      display: block;
+      margin-top: 4px;
+      color: var(--ink-soft);
+      font-size: 0.72rem;
+      line-height: 1.5;
+    }
+    .v310-downloads {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+    .v310-downloads a {
+      color: var(--rust-dark);
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      letter-spacing: 0.03em;
+      text-underline-offset: 3px;
+    }
+    .v310-downloads a:hover { color: var(--rust); }
+    .vri-subhead {
+      margin: 18px 0 2px;
+      color: var(--pine-800);
+      font-family: var(--display);
+      font-size: 1.05rem;
+      font-weight: 560;
+    }
+    .vri-table-wrap { max-height: 360px; margin-top: 8px; }
+    .vri-table-wrap--short { max-height: none; }
+    .vri-table { font-size: 0.66rem; line-height: 1.35; }
+    .vri-table th,
+    .vri-table td { padding: 5px 7px; }
+    .vri-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--card-warm);
+    }
+    .vri-table tbody tr { cursor: default; }
+    .vri-code {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.54rem;
+      letter-spacing: 0.01em;
+    }
+    .review-panel .vri-footnote {
+      margin-top: 6px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.56rem;
+      line-height: 1.55;
+    }
+    .review-panel .vri-basis {
+      margin-top: 10px;
+      padding: 10px 13px;
+      border: 1px solid #d7a17e;
+      border-left: 5px solid var(--rust);
+      background: linear-gradient(90deg, rgba(169, 79, 49, 0.1), rgba(251, 246, 233, 0.86));
+      color: #4b2416;
+      font-size: 0.78rem;
+      line-height: 1.55;
+    }
+    @media (max-width: 1050px) {
+      .v310-defs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .v310-defs { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .final-explorer {
+      position: relative;
+      overflow: hidden;
+      border-top: 3px solid var(--pine-700);
+      animation: final-explorer-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+    .final-explorer::after {
+      content: "";
+      position: absolute;
+      right: -90px;
+      bottom: -150px;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(217, 138, 43, 0.16), transparent 68%);
+      pointer-events: none;
+    }
+    .final-explorer > * { position: relative; z-index: 1; }
+    .final-explorer-intro { max-width: 96ch; }
+    .final-controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(180px, 260px);
+      gap: 12px;
+      margin-top: 15px;
+    }
+    .final-field { display: flex; flex-direction: column; gap: 5px; }
+    .final-field label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.52rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .final-field label span {
+      color: var(--rust-dark);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .final-field select {
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 34px 9px 11px;
+      border: 1px solid var(--line-strong);
+      border-radius: 2px;
+      background-color: var(--white);
+      background-image:
+        linear-gradient(45deg, transparent 50%, var(--pine-700) 50%),
+        linear-gradient(135deg, var(--pine-700) 50%, transparent 50%),
+        linear-gradient(180deg, var(--white), var(--card-warm));
+      background-position: calc(100% - 17px) 18px, calc(100% - 12px) 18px, 0 0;
+      background-size: 5px 5px, 5px 5px, 100% 100%;
+      background-repeat: no-repeat;
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      line-height: 1.35;
+      appearance: none;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+    .final-field select:hover { border-color: var(--pine-600); }
+    .final-key-hint {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.54rem;
+      letter-spacing: 0.03em;
+      line-height: 1.45;
+    }
+    .final-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.72fr);
+      gap: 14px;
+      margin-top: 14px;
+      align-items: stretch;
+    }
+    .final-chart-card {
+      margin: 0;
+      border: 1px solid var(--line-strong);
+      background: linear-gradient(160deg, rgba(255, 253, 247, 0.96), rgba(247, 239, 221, 0.82));
+      box-shadow: var(--shadow-soft);
+    }
+    .final-chart { width: 100%; height: 430px; }
+    .final-chart-card figcaption {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 12px 10px;
+      border-top: 1px dashed rgba(184, 165, 126, 0.6);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.54rem;
+      letter-spacing: 0.02em;
+      line-height: 1.45;
+    }
+    .final-chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+      color: var(--ink-soft);
+    }
+    .final-chart-legend i {
+      display: inline-block;
+      width: 20px;
+      height: 0;
+      border-top: 2px dashed #8b8f8a;
+    }
+    .final-chart-legend i.is-chosen { border-top: 2.4px solid #1f5f8b; }
+    .final-chart-legend i.is-scaled { border-top: 2px solid #2a7f62; }
+    .final-chart-legend i.is-j { border-top: 2px dashed #e0761f; }
+    .final-meta-card {
+      display: flex;
+      flex-direction: column;
+      padding: 14px 15px;
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--amber);
+      background: linear-gradient(180deg, rgba(255, 253, 247, 0.96), rgba(246, 223, 180, 0.18));
+      box-shadow: var(--shadow-card);
+    }
+    .final-meta-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .final-meta-source {
+      display: inline-block;
+      padding: 3px 7px;
+      border: 1px solid var(--pine-600);
+      background: var(--pine-800);
+      color: var(--paper);
+      font-family: var(--mono);
+      font-size: 0.5rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .final-meta-polygons {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.54rem;
+    }
+    .final-meta-key {
+      margin-top: 9px;
+      color: var(--pine-800);
+      font-family: var(--display);
+      font-size: 1.02rem;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+    }
+    .final-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      margin: 12px 0 0;
+      border: 1px solid rgba(184, 165, 126, 0.55);
+      background: rgba(184, 165, 126, 0.45);
+    }
+    .final-meta-grid > div { padding: 8px 9px; background: rgba(255, 253, 247, 0.94); }
+    .final-meta-grid dt {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.47rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .final-meta-grid dd {
+      margin: 2px 0 0;
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .final-ratio { margin-top: auto; padding-top: 12px; }
+    .final-ratio-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.5rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .final-ratio-head strong {
+      color: var(--rust-dark);
+      font-family: var(--display);
+      font-size: 1.15rem;
+      font-weight: 580;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+    .final-ratio-bar {
+      position: relative;
+      height: 7px;
+      margin-top: 7px;
+      border: 1px solid rgba(184, 165, 126, 0.7);
+      background: rgba(255, 253, 247, 0.8);
+      overflow: hidden;
+    }
+    .final-ratio-fill {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, var(--teal), var(--amber));
+      transition: width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .final-ratio-fill[data-state="below"] { background: linear-gradient(90deg, var(--rust), var(--amber)); }
+    .final-ratio-fill[data-state="above"] { background: linear-gradient(90deg, var(--teal), var(--pine-600)); }
+    .final-ratio-bar i {
+      position: absolute;
+      top: -1px;
+      bottom: -1px;
+      left: 50%;
+      width: 1px;
+      background: var(--rust-dark);
+      opacity: 0.65;
+    }
+    .final-ratio-scale {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.46rem;
+    }
+    .final-ratio-diagnostic {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.52rem;
+    }
+    .final-ratio-diagnostic strong {
+      color: var(--ink);
+      font-weight: 560;
+      font-variant-numeric: tabular-nums;
+    }
+    .final-note {
+      margin-top: 11px;
+      padding-top: 9px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.68rem;
+      line-height: 1.55;
+    }
+    .final-note strong { color: var(--ink-soft); }
+    .final-meta-card.is-updating { animation: final-meta-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    @keyframes final-explorer-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: none; }
+    }
+    @keyframes final-meta-in {
+      from { opacity: 0.55; transform: translateY(4px); }
+      to { opacity: 1; transform: none; }
+    }
+    @media (max-width: 1000px) {
+      .final-workspace { grid-template-columns: minmax(0, 1fr); }
+      .final-meta-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 700px) {
+      .final-controls { grid-template-columns: minmax(0, 1fr); }
+      .final-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .final-chart { height: 360px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .final-explorer,
+      .final-meta-card.is-updating { animation: none; }
+      .final-ratio-fill { transition: none; }
+    }
+  </style>
+</head>
+<body class="review-page">
+  <a class="skip-link" href="#v310-main">Skip to the full-BC yield layer review</a>
+
+  <header class="review-hero">
+    <div class="review-hero-inner">
+      <div>
+        <p class="eyebrow">UBC FRESH · CLEWS-C2070 · BC yield layer</p>
+        <h1>Full-BC <em>yield layer</em><span class="v310-hero-mark">final coverage review</span></h1>
+        <p class="review-deck">Final BC RYSC yield layer: 1,647 demand keys, 4,240,756 eligible polygons, 47,523,330.7 ha. All 1,647 keys (47,523,330.7 ha, 100.0000%) carry a 485-base, 9-TSA, demand-key, or local H4 tile RYSC curve; 0 keys remain no_rysc_source. 37 IMA/BG keys use a same-TSA adjacent-BEC catalogue CMAI-age target; the donor curve is not a backend. Review only; the live site is unchanged.</p>
+      </div>
+      <div class="review-hero-side">
+        <a class="review-back" href="index.html#yield-curves">← Back to live portal</a>
+        <p class="review-release">1,647 keys · 47,523,330.7 ha · 0 no-source keys</p>
+        <p class="review-source">893 RYSC curves · 0 VDYP donors · 598 referenced curves</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="review-main" id="v310-main">
+    <section class="review-warning" role="note">
+      <strong>Review only</strong>
+      <p>This page reviews the final full-BC RYSC yield layer. It is not a new live default and does not replace the existing live site or any model output. Curves come only from the frozen 485-curve v3.10 base, the 221 missing-TSA curves, the 186 demand-key no-source build curves, and the local H4 tile PINU.CON curve (no BEC field). Every backend is a published RSYC volume equation; no VDYP donor or invented curve is used. The linked TSA 08 join is a pilot validation sample; it is not a full BC estate join.</p>
+    </section>
+
+    <section class="tsa-stats" aria-label="Final full-BC yield layer headline numbers">
+      <div class="tsa-stat">
+        <span>Demand keys</span>
+        <strong>1,647</strong>
+        <small>0 uncovered</small>
+      </div>
+      <div class="tsa-stat">
+        <span>Eligible polygons</span>
+        <strong>4,240,756</strong>
+        <small>4,240,756 RYSC-assigned · 0 no source</small>
+      </div>
+      <div class="tsa-stat">
+        <span>Eligible area</span>
+        <strong>47,523,330.7 ha</strong>
+        <small>100.0000% RYSC-assigned</small>
+      </div>
+      <div class="tsa-stat">
+        <span>No RYSC source</span>
+        <strong>0 keys</strong>
+        <small>0.0 ha · no explicit gaps</small>
+      </div>
+      <div class="tsa-stat">
+        <span>RYSC curves</span>
+        <strong>893</strong>
+        <small>485 base + 221 9-TSA + 186 no-source build + 1 local H4 · 0 VDYP donors</small>
+      </div>
+      <div class="tsa-stat">
+        <span>Tile-exact</span>
+        <strong>60.89%</strong>
+        <small>28,934,974.3 ha · 638 keys</small>
+      </div>
+    </section>
+
+    <section class="review-panel tsa-section" id="vri-final-coverage" aria-label="Final full-BC coverage">
+      <p class="review-kicker">Final full-BC RYSC coverage · demand keys</p>
+      <h2>Final full-BC RYSC coverage — 100.00%</h2>
+      <p><strong>All 1,647 of 1,647 demand keys</strong> carry an RYSC curve, covering <strong>4,240,756 of 4,240,756 eligible polygons</strong> and <strong>47,523,330.7 of 47,523,330.7 ha</strong> (100.0000%). <strong>0 keys remain no_rysc_source.</strong> 37 IMA/BG keys use a same-TSA adjacent-BEC donor catalogue CMAI-age target; only the target age is borrowed and the key's own RSYC equation remains the backend, so no donor curve fills a gap. This is a read-only assignment layer; it does not change the live BC default or any model output.</p>
+
+      <section class="tsa-stats" aria-label="Final full-BC coverage headline numbers">
+        <div class="tsa-stat">
+          <span>Demand keys</span>
+          <strong>1,647/1,647</strong>
+          <small>0 no RYSC source</small>
+        </div>
+        <div class="tsa-stat">
+          <span>Eligible polygons</span>
+          <strong>4,240,756</strong>
+          <small>4,240,756 assigned · 0 no source</small>
+        </div>
+        <div class="tsa-stat">
+          <span>Eligible area</span>
+          <strong>47,523,330.7 ha</strong>
+          <small>100.0000% RYSC-assigned</small>
+        </div>
+        <div class="tsa-stat">
+          <span>No RYSC source</span>
+          <strong>0 keys</strong>
+          <small>0.0 ha · no explicit gaps</small>
+        </div>
+        <div class="tsa-stat">
+          <span>RYSC curves</span>
+          <strong>893/893</strong>
+          <small>485 base + 221 9-TSA + 186 no-source build + 1 local H4</small>
+        </div>
+        <div class="tsa-stat">
+          <span>Stocked VRI subset</span>
+          <strong>1,514 keys</strong>
+          <small>35,310,229.8 ha · 74.3008% of eligible area</small>
+        </div>
+      </section>
+
+      <p><strong>Stocked-subset comparison:</strong> 1,514 of 1,647 keys contain polygons with BASAL_AREA ≥ 15 m²/ha and CROWN_CLOSURE ≥ 30%; the other 133 keys are entirely sparse/non-stocked on the VRI and have no stocked ratio. 155 keys / 109 curves have a stocked-subset VRI ratio above 2. This is the primary comparison. The whole-key ratio is retained only as a sparse-stand diagnostic because it mixes fully stocked potential curves with non-stocked VRI polygons.</p>
+      <p><strong>No stocked subset (133 keys):</strong> these keys carry <code>stocked_status=no_stocked_subset</code> and a null <code>stocked_ratio</code> (not 0). The explorer shows <strong>No stocked subset; stand-level scaled curve only.</strong> and does not display a stocked ratio for them; the all-eligible whole-key diagnostic and the WS4/estate stocking-scaled curve remain visible.</p>
+
+      <h3 class="vri-subhead">9-TSA VRI gap layer (separate)</h3>
+      <p>The nine missing TSAs leave <strong>51,200 eligible VRI rows / 455,143.2 ha</strong> unmatched by the 221-row VDYP catalogue. A separate gap build inventories <strong>262 tile|BEC|species-group keys</strong>: <strong>239 keys / 50,685 rows / 450,318.6 ha</strong> resolve with a published raw RSYC model, the 485 front/J/s construction and the PSP 12.5 cm net stand scaler; <strong>23 keys / 515 rows / 4,824.6 ha</strong> remain explicitly <code>no_rysc_source</code> (<code>no_rysc_target</code>, IMA/BG/BAFA or raw CMAI below 20) with no VDYP or donor curve invented. This coverage/gap layer does not change the 1,647-key payload or its 598 curves. <a href="public/bc_nine_tsa_gap_summary.json">bc_nine_tsa_gap_summary.json</a> · <a href="public/bc_vri_final_coverage.json">bc_vri_final_coverage.json</a>.</p>
+
+      <h3 class="vri-subhead">Source mix by area</h3>
+      <p>All 47,523,330.7 eligible hectares by RYSC source label. <strong>tile_exact</strong> is a same tile + BEC species or group curve; <strong>cross_tile_exact</strong> and <strong>cross_tile_group</strong> use the same BEC in another tile. Every key has a curve; there are no <strong>no_rysc_source</strong> gaps.</p>
+      <div class="v310-table-wrap vri-table-wrap vri-table-wrap--short">
+        <table class="tsa-table vri-table">
+          <thead>
+            <tr><th>Source group</th><th>Area ha</th><th>Share</th></tr>
+          </thead>
+          <tbody>
+            <tr class="is-emphasis"><td><strong>tile_exact</strong><br><span class="vri-code">same tile + BEC · 638 keys · 60.8858% of area</span></td><td class="num">28,934,974.3</td><td class="num">60.89%</td></tr>
+            <tr><td><strong>cross_tile_exact</strong><br><span class="vri-code">same BEC + exact species · 320 keys</span></td><td class="num">5,204,915.5</td><td class="num">10.95%</td></tr>
+            <tr><td><strong>cross_tile_group</strong><br><span class="vri-code">same BEC + group · 689 keys</span></td><td class="num">13,383,440.9</td><td class="num">28.16%</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="vri-basis" role="note">
+        Tile-exact = 60.89% (638 keys). Cross-tile exact = 10.95% (320 keys); cross-tile group = 28.16% (689 keys). The RYSC share is 100.0000%. 0 keys remain no_rysc_source. The 37 IMA/BG donor-target keys use a same-TSA adjacent-BEC catalogue CMAI age; the donor curve is not a backend.
+      </div>
+
+      <p class="vri-footnote">Validation: 893 RYSC curves (485 base + 221 9-TSA + 186 no-source build + 1 local H4) · 0 VDYP donor curves · 598 referenced curves · 1,647/1,647 keys assigned · 0 keys / 0.0 ha no RYSC source · 37 IMA/BG donor-target keys.</p>
+
+      <div class="v310-downloads">
+        <a href="public/bc_vri_final_coverage.json">bc_vri_final_coverage.json · final coverage and source mix</a>
+      </div>
+    </section>
+
+    <section class="review-panel tsa-section final-explorer" id="final-layer-explorer" data-chart-build="final-20261206g" aria-label="Final-layer curve explorer">
+      <p class="review-kicker">Final layer · curve explorer</p>
+      <h2>Final-layer curve explorer</h2>
+      <p class="final-explorer-intro">All 1,647 demand keys are tied to a final chosen RYSC curve; 0 are flagged no_rysc_source. Pick a key to see the 200-year volume curve, the CMAI marker, the stocked-subset VRI comparison, and the RYSC source label behind it.</p>
+
+      <div class="final-controls">
+        <div class="final-field">
+          <label for="final-key">Demand key <span id="final-key-count">1,647 keys</span></label>
+          <select id="final-key" aria-label="Demand key"></select>
+        </div>
+        <div class="final-field">
+          <label for="final-source-filter">Source label</label>
+          <select id="final-source-filter" aria-label="Filter demand keys by source label"></select>
+        </div>
+      </div>
+      <p class="final-key-hint" id="final-key-hint">Keys: ←/→ or J/K previous/next · Home/End first/last</p>
+
+      <div class="final-workspace">
+        <figure class="final-chart-card">
+          <div class="final-chart" id="final-curve-chart" role="img" aria-label="Raw RSYC backend and chosen final volume by stand age for the selected final-layer curve"></div>
+          <figcaption>
+            <span id="final-chart-caption">Loading final-layer curves…</span>
+            <span class="final-chart-legend" id="final-chart-legend"><i aria-hidden="true"></i><i class="is-chosen" aria-hidden="true"></i><i class="is-scaled" aria-hidden="true"></i><i class="is-j" aria-hidden="true"></i>Raw RSYC backend (dashed) vs chosen final (solid) vs stocking-scaled (green); J, CMAI, stocked-VRI, WS4-rotation and mean-VRI markers.</span>
+          </figcaption>
+        </figure>
+
+        <aside class="final-meta-card" id="final-meta" aria-live="polite" aria-label="Selected key metadata">
+          <div class="final-meta-top">
+            <span class="final-meta-source" id="final-meta-source">—</span>
+            <span class="final-meta-polygons" id="final-meta-polygons">—</span>
+          </div>
+          <p class="final-meta-key" id="final-meta-key">—</p>
+          <dl class="final-meta-grid">
+            <div><dt>Area</dt><dd id="final-meta-area">—</dd></div>
+            <div><dt>CMAI age</dt><dd id="final-meta-cmai-age">—</dd></div>
+            <div><dt>CMAI value</dt><dd id="final-meta-cmai-value">—</dd></div>
+            <div><dt>Stocked area</dt><dd id="final-meta-stocked-pct">—</dd></div>
+            <div><dt>Stocked median age</dt><dd id="final-meta-stocked-age">—</dd></div>
+            <div><dt>Stocked median volume</dt><dd id="final-meta-stocked-volume">—</dd></div>
+            <div><dt>Curve at stocked age</dt><dd id="final-meta-stocked-curve">—</dd></div>
+            <div><dt>High-volume ratio</dt><dd id="final-meta-high-volume">—</dd></div>
+            <div><dt>Sparse share</dt><dd id="final-meta-sparse-share">—</dd></div>
+            <div><dt>VRI mean age (all)</dt><dd id="final-meta-vri-age">—</dd></div>
+            <div><dt>VRI mean volume (all)</dt><dd id="final-meta-vri-volume">—</dd></div>
+            <div><dt>Curve at mean VRI age</dt><dd id="final-meta-curve-at-vri">—</dd></div>
+            <div><dt>Level/stocking factor · area mean</dt><dd id="final-meta-stocking-factor">—</dd></div>
+            <div><dt>Scaled curve at VRI age</dt><dd id="final-meta-scaled-curve">—</dd></div>
+            <div><dt>Scaled merch at VRI age</dt><dd id="final-meta-scaled-merch-vri">—</dd></div>
+            <div><dt>Scaled merch at WS4 rotation</dt><dd id="final-meta-scaled-merch-rotation">—</dd></div>
+            <div><dt>WS4 rotation age</dt><dd id="final-meta-rotation-age">—</dd></div>
+          </dl>
+          <div class="final-ratio">
+            <div class="final-ratio-head"><span>Curve / VRI stocked ratio · primary</span><strong id="final-meta-stocked-ratio">—</strong></div>
+            <div class="final-ratio-bar" aria-hidden="true"><span class="final-ratio-fill" id="final-stocked-ratio-fill"></span><i></i></div>
+            <div class="final-ratio-scale"><span>0</span><span>1 ×</span><span>2 ×</span></div>
+            <p class="final-ratio-diagnostic"><span>Whole-key mean ratio · sparse diagnostic</span><strong id="final-meta-ratio">—</strong></p>
+          </div>
+        </aside>
+      </div>
+
+      <p class="final-note"><strong>Reading the explorer:</strong> Curves are shown by source label. tile_exact, cross_tile_exact and cross_tile_group are RYSC assignments; every key has a curve and there are no no_rysc_source gaps.</p>
+      <p class="final-note"><strong>Stocked VRI comparison (primary):</strong> the stocked subset is BASAL_AREA ≥ 15 m²/ha and CROWN_CLOSURE ≥ 30% over the eligible VRI 2025 polygons in the key. Age and volume are unweighted polygon medians; the ratio is the chosen curve at the stocked median age divided by the stocked median LIVE_STAND_VOLUME_125. The curves describe fully stocked potential on a 7.5 cm whole-stem gross basis, while VRI volume is net merchantable 12.5 cm, so a stocked ratio near 1 is the like-for-like target rather than an exact validation. The ratio bar saturates at 2×; the printed ratio is unclipped.</p>
+      <p class="final-note"><strong>Whole-key ratio (sparse diagnostic):</strong> the area-weighted mean age and mean volume over all eligible VRI polygons are retained for diagnostics only. Non-stocked and sparse stands depress the whole-key volume, so the whole-key ratio overstates the curve/VRI gap and is not the primary comparison. A mean age outside 1–200 is evaluated at the nearest curve endpoint, never extrapolated. Where a preserved key carries more than one old curve UID, the explorer shows the curve covering the largest area.</p>
+      <p class="final-note"><strong>Stocking scaler (accepted Option A):</strong> Scaled by per-stand stocking. Accepted Option A: stand-level calibration in WS4; raw RSYC curve exact; extends to provinces with VRI but no PSP/curve data. The factor is a stand-level level/stocking factor: VRI net merchantable 12.5 cm volume divided by the curve net merchantable 12.5 cm volume at the VRI age, bounded 0–10. It can exceed 2 where the RSYC curve is below the observed VRI; the raw curve is not refit. Curve total 7.5 cm whole-stem gross is converted to 12.5 cm net with the observed BC PSP <code>VHA_DWB_LIV(12.5) / VHA_WSV_LIV(7.5)</code> ratio by species group and volume class (30 cm stump, 10 cm top DIB, net of decay/waste/breakage). The ratio is a basis conversion, not a yield calibration.</p>
+      <p class="vri-footnote">chart build final-20261206g</p>
+
+      <div class="v310-downloads">
+        <a href="public/data/yield_curves/final_bc_layer.json?v=final-20261206g">final_bc_layer.json · 1,647 keys · 598 referenced curves · stocked VRI + stocking-scaled fields</a>
+      </div>
+    </section>
+
+    <section class="review-panel tsa-section" id="final-visual-diagnostics" aria-label="Final-layer visual diagnostics">
+      <p class="review-kicker">Visual diagnostics · defects retained</p>
+      <h2>Visual diagnostics</h2>
+      <p>Completeness is not a quality claim. The current 598-curve screen retains <strong>15 straight/linear</strong> curves (14 preserved v3.10 base, 1 9-TSA, 0 no-source, so no rebuild), <strong>109 curves with a stocked-subset VRI ratio &gt; 2</strong> (155 keys; 1,514 keys have a stocked subset and 133 do not; 7 of the 109 are curves whose stocked evidence sits on keys that did not exceed 2 on the whole-key mean ratio), <strong>200 curves with J = 200</strong> (232 with J &gt; 180; the 200 are marked <code>front_at_200</code>), and <strong>131 shared-shape curves in 57 exact groups</strong> (largest group 6 v3.10 curves). The 133 no-stocked keys carry <code>stocked_status=no_stocked_subset</code> with a null stocked ratio; they are excluded from the stocked-ratio screen and are not counted as zero. The old whole-key ratio &gt; 2 screen of 200 curves reclassifies to <strong>36 <code>curve_high</code></strong>, <strong>52 <code>sparse_stand</code></strong>, <strong>14 <code>vri_low_volume</code></strong>, and <strong>98 no longer above 2</strong> on the stocked comparison; only <strong>31 of the old 54 <code>curve_high</code></strong> remain <code>curve_high</code>. No curve was refit or deleted for this diagnostic pass.</p>
+      <p><strong>Accepted Option A, not a defect:</strong> the raw-curve ratios above and the stand-level factor tail (area-weighted median 1.55; 36.6% of area above 2 and 18.4% above 3) are diagnostics of the raw RSYC curve level, not WS4 errors. The accepted calibration is applied in the WS4/estate only; the raw RSYC curve stays exact, and scaled/VRI is 0.993 at the VRI age. Because the scaler uses observed VRI volume instead of province-specific curve fitting, it extends to other Canadian provinces with VRI but no PSP/curve data.</p>
+      <h3 class="vri-subhead">Factor &gt; 2 monitoring by species group</h3>
+      <p>Area-weighted stocking-factor distribution over all 4,240,756 eligible polygons. The full 101-cell species-group × BEC table is in <code>stocking_summary.json</code> and <code>REPORT_stocking.md</code>; this compact view aggregates over BEC. Factors above 2 are accepted calibration, not a curve defect.</p>
+      <div class="v310-table-wrap vri-table-wrap">
+        <table class="tsa-table vri-table">
+          <thead>
+            <tr><th>Species group</th><th>Area ha</th><th>Mean</th><th>Median</th><th>p10</th><th>p90</th><th>&gt;2</th><th>&gt;3</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>conifer_mixed</strong></td><td class="num">12,796,425.9</td><td class="num">1.9018</td><td class="num">1.4326</td><td class="num">0.4033</td><td class="num">3.7337</td><td class="num">32.79%</td><td class="num">15.33%</td></tr>
+            <tr><td><strong>deciduous</strong></td><td class="num">4,926,240.9</td><td class="num">3.0291</td><td class="num">2.2910</td><td class="num">0.8345</td><td class="num">6.6445</td><td class="num">57.76%</td><td class="num">34.33%</td></tr>
+            <tr><td><strong>fir</strong></td><td class="num">8,139,610.9</td><td class="num">1.6878</td><td class="num">1.3669</td><td class="num">0.4421</td><td class="num">2.9860</td><td class="num">27.72%</td><td class="num">9.84%</td></tr>
+            <tr><td><strong>larch</strong></td><td class="num">488,086.3</td><td class="num">1.4779</td><td class="num">1.1119</td><td class="num">0.1806</td><td class="num">2.7313</td><td class="num">15.75%</td><td class="num">9.14%</td></tr>
+            <tr><td><strong>pine</strong></td><td class="num">7,885,976.4</td><td class="num">2.1649</td><td class="num">1.5280</td><td class="num">0.4529</td><td class="num">4.6798</td><td class="num">36.82%</td><td class="num">20.32%</td></tr>
+            <tr><td><strong>spruce</strong></td><td class="num">13,250,354.7</td><td class="num">2.0696</td><td class="num">1.6007</td><td class="num">0.4396</td><td class="num">4.1355</td><td class="num">38.49%</td><td class="num">19.86%</td></tr>
+            <tr><td><strong>unmapped</strong></td><td class="num">36,635.6</td><td class="num">0.9265</td><td class="num">0.5082</td><td class="num">0.1364</td><td class="num">1.7387</td><td class="num">8.03%</td><td class="num">4.88%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="vri-footnote">Full human inspection: <code>tmp/bc_all/vri_full_join/final/panels_rysc/PANELS.md</code> · full classification: <code>tmp/bc_all/vri_full_join/final/panels_rysc/DEFECT_CLASSIFICATION.md</code>.</p>
+    </section>
+
+    <section class="review-panel tsa-section" aria-label="How the final layer is built">
+      <p class="review-kicker">Build method</p>
+      <h2>How the final layer is built</h2>
+      <p>The final layer uses the RYSC hierarchy, then stops:</p>
+      <div class="v310-defs">
+        <div class="v310-def"><strong>1 · Tile exact</strong><span>Same tile + BEC + exact species; 638 keys and 28,934,974.3 ha (60.89%) in total with the group path. The H4/SBPS pine keys use the local tile-level PINU.CON curve with no BEC field.</span></div>
+        <div class="v310-def"><strong>2 · Tile exact group</strong><span>Same tile + BEC + species group, labelled species_group_model; never an invented species match.</span></div>
+        <div class="v310-def"><strong>3 · Cross-tile exact</strong><span>Same BEC + exact species in another tile; 320 keys and 5,204,915.5 ha (10.95%).</span></div>
+        <div class="v310-def"><strong>4 · Cross-tile group</strong><span>Same BEC + species group in another tile; 689 keys and 13,383,440.9 ha (28.16%).</span></div>
+        <div class="v310-def"><strong>5 · IMA/BG donor target</strong><span>37 keys / 25,994.6 ha use a same-TSA adjacent-BEC catalogue CMAI age; only the age is borrowed and the key's own RSYC equation remains the backend. No VDYP donor curve is invented.</span></div>
+      </div>
+      <p class="vri-footnote">893 RYSC curves: 485 base + 221 9-TSA + 186 no-source build + 1 local H4 · 0 VDYP donors · 598 referenced curves · 37 IMA/BG donor-target keys.</p>
+    </section>
+
+    <footer class="review-footer">
+      <p>Full-BC RYSC yield layer · read-only review · 1,647 demand keys · 1,647 RYSC-assigned · 0 no-source keys (0.0 ha) · the existing live site is unchanged.</p>
+      <p><a href="index.html#yield-curves">Return to live yield curves</a> · <a href="tsa08-estate-join.html#v310">TSA 08 pilot join (validation sample)</a></p>
+    </footer>
+  </main>
+
+  <script src="vendor/echarts.min.js"></script>
+  <script src="final-bc-layer.js?v=final-20261206g"></script>
+</body>
+</html>

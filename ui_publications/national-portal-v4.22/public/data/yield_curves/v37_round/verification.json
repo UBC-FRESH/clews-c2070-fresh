@@ -1,0 +1,62 @@
+{
+ "artifact": "bc_v37_round_full_485",
+ "status": "verified",
+ "runtime_seconds": 7.843191519961692,
+ "n_curves": 485,
+ "n_cmai_exact": 485,
+ "n_zero_2_20_24": 485,
+ "n_raw_preserved": 485,
+ "n_front_c2": 485,
+ "n_corner_free": 485,
+ "n_v200_fail": 164,
+ "n_decline_fail": 53,
+ "n_total_infl_gt3": 16,
+ "window_counts": {
+  "5": 485
+ },
+ "max_jerk_ratio": 0.4684169872304651,
+ "max_c2_gap": 0.0,
+ "mismatches": {
+  "curve_shape": [],
+  "raw_preserved": [],
+  "cmai": [],
+  "zero": [],
+  "c2": [],
+  "front": [],
+  "cap": [],
+  "jerk": []
+ },
+ "mismatch_count": 0,
+ "input_hashes": {
+  "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/ui/public/data/yield_curves/province/BC.json": "46c603a1e8440c399418fc4ffb35a5c3e0e78be97646ad7f53b7a69538142a54",
+  "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/bc_all/v3/v36_c2/v36_curves.json": "6f2de41d118676bfad59e9a7c7eb6667b7783c65a39226b0e1ca57ec19fda153",
+  "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/bc_all/v3/v37_round/v37_curves.json": "57258955461a7257ad72f3fcfa97039ce92d3666ae5a145786b5a2babdcdc043",
+  "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/bc_all/v3/v37_round/metrics.csv": "bc60c322462997bc608d267f30b38738c1b4460a52ac2012d75ce00f91eb6a4e"
+ },
+ "output_files": [
+  "10_build.py",
+  "20_report.py",
+  "40_verify.py",
+  "REPORT.md",
+  "backend_conflicts.csv",
+  "build.log",
+  "build_summary.json",
+  "inflection_summary.csv",
+  "lib_v37.py",
+  "metrics.csv",
+  "plots/backend_preservation.png",
+  "plots/curvature_rate.png",
+  "plots/hard_cases.png",
+  "plots/inflection_histogram.png",
+  "plots/transition_examples.png",
+  "plots/window_sweep.png",
+  "v37_curves.json",
+  "verification.json"
+ ],
+ "n_output_files": 18,
+ "report_bytes": 6881,
+ "ruff": "pass",
+ "py_compile": "pass",
+ "ruff_output": "All checks passed!",
+ "py_compile_output": ""
+}

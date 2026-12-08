@@ -1,0 +1,4 @@
+label,n,strict,plausible,c1,c2,v200_pass,decline,raw_identical,status
+v3.6 C2 one-year patch,485,413,407,485,485,429,432,0,one-year corner comparator
+v3.4 global refit,485,475,432,,,475,485,0,whole-curve refit comparator
+v3.7 rounded transition,485,313,308,485,485,321,432,0,built v3.7 rounded transition
