@@ -6,7 +6,7 @@
 | Parent issue | #43 (open) |
 | Branch | `feature/p10-national-estate-supply-grade` |
 | Base | `feature/national-block-estate-v1` at `8cec5e1` |
-| Status | activated 2026-12-08; P10.1 implemented and re-run (exit criteria partly met — maintainer decision open); P10.2 first half implemented 2026-12-08 (backbone G2 and G1 decision records written as **proposed**, per-block land-base filter built and joined to the block frame) — **not closed** |
+| Status | activated 2026-12-08; P10.1 implemented and re-run (exit criteria partly met — maintainer decision open); P10.2 **second half implemented 2026-12-08** (the annualization rule is implemented on the block frame and the estate is re-run under both backbone decisions at 100/119/150 Mm³/yr on both screen cases; both decision records remain **proposed**) — **not closed** |
 | Child issues | P10.1 #44, P10.2 #45 (native sub-issues of #43) |
 | Predecessor | four unmerged national estate branches (see §9) |
 | Governing decisions | G1 (national AAC and annualization) and G2 (THLB and operability) in `planning/national-rsyc-backbone.md`; decision records `notes/adr/0011-p10-g2-land-base.md` (backbone G2) and `notes/adr/0012-p10-g1-aac-annualization.md` (backbone G1), both **proposed — requires maintainer approval** |
@@ -80,6 +80,31 @@ G1 and G2 are undecided in `planning/national-rsyc-backbone.md`:
 Both are decisions, not acquisition wishes. The model can proceed with explicit
 flags, but it cannot publish a national supply total until G1 and G2 are decided.
 
+#### Annualization result (2026-12-08, diagnostic only)
+
+The WS4 whole-block scheduler is applied unchanged to the **eligible** blocks of
+the P10 estate. The harvest unit is a whole block and the harvested area of that
+block is its eligible land-base area; the yield layer is the P10.1 composed
+curve, rebuilt from the published inputs and verified against
+`national_rsyc_block_estate_v2` to 1.064e-12 m³/ha over 1,984,017 blocks.
+
+| screen case | level | target (Mm³/yr) | annual mean (Mm³/yr) | shortfall (Mm³/yr) | harvest events | unique blocks |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `v3_core30` | 100m | 100.00 | 87.18 | 12.82 | 419,340 | 394,121 |
+| `v3_core30` | 119m | 118.98 | 98.45 | 20.52 | 491,358 | 461,838 |
+| `v3_core30` | 150m | 150.00 | 109.34 | 40.66 | 544,050 | 499,814 |
+| `v2_core30` | 100m | 100.00 | 87.23 | 12.77 | 413,168 | 387,942 |
+| `v2_core30` | 119m | 118.98 | 98.48 | 20.50 | 480,215 | 450,649 |
+| `v2_core30` | 150m | 150.00 | 109.34 | 40.66 | 534,357 | 490,248 |
+
+The eligible land base does **not** sustain the 119 Mm³/yr base: BC meets its
+frozen share, YT and NT overshoot their very small shares, and AB, SK, MB, ON,
+QC, NB, NS, NL and PE record shortfalls in every period. PE and NU carry no
+eligible area at all. The rotation floor is **never applied**: the raw MAI peak
+of every eligible block lies between 46 and 150 years, so the 40-year floor and
+the 200-year cap are both flagged and both applied zero times. See
+`notes/reports/p10.2-annualization.md`.
+
 ## 2. Tasks and subtasks
 
 ### 2.1 P10.1 — Composition fidelity: ecodistrict composition as a true composition layer
@@ -97,17 +122,19 @@ decision on the hierarchy-fallback composition gap.
 
 ### 2.2 P10.2 — Land base and AAC/annualization decisions
 
-Child issue: #45. Status: first half implemented 2026-12-08; **not closed**. The
+Child issue: #45. Status: **both halves implemented 2026-12-08; not closed**. The
 two decision records are written and **proposed**, not accepted; the per-block
-land-base filter is built and joined to the block frame; the annualization
-re-run is not started.
+land-base filter is built and joined to the block frame; the annualization rule
+is implemented and the estate is re-run under both decisions at 100/119/150
+Mm³/yr on both screen cases. The re-run is a **shortfall** result, not a
+sustained supply figure, and no supply total is published.
 
 - [x] Inventory open THLB/operability sources per jurisdiction with licence and coverage — **partly**: the evidence is recorded with paths in `notes/adr/0011-p10-g2-land-base.md` §Context (BC-only `misc.thlb.tif` with no recorded provenance/licence/vintage/access path; CASFRI `HARVESTABLE` for BC/NB/NL/NS/NT/ON plus an MB lookup with mixed/request-only access tiers; no other jurisdiction has a THLB statement). A full 13-jurisdiction source table with layer/path/format/vintage/licence/access/coverage is **not yet written**.
 - [x] Write the G2 land-base decision record (gross vs THLB; per-province availability; fallback policy) — `notes/adr/0011-p10-g2-land-base.md`, status **proposed — requires maintainer approval**
 - [x] Implement the land-base filter on the block frame with per-province coverage and fallback flags — `scripts/national/build_block_landbase_filter.py`, tests in `tests/test_block_landbase_filter.py`, report `notes/reports/p10.2-block-landbase-filter.md`
 - [x] Write the G1 AAC/annualization decision record — `notes/adr/0012-p10-g1-aac-annualization.md`, status **proposed — requires maintainer approval**
-- [ ] Implement the annualization rule and re-run the estate under both decisions
-- [x] Estate remains diagnostic (`model_estimate`, `sensitivity_only`, `national_claim=false`) until the maintainer approves — every emitted filter row carries `model_estimate`, `sensitivity_only = true`, `national_claim = false`, `policy_grade = false`, `supply_total_published = false`, and `legal_thlb = false`
+- [x] Implement the annualization rule and re-run the estate under both decisions — `workflows/national/rsyc_block_estate/annualization.py` and `annualization_build.py`, `scripts/national/build_p10_annualization.py`, tests in `tests/test_p10_annualization.py`, report `notes/reports/p10.2-annualization.md`. The WS4 whole-block scheduler is called unchanged; the P10 side of the join (composed curves, block rotation, eligible land base, replay reconciliation) is new.
+- [x] Estate remains diagnostic (`model_estimate`, `sensitivity_only`, `national_claim=false`) until the maintainer approves — every emitted annualization row carries `model_estimate`, `sensitivity_only = true`, `national_claim = false`, `policy_grade = false`, `supply_total_published = false`, `curve_evidence_tier`, `selected_level`, `control_total_source`, `control_factor`, `weight_source`, `area_basis`, and `benchmark_status`
 
 ## 3. Acceptance criteria
 
@@ -156,15 +183,24 @@ re-run is not started.
   separate. — **Met as a proposal** (`notes/adr/0012-p10-g1-aac-annualization.md`);
   not accepted.
 - The estate is re-run under both decisions, with gross and THLB (or the decided
-  equivalent) reported separately where the decision requires it. — **Not met**;
-  the annualization re-run is not started.
+  equivalent) reported separately where the decision requires it. — **Met.**
+  The annualization runs on the per-block land base of both screen cases and
+  reports the gross block-frame area (411,250,630.32 ha) separately from the
+  eligible area (72,169,507.25 ha `v3_core30`, 73,200,962.75 ha `v2_core30`).
+  The re-run is a **shortfall** result at every level: on `v3_core30` the
+  100/119/150 Mm³/yr targets achieve 87.18 / 98.45 / 109.34 Mm³/yr annual means
+  against 100.00 / 118.98 / 150.00 Mm³/yr targets. See
+  `notes/reports/p10.2-annualization.md`.
 - The re-run estate still carries `model_estimate`, `sensitivity_only = true`,
   `national_claim = false`, `policy_grade = false`, and
   `supply_total_published = false` until the maintainer approves. — **Met for
-  every filter row emitted so far.**
+  every row emitted so far**, including every annualization row.
 - Area conservation and coverage validations still pass; unresolved and
   missing-control area remain reported explicitly. — **Met**; see
-  `notes/reports/p10.2-block-landbase-filter.md`.
+  `notes/reports/p10.2-block-landbase-filter.md` and
+  `notes/reports/p10.2-annualization.md` (eligible area conserved to
+  +0.0021 ha against the land-base frame, worst block fragment-area gap 0.0 ha,
+  627,161 blank-eligible cells never zero-filled and never harvested).
 
 ### 3.3 Phase
 
@@ -186,10 +222,13 @@ re-run is not started.
 2. **P10.2 gate.** G2 and G1 decision records written; land-base filter and
    annualization rule implemented on the block frame with per-province coverage
    and fallback flags; estate re-run under both decisions and still diagnostic.
-   — **Partly open.** Both decision records are written and **proposed**, and the
-   per-block land-base filter is implemented, joined, and validated; the
-   annualization implementation and the estate re-run under both decisions are
-   not started, and both records await maintainer approval.
+   — **Partly open.** Both decision records are written and **proposed**, the
+   per-block land-base filter is implemented, joined, and validated, and the
+   annualization rule is implemented and run at 100/119/150 Mm³/yr on both
+   screen cases with every invariant passing; both records still await
+   maintainer approval, and the annualization surfaces three decisions the
+   maintainer must make (the operational-range curve axis, the whole-block
+   harvest unit on a partly eligible block, and the screen case of record).
 3. **Maintainer gate.** The maintainer reviews both closed children and the
    re-run estate before any supply-grade status is granted.
 
@@ -231,7 +270,12 @@ aggregate remains a diagnostic standing-stock figure only, carrying
 - [x] Block-frame land-base filter with per-province coverage and fallback flags
   (`scripts/national/build_block_landbase_filter.py`;
   `tests/test_block_landbase_filter.py`).
-- [ ] Annualization rule implementation and re-run estate under both decisions.
+- [x] Annualization rule implementation and re-run estate under both decisions
+  (`workflows/national/rsyc_block_estate/annualization.py`,
+  `workflows/national/rsyc_block_estate/annualization_build.py`,
+  `scripts/national/build_p10_annualization.py`,
+  `tests/test_p10_annualization.py`;
+  `data/derived/national/rsyc_block_estate_v2/annualization/`).
 - [x] Durable report under `notes/reports/` for each re-run.
 
 ## 7. Verification
@@ -239,6 +283,17 @@ aggregate remains a diagnostic standing-stock figure only, carrying
 - In-scope validations on each re-run estate: area conservation, coverage,
   age-100 residual zero, control-cell total closure, factors not clipped or
   tuned.
+- Annualization invariants: the rebuilt yield layer reproduces the published
+  `national_rsyc_block_estate_v2` block frame to 1.064e-12 m³/ha over
+  1,984,017 blocks; the schedule reconciles with an independent replay of its
+  own ledger to 0.0 m³/ha per block (1e-6 m³/ha tolerance); rotation is never
+  relaxed and equals the clipped raw MAI peak on every selected block; the
+  40-year floor and the 200-year cap are flagged and applied **zero** times;
+  whole blocks only; every province's volume is its own blocks only and no
+  cross-province fallback is used; the national gap is recorded in every
+  period; eligible area is conserved against the land-base frame.
+- `ruff`, `py_compile`, and `tests/test_p10_annualization.py` (20 tests) on the
+  annualization module.
 - `git diff --check`; `git status --porcelain` with no unexpected `D` in either
   status column.
 - Documentation and issue checklist reconciliation at each task boundary.

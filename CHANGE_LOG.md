@@ -2,6 +2,59 @@
 
 ## 2026-12-08
 
+- **P10.2 second half: the annualization rule on the P10 block-frame estate
+  (2026-12-08; no supply total, no issue close, no tag, no merge).** Implemented
+  the ADR 0012 recommended default and re-ran the estate under both backbone
+  decisions. New `workflows/national/rsyc_block_estate/annualization.py` holds
+  the P10 side of the join and `annualization_build.py` the assembly; the WS4
+  whole-block scheduler of
+  `workflows/national/facilities/ws4_sustainable_119m.py` is **called unchanged**
+  (ten 10-year periods, 100-year horizon, rotation = integer age of maximum MAI
+  clipped to 40-200 years with the floor flagged, longest-processing-time
+  spread, whole blocks only, `national_fallback = False`). The yield layer is
+  rebuilt from the published inputs with the P10.1 construction
+  (`control_factor x composition_scale(a) x raw_ecodistrict(a)`, tile control
+  curve for a `tile_fallback` composition) and is **verified against
+  `national_rsyc_block_estate_v2`** before anything is scheduled: worst block
+  difference **1.064e-12 m3/ha over 1,984,017 blocks**. Ages above the RSYC
+  operational range (150 years) are evaluated at the bound and flagged, so the
+  operational curve is flat above the bound. The harvest unit is a whole block
+  and the harvested area of that block is its eligible land-base area; each
+  contribution is netted down by its own cell's eligible fraction, so the
+  fragment areas of a block sum exactly to the block's eligible area
+  (worst block gap **0.0 ha**; eligible area conserved to **+0.0021 ha** against
+  the land-base frame). A blank eligible area is never zero-filled and never
+  harvested (627,161 cells, 9,591,992.64 ha of frame area).
+  `v3_core30`: **734,008 eligible blocks, 13,779,400 fragments,
+  72,169,507.26 ha**; `v2_core30`: the same blocks and **73,200,962.75 ha**.
+  Result on `v3_core30` (annual means against the frozen provincial allocation):
+  **100m 87.18 / 119m 98.45 / 150m 109.34 Mm3/yr** against 100.00 / 118.98 /
+  150.00 Mm3/yr targets, i.e. the eligible land base does **not** sustain the
+  119 Mm3/yr base. BC meets its frozen share; YT and NT overshoot their very
+  small shares by the whole-block rule; AB, SK, MB, ON, QC, NB, NS, NL and PE
+  record shortfalls in **every** period; PE and NU carry no eligible area at
+  all. `v2_core30` is within 0.06 Mm3/yr of `v3_core30` at every level.
+  Rotation is **never relaxed**: the used rotation equals the clipped raw MAI
+  peak on every selected block, the raw peaks run **46-150 years**, and the
+  40-year floor and the 200-year cap are both flagged and both applied **zero
+  times**. Every emitted row carries `model_estimate`, `sensitivity_only`,
+  `national_claim = false`, `policy_grade = false`,
+  `supply_total_published = false`, `curve_evidence_tier`, `selected_level`,
+  `control_total_source`, `control_factor`, `weight_source`, `area_basis` and
+  `benchmark_status`. Artifacts under
+  `data/derived/national/rsyc_block_estate_v2/annualization/` (schedule,
+  selected-block ledger, period/province-period/annual/province harvest,
+  shortfalls, rotation distribution, age-class harvest, replay reconciliation,
+  level comparison, summary). New test module
+  `tests/test_p10_annualization.py` (20 tests) covers the composed curves, the
+  rotation rule, the eligible-estate contract, whole-block selection, the
+  rotation floor, the no-cross-province-fallback rule, the replay
+  reconciliation, and the row labels. Report:
+  `notes/reports/p10.2-annualization.md` with
+  `notes/reports/p10.2-annualization-by-province.csv` and
+  `notes/reports/p10.2-annualization-summary.json`. Heavy artifacts stay in the
+  `data` submodule. Both decision records remain **proposed**; #45 stays open.
+
 - **P10.2 first half: backbone G2/G1 decision records and the per-block
   land-base filter (2026-12-08; no supply total, no issue close, no tag, no
   merge).** Wrote two decision records under the repo convention, both

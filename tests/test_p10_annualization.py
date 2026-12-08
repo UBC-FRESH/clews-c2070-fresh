@@ -1,0 +1,482 @@
+"""Annualization invariants of the P10 block-frame estate (P10.2, backbone G1).
+
+The scheduler itself is the WS4 module and is not re-tested here; these tests
+cover the P10 side of the join: the composed curves, the rotation rule, the
+eligible-estate contract, the schedule/replay reconciliation, and the labels
+every emitted row must carry.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from workflows.national.rsyc_block_estate import annualization as core
+from workflows.national.rsyc_block_estate.inputs import CURVE_LENGTH, FIRST_AGE
+
+AGES = np.arange(FIRST_AGE, FIRST_AGE + CURVE_LENGTH, dtype=np.float64)
+
+
+def _curve(peak_age: float, width: float = 60.0, scale: float = 20.0) -> np.ndarray:
+    """Return a curve whose mean annual increment peaks at ``peak_age``."""
+    return scale * AGES * np.exp(-(((AGES - peak_age) / width) ** 2))
+
+
+def _composed_curves(peaks: tuple[float, ...]) -> core.ComposedCurves:
+    published = np.stack([_curve(peak) for peak in peaks])
+    operational = np.zeros((len(peaks), core.CURVE_AGE_MAX + 1), dtype=np.float64)
+    ages = np.arange(1, core.CURVE_AGE_MAX + 1, dtype=np.int64)
+    operational[:, 1:] = published[:, np.minimum(ages, 150) - FIRST_AGE]
+    keys = np.stack(
+        [np.arange(len(peaks), dtype=np.int64), np.zeros(len(peaks), dtype=np.int64)],
+        axis=1,
+    )
+    return core.ComposedCurves(
+        keys=keys, operational=operational, published=published
+    )
+
+
+def _shares() -> dict[str, float]:
+    remaining = 0.2 / (len(core.PROVINCES) - 2)
+    shares = {"BC": 0.5, "ON": 0.3}
+    for province in core.PROVINCES:
+        shares.setdefault(province, remaining)
+    total = sum(shares.values())
+    return {province: value / total for province, value in shares.items()}
+
+
+def _estate(curves: core.ComposedCurves) -> core.EligibleEstate:
+    """Return a small eligible estate with two populated jurisdictions."""
+    block_ids: list[int] = []
+    provinces: list[str] = []
+    area: list[float] = []
+    frame_area: list[float] = []
+    frag_block: list[int] = []
+    frag_age: list[int] = []
+    frag_area: list[float] = []
+    frag_curve: list[int] = []
+
+    def add_block(block_id: int, province: str, rows: list[tuple[int, int, float]]) -> None:
+        position = len(block_ids)
+        block_ids.append(block_id)
+        provinces.append(province)
+        area.append(sum(row[2] for row in rows))
+        frame_area.append(2.0 * sum(row[2] for row in rows))
+        for curve_row, age, fragment_area in rows:
+            frag_block.append(position)
+            frag_age.append(age)
+            frag_area.append(fragment_area)
+            frag_curve.append(curve_row)
+
+    add_block(1, "BC", [(0, 50, 6.0), (0, 70, 4.0)])
+    for index in range(2, 61):
+        add_block(index, "BC", [(0, 40 + (index % 50), 10.0)])
+    add_block(61, "BC", [(2, 100, 10.0)])
+    add_block(62, "BC", [(3, 100, 10.0)])
+    for index in range(1001, 1031):
+        add_block(index, "ON", [(1, 60 + (index % 50), 10.0)])
+
+    frag_block_array = np.asarray(frag_block, dtype=np.int64)
+    frag_age_array = np.asarray(frag_age, dtype=np.int64)
+    frag_area_array = np.asarray(frag_area, dtype=np.float64)
+    frag_curve_array = np.asarray(frag_curve, dtype=np.int64)
+    block_area = np.asarray(area, dtype=np.float64)
+    count = len(block_ids)
+    mean_age = (
+        np.bincount(
+            frag_block_array, weights=frag_area_array * frag_age_array, minlength=count
+        )
+        / block_area
+    )
+    volume_initial = np.bincount(
+        frag_block_array,
+        weights=frag_area_array
+        * curves.operational[frag_curve_array, np.clip(frag_age_array, 0, core.CURVE_AGE_MAX)],
+        minlength=count,
+    )
+    above_range = np.zeros(count, dtype=bool)
+    np.logical_or.at(above_range, frag_block_array, frag_age_array > 150)
+    return core.EligibleEstate(
+        block_id=np.asarray(block_ids, dtype=np.int64),
+        province=np.asarray(provinces, dtype=str),
+        area_ha=block_area,
+        frame_area_ha=np.asarray(frame_area, dtype=np.float64),
+        mean_age=mean_age,
+        volume_initial=volume_initial,
+        age_above_operational_range=above_range,
+        frag_block_pos=frag_block_array,
+        frag_age=frag_age_array,
+        frag_area=frag_area_array,
+        frag_curve_row=frag_curve_array,
+    )
+
+
+def _provenance(estate: core.EligibleEstate) -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "block_id": estate.block_id,
+            "curve_evidence_tier": "rsyc_tile_exact",
+            "selected_level": "tile",
+            "control_total_source": "tile_front_end_exact_species",
+            "control_factor": 1.0,
+            "weight_source": "species_area",
+            "area_basis": core.AREA_BASIS,
+            "benchmark_status": core.BENCHMARK_STATUS,
+        }
+    )
+
+
+def _rotations(
+    estate: core.EligibleEstate, curves: core.ComposedCurves
+) -> tuple[pd.DataFrame, object]:
+    return core.block_rotation_table(
+        frag_block_pos=estate.frag_block_pos,
+        frag_area=estate.frag_area,
+        frag_curve_row=estate.frag_curve_row,
+        n_blocks=estate.n_blocks,
+        curves=curves,
+        chunk_blocks=16,
+    )
+
+
+def _run(
+    target_annual_m3: float = 4_000.0,
+) -> tuple[core.EligibleEstate, core.ComposedCurves, dict[str, object], pd.DataFrame]:
+    curves = _composed_curves((25.0, 60.0, 120.0, 180.0))
+    estate = _estate(curves)
+    rotations, area_matrix = _rotations(estate, curves)
+    scheduler = core.scheduler_estate(estate, rotations, curves, area_matrix)
+    result = core.run_schedule(
+        scheduler,
+        shares=_shares(),
+        target_period_m3=target_annual_m3 * core.PERIOD_LENGTH,
+        label="test",
+        control_label="test control",
+    )
+    ledger = core.attach_provenance(
+        result.selected,
+        _provenance(estate),
+        rotations,
+        estate,
+        screen_case="v3_core30",
+        landbase_weight_source="tenure_2016_ecodistrict_managed_share",
+    )
+    return estate, curves, {"result": result, "rotations": rotations}, ledger
+
+
+# ---------------------------------------------------------------------------
+# Composed curves
+# ---------------------------------------------------------------------------
+
+
+def test_compose_curves_applies_factor_and_scale_to_a_composition() -> None:
+    composition = np.tile(np.arange(1.0, CURVE_LENGTH + 1.0), (1, 1))
+    control = np.full((1, CURVE_LENGTH), 2.0)
+    scale = np.full((1, CURVE_LENGTH), 3.0)
+    curves = core.compose_curves(
+        composition_values=composition,
+        control_values=control,
+        factor_of_cell=np.array([0.5]),
+        composition_scale_of_cell=scale,
+        control_curve_of_cell=np.array([0]),
+        keys=np.array([[0, 0]], dtype=np.int64),
+    )
+    expected = 0.5 * 3.0 * composition[0]
+    assert np.allclose(curves.published[0], expected)
+
+
+def test_compose_curves_uses_the_control_curve_for_a_tile_fallback() -> None:
+    composition = np.ones((1, CURVE_LENGTH))
+    control = np.tile(np.arange(1.0, CURVE_LENGTH + 1.0), (1, 1))
+    curves = core.compose_curves(
+        composition_values=composition,
+        control_values=control,
+        factor_of_cell=np.array([4.0]),
+        composition_scale_of_cell=np.full((1, CURVE_LENGTH), 9.0),
+        control_curve_of_cell=np.array([0]),
+        keys=np.array([[-1, 0]], dtype=np.int64),
+    )
+    assert np.allclose(curves.published[0], control[0])
+
+
+def test_compose_curves_holds_the_operational_bound_and_zeroes_age_zero() -> None:
+    curves = _composed_curves((25.0,))
+    assert curves.operational[0, 0] == 0.0
+    assert curves.operational[0, 150] == pytest.approx(curves.published[0, 149])
+    assert np.allclose(curves.operational[0, 151:], curves.published[0, 149])
+
+
+def test_compose_curves_rejects_a_missing_control_factor() -> None:
+    with pytest.raises(core.AnnualizationError):
+        core.compose_curves(
+            composition_values=np.ones((1, CURVE_LENGTH)),
+            control_values=np.ones((1, CURVE_LENGTH)),
+            factor_of_cell=np.array([np.nan]),
+            composition_scale_of_cell=np.ones((1, CURVE_LENGTH)),
+            control_curve_of_cell=np.array([0]),
+            keys=np.array([[0, 0]], dtype=np.int64),
+        )
+
+
+# ---------------------------------------------------------------------------
+# Rotation
+# ---------------------------------------------------------------------------
+
+
+def test_rotation_flags_the_forty_year_floor_without_relaxing_it() -> None:
+    curves = _composed_curves((25.0, 60.0, 120.0, 180.0))
+    estate = _estate(curves)
+    rotations, _ = _rotations(estate, curves)
+    floor = rotations[rotations["rotation_floor_applied"]]
+    assert not floor.empty
+    assert (floor["rotation_raw_years"] < core.ROTATION_MIN).all()
+    assert (floor["rotation_years"] == core.ROTATION_MIN).all()
+    assert (rotations["rotation_out_of_range"] == rotations["rotation_floor_applied"]).all()
+
+
+def test_rotation_uses_the_operational_bound_and_never_the_cap() -> None:
+    curves = _composed_curves((25.0, 60.0, 120.0, 180.0))
+    estate = _estate(curves)
+    rotations, _ = _rotations(estate, curves)
+    assert rotations["rotation_raw_years"].max() <= 150
+    assert int(rotations["rotation_cap_applied"].sum()) == 0
+    above = rotations[rotations["rotation_raw_years"] == 150]
+    assert not above.empty
+    assert (above["published_peak_age_years"] == 180).all()
+
+
+def test_rotation_is_the_integer_age_of_maximum_mean_annual_increment() -> None:
+    curves = _composed_curves((60.0,))
+    estate = core.EligibleEstate(
+        block_id=np.array([1], dtype=np.int64),
+        province=np.array(["BC"]),
+        area_ha=np.array([10.0]),
+        frame_area_ha=np.array([20.0]),
+        mean_age=np.array([70.0]),
+        volume_initial=np.array([1.0]),
+        age_above_operational_range=np.array([False]),
+        frag_block_pos=np.array([0], dtype=np.int64),
+        frag_age=np.array([70], dtype=np.int64),
+        frag_area=np.array([10.0]),
+        frag_curve_row=np.array([0], dtype=np.int64),
+    )
+    rotations, _ = core.block_rotation_table(
+        frag_block_pos=estate.frag_block_pos,
+        frag_area=estate.frag_area,
+        frag_curve_row=estate.frag_curve_row,
+        n_blocks=1,
+        curves=curves,
+    )
+    assert int(rotations["rotation_raw_years"].iloc[0]) == 60
+    assert int(rotations["rotation_years"].iloc[0]) == 60
+    assert float(rotations["max_mai_m3_per_ha_year"].iloc[0]) == pytest.approx(
+        20.0, rel=1e-9
+    )
+
+
+# ---------------------------------------------------------------------------
+# Eligible estate contract
+# ---------------------------------------------------------------------------
+
+
+def test_eligible_estate_rejects_unsorted_fragments() -> None:
+    curves = _composed_curves((25.0, 60.0, 120.0, 180.0))
+    estate = _estate(curves)
+    broken = core.EligibleEstate(
+        **{
+            **estate.__dict__,
+            "frag_block_pos": estate.frag_block_pos[::-1].copy(),
+        }
+    )
+    with pytest.raises(core.AnnualizationError):
+        core.validate_eligible_estate(broken)
+
+
+def test_eligible_estate_rejects_an_eligible_area_above_the_frame() -> None:
+    curves = _composed_curves((25.0, 60.0, 120.0, 180.0))
+    estate = _estate(curves)
+    broken = core.EligibleEstate(
+        **{
+            **estate.__dict__,
+            "frame_area_ha": estate.frame_area_ha * 0.4,
+        }
+    )
+    with pytest.raises(core.AnnualizationError):
+        core.validate_eligible_estate(broken)
+
+
+def test_eligible_estate_rejects_a_fragment_area_mismatch() -> None:
+    curves = _composed_curves((25.0, 60.0, 120.0, 180.0))
+    estate = _estate(curves)
+    broken = core.EligibleEstate(
+        **{
+            **estate.__dict__,
+            "frag_area": estate.frag_area * 1.5,
+        }
+    )
+    with pytest.raises(core.AnnualizationError):
+        core.validate_eligible_estate(broken)
+
+
+# ---------------------------------------------------------------------------
+# Schedule
+# ---------------------------------------------------------------------------
+
+
+def test_schedule_selects_whole_blocks_never_below_rotation() -> None:
+    _, _, run, ledger = _run()
+    result = run["result"]
+    assert not ledger.empty
+    assert int(ledger.drop_duplicates(["block_id", "period"]).shape[0]) == len(ledger)
+    assert (
+        ledger["age_at_harvest"].to_numpy(dtype=np.float64)
+        >= ledger["rotation_years"].to_numpy(dtype=np.float64)
+    ).all()
+    assert np.array_equal(
+        ledger["rotation_years"].to_numpy(dtype=np.int64),
+        np.clip(
+            ledger["rotation_raw_years"].to_numpy(dtype=np.int64),
+            core.ROTATION_MIN,
+            core.ROTATION_MAX,
+        ),
+    )
+    assert len(result.selected) == len(ledger)
+
+
+def test_schedule_never_selects_a_block_before_its_rotation() -> None:
+    _, _, _, ledger = _run()
+    late = ledger[ledger["block_id"] == 62]
+    assert not late.empty
+    assert int(late["period"].min()) >= 5
+    assert (
+        late["age_at_harvest"].to_numpy(dtype=np.float64)
+        >= late["rotation_years"].to_numpy(dtype=np.float64)
+    ).all()
+
+
+def test_schedule_records_a_shortfall_and_never_falls_back_across_provinces() -> None:
+    _, _, run, ledger = _run()
+    result = run["result"]
+    shortfalls = result.shortfalls
+    assert not shortfalls.empty
+    assert set(shortfalls["province"].astype(str)) - {core.NATIONAL_LABEL}
+    assert (shortfalls["shortfall_m3"].to_numpy(dtype=np.float64) > 0.0).all()
+    assert result.diagnostics["national_fallback"] is False
+
+    max_block = (
+        ledger.groupby(["period", "province"], as_index=False)["volume_m3"]
+        .max()
+        .rename(columns={"volume_m3": "max_block_volume_m3"})
+    )
+    merged = result.province_period_rows.merge(
+        max_block, on=["period", "province"], how="left", validate="one_to_one"
+    ).fillna(0.0)
+    overshoot = np.maximum(0.0, merged["achieved_m3"] - merged["target_m3"])
+    assert (overshoot <= merged["max_block_volume_m3"] + 1e-6).all()
+
+
+def test_schedule_spreads_a_period_over_its_annual_offsets() -> None:
+    _, _, run, ledger = _run()
+    result = run["result"]
+    annual = result.annual_rows
+    assert int(annual["offset"].min()) >= 0
+    assert int(annual["offset"].max()) < core.HORIZON
+    assert (ledger["offset"] // core.PERIOD_LENGTH == ledger["period"]).all()
+    used = ledger.groupby("period")["offset"].nunique()
+    selected = ledger.groupby("period").size()
+    assert (used == np.minimum(core.PERIOD_LENGTH, selected)).all()
+    period_totals = annual.groupby("period")["harvest_m3"].sum()
+    assert np.allclose(
+        period_totals.to_numpy(dtype=np.float64),
+        result.period_rows["achieved_m3"].to_numpy(dtype=np.float64),
+        rtol=0.0,
+        atol=1e-6,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Replay
+# ---------------------------------------------------------------------------
+
+
+def test_replay_reproduces_the_scheduled_volumes() -> None:
+    estate, curves, run, ledger = _run()
+    replay = core.replay_harvest(estate, curves, ledger)
+    assert len(replay) == len(ledger)
+    assert (
+        np.abs(replay["delta_m3_per_ha"].to_numpy(dtype=np.float64))
+        <= core.RECONCILIATION_TOLERANCE_M3_PER_HA
+    ).all()
+    summary = core.validate_replay_aggregates(run["result"], ledger, replay)
+    assert summary["max_abs_block_delta_m3_per_ha"] <= 1e-6
+
+
+def test_replay_rejects_a_tampered_volume() -> None:
+    estate, curves, _, ledger = _run()
+    tampered = ledger.copy()
+    tampered.loc[0, "volume_m3"] = float(tampered.loc[0, "volume_m3"]) * 1.01
+    with pytest.raises(core.AnnualizationError):
+        core.replay_harvest(estate, curves, tampered)
+
+
+def test_replay_rejects_a_harvest_below_rotation() -> None:
+    estate, curves, _, ledger = _run()
+    tampered = ledger.copy()
+    row = tampered.index[0]
+    tampered.loc[row, "offset"] = 0
+    tampered.loc[row, "period"] = 0
+    tampered.loc[row, "rotation_years"] = 10_000
+    with pytest.raises(core.AnnualizationError):
+        core.replay_harvest(estate, curves, tampered)
+
+
+def test_replay_rejects_a_block_harvested_twice_in_one_period() -> None:
+    estate, curves, _, ledger = _run()
+    tampered = pd.concat([ledger, ledger.iloc[[0]]], ignore_index=True)
+    with pytest.raises(core.AnnualizationError):
+        core.replay_harvest(estate, curves, tampered)
+
+
+# ---------------------------------------------------------------------------
+# Labels
+# ---------------------------------------------------------------------------
+
+
+def test_every_ledger_row_carries_the_diagnostic_flags() -> None:
+    _, _, _, ledger = _run()
+    for key, value in core.ROW_FLAGS.items():
+        assert (ledger[key] == value).all()
+    for column in core.PROVENANCE_COLUMNS:
+        assert column in ledger.columns
+        assert ledger[column].notna().all()
+
+
+def test_aggregate_frames_carry_the_diagnostic_flags() -> None:
+    _, _, run, ledger = _run()
+    result = run["result"]
+    frames = {
+        "period": core.build_period_frame(result, ledger),
+        "province_period": core.build_province_period_frame(result, ledger),
+        "annual": core.build_annual_frame(result, ledger),
+        "province": core.build_province_frame(
+            result, ledger, shares=_shares(), target_annual_m3=4_000.0
+        ),
+        "rotation": core.build_rotation_frame(ledger),
+        "age_class": core.build_age_class_frame(ledger),
+        "shortfall": core.build_shortfall_frame(result, ledger),
+    }
+    for name, frame in frames.items():
+        assert not frame.empty, name
+        for key, value in core.ROW_FLAGS.items():
+            assert (frame[key] == value).all(), f"{name} is missing {key}"
+        for column in core.PROVENANCE_COLUMNS:
+            assert column in frame.columns, f"{name} is missing {column}"
+    schedule = core.build_schedule_frame(ledger)
+    for column in core.PROVENANCE_COLUMNS:
+        assert column in schedule.columns
+    for key, value in core.ROW_FLAGS.items():
+        assert (schedule[key] == value).all()
+    province = frames["province"]
+    assert core.NATIONAL_LABEL in set(province["province"])
+    assert int(province.loc[province["province"] == "BC", "harvest_events_100y"].iloc[0]) > 0
