@@ -5,11 +5,13 @@ from __future__ import annotations
 import json
 from collections import Counter, defaultdict
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
+from ..assortments.rsyc_tile_production import sha256_file
 from ..rsyc_front_end.front_end import C2_TOL, P_MAX, P_MIN
 from .build import (
     ARTIFACT,
@@ -19,7 +21,7 @@ from .build import (
     BuildConfig,
     CurveRecord,
 )
-from .resolve import ECOLOGICAL_LEVELS, PRIMARY_TARGET_SOURCE
+from .resolve import ECOLOGICAL_LEVELS, PRIMARY_TARGET_SOURCE, REVERSAL_PREDICATE
 
 METRIC_KEYS = (
     "cmai_age_raw",
@@ -96,7 +98,14 @@ def _curve_payload(record: CurveRecord) -> dict[str, Any]:
             "level_steps": model.level_steps,
             "fallback_steps": model.fallback_steps,
             "fallback_reason": model.fallback_reason,
-            "ecodistrict_substitute": model.ecodistrict_substitute,
+            "ecodistrict_substitute": (
+                None
+                if model.ecodistrict_substitute is None
+                else {
+                    "model_id": model.ecodistrict_substitute.model_id,
+                    "label": model.ecodistrict_substitute.label,
+                }
+            ),
             "status": model.status,
             "b1": _json_number(model.b1),
             "b2": _json_number(model.b2),
@@ -185,7 +194,16 @@ def _metadata_row(record: CurveRecord) -> dict[str, Any]:
         "level_steps": model.level_steps,
         "fallback_steps": model.fallback_steps,
         "model_fallback_reason": model.fallback_reason or "",
-        "ecodistrict_substitute": model.ecodistrict_substitute or "",
+        "ecodistrict_substitute_model_id": (
+            model.ecodistrict_substitute.model_id
+            if model.ecodistrict_substitute is not None
+            else ""
+        ),
+        "ecodistrict_substitute_label": (
+            model.ecodistrict_substitute.label
+            if model.ecodistrict_substitute is not None
+            else ""
+        ),
         "model_status": model.status,
         "b1": model.b1,
         "b2": model.b2,
@@ -404,6 +422,50 @@ def _check_summary(records: list[CurveRecord]) -> dict[str, Any]:
     }
 
 
+def _verification_failures(
+    unresolved: list[str], checks: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """List every gate that must stop a clean build, with examples."""
+    failures: list[dict[str, Any]] = []
+    if unresolved:
+        failures.append(
+            {
+                "check": "every_needed_key_has_a_model",
+                "keys": len(unresolved),
+                "examples": unresolved[:10],
+            }
+        )
+    hard_failures = checks["hard_check_failures"]
+    if hard_failures:
+        failures.append(
+            {
+                "check": "all_retained_curves_pass_hard_checks",
+                "keys": len(hard_failures),
+                "examples": [row["cell_key"] for row in hard_failures[:10]],
+            }
+        )
+    return failures
+
+
+def _input_records(config: BuildConfig) -> dict[str, dict[str, Any]]:
+    """Record path, size, and SHA-256 for every input the build consumed."""
+    inputs = {
+        "area_frame": config.area_frame_path,
+        "ecoprovince_frame": config.ecoprovince_frame_path,
+        "ecostrat": config.ecostrat_path,
+        "models": config.models_path,
+        "tile_metadata": config.tile_metadata_path,
+    }
+    return {
+        name: {
+            "path": str(path),
+            "bytes": int(Path(path).stat().st_size),
+            "sha256": sha256_file(path),
+        }
+        for name, path in inputs.items()
+    }
+
+
 def _build_summary(
     *,
     config: BuildConfig,
@@ -477,6 +539,7 @@ def _build_summary(
         if record.curve.status == "failed"
     ]
     checks = _check_summary(records)
+    verification_failures = _verification_failures(unresolved, checks)
     return {
         "artifact": ARTIFACT,
         "schema_version": SCHEMA_VERSION,
@@ -487,13 +550,7 @@ def _build_summary(
             "Composition and curve-shape evidence only. This layer is not an "
             "absolute control and does not replace the tile production layer."
         ),
-        "inputs": {
-            "area_frame": str(config.area_frame_path),
-            "ecoprovince_frame": str(config.ecoprovince_frame_path),
-            "ecostrat": str(config.ecostrat_path),
-            "models": str(config.models_path),
-            "tile_metadata": str(config.tile_metadata_path),
-        },
+        "inputs": _input_records(config),
         "keys": {
             **frame_diagnostics,
             "records_written": len(records),
@@ -554,6 +611,19 @@ def _build_summary(
                     if record.curve.model.prefers_coarser_own_label
                 )
             ),
+            "reversal_predicate": REVERSAL_PREDICATE,
+            "ecodistrict_substitute_keys": sum(
+                1
+                for record in records
+                if record.curve.model.ecodistrict_substitute is not None
+            ),
+            "ecodistrict_substitute_area_ha": float(
+                sum(
+                    record.cell.area_ha
+                    for record in records
+                    if record.curve.model.ecodistrict_substitute is not None
+                )
+            ),
             "unresolved_keys": unresolved,
             "tile_models_in_catalogue_never_used": sum(
                 1
@@ -612,6 +682,8 @@ def _build_summary(
             "all_retained_curves_pass_hard_checks": (
                 checks["retained_all_pass"] == checks["retained_curves"]
             ),
+            "passed": not verification_failures,
+            "failures": verification_failures,
         },
         "method": {
             "front": "smoothstep two-parameter taper",

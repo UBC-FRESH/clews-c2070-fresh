@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 from .build import (
@@ -15,6 +16,7 @@ from .build import (
     DEFAULT_TILE_METADATA,
     BuildConfig,
     build_dataset,
+    path_is_inside,
 )
 
 
@@ -27,7 +29,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--ecostrat", type=Path, default=DEFAULT_ECOSTRAT)
     parser.add_argument("--models", type=Path, default=DEFAULT_MODELS)
     parser.add_argument("--tile-metadata", type=Path, default=DEFAULT_TILE_METADATA)
-    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help=f"output directory (default {DEFAULT_OUTPUT_DIR})",
+    )
     parser.add_argument(
         "--durable-report",
         type=Path,
@@ -43,7 +50,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--limit",
         type=int,
         default=None,
-        help="build only the first N curve identities (smoke runs)",
+        help=(
+            "build only the first N curve identities; requires an explicit "
+            "--output-dir and never writes the durable report"
+        ),
     )
     parser.add_argument(
         "--jobs",
@@ -51,22 +61,51 @@ def build_parser() -> argparse.ArgumentParser:
         default=1,
         help="worker processes for the curve search; results are identical",
     )
+    parser.add_argument(
+        "--allow-failures",
+        action="store_true",
+        help=(
+            "exit 0 even when a key has no model or a retained curve fails a "
+            "hard check; the artifacts and summary still record the failures"
+        ),
+    )
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    config = BuildConfig(
+def _config(args: argparse.Namespace, parser: argparse.ArgumentParser) -> BuildConfig:
+    output_dir = args.output_dir if args.output_dir is not None else DEFAULT_OUTPUT_DIR
+    if args.limit is not None:
+        if args.output_dir is None:
+            parser.error(
+                "--limit requires an explicit --output-dir; a limited run must "
+                f"never write the production directory {DEFAULT_OUTPUT_DIR}"
+            )
+        if path_is_inside(args.output_dir, DEFAULT_OUTPUT_DIR):
+            parser.error(
+                f"--limit refuses the production output directory "
+                f"{DEFAULT_OUTPUT_DIR}; pass a scratch --output-dir outside it"
+            )
+    return BuildConfig(
         area_frame_path=args.area_frame,
         ecoprovince_frame_path=args.ecoprovince_frame,
         ecostrat_path=args.ecostrat,
         models_path=args.models,
         tile_metadata_path=args.tile_metadata,
-        output_dir=args.output_dir,
-        durable_report_path=None if args.no_durable_report else args.durable_report,
+        output_dir=output_dir,
+        durable_report_path=(
+            None
+            if args.no_durable_report or args.limit is not None
+            else args.durable_report
+        ),
         limit=args.limit,
         jobs=args.jobs,
     )
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    config = _config(args, parser)
     summary = build_dataset(config)
     counts = summary["counts"]
     print("counts:", counts)
@@ -79,9 +118,20 @@ def main(argv: list[str] | None = None) -> int:
     print("outputs:", config.output_dir)
     if config.durable_report_path is not None:
         print("durable report:", config.durable_report_path)
-    if not summary["verification"]["every_needed_key_has_a_model"]:
-        print(
-            "WARNING: unresolved keys:",
-            summary["models"]["unresolved_keys"][:10],
-        )
+
+    verification = summary["verification"]
+    if not verification["passed"]:
+        for failure in verification["failures"]:
+            print(
+                f"ERROR: {failure['check']} failed for {failure['keys']} key(s); "
+                f"examples: {failure['examples']}",
+                file=sys.stderr,
+            )
+        if not args.allow_failures:
+            print(
+                "ERROR: build failed verification; rerun with --allow-failures to "
+                "keep the exit status zero",
+                file=sys.stderr,
+            )
+            return 1
     return 0

@@ -338,10 +338,18 @@ read, and the RSYC ecodistrict-438 spelling correction is applied to strata ids.
   generic label instead of the target's own published label.
 - **{models['coarser_own_label_preferred_keys']}** keys
   (**{_ha(models['coarser_own_label_preferred_area_ha'])} ha**) took a coarser
-  model for the target's own label even though an ecodistrict-level group or
-  generic model existed. The backbone prefers the exact species over the finer
-  level; the ecodistrict substitute that was passed over is recorded per key in
-  `curve_metadata.csv` (`ecodistrict_substitute`).
+  model for the target's own label; the backbone prefers the exact species over
+  the finer level. These are exactly the keys whose `evidence_tier` is
+  `hierarchy_fallback_own_label`, which is the **safe reversal predicate** for
+  this layer: `{models['reversal_predicate']}`.
+- `ecodistrict_substitute` is populated **only** for those keys, and only when
+  an ecodistrict-level group or generic model actually existed and was passed
+  over: **{models['ecodistrict_substitute_keys']}** keys
+  (**{_ha(models['ecodistrict_substitute_area_ha'])} ha**). It carries the
+  passed-over model's `model_id` and label
+  (`ecodistrict_substitute_model_id` / `ecodistrict_substitute_label` in
+  `curve_metadata.csv`). For every other key, including direct ecodistrict keys
+  and ecodistrict label substitutions, the field is empty.
 - Keys with no model at any level: **{len(models['unresolved_keys'])}**.
 
 `fallback_steps` uses the RSYC backbone encoding: `0-3` for an exact-species
@@ -429,6 +437,10 @@ age, so those keys are labelled `cmai_target_unreachable` rather than forced.
 
 ## Verification
 
+- Verification gate: **{verification['passed']}**
+  (failures: **{len(verification['failures'])}**). Unresolved keys or retained
+  hard-check failures make the CLI exit non-zero unless `--allow-failures` is
+  passed; the artifacts are still written either way.
 - Every needed key has a resolved model: **{verification['every_needed_key_has_a_model']}**.
 - Every needed key has a target: **{verification['every_needed_key_has_a_target']}**.
 - Status sum matches the record count: **{verification['status_sum_matches_records']}**.
@@ -451,7 +463,7 @@ age, so those keys are labelled `cmai_target_unreachable` rather than forced.
   target, front parameters, metrics, checks, and status.
 - `{output_dir / 'curve_metadata.csv'}`: one row per needed key.
 - `{output_dir / 'summary.json'}`: counts, level/tier tables, target errors,
-  exceptions, and verification flags.
+  exceptions, verification flags, and the SHA-256 and byte size of every input.
 - `{output_dir / 'REPORT.md'}`: this provisional report.
 {durable_line}
 

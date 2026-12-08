@@ -15,7 +15,7 @@ target.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -42,10 +42,23 @@ FALLBACK_TARGET_SOURCES: tuple[str, ...] = (
     "fallback_species_group_median",
     "fallback_national_median",
 )
+# A consumer that wants to reverse the ladder choice selects exactly these keys:
+# they are the only ones where a coarser model for the target's own label beat
+# the ecodistrict level, and the only ones that can carry an ecodistrict
+# substitute.
+REVERSAL_PREDICATE = 'evidence_tier == "hierarchy_fallback_own_label"'
 
 
 class ResolveError(ValueError):
     """Raised when no defensible model or target exists for a needed key."""
+
+
+@dataclass(frozen=True)
+class SubstituteModel:
+    """An ecodistrict-level model the ladder passed over for a coarser one."""
+
+    model_id: str
+    label: str
 
 
 @dataclass(frozen=True)
@@ -65,7 +78,7 @@ class ModelChoice:
     fallback_reason: str | None
     at_target_level: bool
     own_label: bool
-    ecodistrict_substitute: str | None
+    ecodistrict_substitute: SubstituteModel | None
     b1: float | None
     b2: float | None
     b3: float | None
@@ -91,10 +104,14 @@ class ModelChoice:
 
     @property
     def prefers_coarser_own_label(self) -> bool:
-        """True when a coarser own-label model beat an ecodistrict substitute."""
-        return self.is_level_fallback and self.own_label and (
-            self.ecodistrict_substitute is not None
-        )
+        """True when a coarser own-label model beat the ecodistrict level.
+
+        This is the safe reversal predicate; it holds for exactly the keys whose
+        ``evidence_tier`` is ``hierarchy_fallback_own_label``.  Only those keys
+        can carry an ``ecodistrict_substitute``; every other key leaves the
+        field empty.
+        """
+        return self.is_level_fallback and self.own_label
 
 
 @dataclass(frozen=True)
@@ -150,17 +167,20 @@ def _evidence_tier(*, at_target_level: bool, own_label: bool) -> str:
 
 def ecodistrict_substitute(
     cell: AreaCell, model_index: Mapping[tuple[str, str, str], Mapping[str, Any]]
-) -> str | None:
-    """Return an ecodistrict-level label that exists but is not the target's own.
+) -> SubstituteModel | None:
+    """Return the ecodistrict-level model the ladder passed over, if any.
 
-    This is the evidence the ladder gives up when it prefers a coarser
-    exact-species model; it is recorded so the choice stays auditable.
+    The ladder exhausts exact-species curves across the ecological levels before
+    any model-group curve, so a coarser own-label model can beat an ecodistrict
+    group or generic model.  This lookup records what was given up, and it is
+    only ever called for keys where that actually happened.
     """
     for label in (SPECIES_GROUP[cell.target_species], "generic"):
         if _is_own_label(cell.target_species, label):
             continue
-        if model_index.get(("ecodistrict", cell.ecodistrict_key, label)) is not None:
-            return label
+        model = model_index.get(("ecodistrict", cell.ecodistrict_key, label))
+        if model is not None:
+            return SubstituteModel(model_id=str(model["model_id"]), label=label)
     return None
 
 
@@ -189,11 +209,7 @@ def _unresolved_model(cell: AreaCell, reason: str) -> ModelChoice:
     )
 
 
-def _resolved_model(
-    cell: AreaCell,
-    selection: Any,
-    substitute: str | None,
-) -> ModelChoice:
+def _resolved_model(cell: AreaCell, selection: Any) -> ModelChoice:
     level = str(selection.selected_level)
     label = str(selection.source_species)
     own_label = _is_own_label(cell.target_species, label)
@@ -228,7 +244,7 @@ def _resolved_model(
         fallback_reason=fallback_reason,
         at_target_level=at_target_level,
         own_label=own_label,
-        ecodistrict_substitute=substitute,
+        ecodistrict_substitute=None,
         b1=float(model["b1"]),
         b2=float(model["b2"]),
         b3=float(model["b3"]),
@@ -254,7 +270,13 @@ def resolve_model(
     )
     if selection.model is None:
         return _unresolved_model(cell, str(selection.failure_reason))
-    return _resolved_model(cell, selection, ecodistrict_substitute(cell, model_index))
+    resolved = _resolved_model(cell, selection)
+    if not resolved.prefers_coarser_own_label:
+        return resolved
+    return replace(
+        resolved,
+        ecodistrict_substitute=ecodistrict_substitute(cell, model_index),
+    )
 
 
 def build_target_pools(prior: TilePrior) -> TargetPools:

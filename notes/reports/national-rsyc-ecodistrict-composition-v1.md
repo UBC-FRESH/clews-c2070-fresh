@@ -1,6 +1,6 @@
 # National RSYC ecodistrict composition front end v1
 
-Generated 2026-12-08T13:52:29.342510+00:00.
+Generated 2026-12-08T14:11:26.885979+00:00.
 
 ## Scope and status
 
@@ -120,10 +120,18 @@ read, and the RSYC ecodistrict-438 spelling correction is applied to strata ids.
   generic label instead of the target's own published label.
 - **1486** keys
   (**23,544,208 ha**) took a coarser
-  model for the target's own label even though an ecodistrict-level group or
-  generic model existed. The backbone prefers the exact species over the finer
-  level; the ecodistrict substitute that was passed over is recorded per key in
-  `curve_metadata.csv` (`ecodistrict_substitute`).
+  model for the target's own label; the backbone prefers the exact species over
+  the finer level. These are exactly the keys whose `evidence_tier` is
+  `hierarchy_fallback_own_label`, which is the **safe reversal predicate** for
+  this layer: `evidence_tier == "hierarchy_fallback_own_label"`.
+- `ecodistrict_substitute` is populated **only** for those keys, and only when
+  an ecodistrict-level group or generic model actually existed and was passed
+  over: **1486** keys
+  (**23,544,208 ha**). It carries the
+  passed-over model's `model_id` and label
+  (`ecodistrict_substitute_model_id` / `ecodistrict_substitute_label` in
+  `curve_metadata.csv`). For every other key, including direct ecodistrict keys
+  and ecodistrict label substitutions, the field is empty.
 - Keys with no model at any level: **0**.
 
 `fallback_steps` uses the RSYC backbone encoding: `0-3` for an exact-species
@@ -304,6 +312,10 @@ _Every retained curve passes all four hard checks._
 
 ## Verification
 
+- Verification gate: **True**
+  (failures: **0**). Unresolved keys or retained
+  hard-check failures make the CLI exit non-zero unless `--allow-failures` is
+  passed; the artifacts are still written either way.
 - Every needed key has a resolved model: **True**.
 - Every needed key has a target: **True**.
 - Status sum matches the record count: **True**.
@@ -326,13 +338,13 @@ _Every retained curve passes all four hard checks._
   target, front parameters, metrics, checks, and status.
 - `/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/national/rsyc_ecodistrict_front_end_v1/curve_metadata.csv`: one row per needed key.
 - `/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/national/rsyc_ecodistrict_front_end_v1/summary.json`: counts, level/tier tables, target errors,
-  exceptions, and verification flags.
+  exceptions, verification flags, and the SHA-256 and byte size of every input.
 - `/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/national/rsyc_ecodistrict_front_end_v1/REPORT.md`: this provisional report.
 - `/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/notes/reports/national-rsyc-ecodistrict-composition-v1.md`: this durable report.
 
 ## Runtime
 
-- Build runtime: **114.7 s (1.9 min)**
+- Build runtime: **99.0 s (1.7 min)**
   with **16** worker process(es). The front math is a pure function
   of the resolved model and target, so the worker count changes wall-clock time
   only.

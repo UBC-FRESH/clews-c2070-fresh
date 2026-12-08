@@ -279,11 +279,46 @@ def build_records(
     return records
 
 
+class BuildError(ValueError):
+    """Raised when a build configuration would produce an unsafe artifact."""
+
+
+def path_is_inside(path: Path, parent: Path) -> bool:
+    """Return whether ``path`` is ``parent`` or lives inside it."""
+    resolved = Path(path).resolve()
+    parent_resolved = Path(parent).resolve()
+    return resolved == parent_resolved or parent_resolved in resolved.parents
+
+
+def require_safe_limited_run(config: BuildConfig) -> None:
+    """Refuse a limited run that could overwrite production artifacts.
+
+    A limited run is a smoke run.  It may never write the production output
+    directory (or anything inside it) or the durable report, whatever entry
+    point asks for it.
+    """
+    if config.limit is None:
+        return
+    if path_is_inside(config.output_dir, DEFAULT_OUTPUT_DIR):
+        raise BuildError(
+            f"a limited run (--limit {config.limit}) refuses to write the "
+            f"production output directory {DEFAULT_OUTPUT_DIR}; pass an explicit "
+            "--output-dir outside it"
+        )
+    if config.durable_report_path is not None:
+        raise BuildError(
+            f"a limited run (--limit {config.limit}) refuses to write the durable "
+            f"report {config.durable_report_path}; the durable report is "
+            "production-only"
+        )
+
+
 def build_dataset(config: BuildConfig) -> dict[str, Any]:
     """Load inputs, build every needed key, and write the artifacts."""
     from .artifacts import write_artifacts
     from .report import write_report
 
+    require_safe_limited_run(config)
     for path, label in (
         (config.area_frame_path, "SCANFI ecodistrict area frame"),
         (config.ecoprovince_frame_path, "SCANFI ecoprovince area frame"),
