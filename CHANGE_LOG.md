@@ -2,6 +2,46 @@
 
 ## 2026-12-08
 
+- **P10.2 evidence: the 13-jurisdiction THLB/operability source inventory
+  (2026-12-08; documentation and metadata only — no dataset, factor, area, or
+  code behaviour change; no supply total, no issue close, no tag, no merge).**
+  Wrote `metadata/source-reviews/thlb-operability-13-jurisdictions.md` from
+  external research performed 2026-12-08 for P10.2 (backbone G2): all 13
+  provinces and territories with publisher/dataset, signal field, format,
+  vintage, coverage, exact licence, access URL, legal-THLB-versus-proxy,
+  verdict, and confidence, plus the verdict summary, the strongest-open-proxy
+  note, the not-usable section for the access-restricted sources, and the
+  research's gaps preserved unresolved. **Verdict counts: `usable_open` = 0;
+  `access_restricted` = 2 (BC — legal TSR THLB, Access Only, "reproduction or
+  distribution is not permitted without written permission"; NT — FVI on
+  request/agreement); `open_but_not_legal_thlb` = 9 (SK, MB, ON, QC, NB, NS, PE,
+  NL, YT); `none_found` = 2 (AB — no harvestable/operability signal verified;
+  NU).** Under open-data-only, **no legal THLB is usable in any jurisdiction**,
+  which is what makes the recorded G2 default — a documented operable proxy,
+  `legal_thlb = false`, never labelled THLB — evidence-backed rather than a
+  preference. Strongest jurisdiction-assigned open proxies: **ON `FORMOD=RP`**
+  (production forest, protection excluded) and **SK Land Class**; every other row
+  is an inventory a proxy must be derived from and requires field-level
+  verification before use. Appended the evidence to
+  `notes/adr/0011-p10-g2-land-base.md` as a §Context subsection and a
+  **governance finding**: `misc.thlb.tif`, read by
+  `workflows/national/assortments/bc_area_weights.py` for the **18,653,774 ha**
+  BC THLB figure, has **no recorded licence, vintage, or access path anywhere in
+  the repo**, and the upstream BC TSR THLB is Access Only — it must not be
+  redistributed, the BC THLB figure must not be presented as an
+  open-data-derived legal THLB, and this is a provenance defect to be resolved
+  before any BC-THLB-labelled number is published. Recorded only: no change to
+  `bc_area_weights.py` or to any BC artifact. ADR 0011 stays **proposed —
+  requires maintainer approval**, with a 2026-12-08 Amendment entry.
+  Reconciled `planning/p10-national-estate-supply-grade.md` (§2.2 first item
+  met, §3.2 first criterion met, §6 deliverable ticked, Status row and §4 gate 2
+  updated) and `ROADMAP.md` (P10 row status text). `metadata/source-inventory.csv`
+  is **not** modified: its schema carries no parent/child linkage column, so it
+  does not clearly support per-jurisdiction child rows. Every other open item
+  stays open — the P10.1 factor gate, both proposed ADRs, and the three
+  annualization maintainer decisions. No change to the `data` submodule pointer.
+  #45 stays open.
+
 - **P10.2 second half: the annualization rule on the P10 block-frame estate
   (2026-12-08; no supply total, no issue close, no tag, no merge).** Implemented
   the ADR 0012 recommended default and re-ran the estate under both backbone

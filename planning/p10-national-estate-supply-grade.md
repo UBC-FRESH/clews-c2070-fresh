@@ -6,7 +6,7 @@
 | Parent issue | #43 (open) |
 | Branch | `feature/p10-national-estate-supply-grade` |
 | Base | `feature/national-block-estate-v1` at `8cec5e1` |
-| Status | activated 2026-12-08; P10.1 implemented and re-run (exit criteria partly met — maintainer decision open); P10.2 **second half implemented 2026-12-08** (the annualization rule is implemented on the block frame and the estate is re-run under both backbone decisions at 100/119/150 Mm³/yr on both screen cases; both decision records remain **proposed**) — **not closed** |
+| Status | activated 2026-12-08; P10.1 implemented and re-run (exit criteria partly met — maintainer decision open); P10.2 **second half implemented 2026-12-08** (the annualization rule is implemented on the block frame and the estate is re-run under both backbone decisions at 100/119/150 Mm³/yr on both screen cases; both decision records remain **proposed**); P10.2 **13-jurisdiction THLB/operability source inventory written 2026-12-08** (`metadata/source-reviews/thlb-operability-13-jurisdictions.md`; `usable_open` = **0** jurisdictions, so under open-data-only no legal THLB is usable anywhere), with the evidence and a BC `misc.thlb.tif` provenance governance finding recorded in `notes/adr/0011-p10-g2-land-base.md` — **not closed** |
 | Child issues | P10.1 #44, P10.2 #45 (native sub-issues of #43) |
 | Predecessor | four unmerged national estate branches (see §9) |
 | Governing decisions | G1 (national AAC and annualization) and G2 (THLB and operability) in `planning/national-rsyc-backbone.md`; decision records `notes/adr/0011-p10-g2-land-base.md` (backbone G2) and `notes/adr/0012-p10-g1-aac-annualization.md` (backbone G1), both **proposed — requires maintainer approval** |
@@ -129,7 +129,7 @@ is implemented and the estate is re-run under both decisions at 100/119/150
 Mm³/yr on both screen cases. The re-run is a **shortfall** result, not a
 sustained supply figure, and no supply total is published.
 
-- [x] Inventory open THLB/operability sources per jurisdiction with licence and coverage — **partly**: the evidence is recorded with paths in `notes/adr/0011-p10-g2-land-base.md` §Context (BC-only `misc.thlb.tif` with no recorded provenance/licence/vintage/access path; CASFRI `HARVESTABLE` for BC/NB/NL/NS/NT/ON plus an MB lookup with mixed/request-only access tiers; no other jurisdiction has a THLB statement). A full 13-jurisdiction source table with layer/path/format/vintage/licence/access/coverage is **not yet written**.
+- [x] Inventory open THLB/operability sources per jurisdiction with licence and coverage — **met 2026-12-08**: the full 13-jurisdiction source table (publisher/dataset, signal field, format, vintage, coverage, exact licence, access URL, legal-THLB vs proxy, verdict, confidence) is written at `metadata/source-reviews/thlb-operability-13-jurisdictions.md`, and the evidence is summarized in `notes/adr/0011-p10-g2-land-base.md` §Context. Verdict counts: **`usable_open` = 0**; `access_restricted` = BC (legal TSR THLB, Access Only) and NT (FVI on request/agreement); `open_but_not_legal_thlb` = SK, MB, ON, QC, NB, NS, PE, NL, YT; `none_found` = AB and NU. Under open-data-only, **no legal THLB is usable in any jurisdiction**. The research's `[GAP]` markers (unverified field names/code values, the PEI licence conflict, the CASFRI schema-only caveat, the NT Zenodo derivative's redistribution licence) are preserved unresolved.
 - [x] Write the G2 land-base decision record (gross vs THLB; per-province availability; fallback policy) — `notes/adr/0011-p10-g2-land-base.md`, status **proposed — requires maintainer approval**
 - [x] Implement the land-base filter on the block frame with per-province coverage and fallback flags — `scripts/national/build_block_landbase_filter.py`, tests in `tests/test_block_landbase_filter.py`, report `notes/reports/p10.2-block-landbase-filter.md`
 - [x] Write the G1 AAC/annualization decision record — `notes/adr/0012-p10-g1-aac-annualization.md`, status **proposed — requires maintainer approval**
@@ -168,10 +168,17 @@ sustained supply figure, and no supply total is published.
 - The THLB/operability inventory covers all 13 provinces and territories, names
   every jurisdiction with no usable open source, and records layer/path, format,
   vintage, licence, access, and coverage. Open data only; no DUA-restricted input.
-  — **Partly met.** The decision record names every jurisdiction without a usable
-  open THLB source and records the BC and CASFRI evidence with paths; the
-  per-jurisdiction source table with format/vintage/licence/access is not yet
-  written.
+  — **Met 2026-12-08.**
+  `metadata/source-reviews/thlb-operability-13-jurisdictions.md` carries all 13
+  jurisdictions with publisher/dataset, signal field, format, vintage, coverage,
+  exact licence, access URL, legal-THLB vs proxy, verdict, and confidence; every
+  jurisdiction without a usable open source is named (`usable_open` = **0**;
+  `access_restricted` = BC, NT; `none_found` = AB, NU), and the
+  access-restricted sources are listed with their exact reasons and quoted
+  licence wording. No DUA-restricted input is used. The research's `[GAP]`
+  markers are preserved unresolved, and the CASFRI schema-only caveat is
+  recorded: CASFRI ships schema/translations only and provides no inventories,
+  because of per-jurisdiction licensing.
 - The G2 decision record states gross vs THLB, per-province availability, and the
   fallback policy, written as a decision record under the repo convention.
   — **Met as a proposal** (`notes/adr/0011-p10-g2-land-base.md`); not accepted.
@@ -219,16 +226,23 @@ sustained supply figure, and no supply total is published.
    clipping, and before/after reporting are done; the residual criterion is met
    in substance; the factor criterion is not met nationally and is held for a
    maintainer decision on the hierarchy-fallback composition gap.
-2. **P10.2 gate.** G2 and G1 decision records written; land-base filter and
-   annualization rule implemented on the block frame with per-province coverage
-   and fallback flags; estate re-run under both decisions and still diagnostic.
-   — **Partly open.** Both decision records are written and **proposed**, the
-   per-block land-base filter is implemented, joined, and validated, and the
-   annualization rule is implemented and run at 100/119/150 Mm³/yr on both
-   screen cases with every invariant passing; both records still await
-   maintainer approval, and the annualization surfaces three decisions the
-   maintainer must make (the operational-range curve axis, the whole-block
-   harvest unit on a partly eligible block, and the screen case of record).
+2. **P10.2 gate.** G2 and G1 decision records written; the 13-jurisdiction
+   THLB/operability source inventory written; land-base filter and annualization
+   rule implemented on the block frame with per-province coverage and fallback
+   flags; estate re-run under both decisions and still diagnostic.
+   — **Partly open.** The 13-jurisdiction source inventory is written
+   (`metadata/source-reviews/thlb-operability-13-jurisdictions.md`;
+   `usable_open` = **0** jurisdictions, so under open-data-only no legal THLB is
+   usable in any jurisdiction), and the evidence is recorded in
+   `notes/adr/0011-p10-g2-land-base.md` §Context together with the BC
+   `misc.thlb.tif` provenance governance finding. Both decision records are
+   written and **proposed**, the per-block land-base filter is implemented,
+   joined, and validated, and the annualization rule is implemented and run at
+   100/119/150 Mm³/yr on both screen cases with every invariant passing; both
+   records still await maintainer approval, and the annualization surfaces three
+   decisions the maintainer must make (the operational-range curve axis, the
+   whole-block harvest unit on a partly eligible block, and the screen case of
+   record).
 3. **Maintainer gate.** The maintainer reviews both closed children and the
    re-run estate before any supply-grade status is granted.
 
@@ -264,7 +278,8 @@ aggregate remains a diagnostic standing-stock figure only, carrying
   (`notes/reports/p10.1-composition-fidelity.md`).
 - [x] Re-run diagnostic estate report under the new composition layer
   (`notes/reports/national-block-estate-v2.md`).
-- [ ] THLB/operability source inventory covering all 13 provinces and territories.
+- [x] THLB/operability source inventory covering all 13 provinces and territories
+  (`metadata/source-reviews/thlb-operability-13-jurisdictions.md`).
 - [x] G2 land-base decision record (`notes/adr/0011-p10-g2-land-base.md`, proposed).
 - [x] G1 AAC/annualization decision record (`notes/adr/0012-p10-g1-aac-annualization.md`, proposed).
 - [x] Block-frame land-base filter with per-province coverage and fallback flags

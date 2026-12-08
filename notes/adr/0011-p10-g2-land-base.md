@@ -7,7 +7,8 @@
   `planning/national-rsyc-backbone.md` (§6 G2),
   `planning/scientific-model-recovery-plan.md` (numbering disambiguation below),
   `planning/harvest-aac-feasibility.md`, `ROADMAP.md`, `CHANGE_LOG.md`,
-  `notes/adr/0012-p10-g1-aac-annualization.md`
+  `notes/adr/0012-p10-g1-aac-annualization.md`,
+  `metadata/source-reviews/thlb-operability-13-jurisdictions.md`
 
 ## Numbering disambiguation
 
@@ -86,6 +87,74 @@ province/ecoprovince; **no per-block mask is persisted**
   `metadata/source-reviews/casfri_v5_schema.md`;
   `planning/casfri-v5-schema-integration-plan.md`). That conflicts with the
   open-data-only rule of this phase.
+
+### External 13-jurisdiction THLB/operability evidence (2026-12-08)
+
+External research performed 2026-12-08 for P10.2 (backbone G2) produced a full
+13-jurisdiction source table — publisher/dataset, signal field, format, vintage,
+coverage, exact licence, access URL, legal-THLB-versus-proxy, verdict, and
+confidence — recorded durably at
+`metadata/source-reviews/thlb-operability-13-jurisdictions.md`. The verdict
+counts are:
+
+| verdict | count | jurisdictions |
+| --- | ---: | --- |
+| `usable_open` | **0** | — |
+| `access_restricted` | 2 | BC, NT |
+| `open_but_not_legal_thlb` | 9 | SK, MB, ON, QC, NB, NS, PE, NL, YT |
+| `none_found` | 2 | AB, NU |
+
+**Under open-data-only, no legal THLB is usable in any jurisdiction.** The only
+verified legal THLB in Canada — the BC Provincial THLB–Timber Supply Review
+Compilation — is published **Access Only** ("reproduction or distribution is
+not permitted without written permission"), and the NT Forest Vegetation
+Inventory is request/agreement-gated. `usable_open` is therefore **zero**, and
+every other jurisdiction is at best an open inventory carrying a productive or
+harvestable **proxy** field, or nothing at all.
+
+This is what makes the recommended default of this record — a documented
+operable proxy, `legal_thlb = false` on every emitted row, never labelled THLB
+— **evidence-backed rather than a preference**. Option 2 (adopt a legal THLB
+nationally) is not merely unattractive; it is unavailable under the phase's
+open-data-only rule.
+
+The strongest jurisdiction-assigned open proxies are **ON `FORMOD=RP`**
+(production forest, protection forest excluded) and **SK Land Class**. Every
+other row is an inventory from which a proxy must be derived, and requires
+field-level verification before use. The research's own `[GAP]` markers —
+unverified field names and code values, the PEI licence conflict, the NT Zenodo
+derivative's redistribution licence, the CASFRI schema-only caveat — are
+preserved in the source review and are **not resolved by assumption**.
+
+### Governance finding — the repo's own BC THLB raster has no recorded provenance
+
+`misc.thlb.tif` is read by `workflows/national/assortments/bc_area_weights.py`
+through a hard-coded machine path (`thlb_path = external / "misc.thlb.tif"`,
+`external = /srv/shared-data/gep/ws4/femic/external/femic-public-data/data`)
+and is the basis of the **18,653,774 ha** BC THLB figure (of 56,428,146 ha VRI
+forest, 33.1 %; `data/derived/national/assortments/bc_area_weights/BC_AREA_REPORT.md`).
+
+**`misc.thlb.tif` has no recorded licence, vintage, or access path anywhere in
+this repository.** The upstream BC TSR THLB it corresponds to is published
+**Access Only**. Consequently:
+
+1. **`misc.thlb.tif` must not be redistributed.** The upstream licence forbids
+   reproduction or distribution without written permission.
+2. **The 18,653,774 ha BC THLB figure must not be presented as an
+   open-data-derived legal THLB.** It is derived from a raster whose provenance
+   is unrecorded and whose upstream source is access-restricted.
+3. **This is a provenance defect to be resolved before any BC-THLB-labelled
+   number is published.** Resolution requires recording the raster's publisher,
+   licence, vintage, and access path — or obtaining the written permission the
+   upstream licence requires — and is outside the scope of this evidence
+   addition.
+
+This finding is **recorded only**. No change is made to
+`workflows/national/assortments/bc_area_weights.py`, to any BC artifact, or to
+any figure already published; the 18,653,774 ha number is not restated,
+recomputed, or withdrawn by this record. Option A4 of this ADR (publish a
+BC-only legal THLB alongside the national proxy) remains blocked on exactly
+this defect.
 
 ### Screen limitations
 
@@ -191,6 +260,27 @@ province/ecoprovince; **no per-block mask is persisted**
 
 ## Amendment
 
-None yet. This record is **not accepted**. When the maintainer decides, the
-decision, the date, and any change to the recommended default are recorded here
-and in `planning/p10-national-estate-supply-grade.md`.
+- **2026-12-08 — external 13-jurisdiction evidence added; governance finding
+  recorded.** External research performed 2026-12-08 for P10.2 (backbone G2)
+  delivered a 13-jurisdiction THLB/operability source table, now recorded at
+  `metadata/source-reviews/thlb-operability-13-jurisdictions.md` and summarized
+  in §Context above. Finding: **`usable_open` = 0 jurisdictions**;
+  `access_restricted` = BC (legal TSR THLB, Access Only) and NT (FVI on
+  request/agreement); `open_but_not_legal_thlb` = SK, MB, ON, QC, NB, NS, PE,
+  NL, YT; `none_found` = AB and NU. Under open-data-only, **no legal THLB is
+  usable in any jurisdiction**, which is what makes the recommended default
+  (documented operable proxy, `legal_thlb = false`, never labelled THLB)
+  evidence-backed rather than a preference. The same evidence addition records
+  a **governance finding**: `misc.thlb.tif`, used by
+  `workflows/national/assortments/bc_area_weights.py` for the 18,653,774 ha BC
+  THLB figure, has no recorded licence, vintage, or access path anywhere in the
+  repo, and the upstream BC TSR THLB is Access Only; it must not be
+  redistributed, the BC THLB figure must not be presented as an
+  open-data-derived legal THLB, and this is a provenance defect to be resolved
+  before any BC-THLB-labelled number is published. Recorded only — no code,
+  artifact, dataset, factor, or area is changed by this amendment.
+
+**This record is not accepted.** It remains **proposed — requires maintainer
+approval**. When the maintainer decides, the decision, the date, and any change
+to the recommended default are recorded here and in
+`planning/p10-national-estate-supply-grade.md`.
