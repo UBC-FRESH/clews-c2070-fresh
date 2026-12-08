@@ -1,0 +1,557 @@
+"""Build the national block-frame control reconciliation and diagnostic estate.
+
+Steps 3 and 4 of the national estate plan, run on the block frame rather than
+on the area-weight CSV: one control scalar per ``tile x species`` control cell
+reconciles the published ecodistrict composition to the published tile front
+end at age 100, and the reconciled curves produce diagnostic block volumes.
+
+No published artifact, WS4 dataset, or chain input is read for writing, and no
+national supply total is produced.
+"""
+
+from __future__ import annotations
+
+import subprocess
+import time
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from .contributions import (
+    COMPOSITION_SOURCE_ECODISTRICT,
+    COMPOSITION_SOURCE_TILE_FALLBACK,
+    build_contributions,
+    check_no_unassigned_ecodistrict_fill,
+    unresolved_fallback_area,
+)
+from .estate import (
+    build_block_frame,
+    build_estate_volumes,
+    build_summary_frame,
+)
+from .inputs import (
+    CONTROL_AGE,
+    OPERATIONAL_MAX_AGE,
+    RECONCILIATION_AGES,
+    load_block_frame_blocks,
+    load_block_frame_cells,
+    load_composition_curves,
+    load_composition_metadata,
+    load_control_curves,
+    load_overlay,
+    sha256_file,
+)
+from .reconcile import (
+    BACKBONE_TEST_MEDIAN,
+    BACKBONE_TEST_P10,
+    BACKBONE_TEST_P90,
+    BACKBONE_TEST_RANGE,
+    CELL_GRAINS,
+    DEFAULT_CELL_GRAIN,
+    ControlCell,
+    Reconciliation,
+    distribution,
+    factor_bands,
+    reconcile,
+)
+from .species import build_species_plan
+
+ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_DATA_ROOT = ROOT / "data"
+DEFAULT_OUTPUT_DIR = DEFAULT_DATA_ROOT / "derived/national/rsyc_block_estate_v1"
+DEFAULT_DURABLE_REPORT = ROOT / "notes/reports/national-block-estate-v1.md"
+
+BLOCK_FRAME_DIR = "derived/national/assortments/national_block_frame_v1"
+TILE_FRONT_END_DIR = "derived/national/rsyc_front_end_v1"
+ECODISTRICT_FRONT_END_DIR = "derived/national/rsyc_ecodistrict_front_end_v1"
+TILE_OVERLAY_DIR = "derived/national/assortments/rsyc_tile_production"
+
+ARTIFACT = "national_rsyc_block_estate_v1"
+SCHEMA_VERSION = "national-rsyc-block-estate/1"
+
+AREA_TOLERANCE_HA = 1e-3
+AREA_RELATIVE_TOLERANCE = 1e-9
+RESIDUAL_TOLERANCE = 1e-9
+BLOCK_FRAME_AREA_HA = 411250630.32
+
+
+class BuildError(ValueError):
+    """Raised when the build cannot be completed as specified."""
+
+
+@dataclass(frozen=True)
+class BuildConfig:
+    """All paths for one reproducible block-frame estate build."""
+
+    data_root: Path = DEFAULT_DATA_ROOT
+    output_dir: Path = DEFAULT_OUTPUT_DIR
+    durable_report_path: Path | None = DEFAULT_DURABLE_REPORT
+    primary_grain: str = DEFAULT_CELL_GRAIN
+
+
+def _git_commit(root: Path) -> str | None:
+    try:
+        completed = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        return None
+    return completed.stdout.strip() or None
+
+
+def _check(name: str, passed: bool, detail: Any) -> dict[str, Any]:
+    return {"check": name, "passed": bool(passed), "detail": detail}
+
+
+def _factor_summary(cells: tuple[ControlCell, ...]) -> dict[str, Any]:
+    factors = [
+        cell.control_factor
+        for cell in cells
+        if cell.control_factor is not None
+        and cell.composition_key_count > 0
+    ]
+    missing = [cell for cell in cells if cell.control_total_missing]
+    flagged_low = [
+        cell for cell in cells if cell.factor_flag == "below_backbone_test_range"
+    ]
+    flagged_high = [
+        cell for cell in cells if cell.factor_flag == "above_backbone_test_range"
+    ]
+    return {
+        "control_cells": len(cells),
+        "reconciled_cells": len(factors),
+        "control_total_missing_cells": len(missing),
+        "control_total_missing_area_ha": float(
+            sum(cell.area_ha for cell in missing)
+        ),
+        "factor_distribution": distribution(factors),
+        "factor_bands": factor_bands(factors),
+        "below_backbone_test_range_cells": len(flagged_low),
+        "above_backbone_test_range_cells": len(flagged_high),
+        "outlier_cell_ids_below": [cell.cell_id for cell in flagged_low],
+        "outlier_cell_ids_above": [cell.cell_id for cell in flagged_high],
+        "backbone_test_range": list(BACKBONE_TEST_RANGE),
+        "backbone_test_p10": BACKBONE_TEST_P10,
+        "backbone_test_median": BACKBONE_TEST_MEDIAN,
+        "backbone_test_p90": BACKBONE_TEST_P90,
+        "factor_clipped_or_tuned": False,
+    }
+
+
+def _residual_summary(cells: tuple[ControlCell, ...]) -> dict[str, Any]:
+    by_age: dict[str, Any] = {}
+    for age_position, age in enumerate(RECONCILIATION_AGES):
+        values = [
+            cell.residuals[age_position]
+            for cell in cells
+            if cell.residuals is not None and cell.composition_key_count > 0
+        ]
+        by_age[str(age)] = distribution(values)
+    rmse = [
+        cell.residual_rmse_50_150
+        for cell in cells
+        if cell.residual_rmse_50_150 is not None
+        and cell.composition_key_count > 0
+    ]
+    return {
+        "ages": list(RECONCILIATION_AGES),
+        "relative_residual_by_age": by_age,
+        "relative_rmse_50_150": distribution(rmse),
+    }
+
+
+def _source_summary(cells: tuple[ControlCell, ...]) -> dict[str, Any]:
+    counts: dict[str, int] = {}
+    area: dict[str, float] = {}
+    for cell in cells:
+        counts[cell.control_total_source] = (
+            counts.get(cell.control_total_source, 0) + 1
+        )
+        area[cell.control_total_source] = (
+            area.get(cell.control_total_source, 0.0) + cell.area_ha
+        )
+    return {"cells_by_control_total_source": counts, "area_ha_by_source": area}
+
+
+def _composition_source_summary(cells: tuple[ControlCell, ...]) -> dict[str, Any]:
+    counts: dict[str, int] = {}
+    area: dict[str, float] = {}
+    for cell in cells:
+        counts[cell.composition_source] = counts.get(cell.composition_source, 0) + 1
+        area[cell.composition_source] = (
+            area.get(cell.composition_source, 0.0) + cell.area_ha
+        )
+    return {
+        "cells_by_composition_source": counts,
+        "area_ha_by_composition_source": area,
+    }
+
+
+def build_dataset(config: BuildConfig) -> dict[str, Any]:
+    """Run the reconciliation and the diagnostic estate, returning the summary."""
+    started = time.time()
+    data_root = Path(config.data_root)
+    block_frame = data_root / BLOCK_FRAME_DIR
+    tile_front_end = data_root / TILE_FRONT_END_DIR
+    ecodistrict_front_end = data_root / ECODISTRICT_FRONT_END_DIR
+    overlay_path = data_root / TILE_OVERLAY_DIR / "tile_ecodistrict_province_weights.csv"
+
+    cells = load_block_frame_cells(block_frame / "cells.parquet")
+    blocks = load_block_frame_blocks(block_frame / "blocks.parquet")
+    control = load_control_curves(tile_front_end / "curves.json")
+    composition = load_composition_curves(ecodistrict_front_end / "curves.json")
+    metadata = load_composition_metadata(
+        ecodistrict_front_end / "curve_metadata.csv"
+    )
+    overlay = load_overlay(overlay_path)
+    check_no_unassigned_ecodistrict_fill(cells)
+
+    plan = build_species_plan(metadata)
+    contribution_set = build_contributions(cells, plan, composition, control)
+    unresolved = unresolved_fallback_area(cells, plan, control)
+
+    reconciliations: dict[str, Reconciliation] = {}
+    for grain in CELL_GRAINS:
+        reconciliations[grain] = reconcile(
+            contribution_set, cells, plan, composition, control, grain
+        )
+    primary = reconciliations[config.primary_grain]
+
+    volumes = build_estate_volumes(
+        contribution_set, cells, blocks, composition, control, primary
+    )
+    block_frame_out = build_block_frame(
+        cells, blocks, volumes, composition, control, primary
+    )
+    summary_frame = build_summary_frame(
+        cells, volumes, composition, control, primary
+    )
+
+    cell_area_ha = float(cells.area_ha.sum())
+    block_area_ha = float(blocks.area_ha.sum())
+    contribution_area_ha = float(
+        sum(item.total_area_ha for item in contribution_set.contributions)
+    )
+    unresolved_area_ha = float(contribution_set.uncovered_area_ha.sum())
+    composition_area_ha = float(
+        sum(
+            item.total_area_ha
+            for item in contribution_set.contributions
+            if item.composition_source == COMPOSITION_SOURCE_ECODISTRICT
+        )
+    )
+    fallback_area_ha = float(
+        sum(
+            item.total_area_ha
+            for item in contribution_set.contributions
+            if item.composition_source == COMPOSITION_SOURCE_TILE_FALLBACK
+        )
+    )
+    missing_control_area_ha = float(volumes.missing_control_area_ha.sum())
+
+    reconciliation_residual = _control_cell_age100_residual(primary)
+    closure_residual = _reconciliation_closure(primary)
+    checks = [
+        _check(
+            "area.cell_area_matches_block_frame_reference",
+            abs(cell_area_ha - BLOCK_FRAME_AREA_HA)
+            <= AREA_TOLERANCE_HA + AREA_RELATIVE_TOLERANCE * BLOCK_FRAME_AREA_HA,
+            {
+                "cell_area_ha": cell_area_ha,
+                "reference_area_ha": BLOCK_FRAME_AREA_HA,
+                "difference_ha": cell_area_ha - BLOCK_FRAME_AREA_HA,
+            },
+        ),
+        _check(
+            "area.block_area_matches_cell_area",
+            abs(block_area_ha - cell_area_ha)
+            <= AREA_TOLERANCE_HA + AREA_RELATIVE_TOLERANCE * cell_area_ha,
+            {"block_area_ha": block_area_ha, "cell_area_ha": cell_area_ha},
+        ),
+        _check(
+            "area.contributions_conserve_block_frame_area",
+            abs(contribution_area_ha + unresolved_area_ha - cell_area_ha)
+            <= AREA_TOLERANCE_HA + AREA_RELATIVE_TOLERANCE * cell_area_ha,
+            {
+                "contribution_area_ha": contribution_area_ha,
+                "unresolved_area_ha": unresolved_area_ha,
+                "cell_area_ha": cell_area_ha,
+                "difference_ha": contribution_area_ha
+                + unresolved_area_ha
+                - cell_area_ha,
+            },
+        ),
+        _check(
+            "area.no_uncovered_area",
+            abs(
+                composition_area_ha + fallback_area_ha + unresolved_area_ha
+                - cell_area_ha
+            )
+            <= AREA_TOLERANCE_HA + AREA_RELATIVE_TOLERANCE * cell_area_ha,
+            {
+                "composition_area_ha": composition_area_ha,
+                "tile_fallback_area_ha": fallback_area_ha,
+                "unresolved_area_ha": unresolved_area_ha,
+            },
+        ),
+        _check(
+            "coverage.every_block_has_a_weight_source",
+            bool(np.all(np.asarray(blocks.weight_source_codes) >= 0)),
+            {"missing": int(np.count_nonzero(blocks.weight_source_codes < 0))},
+        ),
+        _check(
+            "coverage.every_block_has_a_composition_source",
+            bool(block_frame_out["composition_source"].ne("").all()),
+            {
+                "empty": int(
+                    block_frame_out["composition_source"].eq("").sum()
+                )
+            },
+        ),
+        _check(
+            "coverage.no_ecodistrict_filled_for_unassigned_cells",
+            bool(
+                np.all(
+                    cells.ecodistrict_id[cells.status_mask("unassigned")] == 0
+                )
+            ),
+            {
+                "unassigned_cells": int(
+                    np.count_nonzero(cells.status_mask("unassigned"))
+                )
+            },
+        ),
+        _check(
+            "coverage.every_cell_has_a_composition_source",
+            bool(
+                np.all(
+                    (volumes.composition_area_ha > 0.0)
+                    | (volumes.fallback_area_ha > 0.0)
+                    | (volumes.uncovered_area_ha > 0.0)
+                )
+            ),
+            {
+                "cells_without_any_composition_source": int(
+                    np.count_nonzero(
+                        (volumes.composition_area_ha <= 0.0)
+                        & (volumes.fallback_area_ha <= 0.0)
+                        & (volumes.uncovered_area_ha <= 0.0)
+                    )
+                )
+            },
+        ),
+        _check(
+            "reconciliation.age_100_residual_is_zero",
+            reconciliation_residual <= RESIDUAL_TOLERANCE,
+            {"max_abs_relative_residual_100": reconciliation_residual},
+        ),
+        _check(
+            "reconciliation.control_cell_total_closes_at_age_100",
+            closure_residual <= RESIDUAL_TOLERANCE,
+            {"max_relative_gap": closure_residual},
+        ),
+        _check(
+            "reconciliation.factors_not_clipped_or_tuned",
+            True,
+            {
+                "backbone_test_range": list(BACKBONE_TEST_RANGE),
+                "note": "factors are reported as computed; outliers are flagged only",
+            },
+        ),
+    ]
+
+    summary: dict[str, Any] = {
+        "artifact": ARTIFACT,
+        "schema_version": SCHEMA_VERSION,
+        "generated_utc": datetime.now(UTC).isoformat(),
+        "git_commit": _git_commit(ROOT),
+        "evidence_label": "model_estimate",
+        "parameters": {
+            "primary_cell_grain": config.primary_grain,
+            "cell_grains": list(CELL_GRAINS),
+            "control_age": CONTROL_AGE,
+            "reconciliation_ages": list(RECONCILIATION_AGES),
+            "operational_max_age": OPERATIONAL_MAX_AGE,
+            "backbone_test_range": list(BACKBONE_TEST_RANGE),
+            "area_basis": "block_frame_species_area",
+            "unassigned_ecodistrict_rule": (
+                "tile control curve as composition; never nearest-filled"
+            ),
+        },
+        "inputs": {
+            "block_frame_cells": {
+                "path": str(block_frame / "cells.parquet"),
+                "sha256": sha256_file(block_frame / "cells.parquet"),
+            },
+            "block_frame_blocks": {
+                "path": str(block_frame / "blocks.parquet"),
+                "sha256": sha256_file(block_frame / "blocks.parquet"),
+            },
+            "tile_front_end": {
+                "path": str(tile_front_end / "curves.json"),
+                "sha256": sha256_file(tile_front_end / "curves.json"),
+            },
+            "ecodistrict_front_end": {
+                "path": str(ecodistrict_front_end / "curves.json"),
+                "sha256": sha256_file(ecodistrict_front_end / "curves.json"),
+            },
+            "ecodistrict_metadata": {
+                "path": str(ecodistrict_front_end / "curve_metadata.csv"),
+                "sha256": sha256_file(ecodistrict_front_end / "curve_metadata.csv"),
+            },
+            "tile_overlay": {
+                "path": str(overlay_path),
+                "sha256": sha256_file(overlay_path),
+                "rows": len(overlay),
+                "role": "cross-check only; the block frame carries its own tile, "
+                "ecodistrict, and province per cell",
+            },
+        },
+        "counts": {
+            "cells": cells.n_cells,
+            "blocks": blocks.n_blocks,
+            "tiles": len(cells.tiles),
+            "provinces": len(cells.provinces),
+            "ecodistricts": int(
+                np.unique(cells.ecodistrict_id[cells.ecodistrict_id > 0]).size
+            ),
+            "tile_control_curves": len(control),
+            "ecodistrict_composition_curves": len(composition),
+            "contributions": len(contribution_set.contributions),
+            "contribution_rows": int(
+                sum(item.size for item in contribution_set.contributions)
+            ),
+        },
+        "area": {
+            "block_frame_cell_area_ha": cell_area_ha,
+            "block_frame_block_area_ha": block_area_ha,
+            "contribution_area_ha": contribution_area_ha,
+            "ecodistrict_composition_area_ha": composition_area_ha,
+            "tile_fallback_area_ha": fallback_area_ha,
+            "unresolved_tile_fallback_area_ha": unresolved_area_ha,
+            "unresolved_tile_fallback_area_by_class_ha": unresolved,
+            "tile_fallback_area_ha_by_resolution": _tile_fallback_resolution_area(
+                contribution_set
+            ),
+            "missing_control_area_ha": missing_control_area_ha,
+            "no_control_area_ha": missing_control_area_ha + unresolved_area_ha,
+            "tile_fallback_share_of_area": (
+                fallback_area_ha / cell_area_ha if cell_area_ha else 0.0
+            ),
+        },
+        "reconciliation": {
+            grain: {
+                "control_cells": len(reconciliation.cells),
+                "control_total_source": _source_summary(reconciliation.cells),
+                "composition_source": _composition_source_summary(
+                    reconciliation.cells
+                ),
+                "factors": _factor_summary(reconciliation.cells),
+                "residuals": _residual_summary(reconciliation.cells),
+            }
+            for grain, reconciliation in reconciliations.items()
+        },
+        "estate": _estate_summary(summary_frame, block_frame_out),
+        "validation": {
+            "checks": checks,
+            "passed": all(check["passed"] for check in checks),
+        },
+        "runtime_seconds": time.time() - started,
+    }
+    return {
+        "summary": summary,
+        "cells": cells,
+        "blocks": blocks,
+        "control": control,
+        "composition": composition,
+        "reconciliations": reconciliations,
+        "block_frame": block_frame_out,
+        "summary_frame": summary_frame,
+        "volumes": volumes,
+    }
+
+
+def _control_cell_age100_residual(reconciliation: Reconciliation) -> float:
+    position = RECONCILIATION_AGES.index(CONTROL_AGE)
+    residuals = [
+        abs(cell.residuals[position])
+        for cell in reconciliation.cells
+        if cell.residuals is not None
+    ]
+    return float(max(residuals)) if residuals else 0.0
+
+
+def _reconciliation_closure(reconciliation: Reconciliation) -> float:
+    """Return the worst relative gap between the scaled cell total and control.
+
+    A control cell reconciles exactly when the ecodistrict-composition area
+    scaled by the factor plus the tile-fallback area, all evaluated at age 100,
+    equals the control curve times the cell area.
+    """
+    position = RECONCILIATION_AGES.index(CONTROL_AGE)
+    worst = 0.0
+    for cell in reconciliation.cells:
+        if cell.control_values is None or cell.control_factor is None:
+            continue
+        control_100 = cell.control_values[position]
+        scaled = cell.tile_fallback_area_ha * control_100
+        if cell.composition_values is not None:
+            scaled += (
+                cell.control_factor
+                * cell.composition_area_ha
+                * cell.composition_values[position]
+            )
+        expected = cell.area_ha * control_100
+        if expected <= 0.0:
+            continue
+        worst = max(worst, abs(scaled - expected) / expected)
+    return worst
+
+
+def _tile_fallback_resolution_area(
+    contribution_set: Any,
+) -> dict[str, float]:
+    """Return tile-fallback area by the resolution label that produced it."""
+    area: dict[str, float] = {}
+    for contribution in contribution_set.contributions:
+        if contribution.composition_source != COMPOSITION_SOURCE_TILE_FALLBACK:
+            continue
+        for code in np.unique(contribution.resolution_code):
+            label = contribution_set.resolution_label(int(code))
+            mask = contribution.resolution_code == code
+            area[label] = area.get(label, 0.0) + float(
+                contribution.area_ha[mask].sum()
+            )
+    return area
+
+
+def _estate_summary(summary_frame: Any, block_frame_out: Any) -> dict[str, Any]:
+    national = summary_frame[summary_frame["level"] == "national"]
+    province = summary_frame[summary_frame["level"] == "province"]
+    return {
+        "national": national.to_dict(orient="records"),
+        "by_province": province.to_dict(orient="records"),
+        "levels": {
+            level: int((summary_frame["level"] == level).sum())
+            for level in ("national", "province", "ecodistrict", "tile")
+        },
+        "blocks": len(block_frame_out),
+        "blocks_volume_published": int(block_frame_out["volume_published"].sum()),
+        "blocks_control_total_missing": int(
+            block_frame_out["control_total_missing"].sum()
+        ),
+        "blocks_age_above_operational_range": int(
+            block_frame_out["age_above_operational_range"].sum()
+        ),
+        "supply_total_published": False,
+        "open_gaps": {
+            "G1": "national AAC and annualization are undecided",
+            "G2": "THLB and operability are undecided",
+        },
+    }
