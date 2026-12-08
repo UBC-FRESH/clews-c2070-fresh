@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BC v3.4 — smooth 5-param — Forest Ledger</title>
+  <meta name="description" content="Read-only 485-row BC v3.4 smooth five-parameter RSYC review with raw RSYC, rejected v3.6 C2 comparator and v3.4 targets.">
+  <link rel="stylesheet" href="vendor/fonts.css">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/echarts.min.js"></script>
+  <script defer src="bc-v34-review.js?v=85209ea9512e"></script>
+  <style>
+    .review-page {
+      min-height: 100vh;
+      background:
+        radial-gradient(1100px 520px at 88% -12%, rgba(169, 79, 49, 0.16), transparent 64%),
+        radial-gradient(900px 680px at -8% 40%, rgba(88, 114, 95, 0.11), transparent 60%),
+        repeating-linear-gradient(0deg, rgba(23, 37, 29, 0.022) 0 1px, transparent 1px 5px),
+        var(--paper);
+    }
+    .review-hero {
+      position: relative;
+      overflow: hidden;
+      color: var(--paper);
+      background:
+        radial-gradient(520px 280px at 84% 18%, rgba(242, 180, 92, 0.15), transparent 70%),
+        linear-gradient(122deg, var(--pine-950) 0%, var(--pine-900) 46%, #2b1913 100%);
+      border-bottom: 3px solid var(--rust);
+    }
+    .review-hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -8% -55% 42%;
+      height: 320px;
+      background: repeating-radial-gradient(circle at 50% 50%, rgba(243, 234, 215, 0.12) 0 1px, transparent 1px 15px);
+      transform: rotate(-7deg);
+      pointer-events: none;
+      mask-image: linear-gradient(transparent, #000 30%, transparent 88%);
+    }
+    .review-hero-inner {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+      gap: clamp(24px, 5vw, 72px);
+      align-items: end;
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: clamp(34px, 5vw, 64px) clamp(20px, 4vw, 56px) clamp(28px, 4vw, 46px);
+    }
+    .review-hero h1 {
+      margin-top: 4px;
+      font-family: var(--display);
+      font-size: clamp(2.4rem, 6vw, 4.8rem);
+      font-weight: 540;
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+      color: var(--paper);
+    }
+    .review-hero h1 em { color: var(--amber-bright); font-style: italic; font-weight: 430; }
+    .review-deck {
+      max-width: 64ch;
+      margin-top: 16px;
+      color: rgba(243, 234, 215, 0.7);
+      font-size: 0.92rem;
+      line-height: 1.6;
+    }
+    .review-hero-side {
+      display: grid;
+      gap: 10px;
+      align-content: end;
+      justify-items: start;
+      padding-bottom: 4px;
+    }
+    .review-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border: 1px solid rgba(243, 234, 215, 0.28);
+      color: var(--paper);
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      text-decoration: none;
+      text-transform: uppercase;
+    }
+    .review-back:hover { border-color: var(--amber-bright); color: var(--amber-bright); background: rgba(242, 180, 92, 0.08); }
+    .review-release {
+      color: var(--amber-bright);
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .review-source {
+      max-width: 42ch;
+      color: rgba(243, 234, 215, 0.58);
+      font-family: var(--mono);
+      font-size: 0.56rem;
+      line-height: 1.55;
+    }
+    .review-main {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 22px clamp(20px, 4vw, 56px) 64px;
+    }
+    .review-warning {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      margin: 0 0 18px;
+      padding: 13px 16px;
+      border: 1px solid #d7a17e;
+      border-left: 5px solid var(--rust);
+      background:
+        linear-gradient(90deg, rgba(169, 79, 49, 0.13), rgba(246, 223, 180, 0.42) 42%, rgba(251, 246, 233, 0.9));
+      color: #4b2416;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      box-shadow: var(--shadow-card);
+    }
+    .review-warning strong {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.57rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--rust-dark);
+      white-space: nowrap;
+      padding-top: 2px;
+    }
+    .review-warning p { margin: 0; }
+    .review-warning code {
+      padding: 1px 4px;
+      background: rgba(169, 79, 49, 0.12);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--rust-dark);
+    }
+    .review-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px 16px;
+      margin-bottom: 12px;
+      padding: 14px 16px 15px;
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--pine-700);
+      background:
+        linear-gradient(180deg, rgba(255, 253, 247, 0.86), rgba(247, 239, 221, 0.9));
+      box-shadow: var(--shadow-card);
+    }
+    .review-controls .select-field { flex: 1 1 155px; margin: 0; }
+    .review-controls .review-curve-field {
+      flex: 2 1 420px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 4px 10px;
+      min-width: 0;
+    }
+    .review-controls .review-curve-field .select-field { flex: 1 1 240px; margin: 0; min-width: 0; }
+    .review-controls .select-field select { width: 100%; }
+    .review-controls .segmented { flex: 0 0 auto; }
+    .review-controls .segmented span { white-space: nowrap; }
+    .review-curve-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+    .review-curve-nav .button { padding: 8px 11px; font-size: 0.58rem; white-space: nowrap; }
+    .review-key-hint {
+      flex: 1 0 100%;
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.56rem;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      text-transform: none;
+      white-space: nowrap;
+    }
+    .review-sources { flex: 1 1 100%; }
+    .review-sources label { white-space: nowrap; }
+    .review-status {
+      flex: 1 1 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      line-height: 1.5;
+    }
+    .review-status strong { color: var(--pine-800); font-weight: 600; }
+    .review-error {
+      margin: 0 0 14px;
+      padding: 12px 14px;
+      border: 1px solid var(--rust);
+      border-left: 5px solid var(--rust);
+      background: #f6e2d7;
+      color: #652612;
+      font-size: 0.78rem;
+      line-height: 1.5;
+    }
+    .review-chart-frame {
+      position: relative;
+      min-height: 560px;
+      margin-bottom: 14px;
+      border: 1px solid var(--line-strong);
+      background:
+        radial-gradient(700px 240px at 90% -10%, rgba(242, 180, 92, 0.1), transparent 60%),
+        linear-gradient(180deg, rgba(255, 253, 247, 0.96), rgba(243, 234, 215, 0.62));
+      box-shadow: var(--shadow-soft);
+    }
+    .review-chart-frame .chart { height: 560px; }
+    .review-tip { min-width: 230px; }
+    .review-tip-head {
+      padding: 8px 11px 7px;
+      border-bottom: 1px solid rgba(243, 234, 215, 0.2);
+      color: var(--amber-bright);
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .review-tip-row {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      padding: 3px 11px;
+      font-size: 0.68rem;
+      line-height: 1.45;
+    }
+    .review-tip-row span { display: flex; align-items: baseline; gap: 5px; color: rgba(243, 234, 215, 0.8); }
+    .review-tip-row b { margin-left: auto; color: var(--paper); font-family: var(--mono); font-size: 0.65rem; white-space: nowrap; }
+    .review-tip-swatch {
+      display: inline-block;
+      flex: 0 0 auto;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+    .review-tip-extra { padding: 0 11px 4px 24px; color: rgba(243, 234, 215, 0.55); font-family: var(--mono); font-size: 0.53rem; }
+    .review-scale-warning {
+      margin: -4px 0 14px;
+      padding: 8px 12px;
+      border: 1px solid rgba(169, 79, 49, 0.36);
+      background: rgba(246, 223, 180, 0.5);
+      color: #5f2b16;
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      line-height: 1.5;
+    }
+    .review-meta { margin-bottom: 18px; }
+    .review-meta .yield-meta-item--v31 { background: #f4e4d8; box-shadow: inset 0 2px 0 rgba(169, 79, 49, 0.45); }
+    .review-meta .yield-meta-item--v32 { background: #f4e4d8; box-shadow: inset 0 2px 0 rgba(169, 79, 49, 0.45); }
+    .review-meta .yield-meta-item--v33 { background: #f4e4d8; box-shadow: inset 0 2px 0 rgba(169, 79, 49, 0.45); }
+    .review-meta .yield-meta-item--v35 { background: #f4e4d8; box-shadow: inset 0 2px 0 rgba(169, 79, 49, 0.45); }
+    .review-meta .yield-meta-item--v36 { background: #f4e4d8; box-shadow: inset 0 2px 0 rgba(169, 79, 49, 0.45); }
+    .review-meta .yield-meta-item--v34 { background: #f4e4d8; box-shadow: inset 0 2px 0 rgba(169, 79, 49, 0.45); }
+    .review-meta .yield-meta-item--live { background: #eef3f8; box-shadow: inset 0 2px 0 rgba(47, 111, 176, 0.4); }
+    .review-meta .yield-meta-item--raw { background: #f0ede3; }
+    .review-meta .yield-meta-item--gap { background: #f7e5cf; box-shadow: inset 0 2px 0 rgba(217, 138, 43, 0.55); }
+    .review-meta .yield-meta-item strong { overflow-wrap: anywhere; }
+    .review-meta .yield-meta-item small { overflow-wrap: anywhere; }
+    .v33-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .v33-summary-grid .review-panel { min-width: 0; }
+    .v33-table-wrap { overflow-x: auto; }
+    .v33-table {
+      width: 100%;
+      margin-top: 11px;
+      border-collapse: collapse;
+      font-size: 0.7rem;
+      line-height: 1.4;
+    }
+    .v33-table th,
+    .v33-table td {
+      padding: 6px 7px;
+      border-bottom: 1px solid var(--line);
+      text-align: right;
+      vertical-align: top;
+    }
+    .v33-table th:first-child,
+    .v33-table td:first-child { text-align: left; }
+    .v33-table thead th {
+      border-bottom: 2px solid var(--line-strong);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.52rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .v33-table tbody tr:nth-child(even) { background: rgba(243, 234, 215, 0.35); }
+    .v33-table .num { font-family: var(--mono); white-space: nowrap; }
+    .v33-table td.v33-reason { text-align: left; }
+    .v33-table td strong { color: var(--pine-800); font-family: var(--mono); }
+    .v33-table td.v35-reason { text-align: left; }
+    .v33-plot-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .v33-plot {
+      margin: 0;
+      padding: 10px;
+      border: 1px solid var(--line-strong);
+      background:
+        radial-gradient(600px 220px at 90% -10%, rgba(242, 180, 92, 0.09), transparent 60%),
+        linear-gradient(180deg, rgba(255, 253, 247, 0.96), rgba(243, 234, 215, 0.62));
+      box-shadow: var(--shadow-soft);
+    }
+    .v33-plot img { display: block; width: 100%; height: auto; border: 1px solid rgba(184, 165, 126, 0.4); background: #fff; }
+    .v33-plot figcaption { margin-top: 8px; color: var(--muted); font-family: var(--mono); font-size: 0.56rem; line-height: 1.5; }
+    .v33-source-links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); }
+    .v33-source-links a { color: var(--rust-dark); font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.03em; text-underline-offset: 3px; }
+    .v33-source-links a:hover { color: var(--rust); }
+    @media (max-width: 980px) {
+      .v33-summary-grid, .v33-plot-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    .review-detail {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .review-panel {
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      background: rgba(251, 246, 233, 0.88);
+      box-shadow: var(--shadow-card);
+    }
+    .review-panel h2 {
+      font-family: var(--display);
+      font-size: 1.28rem;
+      font-weight: 560;
+      line-height: 1.1;
+      color: var(--pine-800);
+    }
+    .review-panel .review-kicker {
+      margin-bottom: 6px;
+      color: var(--rust);
+      font-family: var(--mono);
+      font-size: 0.53rem;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+    .review-panel p {
+      margin-top: 9px;
+      color: var(--ink-soft);
+      font-size: 0.78rem;
+      line-height: 1.6;
+    }
+    .review-panel p:first-of-type { margin-top: 10px; }
+    .review-panel .mono { font-size: 0.72rem; }
+    .review-flag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 10px;
+    }
+    .review-flag {
+      padding: 3px 7px;
+      border: 1px solid #cba75a;
+      background: #f5e3b8;
+      color: #55350a;
+      font-family: var(--mono);
+      font-size: 0.55rem;
+      letter-spacing: 0.04em;
+    }
+    .review-flag.is-empty {
+      border-color: #9fb59a;
+      background: #e2eeda;
+      color: #21472b;
+    }
+    .review-flag.is-gap {
+      border-color: #c98b6f;
+      background: #f3d5c6;
+      color: #5f1f0d;
+    }
+    .review-summary {
+      margin-bottom: 18px;
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      background:
+        radial-gradient(420px 180px at 100% 0%, rgba(88, 114, 95, 0.13), transparent 70%),
+        rgba(251, 246, 233, 0.86);
+      box-shadow: var(--shadow-card);
+    }
+    .review-summary h2 {
+      font-family: var(--display);
+      font-size: 1.28rem;
+      font-weight: 560;
+      color: var(--pine-800);
+    }
+    .review-count-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .review-count {
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      background: rgba(255, 253, 247, 0.62);
+    }
+    .review-count span {
+      display: block;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.5rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .review-count strong {
+      display: block;
+      margin-top: 3px;
+      color: var(--pine-800);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .review-source-line {
+      margin-top: 13px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.55rem;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+    .review-footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      justify-content: space-between;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.55rem;
+      line-height: 1.6;
+    }
+    .review-footer a { color: var(--rust-dark); }
+    @media (max-width: 900px) {
+      .review-hero-inner, .review-detail { grid-template-columns: minmax(0, 1fr); }
+      .review-hero-side { justify-items: start; }
+      .review-warning { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+      .review-chart-frame, .review-chart-frame .chart { min-height: 480px; height: 480px; }
+    }
+    @media (max-width: 640px) {
+      .review-controls .select-field, .review-controls .review-curve-field { flex: 1 1 100%; }
+      .review-curve-nav { width: 100%; }
+      .review-curve-nav .button { flex: 1 1 auto; }
+      .review-sources { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+      .review-sources label { flex: 1 1 45%; white-space: normal; }
+      .review-controls .review-sources span { padding: 7px 8px; white-space: normal; }
+      .review-chart-frame, .review-chart-frame .chart { min-height: 400px; height: 400px; }
+    }
+  </style>
+</head>
+<body class="review-page">
+  <a class="skip-link" href="#review-main">Skip to BC v3.4 smooth review</a>
+
+  <header class="review-hero">
+    <div class="review-hero-inner">
+      <div>
+        <p class="eyebrow">UBC FRESH · CLEWS-C2070 · yield-curve review</p>
+        <h1>BC <em>v3.4</em> smooth 5-param</h1>
+        <p class="review-deck">Full 485-curve v3.4 smooth five-parameter RSYC set. The chart compares raw RSYC, the rejected v3.6 C2 comparator and v3.4, with PSP evidence. v3.4 is C2 by construction and reaches the v3.3 per-stand-type targets without the v3.6 patch corner.</p>
+      </div>
+      <div class="review-hero-side">
+        <a class="review-back" href="index.html#yield-curves">← Back to live portal</a>
+        <p class="review-release">BC v3.4 — smooth 5-param · full 485</p>
+        <p class="review-source" id="review-source">485 v3.4 curves · 485/485 smooth/C2 · max 2 inflections · 432/485 plausible</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="review-main" id="review-main">
+    <section class="review-warning" role="note">
+      <strong>Review only</strong>
+      <p>Review only. Full 485 v3.4 smooth 5-param. Not the live BC set.</p>
+    </section>
+
+    <section class="review-controls control-deck" aria-label="BC v3.4 smooth selection">
+      <label class="select-field">Match class
+        <select id="review-match"></select>
+      </label>
+      <label class="select-field">Case
+        <select id="review-case"></select>
+      </label>
+      <label class="select-field">Species
+        <select id="review-species"></select>
+      </label>
+      <div class="review-curve-field">
+        <label class="select-field">Curve
+          <select id="review-curve"></select>
+        </label>
+        <div class="review-curve-nav" role="group" aria-label="Curve navigation">
+          <button type="button" class="button button--quiet" id="review-prev-curve" disabled
+            aria-label="Show previous curve" title="Previous curve (ArrowUp)">← Previous curve</button>
+          <button type="button" class="button button--quiet" id="review-next-curve" disabled
+            aria-label="Show next curve" title="Next curve (ArrowDown)">Next curve →</button>
+        </div>
+        <span class="review-key-hint" id="review-key-hint" aria-hidden="true">↑/↓ to change curve</span>
+      </div>
+      <fieldset class="segmented review-sources">
+        <legend>Sources</legend>
+        <label><input type="checkbox" id="review-show-v34" checked><span>v3.4 smooth 5-param</span></label>
+        <label><input type="checkbox" id="review-show-v36" checked><span>v3.6 (rejected)</span></label>
+        
+        <label><input type="checkbox" id="review-show-raw" checked><span>Raw RSYC</span></label>
+        <label><input type="checkbox" id="review-show-psp" checked><span>PSP points</span></label>
+      </fieldset>
+      <p class="review-status" id="review-status" aria-live="polite">Loading 485-curve v3.4 smooth set…</p>
+    </section>
+
+    <p class="review-error" id="review-error" role="alert" hidden></p>
+
+    <div class="chart-frame review-chart-frame">
+      <div class="chart" id="review-chart" role="img" aria-label="Line chart comparing the BC v3.4 smooth curve, rejected BC v3.6 C2 comparator, raw RSYC, and PSP points for the selected UID"></div>
+      <div class="chart-loading" id="review-loading">Loading BC v3.4 smooth review…</div>
+    </div>
+    <p class="review-scale-warning" id="review-scale-warning" hidden></p>
+
+    <section class="yield-meta review-meta" id="review-meta" aria-live="polite"></section>
+
+    <section class="review-detail">
+      <article class="review-panel">
+        <p class="review-kicker">Target, smoothness and gates</p>
+        <h2 id="review-source-title">Loading…</h2>
+        <p id="review-source-body">—</p>
+        <p class="mono" id="review-source-reason">—</p>
+        <div class="review-flag-list" id="review-flags" aria-label="Per-curve flags"></div>
+      </article>
+      <aside class="review-panel">
+        <p class="review-kicker">Backend / data limit</p>
+        <h2 id="review-gap-title">—</h2>
+        <p id="review-gap-body">—</p>
+        <p class="mono" id="review-binding">—</p>
+      </aside>
+    </section>
+
+    <section class="review-summary">
+      <p class="review-kicker">Full 485 v3.4 smooth set</p>
+      <h2>What is in this v3.4 review</h2>
+      <div class="review-count-grid" id="review-counts"></div>
+      <p class="review-source-line" id="review-source-line">—</p>
+    </section>
+
+    <div class="v33-summary-grid">
+      <section class="review-panel">
+        <p class="review-kicker">Smoothness</p>
+        <h2>485/485 smooth and C2; max 2 inflections</h2>
+        <div class="v33-table-wrap">
+          <table class="v33-table">
+            <thead><tr><th>Curve</th><th>Min</th><th>Median</th><th>P95</th><th>Max</th><th>&gt;3</th></tr></thead>
+            <tbody id="review-inflection-body"></tbody>
+          </table>
+        </div>
+        <p>v3.4 is an analytic five-parameter RSYC curve, C2 by construction. The 5-year inflection distribution is 1: 267, 2: 218; max 2, 0 above 3. v3.3 had max 18 and 431 rows above 3 on the same metric.</p>
+      </section>
+      <section class="review-panel">
+        <p class="review-kicker">Comparators</p>
+        <h2>Raw, v3.1, v3.2, v3.3, v3.4 and rejected v3.6</h2>
+        <div class="v33-table-wrap">
+          <table class="v33-table">
+            <thead><tr><th>Curve</th><th>Strict</th><th>Plausible</th><th>Exact target</th><th>Decline</th><th>V200 med</th><th>Gap med</th></tr></thead>
+            <tbody id="review-comparator-body"></tbody>
+          </table>
+        </div>
+        <p>v3.4 is 475 strict / 432 plausible and removes the v3.3 jank. v3.6 C2 is the rejected comparator: the one-year C2 patch puts a corner in every curve. v3.4 is smooth by construction.</p>
+      </section>
+    </div>
+
+    <section class="review-panel" style="margin-bottom: 18px;">
+      <p class="review-kicker">Shape-limited</p>
+      <h2>53 shape-limited rows (10 hard-gate)</h2>
+      <p>These rows still receive their exact-target smooth RSYC5 curve. The flag records which observed-shape or hard-gate sub-gate failed; no row is replaced by raw. The 10 hard-gate rows are the late-target V200/V100 exceptions.</p>
+      <div class="v33-table-wrap">
+        <table class="v33-table">
+          <thead><tr><th>UID</th><th>Group</th><th>Target T</th><th>Infl</th><th>V200/V100</th><th>Plausible</th><th>Reason</th></tr></thead>
+          <tbody id="review-shape-limited-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="review-panel" style="margin-bottom: 18px;">
+      <p class="review-kicker">Hard-gate exception</p>
+      <h2>10 hard-gate rows</h2>
+      <p>These late-target rows cannot reach V200/V100 ≤1.5 with a non-degenerate RSYC5 curve; the flag is <code>hard_gate</code> and the curve is still smooth, C2 and at its exact target.</p>
+      <div class="v33-table-wrap">
+        <table class="v33-table">
+          <thead><tr><th>UID</th><th>Group</th><th>Target T</th><th>Infl</th><th>V200/V100</th><th>Plausible</th><th>Reason</th></tr></thead>
+          <tbody id="review-c1-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="v33-summary-grid">
+      <section class="review-panel">
+        <p class="review-kicker">Hard cases</p>
+        <h2>The 8 hard cases</h2>
+        <div class="v33-table-wrap">
+          <table class="v33-table">
+            <thead><tr><th>UID</th><th>Group</th><th>Target T</th><th>V100/raw</th><th>V200/V100</th><th>Smoothness</th><th>Reason</th></tr></thead>
+            <tbody id="review-hard-case-body"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="review-panel">
+        <p class="review-kicker">Donor summary</p>
+        <h2>Donor / species-absent</h2>
+        <div class="v33-table-wrap">
+          <table class="v33-table">
+            <thead><tr><th>Group</th><th>Prior</th><th>n</th><th>Median</th><th>Min</th><th>Max</th><th>Plausible</th><th>Shape-limited</th></tr></thead>
+            <tbody id="review-donor-body"></tbody>
+          </table>
+        </div>
+        <p>The donor/species-absent set is 291 rows: 267 plausible, 24 shape-limited (6 hard-gate). Targets remain catalogue priors, not raw.</p>
+      </section>
+    </div>
+
+    <section class="review-panel" style="margin-bottom: 18px;">
+      <p class="review-kicker">Diagnostic plots</p>
+      <h2>Smooth 5-param curves, gates and examples</h2>
+      <div class="v33-plot-grid">
+        <figure class="v33-plot">
+          <img src="public/data/yield_curves/v34/plots/v34_curves_overview.png?v=1fbc6feaa1bd"
+            alt="Overview of all 485 v3.4 smooth five-parameter RSYC curves.">
+          <figcaption>All 485 v3.4 curves: smooth RSYC5, exact target CMAI, max 2 inflections.</figcaption>
+        </figure>
+        <figure class="v33-plot">
+          <img src="public/data/yield_curves/v34/plots/v34_curves_sample.png?v=80dc3437ce42"
+            alt="Sample of v3.4 smooth RSYC curves with raw and v3.3 comparison.">
+          <figcaption>Curve sample: v3.4 removes the v3.3 jank while keeping the target.</figcaption>
+        </figure>
+        <figure class="v33-plot">
+          <img src="public/data/yield_curves/v34/plots/v34_inflection_distribution.png?v=0f0192b7f362"
+            alt="Inflection distribution for v3.4 and comparators.">
+          <figcaption>Inflection distribution: v3.4 max 2; v3.3 max 18 with 431 rows above 3.</figcaption>
+        </figure>
+        <figure class="v33-plot">
+          <img src="public/data/yield_curves/v34/plots/v34_target_vs_actual.png?v=b4b3f1f7b233"
+            alt="v3.4 target versus actual CMAI.">
+          <figcaption>Target versus actual CMAI: 485/485 exact, gap 0.</figcaption>
+        </figure>
+        <figure class="v33-plot">
+          <img src="public/data/yield_curves/v34/plots/v34_level_tail_gates.png?v=e35be832890e"
+            alt="v3.4 level and late target gates.">
+          <figcaption>Level and tail gates: 10 late-target hard-gate exceptions are explicit.</figcaption>
+        </figure>
+        <figure class="v33-plot">
+          <img src="public/data/yield_curves/v34/plots/v34_shape_cost.png?v=367f3d845447"
+            alt="v3.4 shape cost for shape-limited rows.">
+          <figcaption>Shape cost: 53 shape-limited rows, including 10 hard-gate late targets.</figcaption>
+        </figure>
+        <figure class="v33-plot">
+          <img src="public/data/yield_curves/v34/plots/v34_hard_cases.png?v=3eeae659b84c"
+            alt="Eight hard cases for v3.4.">
+          <figcaption>The 8 hard cases: exact target and smooth/C2, with explicit tail limits.</figcaption>
+        </figure>
+        <figure class="v33-plot">
+          <img src="public/data/yield_curves/v34/plots/v34_donor_examples.png?v=904d61be0d0a"
+            alt="Donor examples for v3.4.">
+          <figcaption>Donor examples: catalogue targets and smooth v3.4 curves.</figcaption>
+        </figure>
+        <figure class="v33-plot" style="grid-column: 1 / -1;">
+          <img src="public/data/yield_curves/v34/plots/v34_worst_shape_limited.png?v=27f3bb35264a"
+            alt="Worst shape-limited v3.4 rows.">
+          <figcaption>Worst shape-limited rows: still smooth/C2 at target; the limit is the observed-shape or hard gate.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="review-panel" style="margin-bottom: 18px;">
+      <p class="review-kicker">Source artifacts</p>
+      <h2>485-row v3.4 outputs</h2>
+      <p>The page uses the completed v3.4 smooth RSYC5 outputs. v3.5 stays off; v3.6 is retained only as the rejected comparator curve.</p>
+      <div class="v33-source-links">
+        <a href="public/data/yield_curves/v34/metrics.csv?v=0f5cc9be40ce">metrics.csv</a>
+        <a href="public/data/yield_curves/v34/REPORT.md?v=4ce10f3e9525">REPORT.md</a>
+        <a href="public/data/yield_curves/v34/verification.json?v=ccba951314bb">verification.json</a>
+        <a href="public/data/yield_curves/v34/v34_curves.json?v=8d3ac536baa8">v34_curves.json</a>
+        <a href="public/data/yield_curves/v34/raw_distribution.csv?v=a4f006782d35">raw_distribution.csv</a>
+        <a href="public/data/yield_curves/v36_full_curves.json?v=6f2de41d1186">v36 comparator curves</a>
+        <a href="public/data/yield_curves/v34/plots/v34_curves_overview.png?v=1fbc6feaa1bd">v34_curves_overview.png</a>
+        <a href="public/data/yield_curves/v34/plots/v34_hard_cases.png?v=3eeae659b84c">v34_hard_cases.png</a>
+        <a href="public/data/yield_curves/v34/plots/v34_donor_examples.png?v=904d61be0d0a">v34_donor_examples.png</a>
+        <a href="public/data/yield_curves/v34/plots/v34_inflection_distribution.png?v=0f0192b7f362">v34_inflection_distribution.png</a>
+      </div>
+    </section>
+
+    <footer class="review-footer">
+      <p>BC v3.4 — smooth 5-param · full 485 · review only; not the live BC set.</p>
+      <p><a href="index.html#yield-curves">Return to live yield curves</a> · <a href="bc-v33-review.html">BC v3.3 test</a> · <a href="bc-v32-review.html">BC v3.2 hybrid review</a></p>
+    </footer>
+  </main>
+</body>
+</html>

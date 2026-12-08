@@ -1,0 +1,838 @@
+{
+  "artifact": "p9_2_qc_pilot_v2",
+  "generated_utc": "2026-12-06T16:34:04.377786+00:00",
+  "basis_source": "qc_bfec_net_gross",
+  "basis_limitation": "QC vmb_ha is gross merchantable (live commercial stems, DBH >= 9.1 cm, bark included, before defect). VRI gross is converted to net with the BFEC .con constant FCT_RED_* = 1.06383 (4% decay + 2% non-use; gross = net / 0.94), so VRI_net = vmb_ha / 1.06383. The curve is treated as BFEC net merchantable managed/AAC and used as-is. The BFEC net top diameter is undocumented; the 6% is a net/gross constant, not a top-diameter conversion. VRI gross is 9.1 cm, so this basis must not be described as net 12.5 cm. The 674-curve payload is documented as PEP total volume for the local curves and BFEC merchantable prior for 156 curves; the curves selected by this 21M sample are all local PEP total-volume curves (bfec_merchantable_prior=false), so the run compares VRI net merchantable with curve total volume and is a basis-mismatch diagnostic, not an accepted calibration.",
+  "basis": {
+    "vri_gross_field": "dendro_pee_tiges_ori.vmb_ha (cat_co_cmp='TOT')",
+    "vri_gross_top_diameter_cm": 9.1,
+    "vri_gross_before_defect": true,
+    "bc_12_5_ratio_applied": false,
+    "vri_net_conversion": "vmb_ha / 1.06383",
+    "net_gross_ratio": 0.9399998120000376,
+    "grossup_factor": 1.06383,
+    "grossup_derivation": "4% decay + 2% non-use; gross = net / 0.94",
+    "curve_basis": "BFEC net merchantable managed/AAC (used as-is)",
+    "curve_top_diameter_cm": null,
+    "curve_top_diameter_status": "undocumented",
+    "top_diameter_conversion_applied": false,
+    "claimed_net_12_5_cm": false,
+    "curve_payload_flag": "The 674-curve payload is PEP total volume for the local curves and BFEC merchantable prior for 156 curves; the 46 curves selected by this sample are all local PEP total-volume curves (bfec_merchantable_prior=false)."
+  },
+  "contract": "factor = clip(VRI_basis / curve_basis_at_vri_age, 0, 10); scaled_volume = curve_volume * factor; VRI_net = vmb_ha / 1.06383; the curve is treated as BFEC net merchantable and used as-is",
+  "age_basis": "cl_age 20-year class midpoint; otherwise 2023 - an_origine when the origin year is valid. Both are recorded in age_source.",
+  "sample": {
+    "polygons": 256992,
+    "area_ha": 1747151.9,
+    "volume_polygons": 189818,
+    "volume_area_ha": 1112429.0,
+    "eligible_polygons": 119243,
+    "eligible_area_ha": 672425.7000000001,
+    "zero_area_polygons": 646,
+    "zero_area_ha": 0.0,
+    "eligible_area_share_of_total": 0.3848696269626013,
+    "eligible_area_share_of_volume_area": 0.6044661726725931,
+    "no_factor_polygons": 137749,
+    "no_factor_area_ha": 1074726.2000000002,
+    "gross_volume_all_m3": 147460681.5295,
+    "gross_volume_eligible_m3": 85188350.7724
+  },
+  "join": {
+    "hierarchy": [
+      "exact_bec_group_type",
+      "bec_group",
+      "group",
+      "group_province",
+      "no_curve_candidate"
+    ],
+    "levels": [
+      {
+        "match_level": "bec_group",
+        "polygons": 47004,
+        "area_ha": 249832.5
+      },
+      {
+        "match_level": "exact_bec_group_type",
+        "polygons": 72239,
+        "area_ha": 422593.2
+      }
+    ],
+    "no_source_reasons": [
+      {
+        "match_level": "no_age",
+        "polygons": 70575,
+        "area_ha": 440003.3
+      },
+      {
+        "match_level": "no_volume",
+        "polygons": 67174,
+        "area_ha": 634722.9
+      }
+    ],
+    "candidate_summary": {
+      "exact_keys": 580,
+      "bec_group_keys": 40,
+      "group_keys": 5,
+      "group_province_keys": 4,
+      "max_candidates_exact": 81,
+      "max_candidates_bec_group": 81,
+      "max_candidates_group": 268,
+      "candidate_arrays": 625
+    },
+    "selected_curve_count": 46,
+    "age_sources": [
+      {
+        "age_source": "an_origine_2023",
+        "polygons": 19019,
+        "area_ha": 114208.0
+      },
+      {
+        "age_source": "cl_age_midpoint",
+        "polygons": 140795,
+        "area_ha": 790641.3
+      },
+      {
+        "age_source": "missing",
+        "polygons": 97178,
+        "area_ha": 842302.6
+      }
+    ],
+    "candidate_count_median": 34.0,
+    "ambiguity_count_median": 34.0
+  },
+  "ratio": {
+    "source": "BFEC .con FCT_RED_* = 1.06383 (4% decay + 2% non-use; gross = net / 0.94)",
+    "basis_source": "qc_bfec_net_gross",
+    "proxy": false,
+    "rows": 6,
+    "unit_label": "rules",
+    "n_units_total": 6,
+    "groups": {
+      "spruce": {
+        "cells": 1,
+        "n_units": 1,
+        "ratio_min": 0.9399998120000376,
+        "ratio_median": 0.9399998120000376,
+        "ratio_max": 0.9399998120000376
+      },
+      "fir": {
+        "cells": 1,
+        "n_units": 1,
+        "ratio_min": 0.9399998120000376,
+        "ratio_median": 0.9399998120000376,
+        "ratio_max": 0.9399998120000376
+      },
+      "pine": {
+        "cells": 1,
+        "n_units": 1,
+        "ratio_min": 0.9399998120000376,
+        "ratio_median": 0.9399998120000376,
+        "ratio_max": 0.9399998120000376
+      },
+      "deciduous": {
+        "cells": 1,
+        "n_units": 1,
+        "ratio_min": 0.9399998120000376,
+        "ratio_median": 0.9399998120000376,
+        "ratio_max": 0.9399998120000376
+      },
+      "larch": {
+        "cells": 1,
+        "n_units": 1,
+        "ratio_min": 0.9399998120000376,
+        "ratio_median": 0.9399998120000376,
+        "ratio_max": 0.9399998120000376
+      },
+      "other_conifer": {
+        "cells": 1,
+        "n_units": 1,
+        "ratio_min": 0.9399998120000376,
+        "ratio_median": 0.9399998120000376,
+        "ratio_max": 0.9399998120000376
+      }
+    },
+    "limitation": "QC vmb_ha is gross merchantable (live commercial stems, DBH >= 9.1 cm, bark included, before defect). VRI gross is converted to net with the BFEC .con constant FCT_RED_* = 1.06383 (4% decay + 2% non-use; gross = net / 0.94), so VRI_net = vmb_ha / 1.06383. The curve is treated as BFEC net merchantable managed/AAC and used as-is. The BFEC net top diameter is undocumented; the 6% is a net/gross constant, not a top-diameter conversion. VRI gross is 9.1 cm, so this basis must not be described as net 12.5 cm. The 674-curve payload is documented as PEP total volume for the local curves and BFEC merchantable prior for 156 curves; the curves selected by this 21M sample are all local PEP total-volume curves (bfec_merchantable_prior=false), so the run compares VRI net merchantable with curve total volume and is a basis-mismatch diagnostic, not an accepted calibration.",
+    "validation": null,
+    "constant_ratio": 0.9399998120000376,
+    "grossup_factor": 1.06383,
+    "derivation": "4% decay + 2% non-use net-to-gross constant; gross = net / 0.94",
+    "curve_basis": "BFEC net merchantable managed/AAC (curve used as-is)",
+    "top_diameter_basis": "undocumented",
+    "bc_12_5_ratio_applied": false
+  },
+  "ratio_validation": {
+    "active": {
+      "source": "BFEC .con FCT_RED_* = 1.06383 (4% decay + 2% non-use; gross = net / 0.94)",
+      "basis_source": "qc_bfec_net_gross",
+      "proxy": false,
+      "unit_label": "rules",
+      "n_units_total": 6,
+      "groups": {
+        "spruce": {
+          "cells": 1,
+          "n_units": 1,
+          "ratio_min": 0.9399998120000376,
+          "ratio_median": 0.9399998120000376,
+          "ratio_max": 0.9399998120000376
+        },
+        "fir": {
+          "cells": 1,
+          "n_units": 1,
+          "ratio_min": 0.9399998120000376,
+          "ratio_median": 0.9399998120000376,
+          "ratio_max": 0.9399998120000376
+        },
+        "pine": {
+          "cells": 1,
+          "n_units": 1,
+          "ratio_min": 0.9399998120000376,
+          "ratio_median": 0.9399998120000376,
+          "ratio_max": 0.9399998120000376
+        },
+        "deciduous": {
+          "cells": 1,
+          "n_units": 1,
+          "ratio_min": 0.9399998120000376,
+          "ratio_median": 0.9399998120000376,
+          "ratio_max": 0.9399998120000376
+        },
+        "larch": {
+          "cells": 1,
+          "n_units": 1,
+          "ratio_min": 0.9399998120000376,
+          "ratio_median": 0.9399998120000376,
+          "ratio_max": 0.9399998120000376
+        },
+        "other_conifer": {
+          "cells": 1,
+          "n_units": 1,
+          "ratio_min": 0.9399998120000376,
+          "ratio_median": 0.9399998120000376,
+          "ratio_max": 0.9399998120000376
+        }
+      }
+    },
+    "qc_derived": null,
+    "qc_dbh_threshold_check": {
+      "n": 189818,
+      "median": 0.9319663004608714,
+      "p10": 0.8644209767312404,
+      "p90": 0.9735680419810341,
+      "purpose": "Gross DBH class 012+ (approximately 12.5 cm) / all classes from the IEQM DBH-class table. This is not a net 12.5 cm top conversion and is not used in the factor."
+    },
+    "bfec_net_gross": {
+      "constant_ratio": 0.9399998120000376,
+      "grossup_factor": 1.06383,
+      "derivation": "4% decay + 2% non-use net-to-gross constant; gross = net / 0.94",
+      "curve_basis": "BFEC net merchantable managed/AAC (curve used as-is)",
+      "top_diameter_basis": "undocumented",
+      "bc_12_5_ratio_applied": false
+    }
+  },
+  "factor": {
+    "area_weighted": {
+      "n": 119243,
+      "area_ha": 672425.7000000001,
+      "min": 0.1384207701483243,
+      "p10": 1.017336912380253,
+      "median": 2.0534328483099773,
+      "mean": 2.2526393354164633,
+      "p90": 3.56742571409525,
+      "max": 10.0,
+      "share_gt_2": 0.5253740301716605,
+      "share_gt_3": 0.16739901523692505,
+      "share_at_cap": 0.008594704217878644
+    },
+    "unweighted": {
+      "n": 119243,
+      "area_ha": 119243.0,
+      "min": 0.1384207701483243,
+      "p10": 1.0480424689999523,
+      "median": 2.0935846696150144,
+      "mean": 2.305220027693264,
+      "p90": 3.632794679891241,
+      "max": 10.0,
+      "share_gt_2": 0.5429081790964668,
+      "share_gt_3": 0.1755826337814379,
+      "share_at_cap": 0.010625361656449435
+    },
+    "status_counts": {
+      "capped_at_10": 1267,
+      "ok": 117976
+    },
+    "by_group": [
+      {
+        "n": 104997,
+        "area_ha": 589087.3,
+        "min": 0.2037688865298171,
+        "p10": 1.1711573364741263,
+        "median": 2.1380645399545197,
+        "mean": 2.3212070221801078,
+        "p90": 3.592821563373549,
+        "max": 10.0,
+        "share_gt_2": 0.5677258701723835,
+        "share_gt_3": 0.17611956665845618,
+        "share_at_cap": 0.006667942086003212,
+        "group": "spruce_fir",
+        "gross_m3ha_median": 126.31,
+        "vri_basis_m3ha_median": 118.73137625372475,
+        "curve_basis_m3ha_median": 64.106506
+      },
+      {
+        "n": 1869,
+        "area_ha": 10224.3,
+        "min": 0.2781540414349573,
+        "p10": 1.2445908166136617,
+        "median": 2.6955280904524535,
+        "mean": 3.2510632449395125,
+        "p90": 5.813366065394299,
+        "max": 10.0,
+        "share_gt_2": 0.7066694052404566,
+        "share_gt_3": 0.46021732539146937,
+        "share_at_cap": 0.00853848185205833,
+        "group": "pine",
+        "gross_m3ha_median": 111.096,
+        "vri_basis_m3ha_median": 104.43021911395618,
+        "curve_basis_m3ha_median": 34.696104
+      },
+      {
+        "n": 11827,
+        "area_ha": 69703.5,
+        "min": 0.1384207701483243,
+        "p10": 0.6752768745810753,
+        "median": 1.1487793453704835,
+        "mean": 1.5798459108057963,
+        "p90": 2.3690028572612087,
+        "max": 10.0,
+        "share_gt_2": 0.16179101479839605,
+        "share_gt_3": 0.05650935749280883,
+        "share_at_cap": 0.02530719404334072,
+        "group": "deciduous",
+        "gross_m3ha_median": 126.39,
+        "vri_basis_m3ha_median": 118.80657623868476,
+        "curve_basis_m3ha_median": 85.225882
+      },
+      {
+        "n": 550,
+        "area_ha": 3410.6,
+        "min": 0.18076198169133822,
+        "p10": 0.6106537342050629,
+        "median": 0.946597383740736,
+        "mean": 1.1664719253924427,
+        "p90": 1.883723329785426,
+        "max": 9.313574390987668,
+        "share_gt_2": 0.09743153697296661,
+        "share_gt_3": 0.04963935964346449,
+        "share_at_cap": 0.0,
+        "group": "conifer_mixed",
+        "gross_m3ha_median": 110.526,
+        "vri_basis_m3ha_median": 103.89441922111615,
+        "curve_basis_m3ha_median": 114.252557
+      }
+    ],
+    "by_bec": [
+      {
+        "n": 91684,
+        "area_ha": 528782.3999999999,
+        "min": 0.16569095225252956,
+        "p10": 1.0762441390575361,
+        "median": 2.0671113516576463,
+        "mean": 2.228414386098961,
+        "p90": 3.473041908249165,
+        "max": 10.0,
+        "share_gt_2": 0.5334163920735637,
+        "share_gt_3": 0.1563977923622269,
+        "share_at_cap": 0.005254335242625323,
+        "group": "Sapinière à bouleau blanc",
+        "gross_m3ha_median": 124.9025,
+        "vri_basis_m3ha_median": 117.40832651833469,
+        "curve_basis_m3ha_median": 64.106506
+      },
+      {
+        "n": 23057,
+        "area_ha": 119623.0,
+        "min": 0.1384207701483243,
+        "p10": 0.810993128346976,
+        "median": 1.8577841729668374,
+        "mean": 2.156149836548656,
+        "p90": 3.4535273444652543,
+        "max": 10.0,
+        "share_gt_2": 0.4416157427919381,
+        "share_gt_3": 0.15422452204007592,
+        "share_at_cap": 0.016918151191660468,
+        "group": "Sapinière à bouleau jaune",
+        "gross_m3ha_median": 126.271,
+        "vri_basis_m3ha_median": 118.69471626105674,
+        "curve_basis_m3ha_median": 61.445586
+      },
+      {
+        "n": 3490,
+        "area_ha": 19392.3,
+        "min": 0.2833126563068063,
+        "p10": 1.3964689573084699,
+        "median": 2.84930803612766,
+        "mean": 3.1015989781377535,
+        "p90": 4.819433083351759,
+        "max": 10.0,
+        "share_gt_2": 0.7675159728345787,
+        "share_gt_3": 0.4734920561253694,
+        "share_at_cap": 0.02952718346972768,
+        "group": "Érablière à bouleau jaune",
+        "gross_m3ha_median": 132.19799999999998,
+        "vri_basis_m3ha_median": 124.26609514678097,
+        "curve_basis_m3ha_median": 35.877694
+      },
+      {
+        "n": 1012,
+        "area_ha": 4628.0,
+        "min": 0.510844530638159,
+        "p10": 1.0527237746563751,
+        "median": 2.818842774585339,
+        "mean": 3.9572223266669764,
+        "p90": 7.382650838296553,
+        "max": 10.0,
+        "share_gt_2": 0.7568063958513397,
+        "share_gt_3": 0.48230337078651686,
+        "share_at_cap": 0.0874027657735523,
+        "group": "Érablière à tilleul",
+        "gross_m3ha_median": 149.824,
+        "vri_basis_m3ha_median": 140.83453183309365,
+        "curve_basis_m3ha_median": 55.350124
+      }
+    ],
+    "by_age_source": [
+      {
+        "n": 10763,
+        "area_ha": 62175.5,
+        "min": 0.2541044320382028,
+        "p10": 1.1675571198973707,
+        "median": 1.8591957531652357,
+        "mean": 2.029744510935393,
+        "p90": 2.915863704678712,
+        "max": 10.0,
+        "share_gt_2": 0.3878022693826346,
+        "share_gt_3": 0.09083963940780533,
+        "share_at_cap": 0.0032199178132865836,
+        "group": "an_origine_2023",
+        "gross_m3ha_median": 145.741,
+        "vri_basis_m3ha_median": 136.99651260069749,
+        "curve_basis_m3ha_median": 82.817945
+      },
+      {
+        "n": 108480,
+        "area_ha": 610250.2,
+        "min": 0.1384207701483243,
+        "p10": 1.0036543495663297,
+        "median": 2.0888292144549543,
+        "mean": 2.275349032454699,
+        "p90": 3.625253761556248,
+        "max": 10.0,
+        "share_gt_2": 0.5393905647224696,
+        "share_gt_3": 0.17519928711207305,
+        "share_at_cap": 0.00914231572558272,
+        "group": "cl_age_midpoint",
+        "gross_m3ha_median": 124.28200000000001,
+        "vri_basis_m3ha_median": 116.82505663498867,
+        "curve_basis_m3ha_median": 64.106506
+      }
+    ],
+    "by_ratio_group": [
+      {
+        "n": 30007,
+        "area_ha": 159487.5,
+        "min": 0.2037688865298171,
+        "p10": 0.9403565850928316,
+        "median": 1.83902013547567,
+        "mean": 2.0695958792208597,
+        "p90": 3.3093368892026547,
+        "max": 10.0,
+        "share_gt_2": 0.4166915902500196,
+        "share_gt_3": 0.1395413433654675,
+        "share_at_cap": 0.007441962536248923,
+        "group": "spruce",
+        "gross_m3ha_median": 133.102,
+        "vri_basis_m3ha_median": 125.115854976829,
+        "curve_basis_m3ha_median": 61.445586
+      },
+      {
+        "n": 74990,
+        "area_ha": 429599.8,
+        "min": 0.2834816229946571,
+        "p10": 1.2767011023744521,
+        "median": 2.2373176987893095,
+        "mean": 2.414616823960074,
+        "p90": 3.728387595378905,
+        "max": 10.0,
+        "share_gt_2": 0.6237968453430379,
+        "share_gt_3": 0.18969911066066608,
+        "share_at_cap": 0.006380589562658084,
+        "group": "fir",
+        "gross_m3ha_median": 122.48750000000001,
+        "vri_basis_m3ha_median": 115.1382269723546,
+        "curve_basis_m3ha_median": 64.106506
+      },
+      {
+        "n": 1869,
+        "area_ha": 10224.3,
+        "min": 0.2781540414349573,
+        "p10": 1.2445908166136617,
+        "median": 2.6955280904524535,
+        "mean": 3.2510632449395125,
+        "p90": 5.813366065394299,
+        "max": 10.0,
+        "share_gt_2": 0.7066694052404566,
+        "share_gt_3": 0.46021732539146937,
+        "share_at_cap": 0.00853848185205833,
+        "group": "pine",
+        "gross_m3ha_median": 111.096,
+        "vri_basis_m3ha_median": 104.43021911395618,
+        "curve_basis_m3ha_median": 34.696104
+      },
+      {
+        "n": 11827,
+        "area_ha": 69703.5,
+        "min": 0.1384207701483243,
+        "p10": 0.6752768745810753,
+        "median": 1.1487793453704835,
+        "mean": 1.5798459108057963,
+        "p90": 2.3690028572612087,
+        "max": 10.0,
+        "share_gt_2": 0.16179101479839605,
+        "share_gt_3": 0.05650935749280883,
+        "share_at_cap": 0.02530719404334072,
+        "group": "deciduous",
+        "gross_m3ha_median": 126.39,
+        "vri_basis_m3ha_median": 118.80657623868476,
+        "curve_basis_m3ha_median": 85.225882
+      },
+      {
+        "n": 550,
+        "area_ha": 3410.6,
+        "min": 0.18076198169133822,
+        "p10": 0.6106537342050629,
+        "median": 0.946597383740736,
+        "mean": 1.1664719253924427,
+        "p90": 1.883723329785426,
+        "max": 9.313574390987668,
+        "share_gt_2": 0.09743153697296661,
+        "share_gt_3": 0.04963935964346449,
+        "share_at_cap": 0.0,
+        "group": "other_conifer",
+        "gross_m3ha_median": 110.526,
+        "vri_basis_m3ha_median": 103.89441922111615,
+        "curve_basis_m3ha_median": 114.252557
+      }
+    ]
+  },
+  "volume_m3": {
+    "eligible_area_ha": 672425.7000000001,
+    "vri_basis_m3": 80077033.71064925,
+    "curve_basis_m3_at_age": 42810532.7974347,
+    "scaled_curve_basis_m3_at_age": 79910531.45484872,
+    "curve_basis_m3_at_rotation": 58895864.9413369,
+    "scaled_curve_basis_m3_at_rotation": 129419535.08678108,
+    "change_m3_at_age": 37099998.65741402,
+    "change_m3_at_rotation": 70523670.14544418,
+    "scaled_over_vri_at_age": 0.9979207239818326,
+    "scaled_over_vri_at_rotation": 1.6161879266710386,
+    "unscaled_over_vri_at_age": 0.5346168659559305,
+    "unscaled_over_vri_at_rotation": 0.7354900926294486,
+    "scaled_over_unscaled_at_age": 1.866609131751734,
+    "scaled_over_unscaled_at_rotation": 2.1974299081215487
+  },
+  "verification": {
+    "curve_count": 674,
+    "curve_arrays_sha256_before": "4be0a31a1ece9f27e5301cd94e2113845f0cb530e731fae779c81abb563e163b",
+    "curve_arrays_sha256_after": "4be0a31a1ece9f27e5301cd94e2113845f0cb530e731fae779c81abb563e163b",
+    "curve_arrays_unchanged": true,
+    "row_count": 256992,
+    "eligible_polygons": 119243,
+    "factor_min": 0.1384207701483243,
+    "factor_max": 10.0,
+    "factor_within_0_10": true,
+    "no_nan_factor": true,
+    "no_nan_numeric_output": true,
+    "no_nan_output": true,
+    "area_input_ha": 1747151.9,
+    "area_output_ha": 1747151.9,
+    "area_delta_ha": 0.0,
+    "gross_volume_input_m3": 147460681.5295,
+    "gross_volume_output_m3": 147460681.5295,
+    "vri_basis_volume_m3": 80077033.71064925,
+    "assigned_uids_in_catalog": true,
+    "scaled_le_cap_at_age": true,
+    "scaled_le_cap_at_rotation": true,
+    "all_674_curves_in_catalog": true
+  },
+  "comparisons": [
+    {
+      "reference_summary": "tmp/qc_yield/p9_qc_pilot_proxy/qc_pilot_summary.json",
+      "reference_generated_utc": "2026-12-06T16:32:03.776600+00:00",
+      "reference_basis_source": "bc_psp_proxy",
+      "reference_label": "BC PSP proxy",
+      "active_basis_source": "qc_bfec_net_gross",
+      "active_label": "QC BFEC net/gross",
+      "factor": {
+        "reference": {
+          "n": 119243,
+          "area_ha": 672425.7000000001,
+          "min": 0.04028784708747946,
+          "p10": 1.1168684730187064,
+          "median": 2.649627571629191,
+          "mean": 3.087725398420573,
+          "p90": 5.810439863906913,
+          "max": 10.0,
+          "share_gt_2": 0.6905661101293421,
+          "share_gt_3": 0.39990589294846995,
+          "share_at_cap": 0.021326965938392894
+        },
+        "active": {
+          "n": 119243,
+          "area_ha": 672425.7000000001,
+          "min": 0.1384207701483243,
+          "p10": 1.017336912380253,
+          "median": 2.0534328483099773,
+          "mean": 2.2526393354164633,
+          "p90": 3.56742571409525,
+          "max": 10.0,
+          "share_gt_2": 0.5253740301716605,
+          "share_gt_3": 0.16739901523692505,
+          "share_at_cap": 0.008594704217878644
+        }
+      },
+      "volume": {
+        "reference": {
+          "eligible_area_ha": 672425.7000000001,
+          "vri_basis_m3": 55659262.255899474,
+          "curve_basis_m3_at_age": 23187233.861992933,
+          "scaled_curve_basis_m3_at_age": 55178933.11570447,
+          "curve_basis_m3_at_rotation": 34882551.06097849,
+          "scaled_curve_basis_m3_at_rotation": 105729605.47592714,
+          "change_m3_at_age": 31991699.253711537,
+          "change_m3_at_rotation": 70847054.41494866,
+          "scaled_over_vri_at_age": 0.9913701849301085,
+          "scaled_over_vri_at_rotation": 1.8995869005561707,
+          "unscaled_over_vri_at_age": 0.4165925476228398,
+          "unscaled_over_vri_at_rotation": 0.6267160153974407,
+          "scaled_over_unscaled_at_age": 2.379711760536919,
+          "scaled_over_unscaled_at_rotation": 3.0310170059265538
+        },
+        "active": {
+          "eligible_area_ha": 672425.7000000001,
+          "vri_basis_m3": 80077033.71064925,
+          "curve_basis_m3_at_age": 42810532.7974347,
+          "scaled_curve_basis_m3_at_age": 79910531.45484872,
+          "curve_basis_m3_at_rotation": 58895864.9413369,
+          "scaled_curve_basis_m3_at_rotation": 129419535.08678108,
+          "change_m3_at_age": 37099998.65741402,
+          "change_m3_at_rotation": 70523670.14544418,
+          "scaled_over_vri_at_age": 0.9979207239818326,
+          "scaled_over_vri_at_rotation": 1.6161879266710386,
+          "unscaled_over_vri_at_age": 0.5346168659559305,
+          "unscaled_over_vri_at_rotation": 0.7354900926294486,
+          "scaled_over_unscaled_at_age": 1.866609131751734,
+          "scaled_over_unscaled_at_rotation": 2.1974299081215487
+        }
+      },
+      "coverage": {
+        "reference": {
+          "polygons": 256992,
+          "area_ha": 1747151.9,
+          "volume_polygons": 189818,
+          "volume_area_ha": 1112429.0,
+          "eligible_polygons": 119243,
+          "eligible_area_ha": 672425.7000000001,
+          "zero_area_polygons": 646,
+          "zero_area_ha": 0.0,
+          "eligible_area_share_of_total": 0.3848696269626013,
+          "eligible_area_share_of_volume_area": 0.6044661726725931,
+          "no_factor_polygons": 137749,
+          "no_factor_area_ha": 1074726.2000000002,
+          "gross_volume_all_m3": 147460681.5295,
+          "gross_volume_eligible_m3": 85188350.7724
+        },
+        "active": {
+          "polygons": 256992,
+          "area_ha": 1747151.9,
+          "volume_polygons": 189818,
+          "volume_area_ha": 1112429.0,
+          "eligible_polygons": 119243,
+          "eligible_area_ha": 672425.7000000001,
+          "zero_area_polygons": 646,
+          "zero_area_ha": 0.0,
+          "eligible_area_share_of_total": 0.3848696269626013,
+          "eligible_area_share_of_volume_area": 0.6044661726725931,
+          "no_factor_polygons": 137749,
+          "no_factor_area_ha": 1074726.2000000002,
+          "gross_volume_all_m3": 147460681.5295,
+          "gross_volume_eligible_m3": 85188350.7724
+        }
+      },
+      "by_group": [
+        {
+          "group": "spruce_fir",
+          "reference_median": 2.737117347855571,
+          "active_median": 2.1380645399545197,
+          "delta_median": -0.5990528079010513
+        },
+        {
+          "group": "pine",
+          "reference_median": 4.227709517894994,
+          "active_median": 2.6955280904524535,
+          "delta_median": -1.532181427442541
+        },
+        {
+          "group": "deciduous",
+          "reference_median": 1.3966148938489793,
+          "active_median": 1.1487793453704835,
+          "delta_median": -0.24783554847849576
+        },
+        {
+          "group": "conifer_mixed",
+          "reference_median": 1.0105345727396482,
+          "active_median": 0.946597383740736,
+          "delta_median": -0.06393718899891221
+        }
+      ],
+      "note": "The BC proxy applies a net 7.5->12.5 basis conversion; it is not a QC observation. The BFEC run divides VRI gross 9.1 cm by 1.06383 and treats the curve as BFEC net; the BFEC top diameter is undocumented and the selected curve payload is PEP total volume. The scaled/VRI ratio remains near 1 at the VRI age by construction; the rotation volume differs because the factor is applied to a different point on the curve."
+    },
+    {
+      "reference_summary": "tmp/qc_yield/p9_qc_pilot/qc_pilot_summary.json",
+      "reference_generated_utc": "2026-12-06T16:31:40.432085+00:00",
+      "reference_basis_source": "qc_derived_12_5",
+      "reference_label": "QC gross 12.5 cm DBH threshold",
+      "active_basis_source": "qc_bfec_net_gross",
+      "active_label": "QC BFEC net/gross",
+      "factor": {
+        "reference": {
+          "n": 119243,
+          "area_ha": 672425.7000000001,
+          "min": 0.14190546980485613,
+          "p10": 1.0849485405135848,
+          "median": 2.250531066502197,
+          "mean": 2.4812788782859276,
+          "p90": 4.052115761324797,
+          "max": 10.0,
+          "share_gt_2": 0.6033805668046298,
+          "share_gt_3": 0.2353451095042917,
+          "share_at_cap": 0.00928132282867832
+        },
+        "active": {
+          "n": 119243,
+          "area_ha": 672425.7000000001,
+          "min": 0.1384207701483243,
+          "p10": 1.017336912380253,
+          "median": 2.0534328483099773,
+          "mean": 2.2526393354164633,
+          "p90": 3.56742571409525,
+          "max": 10.0,
+          "share_gt_2": 0.5253740301716605,
+          "share_gt_3": 0.16739901523692505,
+          "share_at_cap": 0.008594704217878644
+        }
+      },
+      "volume": {
+        "reference": {
+          "eligible_area_ha": 672425.7000000001,
+          "vri_basis_m3": 84847378.9636676,
+          "curve_basis_m3_at_age": 41705276.08423373,
+          "scaled_curve_basis_m3_at_age": 84618232.14481148,
+          "curve_basis_m3_at_rotation": 58126825.64846875,
+          "scaled_curve_basis_m3_at_rotation": 140623532.05894786,
+          "change_m3_at_age": 42912956.06057775,
+          "change_m3_at_rotation": 82496706.41047911,
+          "scaled_over_vri_at_age": 0.9972993058635996,
+          "scaled_over_vri_at_rotation": 1.6573703722676467,
+          "unscaled_over_vri_at_age": 0.49153287459937095,
+          "unscaled_over_vri_at_rotation": 0.6850750884521627,
+          "scaled_over_unscaled_at_age": 2.0289574866715863,
+          "scaled_over_unscaled_at_rotation": 2.419253597459306
+        },
+        "active": {
+          "eligible_area_ha": 672425.7000000001,
+          "vri_basis_m3": 80077033.71064925,
+          "curve_basis_m3_at_age": 42810532.7974347,
+          "scaled_curve_basis_m3_at_age": 79910531.45484872,
+          "curve_basis_m3_at_rotation": 58895864.9413369,
+          "scaled_curve_basis_m3_at_rotation": 129419535.08678108,
+          "change_m3_at_age": 37099998.65741402,
+          "change_m3_at_rotation": 70523670.14544418,
+          "scaled_over_vri_at_age": 0.9979207239818326,
+          "scaled_over_vri_at_rotation": 1.6161879266710386,
+          "unscaled_over_vri_at_age": 0.5346168659559305,
+          "unscaled_over_vri_at_rotation": 0.7354900926294486,
+          "scaled_over_unscaled_at_age": 1.866609131751734,
+          "scaled_over_unscaled_at_rotation": 2.1974299081215487
+        }
+      },
+      "coverage": {
+        "reference": {
+          "polygons": 256992,
+          "area_ha": 1747151.9,
+          "volume_polygons": 189818,
+          "volume_area_ha": 1112429.0,
+          "eligible_polygons": 119243,
+          "eligible_area_ha": 672425.7000000001,
+          "zero_area_polygons": 646,
+          "zero_area_ha": 0.0,
+          "eligible_area_share_of_total": 0.3848696269626013,
+          "eligible_area_share_of_volume_area": 0.6044661726725931,
+          "no_factor_polygons": 137749,
+          "no_factor_area_ha": 1074726.2000000002,
+          "gross_volume_all_m3": 147460681.5295,
+          "gross_volume_eligible_m3": 85188350.7724
+        },
+        "active": {
+          "polygons": 256992,
+          "area_ha": 1747151.9,
+          "volume_polygons": 189818,
+          "volume_area_ha": 1112429.0,
+          "eligible_polygons": 119243,
+          "eligible_area_ha": 672425.7000000001,
+          "zero_area_polygons": 646,
+          "zero_area_ha": 0.0,
+          "eligible_area_share_of_total": 0.3848696269626013,
+          "eligible_area_share_of_volume_area": 0.6044661726725931,
+          "no_factor_polygons": 137749,
+          "no_factor_area_ha": 1074726.2000000002,
+          "gross_volume_all_m3": 147460681.5295,
+          "gross_volume_eligible_m3": 85188350.7724
+        }
+      },
+      "by_group": [
+        {
+          "group": "spruce_fir",
+          "reference_median": 2.34810995657414,
+          "active_median": 2.1380645399545197,
+          "delta_median": -0.21004541661962017
+        },
+        {
+          "group": "pine",
+          "reference_median": 2.8717803470538112,
+          "active_median": 2.6955280904524535,
+          "delta_median": -0.1762522566013578
+        },
+        {
+          "group": "deciduous",
+          "reference_median": 1.2244234158648877,
+          "active_median": 1.1487793453704835,
+          "delta_median": -0.07564407049440414
+        },
+        {
+          "group": "conifer_mixed",
+          "reference_median": 1.007018694744907,
+          "active_median": 0.946597383740736,
+          "delta_median": -0.06042131100417092
+        }
+      ],
+      "note": "The gross-QC run applies a gross DBH-threshold share; it is not a net conversion. The BFEC run divides VRI gross 9.1 cm by 1.06383 and treats the curve as BFEC net; the BFEC top diameter is undocumented and the selected curve payload is PEP total volume. The scaled/VRI ratio remains near 1 at the VRI age by construction; the rotation volume differs because the factor is applied to a different point on the curve."
+    }
+  ],
+  "artifacts": {
+    "join": "tmp/qc_yield/p9_qc_pilot_bfec/qc_pilot_join.parquet",
+    "summary": "tmp/qc_yield/p9_qc_pilot_bfec/qc_pilot_summary.json",
+    "ratio_table": "tmp/qc_yield/p9_qc_pilot_bfec/qc_ratio_table.csv",
+    "report": "tmp/qc_yield/p9_qc_pilot_bfec/REPORT_qc_pilot.md",
+    "panels": "tmp/qc_yield/p9_qc_pilot_bfec/qc_pilot_panels.png"
+  }
+}

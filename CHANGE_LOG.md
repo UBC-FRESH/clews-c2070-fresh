@@ -1,6 +1,321 @@
 # Change Log
 
+## 2026-12-07
+
+- **P9.3 QC taper-basis conversion (partial; 2026-12-07; no factor/lock).**
+  Added the QC Schneider (2013) stem-taper conversion of the RSYC total-volume
+  curves to a QC stem-only, under-bark 9.0 cm merchantable basis. Source tree
+  list: `data/derived/national/bucking/qc_pep_validation_v0/tree_list.csv`;
+  taper registry:
+  `workflows/national/bucking/rules/qc_schneider2013_taper.csv`. For every
+  measured PEP tree, total stem volume uses
+  `taper.total_volume_m3(dbh_cm, height_m, stump_height_m=0.15)`; `h9` is the
+  under-bark 9.0 cm height by bisection; merchantable volume uses
+  `taper.volume_between_m3(dbh_cm, height_m, 0.15, h9)`, with
+  `0 <= merch <= total`. Expansion weights `expansion_factor_stems_ha` are
+  applied. 7,767 trees are tapered; 245 are below 9 cm under-bark at 1.3 m
+  (merch = 0) and 415 use the endpoint-epsilon total-volume retry. Weighted
+  taper ratios: **spruce_fir 0.886815** (7,001 trees), **deciduous 0.915196**
+  (737), **conifer_mixed 0.955862** (29); pine/larch are not available because
+  no PEP taper species exist in the tree list. The P9.3 curve comparison now
+  uses `curve_merch_9 = curve_at_group_cmai * taper_ratio` and
+  `ratio_taper = vmb_ha / curve_merch_9`. Stocked taper-basis ±10 medians:
+  spruce_fir **1.8341** (area-weighted median 1.8501, total ratio 1.8459);
+  deciduous **1.1855** (area-weighted median 1.1874, total ratio 1.1552).
+  Total-basis diagnostics remain 1.6265/1.0849 and are not calibration
+  targets. The taper conversion does **not** close the gap; it widens the
+  ratio because the stem-only under-bark taper lowers the curve denominator.
+  Status `qc_taper_stem_merch_9cm_partial`, conversion applied true,
+  like-for-like false, gate eligible false. Residual caveat: VRI `vmb_ha`
+  includes branches and uses a 9.0 cm outside-bark top while the taper is
+  stem-only under-bark; the stump is 0.15 m in both. This is a partial basis,
+  not a full like-for-like calibration. No factor, scaling, tag, lock, or
+  merge; P9.4 remains blocked pending user review. Durable report:
+  `notes/reports/p9.3-qc-vri-check.md`; taper outputs under
+  `tmp/qc_yield/qc_taper_basis/` (untracked). No model, portal, WS4, chain,
+  OSeCAN, or data-submodule change.
+
+- **P9.3 QC VRI/RSYC ratio corrected to a mixed-basis diagnostic (2026-12-07;
+  no gate).** The stocked 1.6265/1.0849 ratios compare QC VRI gross
+  merchantable volume directly with RSYC total volume. They are **not
+  like-for-like**, are **invalid for the P9.3 gate**, and must not be used for
+  lock or any factor. Summary status is
+  `not_like_for_like_mixed_basis_diagnostic`; `basis.conversion_applied=false`,
+  `basis.like_for_like=false`, `basis.gate_eligible=false`, and `decision_gate`
+  is `not_estimable_without_qc_basis_conversion`. BC used a BC-specific PSP
+  conversion (7.5 cm whole-stem gross to net 12.5 cm); QC has no equivalent
+  conversion. The national RSYC curve basis is the same for BC and QC; the
+  difference is the VRI basis/conversion. The stocked/all-stand tables remain
+  as diagnostics, with the stock/etage join and counts unchanged. No factor,
+  scaling, or basis conversion is applied; the candidate spruce_fir factor
+  1.6131 remains stopped/superseded; P9.4 is blocked and not locked. Durable
+  report: `notes/reports/p9.3-qc-vri-check.md`; governing method notes:
+  `planning/p9-qc-method-notes.md`. No model, portal, WS4, chain, OSeCAN, or
+  data-submodule change; no tag, merge, or issue close.
+
 ## 2026-12-06
+
+- **P9.3 BC-style stocked crown-closure filter (2026-12-06; awaiting review).**
+  The P9.3 group CMAI-window decision gate is now computed on the stocked
+  subset, not all matched polygons. Stocked is the BC analogue
+  `dendro_pee_tiges_ori.st_ha >= 15` on the `cat_co_cmp='TOT'` row and
+  dominant-storey `etage_ori.densite >= 30`. `etage_ori` is joined to
+  `pee_ori.et_domi` when that storey is present; otherwise the maximum
+  `densite` row for the polygon is used. Ties are broken by null-last
+  `densite` descending, `etage`, and `fid`; the ranked join returns one row
+  per polygon. `qc_pilot.load_ieqm` now carries `st_ha`, `et_domi`, `etage`,
+  `densite`, and `etage_source`; no polygon is duplicated. Counts: 119,243
+  eligible / 672,425.7 ha; 112,441 stocked / 633,479.8 ha; excluded 5,311
+  low basal area (31,408.8 ha), 1,104 low crown closure (5,358.1 ha), 387 both
+  (2,179.0 ha), 0 missing; marginal 5,698 any low basal area and 1,491 any low
+  crown closure. The etage join is exact for 2,589 polygons, max-densite
+  fallback for 220,230, and missing for 34,173 across the full sample.
+  Stocked group CMAI ±10 decision ratios: spruce_fir (CMAI 85) 6,979 polygons
+  / 40,868.9 ha, median 1.6265, p10 1.0241, p90 2.2481, area-weighted median
+  1.6407, total ratio 1.6370; deciduous (CMAI 60) 5,946 polygons / 36,061.8
+  ha, median 1.0849, p10 0.6981, p90 1.4814, area-weighted median 1.0867,
+  total ratio 1.0572. Stocked ±5: spruce_fir median 1.6500, total ratio
+  1.6586; deciduous 19 polygons, median 1.2729, total ratio 1.2572. Stocked
+  ±20: spruce_fir median 1.7665, total ratio 1.7616; deciduous median 1.0851,
+  total ratio 1.0582. All-eligible/unstocked diagnostics at ±10: spruce_fir
+  all 7,356 polygons, median 1.5999, total ratio 1.5954, unstocked-only 377
+  polygons, median 0.6256, total ratio 0.7444; deciduous all 6,118 polygons,
+  median 1.0756, total ratio 1.0478, unstocked-only 172 polygons, median
+  0.5760, total ratio 0.6603. The unstocked ratios are diagnostic only; the
+  stocked ratios are the gate. The earlier candidate group-level spruce_fir
+  factor 1.6131 is stopped and not applied; `tmp/qc_yield/qc_group_adjusted/`
+  is marked superseded/unadjusted. Base curve hashes unchanged; no
+  per-polygon factor, scaling, or basis conversion; P9.4 lock not started.
+  Durable report: `notes/reports/p9.3-qc-vri-check.md`. No model, portal, WS4,
+  chain, OSeCAN, or data-submodule change; no tag, merge, or issue close.
+
+- **P9.3 group CMAI-window decision gate and review hardening (2026-12-06;
+  awaiting review).** The P9.3 decision gate is now the group CMAI-window
+  level check, not the age-100/class tables. The group targets are
+  **spruce_fir 85**, **deciduous 60**, pine 60, larch 90, conifer_mixed 60;
+  **spruce_fir and deciduous are the decision groups**, primary window **±10
+  years**, with ±5/±20 sensitivity. For each eligible polygon,
+  `curve_at_group_cmai = np.interp(group_target_cmai, 1..200,
+  chosen_volume)` and `ratio_at_group_cmai = vmb_ha / curve_at_group_cmai`.
+  Primary ±10-year result: spruce_fir 7,356 polygons / 42,863.8 ha, median
+  1.5999, p10 0.9240, p90 2.2337, area-weighted median 1.6131, total ratio
+  1.5954; deciduous 6,118 polygons / 36,946.6 ha, median 1.0756, p10 0.6827,
+  p90 1.4759, area-weighted median 1.0807, total ratio 1.0478. ±5 sensitivity:
+  spruce_fir 5,649 polygons / 33,016.7 ha, median 1.6157, total ratio 1.6090;
+  deciduous 20 polygons / 152.2 ha, median 1.3119, total ratio 1.2632 (thin
+  window because 20-year class midpoints leave few stands within 55-65).
+  ±20 sensitivity: spruce_fir 30,881 polygons / 191,087.8 ha, median 1.7448,
+  total ratio 1.7276; deciduous 6,207 polygons / 37,444.8 ha, median 1.0762,
+  total ratio 1.0487. Supporting ±10 groups: pine 882 polygons, median 2.4434,
+  total ratio 2.3421; larch 0; conifer_mixed 278 polygons, median 1.1084,
+  total ratio 1.1070. The at-VRI-age, exact age-100 (median 1.4537, n=185),
+  and age-class-90/110 tables are supporting diagnostics only; class 110
+  remains empty in the 21M sample. New decision plot:
+  `tmp/qc_yield/qc_vri_level_check/qc_vri_cmai_window.png` (display-clipped
+  0-4, statistics unclipped).
+  Review hardening in `qc_vri_level_check.py`: assigned UIDs are checked
+  against the 674-curve catalogue with an `assigned_uid_missing` exclusion
+  path; class-90/110 rows are asserted at age 90.0/110.0; catalogue size and
+  200-point chosen arrays are asserted before interpolation/V100; `superficie`
+  is required finite and non-negative; cohort loss counts are broken down by
+  `no_volume`, `no_age`, `curve_zero_at_vri_age`, and `curve_zero_v100`.
+  P9.2 `qc_front_end_check.py` now checks `J = argmax(raw_volume)+1`
+  (660/674 match; 14 mismatches, all labelled `construction=fixed_join`),
+  requires `c2_gap_at_J >= 0` (674/674), and cross-checks metrics/prior
+  `prior_area` (674/674 match; max absolute difference 4.84e-7 ha). Raw curve
+  hashes unchanged; no curve arrays written; no factor, scaling, or basis
+  conversion; P9.4 lock not started. Durable P9.3 report:
+  `notes/reports/p9.3-qc-vri-check.md`; P9.2 report:
+  `notes/reports/p9.2-qc-front-end.md`. No model, portal, WS4, chain, OSeCAN,
+  or data-submodule change; no tag, merge, or issue close.
+
+- **P9.3 QC VRI level check completed (2026-12-06; awaiting review).**
+  New `workflows/national/vri_calibration/qc_vri_level_check.py` reuses only
+  the join helpers from `qc_pilot.py`; the basis conversion is quarantined and
+  `convert_and_score`/`load_basis` are not called. It joins the QC 21M IEQM
+  sample to the 674 front-ended curves and reports only the at-VRI-age ratio,
+  the exact age-100 ratio, and age-class-90/110 ratios at their own midpoint
+  ages, with no factor, scaling, or conversion. Result: 256,992
+  polygons / 1,747,151.9 ha; 189,818 positive `vmb_ha`; 119,243 matched and
+  eligible (672,425.7 ha, 46 unique curves); 67,174 `no_volume` and 70,575
+  `no_age` exclusions. At-VRI-age median 2.2272, p10 1.1151, p90 3.8647,
+  mean 2.4981, area-weighted mean 2.4339, area-weighted median 2.1845; total
+  VRI 85.188 Mm3 vs curve 42.811 Mm3, total ratio 1.9899. Exact age 91-110:
+  215 meet the definition, 185 eligible (1,124.2 ha), median 1.4537, p10
+  0.9934, p90 1.9052, total ratio 1.4018. Age-class 90 at midpoint 90 (not
+  age-100): 4,467 polygons (27,183.6 ha), median 1.3182, p10 0.6937, p90
+  2.0421, area-weighted median 1.3295, total ratio 1.2973. Age-class 110 at
+  midpoint 110 (not age-100): zero polygons in the sample; the empty cohort is
+  reported as zero and is not pooled. This corrects the earlier draft, which
+  compared the class-90/110 volumes to V100; the class cohorts are now
+  compared with the chosen curve at their own midpoint ages and are not
+  age-100 proxies. The exact cohort is small and clusters at ages
+  94/102/104 because `cl_age` class midpoints take precedence over
+  `an_origine`; the sample selects 46 of the 674 curves. VRI `vmb_ha` is gross
+  merchantable and RSYC is total volume, so the ratio is a level check only,
+  not a basis-corrected validation, and no conversion is applied. Input
+  SHA-256 unchanged: `curves.json`
+  `4be0a31a1ece9f27e5301cd94e2113845f0cb530e731fae779c81abb563e163b`, raw
+  catalogue
+  `43ccb6386ed78f89eacf68a0cfec27dda8704a740965948b9326485a16b3a6f1`. Ruff and
+  py_compile pass. Durable report: `notes/reports/p9.3-qc-vri-check.md`;
+  machine outputs under `tmp/qc_yield/qc_vri_level_check/`
+  (`qc_vri_join.parquet`, `qc_vri_level_summary.json`,
+  `qc_vri_level_table.csv`, `REPORT_qc_vri_level_check.md`, and
+  `qc_vri_level_check_panels.png`; tmp stays untracked). No model, portal,
+  WS4, chain, OSeCAN, or data-submodule change; no lock, tag, merge, or issue
+  close.
+
+- **P9.2 reset to QC front-end scope and verified the curves (2026-12-06).**
+  The governing P9 scope was corrected from Option A per-polygon calibration to
+  the BC front-ended RSYC method for QC. The plan and roadmap now define
+  P9.2 as QC front-end verification, P9.3 as the QC VRI level check, P9.4 as
+  lock, and P9.5 as closeout; there is no basis conversion, curve scaling,
+  provincial scale-out, tag, or merge. New standalone verifier
+  `workflows/national/vri_calibration/qc_front_end_check.py` checks the existing
+  674-curve payload against `tmp/qc_yield/qc_tail_closure/curves.json`,
+  `tmp/qc_yield/qc_tail_closure/metrics.csv`, and
+  `tmp/qc_yield/qc_layer_prior/prior_crosswalk_type_eco.csv`. Result
+  `pass_with_labelled_exceptions`: 674/674 unique curves with 200 finite
+  non-negative points; 674/674 raw backend exact from J and `raw_exact` true;
+  674/674 C2 at J within 1e-8; inflections 2: 470, 3: 143, 4: 53, 6: 7, 8: 1;
+  **61** labelled `proxy_flag=inflection_count` curves and **14** labelled
+  `construction=fixed_join` curves; 674/674 `valid` and `status=valid`; no
+  chosen CMAI age in 2/20/24; 531 type-ecologique targets and 143 documented
+  group-province fallbacks (85 `pep_domain_plots_lt_100`, 58 `no_pep_domain`);
+  47 stale embedded `curves.json.metrics.valid` fields reported while the
+  authoritative `metrics.csv` and `tail_status` are valid. V100 chosen/raw
+  median 0.9776, p10 0.7621, p90 0.9915; signed CMAI error median 0, p10 -1,
+  p90 +1; absolute error p90 4, max 18; 418 exact, 624 within 5 years, 644
+  within 10, 674 within 20. Raw QC catalogue SHA-256
+  `43ccb6386ed78f89eacf68a0cfec27dda8704a740965948b9326485a16b3a6f1`
+  and `curves.json` SHA-256
+  `4be0a31a1ece9f27e5301cd94e2113845f0cb530e731fae779c81abb563e163b`
+  are unchanged; no curve arrays were written. Ruff and py_compile pass.
+  Durable report: `notes/reports/p9.2-qc-front-end.md`; machine outputs:
+  `tmp/qc_yield/qc_front_end_check/{summary.json,metrics.csv,REPORT.md}` (tmp
+  stays untracked). The earlier P9.2 Option A/BFEC-net/gross-QC/BC-proxy
+  entries and outputs below are retained as a quarantined diagnostic negative
+  result, not calibration and not inputs to P9.3/P9.4. No model, portal, WS4,
+  chain, OSeCAN, or data-submodule change; no tag, merge, or issue close.
+
+- **P9.2 QC pilot rerun on the BFEC net/gross basis (2026-12-06; quarantined
+  diagnostic).** The QC
+  path now uses `basis_source = qc_bfec_net_gross` instead of the BC 12.5/7.5
+  proxy. QC `vmb_ha` is gross merchantable 9.1 cm before defect; BFEC `.con`
+  fixes `FCT_RED_* = 1.06383` (4% decay + 2% non-use; `gross = net / 0.94`),
+  so `VRI_net = vmb_ha / 1.06383`. The curve is treated as BFEC net
+  merchantable and used as-is; the BC 12.5/7.5 ratio is not applied. Result:
+  factor median 2.053, p90 3.567, 52.5% above 2, 16.7% above 3, 0.86% at the
+  10 cap; VRI net 80.077 Mm3; curve unscaled 42.811 Mm3, scaled 79.911 Mm3 at
+  the VRI age and 129.420 Mm3 at rotation. Comparison runs: gross-QC median
+  2.251 / p90 4.052 / VRI 84.847 Mm3; BC proxy median 2.650 / p90 5.810 /
+  VRI 55.659 Mm3. **Open basis flags:** the BFEC net top diameter is
+  undocumented (VRI gross 9.1 cm; the 6% is net/gross, not a top conversion;
+  not net 12.5 cm), and the 46 curves selected by this sample are local PEP
+  total-volume curves (`bfec_merchantable_prior=false`), so the run compares
+  VRI net merchantable with curve total volume and is a basis-mismatch
+  diagnostic. Raw QC curve SHA-256 is unchanged; ruff and py_compile pass.
+  Implementation: `workflows/national/vri_calibration/qc_pilot.py`; outputs:
+  `tmp/qc_yield/p9_qc_pilot_bfec/`; committed report:
+  `notes/reports/p9.2-qc-pilot.md`; committed summary:
+  `notes/reports/p9.2-qc-pilot-summary.json`; committed ratio table:
+  `notes/reports/p9.2-qc-ratio-table.csv`. No model, portal, WS4, chain,
+  OSeCAN, or data-submodule change; no tag or release. P9.3-P9.5 not started.
+
+- **P9.2 QC net 12.5 cm field audit (2026-12-06; quarantined diagnostic).**
+  The 21M IEQM GeoPackage
+  (13 attribute tables, 3 feature tables, 12 views), the PEP GeoPackage (20
+  attribute tables, 3 feature tables), all 53 BFEC `.yld`/`.con` files, and the
+  committed BFEC curve extract were audited for `defect`, `defaut`, `perte`,
+  `qualite`, `classe_qualite`, `vol_net`, `volume_net`, `vmb_net`, `dwb`,
+  `top`, `diam_tige`, `cl_diam`, `diam_cime`, `stump`, `souche`, `decay`,
+  `carie`, `bris`, and `waste`. No source has a populated net-volume or
+  top-diameter field that can support a net 12.5 cm / gross 9.1 cm ratio. The
+  IEQM tree table is gross volume plus DBH (`dhpq`, `vmb_ha`, `vmb_tige`);
+  `cl_dhp` is a DBH class, `b_arbv_souche` is stump biomass, and `in_son_boi`
+  is a sampling indicator; the `cat_co_cmp` components (ESS/GAT/TES/EXP/TOT)
+  are alternative decompositions of the same gross volume, not additive defect
+  components. PEP `dendro_arbres` has qualitative defect fields
+  (`defaut`, `defautbas`, `defauthaut`, `hauteurdef`, `dic`, `hauteurdic`,
+  `cl_qual`, `prio_recol`) but `vmb_tige`/`vmb_ha` are 100% null and there is
+  no top-diameter field; `htboisoeuv` is usable-wood height, not a top
+  diameter. BFEC has `yV_S` merchantable volume and `yVbo` sawtimber volume in
+  20/53 `.yld` files, but no defect/top/net field; `FCT_RED_* = 1.06383` is a
+  fixed 4% decay + 2% non-use net-to-gross constant, not a 12.5 cm conversion.
+  Result: `qc_net_12_5` was not run and no net ratio was derived; the gross
+  `qc_derived_12_5` basis remains the only QC-derived basis, and `bc_psp_proxy`
+  remains the comparison. Audit implementation:
+  `workflows/national/vri_calibration/qc_net_field_audit.py`; committed
+  outputs: `notes/reports/p9.2-qc-net-field-audit.{json,csv}`; report and
+  `p9.2-qc-ratio-table.csv` annotated `net_12_5_status=not_derived`. Raw QC
+  curves and the existing pilot results are unchanged; no model, portal, WS4,
+  chain, OSeCAN, or data-submodule change.
+- **P9.2 QC-derived 12.5 cm basis ratio rerun (2026-12-06; quarantined
+  diagnostic).** The QC 21M
+  IEQM tree table (`dendro_pee_tiges_ori`, `cat_co_cmp = 'ESS'`, exact
+  `dhpq`, `tige_ha`, `vmb_tige` / `vmb_ha`) now supplies the pilot basis
+  ratio: gross 9.1+ volume held by trees with DBH >= 12.5 cm, by species
+  group and BC volume class, area-weighted. The result is a **gross
+  DBH-threshold share**, not a net 12.5 cm top/defect conversion; the IEQM
+  tree table has no defect/net volume field. 52 cells (20 observed, 2
+  low-support carried forward, 30 empty carried forward), 683,187
+  polygon-group rows / 1,848,321 tree records; all-species pooled ratio
+  0.9767. The pilot was rerun with `basis_source = qc_derived_12_5`:
+  119,243 eligible polygons / 672,425.7 ha; factor median 2.251, p90 4.052,
+  60.3% above 2, 23.5% above 3, 0.93% at the 10 cap; VRI 12.5 basis
+  84.847 Mm3; scaled 84.618 Mm3 at the VRI age and 140.624 Mm3 at rotation.
+  The BC proxy comparison run is retained: factor median 2.650, p90 5.810,
+  VRI 55.659 Mm3, scaled 55.179 Mm3 at age and 105.730 Mm3 at rotation.
+  Raw QC curve SHA-256 is unchanged; area, gross volume, factor range, and
+  no-NaN checks pass. Implementation:
+  `workflows/national/vri_calibration/qc_tree_ratio.py` and
+  `workflows/national/vri_calibration/qc_pilot.py`; outputs:
+  `tmp/qc_yield/p9_qc_pilot/`; committed report:
+  `notes/reports/p9.2-qc-pilot.md`; committed QC ratio table:
+  `notes/reports/p9.2-qc-ratio-table.csv`. No model, portal, WS4, chain,
+  OSeCAN, or data-submodule change; no tag or release. P9.3-P9.5 not
+  started.
+- **P9.2 QC basis-conversion pilot completed (2026-12-06; quarantined
+  diagnostic).** Option 1
+  (documented, non-province-specific basis conversion) was approved after P9.1
+  review, with QC first. The pilot joins the 21M IEQM sample to the final 674
+  QC curves by BEC, species group, `type_ecologique`, and age; converts
+  `vmb_ha` gross 9.1 cm to net 12.5 cm with the flagged `bc_psp_proxy` (BC PSP
+  12.5/7.5 ratio table, 52 cells / 21,066 visits); and applies
+  `clip(VRI_net/curve_net, 0, 10)`. Results: 256,992 polygons / 1,747,151.9 ha;
+  119,243 eligible polygons / 672,425.7 ha (60.4% of the volume-bearing area);
+  factor median 2.650, p90 5.810, 69.1% above 2, 40.0% above 3, 2.13% at the
+  10 cap; VRI net 55.659 Mm3; scaled 55.179 Mm3 at the VRI age and 105.730 Mm3
+  at rotation. Raw QC curve SHA-256 is unchanged; area, gross volume, factor
+  range, and no-NaN checks pass. Implementation:
+  `workflows/national/vri_calibration/qc_pilot.py`; outputs:
+  `tmp/qc_yield/p9_qc_pilot/`; committed summary:
+  `notes/reports/p9.2-qc-pilot.md`. No model, portal, WS4, chain, OSeCAN, or
+  data-submodule change; no tag or release. P9.3-P9.5 not started.
+- **P9 activated: national VRI-calibrated yield layer (2026-12-06).** Parent
+  issue #40 and child issue #41 (P9.1) were created; branch
+  `feature/p9-national-vri-calibrated-yield` was opened from `main`. P9 extends
+  the accepted Option A stand-level calibration to every Canadian jurisdiction
+  with a usable VRI, using the national RSYC curve set as-is and no
+  province-specific PSP/curve fitting. The scaler is
+  `clip(VRI net merchantable 12.5 cm / curve net merchantable 12.5 cm at VRI
+  age, 0, 10)` applied in the WS4/estate only. Planning:
+  `planning/p9-national-vri-calibrated-yield.md`; roadmap section
+  "Phase 9: National VRI-Calibrated Yield Layer". No model, portal, WS4, chain,
+  OSeCAN, or data-submodule change; no tag or release.
+- **P9.1 VRI inventory completed (2026-12-06).** `notes/reports/p9.1-vri-inventory.md`
+  records all 13 jurisdictions and their VRI/forest-inventory layers, volume
+  fields, years, licenses, coverage, and Option A usability. BC is the only
+  jurisdiction with the exact net merchantable 12.5 cm basis and stand age in
+  the repository evidence (P4 baseline: 1,647 keys / 598 curves). QC
+  (`vmb_ha`) is gross merchantable at 9.1 cm; SK (`GMVOL8`) is gross
+  merchantable at 8 cm; NS (`TOTMRVOL`) is merchantable with no documented
+  net/top-diameter basis and no age; PE (`gtv`) is gross total. AB, MB, NL, and
+  NT lack stand-level volume; ON is access-gated; NB and YT are referenced but
+  not inventoried in the repository; NU has no territorial inventory. No
+  downloads and no model, portal, WS4, chain, OSeCAN, or data-submodule change.
+  P9.2 remains blocked pending P9.1 review and a jurisdiction/basis decision.
 
 - **P4 merged and closed (2026-12-06).** PR #38 squash-merged to `main` as
   `8c52cec504422aec76a8c1322112554cc4a66c2e` (P4.5 + P4.6). The merged scope

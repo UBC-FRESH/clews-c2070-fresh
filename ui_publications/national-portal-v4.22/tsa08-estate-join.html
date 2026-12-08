@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TSA 08 estate join — v3.10 rotation-first (v3.2 reference) — Forest Ledger</title>
+  <meta name="description" content="Read-only full-frame TSA 08 VRI estate join against SCANFI 2025 and the v3.10 rotation-first curves, with the v3.2 join retained as a reference. TSA 08 only; not national or provincial.">
+  <link rel="stylesheet" href="vendor/fonts.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="tsa08-estate-join.css?v=570ac3a325f7">
+</head>
+<body class="review-page">
+  <a class="skip-link" href="#tsa-main">Skip to TSA 08 estate join</a>
+
+  <header class="review-hero">
+    <div class="review-hero-inner">
+      <div>
+        <p class="eyebrow">UBC FRESH · CLEWS-C2070 · TSA 08 pilot join</p>
+        <h1>TSA <em>08</em> pilot join <span class="tsa-frame-tag">validation sample</span></h1>
+        <p class="review-deck">Full-frame 357,712-polygon TSA 08 VRI join against SCANFI 2025 v2 age, above-ground biomass and species, used to validate the curve-to-estate join method; the v3.10 rotation-first curves are attached by UID. This is a pilot validation sample for TSA 08 only — it is not the BC estate, not a national BC join, and not a provincial estimate. The v3.2 join is retained below as a reference. Read-only diagnostic.</p>
+      </div>
+      <div class="review-hero-side">
+        <a class="review-back" href="index.html#yield-curves">← Back to live portal</a>
+        <p class="review-release">v3.10 join · generated 2026-12-04</p>
+        <p class="review-source">357,712 matched polygons · 3,767,849.3 ha · 42 v3.10 curve UIDs · 0 missing</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="review-main" id="tsa-main">
+    <section class="review-warning" role="note">
+      <strong>Review only</strong>
+      <p>v3.10 join. Review only. TSA 08 full-frame prototype. Not national. The v3.2 join is retained below as a reference; the live BC v4.21 set and default/777 page are unchanged.</p>
+    </section>
+
+    <section class="tsa-stats" aria-label="TSA 08 full-frame headline numbers">
+      <div class="tsa-stat">
+        <span>Coverage by count</span>
+        <strong>96.28%</strong>
+        <small>357,712 of 371,526 VRI polygons</small>
+      </div>
+      <div class="tsa-stat">
+        <span>Coverage by area</span>
+        <strong>86.79%</strong>
+        <small>3,767,849.3 of 4,341,495.4 ha</small>
+      </div>
+      <div class="tsa-stat">
+        <span>Included estate</span>
+        <strong>331,199</strong>
+        <small>polygons · 3,552,046.4 ha</small>
+      </div>
+      <div class="tsa-stat">
+        <span>Residual volume</span>
+        <strong>47.16</strong>
+        <small>Mm³ · 5.25% of initial total</small>
+      </div>
+      <div class="tsa-stat">
+        <span>Age gap</span>
+        <strong>16.9 y</strong>
+        <small>area-weighted VRI 120.2 vs SCANFI 103.3</small>
+      </div>
+    </section>
+
+    <section class="review-panel tsa-section" id="v310" aria-label="TSA 08 v3.10 update">
+      <p class="review-kicker">v3.10 update</p>
+      <h2>Same frame and class mix; the curve payload changes the volume decomposition</h2>
+      <p>The full v3.10 join is complete: <strong>357,712 matched polygons</strong>, <strong>3,767,849.3 ha</strong>, <strong>42 TSA 08 VRI-linked UIDs</strong>, and <strong>0 used UIDs missing</strong> from the 485-curve delivery. Coverage and class counts are identical to the v3.2 reference because the VRI frame, SCANFI sample, geometry and coherence schema are unchanged.</p>
+      <table class="tsa-table">
+        <thead>
+          <tr><th>Metric</th><th>v3.2 reference</th><th>v3.10 join</th><th>Delta</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Matched polygons</td><td class="num">357,712</td><td class="num">357,712</td><td class="num">0</td></tr>
+          <tr><td>Coverage by count</td><td class="num">96.28%</td><td class="num">96.28%</td><td class="num">0.00 pp</td></tr>
+          <tr><td>Coverage by area</td><td class="num">86.79%</td><td class="num">86.79%</td><td class="num">0.00 pp</td></tr>
+          <tr><td>Used curve UIDs</td><td class="num">42</td><td class="num">42</td><td class="num">0</td></tr>
+          <tr><td>Schema merchantable</td><td class="num">482.37 Mm³</td><td class="num">429.72 Mm³</td><td class="num">−52.65 Mm³</td></tr>
+          <tr class="is-emphasis"><td><strong>Residual volume</strong></td><td class="num">43.33 Mm³</td><td class="num">47.16 Mm³</td><td class="num">+3.83 Mm³</td></tr>
+        </tbody>
+      </table>
+      <p>Class shares are unchanged: coherent 82.51% of area, residual-uneven 9.40%, age–AGB mismatch 2.37%, nonforest 5.73%. The v3.10 curve payload lowers the same-basis schema merchantable from 482.37 to 429.72 Mm³ and raises residual volume from 43.33 to 47.16 Mm³ (5.25% of initial total). All 357,712 matched polygons use the single <code>v310_rotation</code> source; 443 of the 485 delivery UIDs are outside the TSA 08 frame. The v3.10 verification is <strong>all_pass = true</strong> (40 checks, 104.0 s).</p>
+      <div class="tsa-source-links">
+        <a href="bc-v310-review.html?v=v310-20261204">BC v3.10 delivery review →</a>
+        <a href="public/data/estate/tsa08_estate_join_v310/verification_v310.json">verification_v310.json</a>
+        <a href="public/data/estate/tsa08_estate_join_v310/comparison_v310_vs_v32.json">comparison_v310_vs_v32.json</a>
+        <a href="public/data/estate/tsa08_estate_join_v310/REPORT_v310.md">REPORT_v310.md</a>
+      </div>
+    </section>
+
+    <div class="tsa-split">
+      <section class="review-panel tsa-section">
+        <p class="review-kicker">Scope and claim boundary</p>
+        <h2>v3.2 reference join (retained for comparison)</h2>
+        <p>This is the complete 357,712-polygon TSA 08 VRI frame, not the earlier 774-pixel SCANFI sample. Area, curve UID, leading species, BEC, projected age and VRI 125 come from the VRI join. SCANFI 2025 v2 age, live above-ground biomass and species crown closure are sampled at the polygon centroid (or an interior point for concave polygons). Total and merchantable volume are derived with the Boudewyn v2b AGB inversion. This section is the earlier v3.2 reference; the v3.10 join above uses the same frame and schema.</p>
+        <p>The v3.2 reference uses 42 of the 54 TSA 08 v3.2 UIDs: 203,602 polygons are current v3, 147,010 are v3.1 same-zone-pool A, 6,860 are v3.1 observed raw with a CMAI gap, 158 are v3.1 observed raw donor, and 82 are observed raw RSYC. No matched polygon is missing a curve. The v3.10 join above uses the same 42 VRI-linked UIDs and replaces only the curve payload.</p>
+        <p class="tsa-cmai"><strong>Reference status:</strong> This section is the v3.2 reference. The v3.10 join above is the current review; it carries the rotation-first curves and the same 42 TSA 08 UIDs.</p>
+      </section>
+      <section class="review-panel tsa-section">
+        <p class="review-kicker">Coverage reconciliation</p>
+        <h2>96.28% by count, 86.79% by area</h2>
+        <ul class="tsa-facts">
+          <li><span>VRI rows in input CSV</span><strong>371,526 · 4,341,495.4 ha</strong></li>
+          <li><span>Matched to curve UID</span><strong>357,712 · 3,767,849.3 ha</strong></li>
+          <li><span>Joined to VRI geometry</span><strong>357,712 · 3,767,849.3 ha</strong></li>
+          <li><span>SCANFI centroid sample</span><strong>357,712 · 3,767,849.3 ha</strong></li>
+          <li><span>SCANFI age ≥ 1 y</span><strong>335,251 · 3,691,135.0 ha</strong></li>
+          <li><span>Estate included</span><strong>331,199 · 3,552,046.4 ha</strong></li>
+          <li><span>Unmatched</span><strong>13,814 · 573,646.1 ha</strong></li>
+        </ul>
+        <p>13,814 unmatched polygons are reported, not silently dropped: 12,548 have BEC/no-curve coverage outside the BWBS frame (SWB) and 1,266 have no curve tile. Geometry joins 357,712/357,712.</p>
+      </section>
+    </div>
+
+    <figure class="tsa-figure">
+      <img src="public/data/estate/tsa08_estate_join_full/coverage_full.png?v=d273a2db2c68"
+        alt="TSA 08 full VRI frame coverage funnel by polygon count and area, from 371,526 input VRI rows to 331,199 included estate polygons.">
+      <figcaption>Coverage funnel. The full frame keeps the unmatched rows in the reconciliation instead of treating the 331,199-polygon estate as the whole VRI frame.</figcaption>
+    </figure>
+
+    <section class="review-panel tsa-section">
+      <p class="review-kicker">Class mix</p>
+      <h2>Area is mostly coherent; polygon counts are not</h2>
+      <table class="tsa-table">
+        <thead>
+          <tr><th>Class</th><th>Polygons</th><th>Polygon %</th><th>Area ha</th><th>Area %</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>coherent</td><td class="num">234,320</td><td class="num">65.51%</td><td class="num">3,108,796.7</td><td class="num">82.51%</td></tr>
+          <tr><td>residual_uneven</td><td class="num">76,086</td><td class="num">21.27%</td><td class="num">354,014.8</td><td class="num">9.40%</td></tr>
+          <tr><td>age_agb_mismatch</td><td class="num">20,793</td><td class="num">5.81%</td><td class="num">89,234.9</td><td class="num">2.37%</td></tr>
+          <tr><td>nonforest</td><td class="num">26,513</td><td class="num">7.41%</td><td class="num">215,802.9</td><td class="num">5.73%</td></tr>
+          <tr class="is-emphasis"><td><strong>Included estate</strong></td><td class="num">331,199</td><td class="num">—</td><td class="num">3,552,046.4</td><td class="num">—</td></tr>
+        </tbody>
+      </table>
+      <p>Class area shares are 82.51% coherent, 9.40% residual-uneven, 2.37% age–AGB mismatch and 5.73% nonforest. The high <code>residual_uneven</code> polygon count is driven by many SCANFI ages 1–2 where the curve envelope is near zero but the AGB anchor is already substantial — the young-excess case the schema separates, not a volume addition. Nonforest polygons are excluded from the estate but retained as a VRI conflict: 26,513 polygons carry 19.33 Mm³ of VRI 125.</p>
+    </section>
+
+    <figure class="tsa-figure">
+      <img src="public/data/estate/tsa08_estate_join_full/class_mix_full.png?v=0a09ca094781"
+        alt="TSA 08 full-frame coherence class mix by area and polygon share, plus class mix within VRI leading-species groups.">
+      <figcaption>Class mix by area and polygon count (left), and within VRI leading-species groups (right). Coherent leads by area; residual-uneven is disproportionately large by polygon count.</figcaption>
+    </figure>
+
+    <section class="review-panel tsa-section">
+      <p class="review-kicker">Volume reconciliation · v3.2 reference</p>
+      <h2>VRI 125 and SCANFI merchantable are different bases</h2>
+      <table class="tsa-table">
+        <thead>
+          <tr><th>Measure</th><th>All matched</th><th>Included estate</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>VRI 125</td><td class="num">559.33 Mm³</td><td class="num">540.00 Mm³</td></tr>
+          <tr><td>SCANFI total</td><td class="num">903.99 Mm³</td><td class="num">898.03 Mm³</td></tr>
+          <tr><td>SCANFI merchantable</td><td class="num">545.24 Mm³</td><td class="num">544.96 Mm³</td></tr>
+          <tr><td>Initial total</td><td class="num">903.99 Mm³</td><td class="num">898.03 Mm³</td></tr>
+          <tr><td>Initial merchantable (VRI 125)</td><td class="num">540.00 Mm³</td><td class="num">540.00 Mm³</td></tr>
+          <tr><td>Schema merchantable</td><td class="num">482.37 Mm³</td><td class="num">482.37 Mm³</td></tr>
+          <tr class="is-emphasis"><td><strong>Residual volume</strong></td><td class="num">43.33 Mm³</td><td class="num">43.33 Mm³</td></tr>
+        </tbody>
+      </table>
+      <p>v3.2 reference: residual volume is 43.33 Mm³, 4.83% of the initial total; schema merchantable is 482.37 Mm³ (89.3% of VRI 125). The aggregate VRI 125 / SCANFI merchantable ratio is 1.026; VRI 125 exceeds SCANFI total on 130,014 polygons and SCANFI merchantable on 216,618. Initial merchantable is VRI 125; schema merchantable is the curve-fraction conversion of the initial total. The two merchantable columns are not added. The v3.10 join above updates the same-basis schema merchantable to 429.72 Mm³ and residual volume to 47.16 Mm³.</p>
+    </section>
+
+    <section class="review-panel tsa-section">
+      <p class="review-kicker">Curve source mix · v3.2 reference</p>
+      <h2>v3.2 reference: 42 UIDs, dominated by current v3 and v3.1 pool A</h2>
+      <table class="tsa-table">
+        <thead>
+          <tr><th>Curve source</th><th>Polygons</th><th>Area ha</th><th>Area %</th><th>VRI 125 Mm³</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>v3_current</td><td class="num">203,602</td><td class="num">2,290,627.4</td><td class="num">60.79%</td><td class="num">344.05</td></tr>
+          <tr><td>v31_si_pool</td><td class="num">147,010</td><td class="num">1,033,314.3</td><td class="num">27.42%</td><td class="num">162.71</td></tr>
+          <tr><td>v31_observed_cmai_gap</td><td class="num">6,860</td><td class="num">433,851.8</td><td class="num">11.51%</td><td class="num">51.33</td></tr>
+          <tr><td>v31_observed_donor</td><td class="num">158</td><td class="num">3,619.6</td><td class="num">0.10%</td><td class="num">0.56</td></tr>
+          <tr><td>observed_raw</td><td class="num">82</td><td class="num">6,436.2</td><td class="num">0.17%</td><td class="num">0.68</td></tr>
+        </tbody>
+      </table>
+      <p>Curve limits travel with each polygon in <code>curve_limit_flag</code>, including <code>species_absent</code>, <code>donor_composite</code>, binding tokens and the 200 y cap. The source mix is a use of the v3.2 hybrid set; it is not a new curve fit. The v3.10 join above uses the same 42 UIDs, but all 357,712 polygons carry the single <code>v310_rotation</code> source.</p>
+    </section>
+
+    <div class="tsa-split">
+      <section class="review-panel tsa-section">
+        <p class="review-kicker">Age</p>
+        <h2>Age is the weak link</h2>
+        <ul class="tsa-facts">
+          <li><span>Area-weighted mean VRI age</span><strong>120.2 y</strong></li>
+          <li><span>Area-weighted mean SCANFI age</span><strong>103.3 y</strong></li>
+          <li><span>Polygons differing by &gt;20 y</span><strong>219,933 · 61.5%</strong></li>
+          <li><span>Evaluated at the 200 y cap</span><strong>1,303</strong></li>
+          <li><span>SCANFI age 0 / nodata → VRI fallback</span><strong>22,461</strong></li>
+        </ul>
+        <p>SCANFI age is a median disturbance/NFI age, not total stand age. The 22,461 VRI-age fallbacks are explicit: treating SCANFI age 0 as a real age would force a near-zero curve and a spurious class.</p>
+      </section>
+      <section class="review-panel tsa-section">
+        <p class="review-kicker">Verification posture</p>
+        <h2>All guard checks pass</h2>
+        <ul class="tsa-facts">
+          <li><span>Raster checks (774 pixels)</span><strong>age · AGB · species · ecozone · tile exact</strong></li>
+          <li><span>TSA 08 JSON sample</span><strong>2,347 / 2,347 exact</strong></li>
+          <li><span>AGB inversion</span><strong>max diff &lt; 0.05 m³/ha</strong></li>
+          <li><span>Area reconciliation</span><strong>3,767,849.3 ha</strong></li>
+          <li><span>Input hashes / raster fingerprints</span><strong>unchanged</strong></li>
+          <li><span>Verification artifact</span><strong>all_pass = true</strong></li>
+        </ul>
+        <p>Generated 2026-12-02T06:53:12Z; 115.31 s runtime. The full-frame row table is intentionally not copied into the portal.</p>
+      </section>
+    </div>
+
+    <figure class="tsa-figure">
+      <img src="public/data/estate/tsa08_estate_join_full/age_volume_coherence_full.png?v=f5e987dd4067"
+        alt="TSA 08 full-frame age and volume coherence: VRI versus SCANFI age, age versus SCANFI merchantable volume, and merchantable basis comparison.">
+      <figcaption>Age and volume coherence across all 357,712 matched polygons. The age comparison, age–merchantable relationship and VRI 125 / SCANFI merchantable basis comparison are shown together; the bases are not interchangeable.</figcaption>
+    </figure>
+
+    <section class="review-panel tsa-section">
+      <p class="review-kicker">Limits carried with the join</p>
+      <h2>What this prototype does not claim</h2>
+      <ul class="tsa-limits">
+        <li><strong>Centroid sampling, not zonal mean.</strong> A 500-polygon zonal check has age median |difference| 10.0 y (p90 42.2) and AGB median |difference| 24.2 t/ha (p90 64.9). 10,295 polygons &gt;50 ha carry 40.5% of area and are flagged <code>large_polygon_centroid</code>.</li>
+        <li><strong>Species fallback.</strong> 33,230 polygons (9.3%) have no SCANFI crown-closure signal at the sample point and use the VRI leading-species group; the raw SCANFI species field remains <code>none</code>. SCANFI top species differs from the VRI leading-species group on 171,566 polygons (48.0%), but the curve is not switched to the SCANFI species — the difference is a cross-source signal carried in the record.</li>
+        <li><strong>TSA 08 only.</strong> This is one inventory unit. It is not a national or provincial estimate, and it does not change the live BC v4.21 set, its default selection, the v3.1/v3.2 review pages, or any model output.</li>
+        <li><strong>Curve transfer.</strong> The v3.10 curve is a BC stand-type model attached by VRI UID, not a measured polygon yield. <code>curve_limit_flag</code> carries species-absent, donor, binding and 200 y cap tokens per polygon.</li>
+      </ul>
+      <p class="tsa-cmai"><strong>CMAI status:</strong> The v3.10 join uses the rotation-first curves; the v3.2 reference is retained for comparison. Neither is a measured polygon yield.</p>
+    </section>
+
+    <section class="review-panel tsa-section">
+      <p class="review-kicker">Source artifacts</p>
+      <h2>Summary, verification and plots</h2>
+      <p>The page is built from the completed full-frame v3.10 join outputs. The 746 MB <code>estate_join_v310.csv</code> is deliberately not copied into the portal; only the summary, verification, comparison, report and plots are mirrored.</p>
+      <div class="tsa-source-links">
+        <a href="public/data/estate/tsa08_estate_join_v310/estate_summary_v310.csv">estate_summary_v310.csv</a>
+        <a href="public/data/estate/tsa08_estate_join_v310/verification_v310.json">verification_v310.json</a>
+        <a href="public/data/estate/tsa08_estate_join_v310/comparison_v310_vs_v32.json">comparison_v310_vs_v32.json</a>
+        <a href="public/data/estate/tsa08_estate_join_v310/REPORT_v310.md">REPORT_v310.md</a>
+        <a href="public/data/estate/tsa08_estate_join_v310/coverage_v310.png">coverage_v310.png</a>
+        <a href="public/data/estate/tsa08_estate_join_v310/class_mix_v310.png">class_mix_v310.png</a>
+        <a href="public/data/estate/tsa08_estate_join_v310/age_volume_coherence_v310.png">age_volume_coherence_v310.png</a>
+      </div>
+      <p style="margin-top:10px;color:var(--muted);font-family:var(--mono);font-size:0.56rem;">v3.2 reference artifacts remain at <a href="public/data/estate/tsa08_estate_join_full/verification.json">verification.json</a> and <a href="public/data/estate/tsa08_estate_join_full/REPORT.md">REPORT.md</a>.</p>
+    </section>
+
+    <footer class="review-footer">
+      <p>TSA 08 estate join · v3.10 rotation-first · v3.2 reference retained · full-frame row table not included.</p>
+      <p><a href="index.html#yield-curves">Return to live yield curves</a> · <a href="bc-v310-review.html">BC v3.10 delivery review</a> · <a href="bc-v32-review.html">BC v3.2 reference</a></p>
+    </footer>
+  </main>
+</body>
+</html>

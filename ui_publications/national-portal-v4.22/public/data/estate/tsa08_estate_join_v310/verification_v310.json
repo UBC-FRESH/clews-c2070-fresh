@@ -1,0 +1,664 @@
+{
+  "artifact": "tsa08_estate_join_v310",
+  "generated_utc": "2026-12-04T16:09:29Z",
+  "runtime_seconds": 104.04,
+  "python": "3.12.3",
+  "pandas": "3.0.3",
+  "numpy": "2.5.0",
+  "matplotlib": "3.11.0",
+  "rasterio": "1.5.0",
+  "shapely": "2.1.2",
+  "commands": [
+    ".venv/bin/python tmp/bc_all/v3/v310_delivery/build_estate_join_v310.py",
+    ".venv/bin/ruff check --no-cache tmp/bc_all/v3/v310_delivery/build_estate_join_v310.py",
+    "PYTHONPYCACHEPREFIX=tmp/bc_all/v3/v310_delivery/.pycache .venv/bin/python -m py_compile tmp/bc_all/v3/v310_delivery/build_estate_join_v310.py"
+  ],
+  "n_units": 357712,
+  "n_polygons": 357712,
+  "n_curves_used": 42,
+  "class_counts": {
+    "coherent": 234320,
+    "residual_uneven": 76086,
+    "nonforest": 26513,
+    "age_agb_mismatch": 20793
+  },
+  "class_area_ha": {
+    "age_agb_mismatch": 89234.9,
+    "coherent": 3108796.7,
+    "nonforest": 215802.9,
+    "residual_uneven": 354014.8
+  },
+  "source_counts": {
+    "v310_rotation": 357712
+  },
+  "source_area_ha": {
+    "v310_rotation": 3767849.3
+  },
+  "match_group_counts": {
+    "same_zone_pool": 218903,
+    "species_absent": 133492,
+    "donor_composite": 5317
+  },
+  "full_frame_context": {
+    "n_vri_rows": 371526,
+    "n_matched_rows": 357712,
+    "n_unmatched_rows": 13814,
+    "n_unmatched_bec_no_curve": 12548,
+    "n_unmatched_tile_no_curve": 1266,
+    "area_vri_ha": 4341495.399999999,
+    "area_matched_ha": 3767849.3000000003,
+    "area_unmatched_ha": 573646.1000000001,
+    "n_curve_uids_matched": 42,
+    "bec_matched": [
+      "BWBS"
+    ],
+    "bec_unmatched": [
+      "BWBS",
+      "SWB"
+    ]
+  },
+  "raster_checks": {
+    "n_vri_sample": 774,
+    "age_exact": 774,
+    "agb_exact": 774,
+    "species_argmax_exact": 774,
+    "species_share_max_abs_diff": 0.07241379310344342,
+    "ecozone_match": 774,
+    "tile_match": 774,
+    "inversion_total_max_abs_diff": 0.049660159382071356,
+    "inversion_merch_max_abs_diff": 0.04985915043221789,
+    "n_tsa08_json_points": 2347,
+    "json_age_exact": 2347,
+    "json_agb_exact": 2347,
+    "json_species_argmax_exact": 2347,
+    "window_width": 14673,
+    "window_height": 12300
+  },
+  "zonal_subset": {
+    "n_requested": 500,
+    "n_age_compared": 470,
+    "n_agb_compared": 495,
+    "age_median_abs_diff": 10.027027027027025,
+    "age_p90_abs_diff": 42.24895470383276,
+    "agb_median_abs_diff": 24.1875,
+    "agb_p90_abs_diff": 64.92885375494072,
+    "age_correlation": 0.8875636743836963,
+    "agb_correlation": 0.8042445455667582
+  },
+  "coverage": [
+    {
+      "stage": "VRI rows in input CSV",
+      "n": 371526,
+      "area_ha": 4341495.399999999
+    },
+    {
+      "stage": "Matched to curve UID",
+      "n": 357712,
+      "area_ha": 3767849.3000000003
+    },
+    {
+      "stage": "Joined to VRI geometry",
+      "n": 357712,
+      "area_ha": 3767849.3000000003
+    },
+    {
+      "stage": "SCANFI centroid sample",
+      "n": 357712,
+      "area_ha": 3767849.3000000003
+    },
+    {
+      "stage": "SCANFI age >= 1 y",
+      "n": 335251,
+      "area_ha": 3691135.0
+    },
+    {
+      "stage": "Estate included (nonforest excluded)",
+      "n": 331199,
+      "area_ha": 3552046.4000000004
+    }
+  ],
+  "sums": {
+    "area_ha": 3767849.3000000003,
+    "vri_merch_m3": 559329545.3021001,
+    "scanfi_total_m3": 903986153.1854798,
+    "scanfi_merch_m3": 545242209.9074743,
+    "initial_total_m3": 903986153.1854798,
+    "initial_merch_m3": 540002073.5028,
+    "schema_merch_m3": 429724710.1932324,
+    "initial_merch_vri_m3": 540002073.5028,
+    "residual_volume_m3": 47160606.82222958,
+    "residual_merch_m3": 37855305.62400185,
+    "schema_residual_merch_m3": 17154016.0499693,
+    "included_area_ha": 3552046.4000000004,
+    "included_initial_total_m3": 898031145.2560384,
+    "included_initial_merch_m3": 540002073.5028,
+    "included_schema_merch_m3": 429724710.1932324,
+    "included_residual_volume_m3": 47160606.82222958,
+    "vri_scanfi_merch_ratio": 1.0258368393690875
+  },
+  "input_sha256": {
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/bc_all/v3/v310_delivery/v310_curves.json": "cc42a6c02231fc82c6a2ce2cc7a3f8c131606c8083cc5543dbb7077ff68e14d2",
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/bc_all/v3/v310_delivery/v310_metrics.csv": "eb6cf64bd9299350e460ce12283dd20fbb59c8c6ea744d1399d8b3c240508ba7",
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/bc_all/v3/v310_delivery/v310_verdict.csv": "2390eb2a2ee0ad4358965c6438f3a8692ed5ad86410a379165fe8e27c864d365",
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/rsyc_scanfi/scanfi_vri_joined.csv": "2808448073ce353904666080455b12800e2e46ebd86fbac359ee93541411e4e8",
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/rsyc_scanfi/scanfi_classified.csv": "a4ac8a3fdd96c3598af786b31b00da4eb8f25fdb1cf62a29110b4f66a149ee1d",
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/rsyc_scanfi/rsyc_onset.csv": "d9536049abc9b226a6f640d896981ca6f4eac88aa7b36c29d46019c3dbfd36ba",
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/rsyc_scanfi/vdyp_onset_curves.csv": "0001a4ec1ba2cb9671b557ab165d4c2e97b54888e27fe8f2a9d5a351ddfddad0",
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/rsyc_scanfi/metrics.csv": "731191a9e83d163306a0bbac9911b2d8ed7497c3a908c14563cd1dda03fa6a00",
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/bc_all/vri_validation/vri_vs_v2_tsa08.csv": "f89e1624093f1f19d71be864baf5f6d950d7eb8bf03f22e2ede169b593f9d1d1",
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/bc_all/vdyp_tsa37/polygon_match.csv": "041eb4bfa1294fd15c8aa6ab4f54ace0d200d5c57141a3741145d4ef7a00ca09",
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/ui/public/data/yield_curves/scanfi_2025_bc.json": "73f8cc3502fa594de9acb96c524b8b59f96c123e882f03e935fedfd12038846b"
+  },
+  "raster_fingerprints": {
+    "/srv/shared-data/gep/ws4/femic/external/femic-tsa08-instance/data/vri_vclr1p_checkpoint_with_au_08.feather": {
+      "path": "/srv/shared-data/gep/ws4/femic/external/femic-tsa08-instance/data/vri_vclr1p_checkpoint_with_au_08.feather",
+      "realpath": "/srv/shared-data/gep/ws4/femic/external/femic-tsa08-instance/data/vri_vclr1p_checkpoint_with_au_08.feather",
+      "size": 461629026,
+      "mtime_ns": 1793058888277851897,
+      "head_tail_sha256": "984b68ab8bb75ef9d27b087dd19760001f842840cc5a325091a267311faebc85"
+    },
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_age_median_2025_v2_20260119.tif": {
+      "path": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_age_median_2025_v2_20260119.tif",
+      "realpath": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/.git/modules/data/annex/objects/Wz/Wz/MD5E-s5325488829--494cd89c1db780d18587a88197b94099.tif/MD5E-s5325488829--494cd89c1db780d18587a88197b94099.tif",
+      "size": 5325488829,
+      "mtime_ns": 1785816463092375858,
+      "head_tail_sha256": "58cb3c2734d838e7bd72de189ad3e0779c704212584640daff523d6f811c4fac"
+    },
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_att_biomass_2025_v2_20260119.tif": {
+      "path": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_att_biomass_2025_v2_20260119.tif",
+      "realpath": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/.git/modules/data/annex/objects/Vv/Gf/MD5E-s6819221728--ce59d366b32e35457b0d4e9879296667.tif/MD5E-s6819221728--ce59d366b32e35457b0d4e9879296667.tif",
+      "size": 6819221728,
+      "mtime_ns": 1785816467576373167,
+      "head_tail_sha256": "5369d282c5323fd29dae83a61b90d3669b8df2e828dedd88c4346118ab351d2b"
+    },
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_balsamFir_2025_v2_20260119.tif": {
+      "path": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_balsamFir_2025_v2_20260119.tif",
+      "realpath": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/.git/modules/data/annex/objects/q6/Fj/MD5E-s1161699718--56ef2e4bfa9e05d969e0144c500071fb.tif/MD5E-s1161699718--56ef2e4bfa9e05d969e0144c500071fb.tif",
+      "size": 1161699718,
+      "mtime_ns": 1786902471509334649,
+      "head_tail_sha256": "eb350ca6368ad55fa29ba8ffbe0a5cb9c85be96c5058c5a968678a0cccfb9b57"
+    },
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_blackSpruce_2025_v2_20260119.tif": {
+      "path": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_blackSpruce_2025_v2_20260119.tif",
+      "realpath": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/.git/modules/data/annex/objects/qW/WW/MD5E-s3312829290--33f60ea1b789a0e69e8e08af3c62202b.tif/MD5E-s3312829290--33f60ea1b789a0e69e8e08af3c62202b.tif",
+      "size": 3312829290,
+      "mtime_ns": 1786902616687227089,
+      "head_tail_sha256": "3b04683ec3a38a8e5b143ad795de0c7e721f8259e7542752fccb9e9a261c953b"
+    },
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_broadleaf_2025_v2_20260119.tif": {
+      "path": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_broadleaf_2025_v2_20260119.tif",
+      "realpath": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/.git/modules/data/annex/objects/G8/JM/MD5E-s2680330226--274b9d912181b7c1afad835dd7a12fee.tif/MD5E-s2680330226--274b9d912181b7c1afad835dd7a12fee.tif",
+      "size": 2680330226,
+      "mtime_ns": 1786902603506909855,
+      "head_tail_sha256": "df74d1a1625abd352dfa191fc9061015af3bf75a4dc59c6014360b36050c0a6d"
+    },
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_douglasFir_2025_v2_20260119.tif": {
+      "path": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_douglasFir_2025_v2_20260119.tif",
+      "realpath": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/.git/modules/data/annex/objects/VX/01/MD5E-s241902176--de1b53066ed33f7f61d347d5b829f576.tif/MD5E-s241902176--de1b53066ed33f7f61d347d5b829f576.tif",
+      "size": 241902176,
+      "mtime_ns": 1786902482020046460,
+      "head_tail_sha256": "930866f4035c3a4cce7fb08338b18474ba084da7cf5cfee871d366e94e9c39ac"
+    },
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_jackPine_2025_v2_20260119.tif": {
+      "path": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_jackPine_2025_v2_20260119.tif",
+      "realpath": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/.git/modules/data/annex/objects/xk/17/MD5E-s1615259150--1c285478dcddb81e0c7a83004f25c9dc.tif/MD5E-s1615259150--1c285478dcddb81e0c7a83004f25c9dc.tif",
+      "size": 1615259150,
+      "mtime_ns": 1786902596366533812,
+      "head_tail_sha256": "cc24e23d5bbd4264edfc8586293cbdd2e5d3d796b0f54dbe3d928c70a6d35810"
+    },
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_lodgepolePine_2025_v2_20260119.tif": {
+      "path": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_lodgepolePine_2025_v2_20260119.tif",
+      "realpath": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/.git/modules/data/annex/objects/QG/Xq/MD5E-s751746464--abad9489acc2da478deeec77cc7ceb1f.tif/MD5E-s751746464--abad9489acc2da478deeec77cc7ceb1f.tif",
+      "size": 751746464,
+      "mtime_ns": 1786902653215418545,
+      "head_tail_sha256": "13e768e2931f9fb477278af8a71734f7739bfef754cd32b890e8633861765c48"
+    },
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_otherConiferous_2025_v2_20260119.tif": {
+      "path": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_otherConiferous_2025_v2_20260119.tif",
+      "realpath": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/.git/modules/data/annex/objects/6z/7K/MD5E-s2584284940--e048fd1a72fd686f388c3df4721cb646.tif/MD5E-s2584284940--e048fd1a72fd686f388c3df4721cb646.tif",
+      "size": 2584284940,
+      "mtime_ns": 1786902755394025257,
+      "head_tail_sha256": "dd25a65ddd1a2d142e45b4b75df4e07e0dc5e043c3c1d0752ed64c5294d83489"
+    },
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_ponderosaPine_2025_v2_20260119.tif": {
+      "path": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_ponderosaPine_2025_v2_20260119.tif",
+      "realpath": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/.git/modules/data/annex/objects/XW/8Z/MD5E-s82404500--9a7c13a29f0ed93b9190e09dac4af698.tif/MD5E-s82404500--9a7c13a29f0ed93b9190e09dac4af698.tif",
+      "size": 82404500,
+      "mtime_ns": 1786902620500405739,
+      "head_tail_sha256": "04881ad08835918f64661ea536d3d28bf5be8ccfa9149539542e26f303151623"
+    },
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_tamarack_2025_v2_20260119.tif": {
+      "path": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_tamarack_2025_v2_20260119.tif",
+      "realpath": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/.git/modules/data/annex/objects/p8/0p/MD5E-s1870843730--7667bcfbe6078c5a10800f5e3867fadf.tif/MD5E-s1870843730--7667bcfbe6078c5a10800f5e3867fadf.tif",
+      "size": 1870843730,
+      "mtime_ns": 1786902719746672350,
+      "head_tail_sha256": "292fbc60af4103def05b3e06f9e8868f18f8db3ae686885f16bdc8c0a684b0ce"
+    },
+    "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_whiteRedPine_2025_v2_20260119.tif": {
+      "path": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/scanfi/v2/SCANFI_spsCC_whiteRedPine_2025_v2_20260119.tif",
+      "realpath": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/.git/modules/data/annex/objects/XZ/jQ/MD5E-s275422498--c176c887642e4817568ab55686af54f6.tif/MD5E-s275422498--c176c887642e4817568ab55686af54f6.tif",
+      "size": 275422498,
+      "mtime_ns": 1786902665431733714,
+      "head_tail_sha256": "f4a9b5c4072a99eb6557f008f17e38afe23433b1d968be705eb3a66836d3ef08"
+    }
+  },
+  "checks": [
+    {
+      "name": "vri_rows_371526",
+      "pass": true,
+      "detail": "n_vri_rows=371526"
+    },
+    {
+      "name": "matched_357712",
+      "pass": true,
+      "detail": "n_units=357712"
+    },
+    {
+      "name": "unmatched_13814",
+      "pass": true,
+      "detail": "n_unmatched=13814"
+    },
+    {
+      "name": "feature_id_unique",
+      "pass": true,
+      "detail": "polygon_feature_id is unique"
+    },
+    {
+      "name": "all_matched_have_curve",
+      "pass": true,
+      "detail": "all matched polygons have a curve UID"
+    },
+    {
+      "name": "curves_42",
+      "pass": true,
+      "detail": "n_curves=42"
+    },
+    {
+      "name": "no_curve_0",
+      "pass": true,
+      "detail": "no_curve=0"
+    },
+    {
+      "name": "curve_source_allowed",
+      "pass": true,
+      "detail": "all curve sources are in the allowed enum"
+    },
+    {
+      "name": "geometry_join_full",
+      "pass": true,
+      "detail": "geometry rows=357712"
+    },
+    {
+      "name": "sampling_method_complete",
+      "pass": true,
+      "detail": "every polygon has a sampling method"
+    },
+    {
+      "name": "centroid_inside_or_fallback",
+      "pass": true,
+      "detail": "centroid/fallback counts sum to the frame"
+    },
+    {
+      "name": "raster_age_exact_774",
+      "pass": true,
+      "detail": "age exact=774/774"
+    },
+    {
+      "name": "raster_agb_exact_774",
+      "pass": true,
+      "detail": "AGB exact=774/774"
+    },
+    {
+      "name": "raster_species_exact_774",
+      "pass": true,
+      "detail": "species argmax=774/774"
+    },
+    {
+      "name": "raster_ecozone_match_774",
+      "pass": true,
+      "detail": "ecozone match=774/774"
+    },
+    {
+      "name": "raster_tile_match_774",
+      "pass": true,
+      "detail": "tile match=774/774"
+    },
+    {
+      "name": "json_age_exact",
+      "pass": true,
+      "detail": "JSON age exact=2347/2347"
+    },
+    {
+      "name": "json_agb_exact",
+      "pass": true,
+      "detail": "JSON AGB exact=2347/2347"
+    },
+    {
+      "name": "json_species_exact",
+      "pass": true,
+      "detail": "JSON species exact=2347/2347"
+    },
+    {
+      "name": "inversion_total_match_774",
+      "pass": true,
+      "detail": "max total diff=0.0497"
+    },
+    {
+      "name": "inversion_merch_match_774",
+      "pass": true,
+      "detail": "max merch diff=0.0499"
+    },
+    {
+      "name": "inversion_converged",
+      "pass": true,
+      "detail": "failed=0"
+    },
+    {
+      "name": "class_sum",
+      "pass": true,
+      "detail": "class counts sum to the frame"
+    },
+    {
+      "name": "source_sum",
+      "pass": true,
+      "detail": "source counts sum to the frame"
+    },
+    {
+      "name": "schema_merch_le_initial_total",
+      "pass": true,
+      "detail": "schema merchantable never exceeds the SCANFI total"
+    },
+    {
+      "name": "residual_le_initial_total",
+      "pass": true,
+      "detail": "residual volume is a within-total subset"
+    },
+    {
+      "name": "residual_merch_le_initial_merch",
+      "pass": true,
+      "detail": "residual merchantable is a within-merchandise subset"
+    },
+    {
+      "name": "initial_merch_equals_vri_included",
+      "pass": true,
+      "detail": "primary initial merchantable is VRI 125 for included polygons"
+    },
+    {
+      "name": "area_reconciles",
+      "pass": true,
+      "detail": "area=3767849.300"
+    },
+    {
+      "name": "vri_volume_reconciles",
+      "pass": true,
+      "detail": "VRI 125 aggregate equals the row sum"
+    },
+    {
+      "name": "zonal_subset_age",
+      "pass": true,
+      "detail": "n_age=470"
+    },
+    {
+      "name": "zonal_subset_agb",
+      "pass": true,
+      "detail": "n_agb=495"
+    },
+    {
+      "name": "input_hashes_unchanged",
+      "pass": true,
+      "detail": "small input SHA-256 before/after"
+    },
+    {
+      "name": "raster_fingerprints_unchanged",
+      "pass": true,
+      "detail": "raster size/mtime/head-tail fingerprint before/after"
+    },
+    {
+      "name": "data_all_under_out",
+      "pass": true,
+      "detail": "all 6 outputs under /srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/bc_all/v3/v310_delivery"
+    },
+    {
+      "name": "data_present",
+      "pass": true,
+      "detail": "missing: none"
+    },
+    {
+      "name": "data_nonempty",
+      "pass": true,
+      "detail": "small: none"
+    },
+    {
+      "name": "final_all_under_out",
+      "pass": true,
+      "detail": "all 9 outputs under /srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/bc_all/v3/v310_delivery"
+    },
+    {
+      "name": "final_present",
+      "pass": true,
+      "detail": "missing: none"
+    },
+    {
+      "name": "final_nonempty",
+      "pass": true,
+      "detail": "small: none"
+    }
+  ],
+  "all_pass": true,
+  "comparison_to_v32": {
+    "artifact": "tsa08_estate_join_v310_comparison",
+    "reference": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/tsa08_estate_join_full/verification.json",
+    "candidate": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/bc_all/v3/v310_delivery/verification_v310.json",
+    "polygons": {
+      "v32": 357712,
+      "v310": 357712,
+      "delta": 0
+    },
+    "coverage": {
+      "v32": [
+        {
+          "stage": "VRI rows in input CSV",
+          "n": 371526,
+          "area_ha": 4341495.399999999
+        },
+        {
+          "stage": "Matched to curve UID",
+          "n": 357712,
+          "area_ha": 3767849.3000000003
+        },
+        {
+          "stage": "Joined to VRI geometry",
+          "n": 357712,
+          "area_ha": 3767849.3000000003
+        },
+        {
+          "stage": "SCANFI centroid sample",
+          "n": 357712,
+          "area_ha": 3767849.3000000003
+        },
+        {
+          "stage": "SCANFI age >= 1 y",
+          "n": 335251,
+          "area_ha": 3691135.0
+        },
+        {
+          "stage": "Estate included (nonforest excluded)",
+          "n": 331199,
+          "area_ha": 3552046.4000000004
+        }
+      ],
+      "v310": [
+        {
+          "stage": "VRI rows in input CSV",
+          "n": 371526,
+          "area_ha": 4341495.399999999
+        },
+        {
+          "stage": "Matched to curve UID",
+          "n": 357712,
+          "area_ha": 3767849.3000000003
+        },
+        {
+          "stage": "Joined to VRI geometry",
+          "n": 357712,
+          "area_ha": 3767849.3000000003
+        },
+        {
+          "stage": "SCANFI centroid sample",
+          "n": 357712,
+          "area_ha": 3767849.3000000003
+        },
+        {
+          "stage": "SCANFI age >= 1 y",
+          "n": 335251,
+          "area_ha": 3691135.0
+        },
+        {
+          "stage": "Estate included (nonforest excluded)",
+          "n": 331199,
+          "area_ha": 3552046.4000000004
+        }
+      ],
+      "same_stages": true
+    },
+    "coverage_share_pct": {
+      "v32_by_count": 96.28182146067839,
+      "v310_by_count": 96.28182146067839,
+      "v32_by_area": 86.78690066100268,
+      "v310_by_area": 86.78690066100268
+    },
+    "class_mix": {
+      "v32": {
+        "counts": {
+          "coherent": 234320,
+          "residual_uneven": 76086,
+          "age_agb_mismatch": 20793,
+          "nonforest": 26513
+        },
+        "area_ha": {
+          "coherent": 3108796.7,
+          "residual_uneven": 354014.8,
+          "age_agb_mismatch": 89234.9,
+          "nonforest": 215802.9
+        },
+        "count_share_pct": {
+          "coherent": 65.50521089591626,
+          "residual_uneven": 21.27018383504048,
+          "age_agb_mismatch": 5.812776758956926,
+          "nonforest": 7.411828510086327
+        },
+        "area_share_pct": {
+          "coherent": 82.50852017887233,
+          "residual_uneven": 9.395673016964876,
+          "age_agb_mismatch": 2.3683245505599175,
+          "nonforest": 5.72748225360287
+        },
+        "total_count": 357712,
+        "total_area_ha": 3767849.3000000003
+      },
+      "v310": {
+        "counts": {
+          "coherent": 234320,
+          "residual_uneven": 76086,
+          "age_agb_mismatch": 20793,
+          "nonforest": 26513
+        },
+        "area_ha": {
+          "coherent": 3108796.7,
+          "residual_uneven": 354014.8,
+          "age_agb_mismatch": 89234.9,
+          "nonforest": 215802.9
+        },
+        "count_share_pct": {
+          "coherent": 65.50521089591626,
+          "residual_uneven": 21.27018383504048,
+          "age_agb_mismatch": 5.812776758956926,
+          "nonforest": 7.411828510086327
+        },
+        "area_share_pct": {
+          "coherent": 82.50852017887233,
+          "residual_uneven": 9.395673016964876,
+          "age_agb_mismatch": 2.3683245505599175,
+          "nonforest": 5.72748225360287
+        },
+        "total_count": 357712,
+        "total_area_ha": 3767849.3000000003
+      },
+      "counts_delta": {
+        "coherent": 0,
+        "residual_uneven": 0,
+        "age_agb_mismatch": 0,
+        "nonforest": 0
+      },
+      "area_delta_ha": {
+        "coherent": 0.0,
+        "residual_uneven": 0.0,
+        "age_agb_mismatch": 0.0,
+        "nonforest": 0.0
+      },
+      "same_counts": true,
+      "same_area": true
+    },
+    "sums_m3": {
+      "vri_merch_m3": {
+        "v32": 559329545.3021001,
+        "v310": 559329545.3021001,
+        "delta": 0.0
+      },
+      "initial_total_m3": {
+        "v32": 903986153.1854798,
+        "v310": 903986153.1854798,
+        "delta": 0.0
+      },
+      "initial_merch_m3": {
+        "v32": 540002073.5028,
+        "v310": 540002073.5028,
+        "delta": 0.0
+      },
+      "schema_merch_m3": {
+        "v32": 482370233.04943895,
+        "v310": 429724710.1932324,
+        "delta": -52645522.85620654
+      },
+      "residual_volume_m3": {
+        "v32": 43333116.53084482,
+        "v310": 47160606.82222958,
+        "delta": 3827490.2913847566
+      },
+      "residual_merch_m3": {
+        "v32": 35401640.480649084,
+        "v310": 37855305.62400185,
+        "delta": 2453665.1433527693
+      }
+    },
+    "curve_uids": {
+      "delivery_485": 485,
+      "tsa08_vri_linked": 42,
+      "used": 42,
+      "used_missing_from_delivery": [],
+      "delivery_uids_outside_tsa08": 443,
+      "unused_delivery_uids_sample": [
+        763,
+        764,
+        765,
+        766,
+        767,
+        768,
+        769,
+        770,
+        771,
+        772
+      ]
+    },
+    "unmatched_vri_polygons": 13814,
+    "checks": {
+      "same_polygon_count": true,
+      "same_coverage_stages": true,
+      "no_used_uid_missing": true,
+      "used_uid_set_matches_vri": true,
+      "class_counts_identical": true,
+      "class_areas_identical": true
+    },
+    "all_pass": true
+  }
+}

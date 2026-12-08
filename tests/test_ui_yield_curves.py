@@ -25,7 +25,9 @@ CURVE_METADATA = ROOT / exporter.CURVE_METADATA
 TRANSFORMED_CURVES = ROOT / exporter.TRANSFORMED_CURVES
 APP_JS = ROOT / "ui/app.js"
 INDEX_HTML = ROOT / "ui/index.html"
+ARCHIVE_HTML = ROOT / "ui/archive.html"
 STYLES_CSS = ROOT / "ui/styles.css"
+PANEL_CSS = ROOT / "ui/yield-curves-panel.css"
 
 
 @pytest.fixture(scope="module")
@@ -348,7 +350,7 @@ def test_ui_is_lazy_static_and_wired_after_facilities() -> None:
     assert 'id="tab-yield-curves"' in html
     assert 'data-tab="yield-curves"' in html
     assert 'id="panel-yield-curves"' in html
-    assert html.index('id="tab-facilities"') < html.index('id="tab-yield-curves"') < html.index('id="tab-zones"')
+    assert html.index('id="tab-yield-curves"') < html.index('id="tab-more"') < html.index('id="tab-more-menu"')
     assert html.index('id="panel-facilities"') < html.index('id="panel-yield-curves"') < html.index('id="panel-zones"')
     panel = html[html.index('id="panel-yield-curves"') : html.index('id="panel-zones"')]
     for control in (
@@ -365,19 +367,96 @@ def test_ui_is_lazy_static_and_wired_after_facilities() -> None:
         assert control in panel
     assert "PSP points" in panel
     assert 'id="yield-psp-basis"' in panel
-    for numeric in ("3948", "3,948", "20419", "20,419", "4.28408", "147.342", "1.48095", "2.91", "151.2"):
+    for numeric in ("3948", "20419", "20,419", "4.28408", "147.342", "1.48095", "2.91", "151.2"):
         assert numeric not in panel
+    assert 'href="national-front-end.html"' in panel
+    assert "Open 3,948-curve explorer" in panel
+    assert 'href="archive.html"' in panel
+    assert "Archive &amp; review pages" in panel
+    assert 'id="yield-legacy"' in panel
+    assert "<details id=\"yield-legacy\"" in panel
+    assert "Legacy BC/QC v1/v2 explorer — audit only" in panel
+    assert "yield-curves-panel.css" in html
+    assert PANEL_CSS.is_file()
+    first_link = panel.index("<a ")
+    assert "national-front-end.html" in panel[first_link : first_link + 160]
+    for stale in (
+        "tsa08-estate-join.html",
+        "qc-estate-join.html",
+        "bc-v310-review.html",
+        "bc-v31-review.html",
+        "bc-v32-review.html",
+        "bc-v33-review.html",
+        "bc-v34-review.html",
+        "bc-v35-review.html",
+        "bc-v36-review.html",
+        "bc-v37-review.html",
+        "national-flag-counts",
+        "QC remains the frozen v4.16",
+        "yield-review-callout",
+    ):
+        assert stale not in panel
     assert "YIELD_INDEX_PATH = 'yield_curves/index.json'" in app
     assert "YIELD_PROVINCE_ROOT = 'yield_curves/province/'" in app
     assert "if (state.tab === 'yield-curves') initYieldCurves();" in app
     assert "'yield-curves'" in app
     assert "function initYieldCurves()" in app
     assert "state.yieldCurves.chart.resize()" in app
+    assert "legacyPanel.addEventListener('toggle'" in app
     assert "loadJSON(YIELD_PROVINCE_ROOT" in app
     assert "3948" not in app
     assert "apiFetch" not in app[app.index("/* ---------------- Yield curves ---------------- */") : app.index("/* ---------------- Boot ---------------- */")]
     assert "client." not in app[app.index("/* ---------------- Yield curves ---------------- */") : app.index("/* ---------------- Boot ---------------- */")]
     assert ".solve" not in app[app.index("/* ---------------- Yield curves ---------------- */") : app.index("/* ---------------- Boot ---------------- */")]
+
+
+def test_yield_focus_layout_hides_scenario_chrome() -> None:
+    app = APP_JS.read_text(encoding="utf-8")
+    css = PANEL_CSS.read_text(encoding="utf-8")
+
+    assert "document.querySelector('.app-shell')" in app
+    assert "classList.toggle('is-yield-focus', state.tab === 'yield-curves')" in app
+    assert ".app-shell.is-yield-focus" in css
+    for selector in (
+        ".app-shell.is-yield-focus .rail",
+        ".app-shell.is-yield-focus .rail-toggle",
+        ".app-shell.is-yield-focus #scenario-navigator",
+        ".app-shell.is-yield-focus .time-deck",
+        ".app-shell.is-yield-focus #time-deck",
+        ".app-shell.is-yield-focus #tab-scenario-meta",
+    ):
+        assert selector in css
+    focus_block = css.split(".app-shell.is-yield-focus {", 1)[1].split("}", 1)[0]
+    assert "grid-template-columns: minmax(0, 1fr)" in focus_block
+    assert "grid-column: 1 / -1" in css
+    assert "state.yieldCurves.chart.resize()" in app
+
+
+def test_archive_page_archives_legacy_review_surfaces() -> None:
+    assert ARCHIVE_HTML.is_file()
+    archive = ARCHIVE_HTML.read_text(encoding="utf-8")
+    for legacy in (
+        "tsa08-estate-join.html",
+        "qc-estate-join.html",
+        "bc-v310-review.html",
+        "bc-v31-review.html",
+        "bc-v32-review.html",
+        "bc-v33-review.html",
+        "bc-v34-review.html",
+        "bc-v35-review.html",
+        "bc-v36-review.html",
+        "bc-v37-review.html",
+        "data/derived/national/rsyc_front_end_v1/REPORT.md",
+        "notes/reports/p9.2-qc-front-end.md",
+        "notes/reports/p9.2-qc-pilot.md",
+        "notes/reports/p9.3-qc-pep-comparison.md",
+        "notes/reports/p9.3-qc-vri-check.md",
+    ):
+        assert legacy in archive
+    assert archive.count("review/legacy, not the default view") >= 10
+    assert 'href="index.html#yield-curves"' in archive
+    assert 'href="national-front-end.html"' in archive
+    assert "http://" not in archive and "https://" not in archive
 
 
 def test_footer_release_badge_is_publication_driven() -> None:

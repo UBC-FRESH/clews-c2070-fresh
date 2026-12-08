@@ -1,0 +1,41 @@
+{
+  "artifact": "bc_v310_delivery_validation",
+  "generated_utc": "2026-12-04T16:15:12Z",
+  "n_curves": 485,
+  "n_geometry_valid": 485,
+  "n_raw_backend_exact": 485,
+  "n_c2": 485,
+  "n_total_infl_2_or_3": 485,
+  "n_one_peak": 485,
+  "n_cmai_age_not_2_20_24": 485,
+  "n_low_cmai_ratio": 35,
+  "n_mature_delta_gt_0_10": 208,
+  "n_both_flags": 14,
+  "max_raw_backend_abs_gap": 0.0,
+  "max_c2_gap_at_j": 0.0,
+  "c2_method": "analytic smoothstep endpoint: S(1)=1, S'(1)=0, S''(1)=0; chosen backend equals raw for age >= J",
+  "total_infl_counts": {
+    "2": 437,
+    "3": 48
+  },
+  "volume_peaks_counts": {
+    "1": 485
+  },
+  "cmai_bad_age_counts": {
+    "2": 0,
+    "20": 0,
+    "24": 0
+  },
+  "checks": {
+    "curves_485": true,
+    "raw_backend_exact_485": true,
+    "c2_485": true,
+    "total_infl_2_or_3_485": true,
+    "one_peak_485": true,
+    "cmai_age_not_2_20_24_485": true,
+    "low_ratio_35": true,
+    "mature_delta_gt_0_10_208": true
+  },
+  "all_pass": true,
+  "runtime_seconds": 0.902
+}

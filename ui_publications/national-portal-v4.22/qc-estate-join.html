@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>QC estate join — final 674 curves — local review</title>
+<style>
+:root {
+  --ink:#17231f; --muted:#5f6f67; --paper:#f6f1e7; --panel:#fffdf8;
+  --line:#d8d0bf; --accent:#1f5c4a; --accent2:#b85c38; --wash:#e7efe9;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--paper); color:var(--ink);
+  font:16px/1.55 Georgia, "Times New Roman", serif; }
+header { background:linear-gradient(135deg,#123b31,#1f5c4a 55%,#2f725b);
+  color:#fdfaf2; padding:3.2rem 1.4rem 2.6rem; }
+.wrap { max-width:1180px; margin:0 auto; }
+.eyebrow { margin:0 0 .5rem; text-transform:uppercase; letter-spacing:.16em;
+  font:600 .72rem/1.4 system-ui, sans-serif; color:#cfe6d9; }
+h1 { margin:0; font-size:clamp(2.2rem,5vw,4.6rem); line-height:.98;
+  font-weight:500; letter-spacing:-.03em; }
+.deck { max-width:840px; margin:1rem 0 0; font-size:1.08rem; color:#e8f2ec; }
+.warning { background:#fff3d9; border-left:6px solid var(--accent2);
+  padding:1rem 1.2rem; margin:1.2rem 0 0; font:600 .92rem/1.5 system-ui, sans-serif; }
+main { padding:1.4rem; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:.9rem; margin:1.4rem 0; }
+.stat { background:var(--panel); border:1px solid var(--line);
+  padding:1rem 1.1rem; box-shadow:0 1px 0 rgba(23,35,31,.04); }
+.stat span { display:block; color:var(--muted); text-transform:uppercase;
+  letter-spacing:.09em; font:600 .67rem/1.4 system-ui, sans-serif; }
+.stat strong { display:block; margin-top:.35rem; font-size:1.8rem; line-height:1.1; }
+.stat small { color:var(--muted); }
+section { background:var(--panel); border:1px solid var(--line);
+  padding:1.2rem 1.3rem; margin:1rem 0; }
+h2 { margin:.1rem 0 .6rem; font-size:1.35rem; }
+h3 { margin:1rem 0 .4rem; font-size:1.02rem; }
+p { margin:.55rem 0; }
+table { width:100%; border-collapse:collapse; margin:.6rem 0 1rem;
+  font: .86rem/1.4 system-ui, sans-serif; }
+th, td { border-bottom:1px solid var(--line); padding:.42rem .45rem; text-align:left; vertical-align:top; }
+th { color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.05em; font-size:.68rem; }
+td.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.limit { background:var(--wash); border-left:6px solid var(--accent); }
+code { font: .84em/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+footer { color:var(--muted); font: .78rem/1.5 system-ui, sans-serif;
+  padding:1rem 1.4rem 2rem; max-width:1180px; margin:0 auto; }
+a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <p class="eyebrow">UBC FRESH · CLEWS-C2070 · QC yield curves · local review</p>
+    <h1>QC estate join<br><em>final 674 curves</em></h1>
+    <p class="deck">Development-type and polygon-level coverage of the BFEC estate to the final 674 QC curves. The polygon crosswalk was exported locally from the scratch bundles for this review; it is not published.</p>
+    <p class="warning">Local review only — not a public claim or production deployment. The polygon crosswalk and polygon join are local review artifacts, not a published polygon product.</p>
+  </div>
+</header>
+<main class="wrap">
+  <div class="grid">
+    <div class="stat"><span>Estate rows</span><strong>939,720</strong><small>54 units</small></div>
+    <div class="stat"><span>Productive DTs (DT join)</span><strong>845,396</strong><small>32,193,012 ha</small></div>
+    <div class="stat"><span>DT matched area</span><strong>31,372,513</strong><small>ha</small></div>
+    <div class="stat"><span>DT coverage by area</span><strong>97.45%</strong><small>productive area</small></div>
+    <div class="stat"><span>DT unmatched area</span><strong>820,499</strong><small>ha · 11,900 DTs</small></div>
+    <div class="stat"><span>Curve UIDs selected</span><strong>96</strong><small>candidate union: 674 of 674</small></div>
+    <div class="stat"><span>Proxy-flagged valid curves</span><strong>61</strong><small>of 674 · not failures</small></div>
+  </div>
+
+  <section>
+    <h2>Match levels</h2>
+    <table>
+      <thead><tr><th>Level</th><th>DTs</th><th>Area (ha)</th><th>Area share</th></tr></thead>
+      <tbody><tr><td>exact type + group</td><td class='num'>646,406</td><td class='num'>23,777,403</td><td class='num'>73.86%</td></tr><tr><td>type only</td><td class='num'>85,172</td><td class='num'>4,423,351</td><td class='num'>13.74%</td></tr><tr><td>species group</td><td class='num'>101,918</td><td class='num'>3,171,759</td><td class='num'>9.85%</td></tr><tr><td>group-province fallback</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0.00%</td></tr><tr><td>unassigned</td><td class='num'>11,900</td><td class='num'>820,499</td><td class='num'>2.55%</td></tr></tbody>
+    </table>
+    <p>The hierarchy is exact type + group, type only, species group, then
+      group-province fallback. The fallback is 0 because all five mapped
+      groups have soft group-level curves. Within a level the closest target
+      to the DT CMAI age wins; ties use the closest chosen CMAI age, then the
+      lowest UID. <code>ambiguity_count</code> is retained per row.</p>
+  </section>
+
+  <section>
+    <h2>Coverage by group</h2>
+    <table>
+      <thead><tr><th>Group</th><th>Productive DTs</th><th>Productive area</th>
+      <th>Matched area</th><th>Coverage</th><th>Unmatched area</th>
+      <th>Exact</th><th>Type only</th><th>Group</th></tr></thead>
+      <tbody><tr><td>spruce_fir</td><td class='num'>299,668</td><td class='num'>10,301,086</td><td class='num'>10,301,086</td><td class='num'>100.00%</td><td class='num'>0</td><td class='num'>9,497,825</td><td class='num'>13,021</td><td class='num'>790,240</td></tr><tr><td>deciduous</td><td class='num'>140,668</td><td class='num'>8,230,130</td><td class='num'>8,230,130</td><td class='num'>100.00%</td><td class='num'>0</td><td class='num'>5,384,956</td><td class='num'>1,654,453</td><td class='num'>1,190,721</td></tr><tr><td>conifer_mixed</td><td class='num'>251,510</td><td class='num'>7,945,555</td><td class='num'>7,945,555</td><td class='num'>100.00%</td><td class='num'>0</td><td class='num'>6,726,554</td><td class='num'>283,608</td><td class='num'>935,393</td></tr><tr><td>pine</td><td class='num'>60,714</td><td class='num'>2,305,863</td><td class='num'>2,305,863</td><td class='num'>100.00%</td><td class='num'>0</td><td class='num'>2,057,281</td><td class='num'>6,157</td><td class='num'>242,425</td></tr><tr><td>other_conifer</td><td class='num'>58,216</td><td class='num'>1,770,829</td><td class='num'>1,584,041</td><td class='num'>89.45%</td><td class='num'>186,788</td><td class='num'>654</td><td class='num'>1,583,387</td><td class='num'>0</td></tr><tr><td>unmapped</td><td class='num'>30,874</td><td class='num'>1,411,480</td><td class='num'>777,769</td><td class='num'>55.10%</td><td class='num'>633,711</td><td class='num'>0</td><td class='num'>777,769</td><td class='num'>0</td></tr><tr><td>larch</td><td class='num'>3,746</td><td class='num'>228,069</td><td class='num'>228,069</td><td class='num'>100.00%</td><td class='num'>0</td><td class='num'>110,132</td><td class='num'>104,957</td><td class='num'>12,980</td></tr></tbody>
+    </table>
+  </section>
+
+<!-- POLYGON-COVERAGE:START -->
+  <section>
+    <h2>Polygon-level coverage</h2>
+    <div class="grid">
+      <div class="stat"><span>Polygon rows</span><strong>9,857,465</strong><small>37,852,031 ha</small></div>
+      <div class="stat"><span>Polygons matched to DT</span><strong>9,857,465</strong><small>0 missing</small></div>
+      <div class="stat"><span>Productive polygon area</span><strong>32,193,012</strong><small>ha</small></div>
+      <div class="stat"><span>Assigned polygon area</span><strong>31,372,513</strong><small>ha</small></div>
+      <div class="stat"><span>Polygon coverage</span><strong>97.45%</strong><small>98.48% by count</small></div>
+      <div class="stat"><span>Unassigned polygon area</span><strong>820,499</strong><small>134,978 polygons</small></div>
+    </div>
+    <p>Polygons are joined through their 20 theme codes to the DT key, then to
+      the DT-level QC assignment. The polygon crosswalk was exported locally
+      from the scratch bundles for this review; it is not published. The
+      polygon result is a coverage audit of the DT assignment, not a new
+      published polygon product.</p>
+    <table>
+      <thead><tr><th>Match level</th><th>Polygons</th><th>Area (ha)</th><th>Productive area share</th><th>Total area share</th></tr></thead>
+      <tbody><tr><td>exact type + group</td><td class='num'>6,595,112</td><td class='num'>23,777,403</td><td class='num'>73.86%</td><td class='num'>62.82%</td></tr><tr><td>type only</td><td class='num'>1,238,456</td><td class='num'>4,423,351</td><td class='num'>13.74%</td><td class='num'>11.69%</td></tr><tr><td>species group</td><td class='num'>925,091</td><td class='num'>3,171,759</td><td class='num'>9.85%</td><td class='num'>8.38%</td></tr><tr><td>group-province fallback</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0.00%</td><td class='num'>0.00%</td></tr><tr><td>unassigned</td><td class='num'>134,978</td><td class='num'>820,499</td><td class='num'>2.55%</td><td class='num'>2.17%</td></tr><tr><td>not productive</td><td class='num'>963,828</td><td class='num'>5,659,019</td><td class='num'>—</td><td class='num'>14.95%</td></tr></tbody>
+    </table>
+    <p>Shares use productive area for the join levels; <code>not productive</code>
+      is outside the productive denominator. <strong>Coverage by area: 97.45%</strong>
+      (DT-level comparison: 97.45%). <strong>Coverage by count:
+      98.48%.</strong> 820,499 ha
+      remain unassigned in the productive estate; the page's unmatched-class
+      section lists the classes.</p>
+    <h3>Unmatched polygon classes</h3>
+    <table>
+      <thead><tr><th>Group</th><th>Type</th><th>Reason</th><th>Polygons</th><th>Area (ha)</th></tr></thead>
+      <tbody><tr><td>unmapped</td><td>MA18R</td><td>type_not_in_curve_distribution</td><td class='num'>45,481</td><td class='num'>255,653</td></tr><tr><td>unmapped</td><td></td><td>no_type_or_group</td><td class='num'>15,917</td><td class='num'>331,938</td></tr><tr><td>other_conifer</td><td>RS26</td><td>group_not_in_curve_catalog</td><td class='num'>8,724</td><td class='num'>38,281</td></tr><tr><td>other_conifer</td><td>MS26</td><td>group_not_in_curve_catalog</td><td class='num'>6,662</td><td class='num'>22,128</td></tr><tr><td>other_conifer</td><td>ME13</td><td>group_not_in_curve_catalog</td><td class='num'>5,555</td><td class='num'>22,141</td></tr><tr><td>other_conifer</td><td>RS23</td><td>group_not_in_curve_catalog</td><td class='num'>4,035</td><td class='num'>15,231</td></tr><tr><td>other_conifer</td><td>RS25S</td><td>group_not_in_curve_catalog</td><td class='num'>2,956</td><td class='num'>11,195</td></tr><tr><td>other_conifer</td><td>RS37</td><td>group_not_in_curve_catalog</td><td class='num'>2,562</td><td class='num'>7,859</td></tr><tr><td>unmapped</td><td>RS26</td><td>type_not_in_curve_distribution</td><td class='num'>2,300</td><td class='num'>5,327</td></tr><tr><td>other_conifer</td><td>MS22E</td><td>group_not_in_curve_catalog</td><td class='num'>1,865</td><td class='num'>7,198</td></tr></tbody>
+    </table>
+    <p>These polygon classes are explicitly unassigned; no curve is invented
+      for them. The DT-level table below reports the same classes in DT units.</p>
+    <h3>Lowest polygon coverage units</h3>
+    <table>
+      <thead><tr><th>Unit</th><th>Polygons</th><th>Area (ha)</th><th>Coverage</th><th>Unassigned area</th></tr></thead>
+      <tbody><tr><td>08551</td><td class='num'>222,447</td><td class='num'>1,351,460</td><td class='num'>73.08%</td><td class='num'>363,818</td></tr><tr><td>08652</td><td class='num'>66,809</td><td class='num'>378,701</td><td class='num'>82.22%</td><td class='num'>67,344</td></tr><tr><td>08651</td><td class='num'>140,729</td><td class='num'>673,197</td><td class='num'>89.14%</td><td class='num'>73,110</td></tr><tr><td>08751</td><td class='num'>116,241</td><td class='num'>529,685</td><td class='num'>89.71%</td><td class='num'>54,506</td></tr><tr><td>08451</td><td class='num'>254,207</td><td class='num'>859,511</td><td class='num'>91.64%</td><td class='num'>71,848</td></tr><tr><td>08462</td><td class='num'>83,145</td><td class='num'>286,312</td><td class='num'>93.61%</td><td class='num'>18,268</td></tr><tr><td>08562</td><td class='num'>17,309</td><td class='num'>180,080</td><td class='num'>93.92%</td><td class='num'>10,946</td></tr><tr><td>08251</td><td class='num'>177,901</td><td class='num'>767,356</td><td class='num'>94.88%</td><td class='num'>39,261</td></tr><tr><td>03551</td><td class='num'>45,105</td><td class='num'>114,188</td><td class='num'>98.05%</td><td class='num'>2,037</td></tr><tr><td>07351</td><td class='num'>157,815</td><td class='num'>485,293</td><td class='num'>98.56%</td><td class='num'>5,884</td></tr><tr><td>08351</td><td class='num'>334,442</td><td class='num'>1,335,436</td><td class='num'>98.75%</td><td class='num'>16,674</td></tr><tr><td>03453</td><td class='num'>9,576</td><td class='num'>27,492</td><td class='num'>98.80%</td><td class='num'>300</td></tr></tbody>
+    </table>
+    <p><a href="public/qc_estate_polygon.json">polygon coverage JSON →</a></p>
+  </section>
+<!-- POLYGON-COVERAGE:END -->
+
+<!-- CMAI-DISTRIBUTION:START -->
+  <section>
+    <h2>CMAI ratio distribution — the yield cost</h2>
+    <p>The CMAI ratio compares the assigned curve's candidate CMAI value with
+      the VDYP CMAI value it replaces; a ratio below 1 means less CMAI than
+      VDYP. The distribution is descriptive and is not a gate. The catalogue is
+      unweighted over the 674 final curves; the estate figures are area-weighted
+      over 833,496 matched productive DTs (31,372,513 ha, 96 curves).</p>
+    <div class="grid">
+      <div class="stat"><span>Catalogue median</span><strong>0.4113</strong><small>674 curves, unweighted</small></div>
+      <div class="stat"><span>Estate-weighted median</span><strong>0.4026</strong><small>833,496 matched DTs</small></div>
+      <div class="stat"><span>Matched productive area below 0.5</span><strong>74.33%</strong><small>of 31,372,513 ha</small></div>
+      <div class="stat"><span>Catalogue curves at/above 0.8</span><strong>0</strong><small>0.00% of catalogue</small></div>
+    </div>
+    <h3>Catalogue vs estate-weighted</h3>
+    <table>
+      <thead><tr><th>Distribution</th><th>p10</th><th>p25</th><th>Median</th><th>p75</th><th>p90</th><th>&lt;0.5</th><th>0.5–0.8</th><th>≥0.8</th></tr></thead>
+      <tbody>
+        <tr><td>674-curve catalogue (unweighted)</td><td class='num'>0.3439</td><td class='num'>0.3814</td><td class='num'>0.4113</td><td class='num'>0.4709</td><td class='num'>0.5391</td><td class='num'>567 (84.12%)</td><td class='num'>107 (15.88%)</td><td class='num'>0 (0.00%)</td></tr>
+        <tr><td>Estate area-weighted</td><td class='num'>0.3525</td><td class='num'>0.3809</td><td class='num'>0.4026</td><td class='num'>0.5018</td><td class='num'>0.6079</td><td class='num'>74.33%</td><td class='num'>25.67%</td><td class='num'>0.00%</td></tr>
+      </tbody>
+    </table>
+    <p>Estate-weighted mean ratio <strong>0.4407</strong>. The estate bins cover
+      the 31,372,513 ha matched productive area: 23,319,315 ha below 0.5,
+      8,053,198 ha in 0.5–0.8, and 0 ha at/above 0.8.</p>
+    <h3>By species group</h3>
+    <table>
+      <thead><tr><th>Group</th><th>Matched area (ha)</th><th>Median ratio</th><th>Area share &lt;0.5</th></tr></thead>
+      <tbody>
+        <tr><td>spruce_fir</td><td class='num'>10,301,086</td><td class='num'>0.4003</td><td class='num'>85.94%</td></tr>
+        <tr><td>deciduous</td><td class='num'>8,230,130</td><td class='num'>0.6079</td><td class='num'>26.02%</td></tr>
+        <tr><td>conifer_mixed</td><td class='num'>7,945,555</td><td class='num'>0.3818</td><td class='num'>99.61%</td></tr>
+        <tr><td>pine</td><td class='num'>2,305,863</td><td class='num'>0.4317</td><td class='num'>99.45%</td></tr>
+        <tr><td>other_conifer</td><td class='num'>1,584,041</td><td class='num'>0.4029</td><td class='num'>78.29%</td></tr>
+        <tr><td>unmapped</td><td class='num'>777,769</td><td class='num'>0.4003</td><td class='num'>83.41%</td></tr>
+        <tr><td>larch</td><td class='num'>228,069</td><td class='num'>0.3559</td><td class='num'>100.00%</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Note.</strong> CMAI ratio = candidate CMAI value / VDYP CMAI value.
+      Descriptive only; not a gate. The 674-curve QC catalogue has 567 curves
+      below 0.5; the BC 485-curve layer's 35 low-ratio count is a different
+      layer.</p>
+    <p><a href="public/qc_mai_distribution.json">CMAI ratio distribution JSON →</a></p>
+  </section>
+<!-- CMAI-DISTRIBUTION:END -->
+
+  <section id="flag-counts">
+    <h2>Flag counts — QC and BC</h2>
+    <table>
+      <thead><tr><th>Layer</th><th>Curves</th><th>Flag</th><th>Count</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>BC 485-curve</td><td class='num'>485</td><td>CMAI ratio &lt; 0.5</td><td class='num'>35</td><td>descriptive, not a gate</td></tr>
+        <tr><td>BC 485-curve</td><td class='num'>485</td><td>Mature Δ &gt; 0.10</td><td class='num'>208</td><td>descriptive, not a gate</td></tr>
+        <tr><td>BC 485-curve</td><td class='num'>485</td><td>Both flags</td><td class='num'>14</td><td>descriptive, not a gate</td></tr>
+        <tr><td>QC 674-curve</td><td class='num'>674</td><td><code>proxy_flag = inflection_count</code></td><td class='num'>61</td><td>valid, not failures</td></tr>
+      </tbody>
+    </table>
+    <p>61 = 47 curves with 4/6/8 total inflections + 14 curves with the earlier join fix (<code>J = J_base − 5</code>); all 674 remain valid, 0 failures, 0 taper/infeasible.</p>
+    <p>The proxy rule from <code>notes/bc_v3_dev_notes.md §0.2</code>: a proxy may raise a flag; it may not create a failure. Only a <code>user_directive</code> gate can produce a failure or <code>infeasible</code> status. <a href="public/qc_proxy_flags.json">QC proxy-flagged counts JSON →</a></p>
+  </section>
+
+  <section>
+    <h2>Unmatched area classes</h2>
+    <table>
+      <thead><tr><th>Group</th><th>Type</th><th>Reason</th><th>DTs</th><th>Area (ha)</th></tr></thead>
+      <tbody><tr><td>unmapped</td><td>unknown</td><td>no_type_or_group</td><td class='num'>929</td><td class='num'>331,938</td></tr><tr><td>unmapped</td><td>MA18R</td><td>type_not_in_curve_distribution</td><td class='num'>1,325</td><td class='num'>255,653</td></tr><tr><td>other_conifer</td><td>RS26</td><td>group_not_in_curve_catalog</td><td class='num'>1,341</td><td class='num'>38,281</td></tr><tr><td>other_conifer</td><td>ME13</td><td>group_not_in_curve_catalog</td><td class='num'>399</td><td class='num'>22,141</td></tr><tr><td>other_conifer</td><td>MS26</td><td>group_not_in_curve_catalog</td><td class='num'>749</td><td class='num'>22,128</td></tr><tr><td>other_conifer</td><td>RS23</td><td>group_not_in_curve_catalog</td><td class='num'>512</td><td class='num'>15,231</td></tr><tr><td>other_conifer</td><td>RS25S</td><td>group_not_in_curve_catalog</td><td class='num'>272</td><td class='num'>11,195</td></tr><tr><td>other_conifer</td><td>RS37</td><td>group_not_in_curve_catalog</td><td class='num'>284</td><td class='num'>7,859</td></tr><tr><td>other_conifer</td><td>MS22E</td><td>group_not_in_curve_catalog</td><td class='num'>104</td><td class='num'>7,198</td></tr><tr><td>other_conifer</td><td>RS39</td><td>group_not_in_curve_catalog</td><td class='num'>260</td><td class='num'>5,557</td></tr><tr><td>other_conifer</td><td>MS24</td><td>group_not_in_curve_catalog</td><td class='num'>156</td><td class='num'>5,492</td></tr><tr><td>unmapped</td><td>RS26</td><td>type_not_in_curve_distribution</td><td class='num'>304</td><td class='num'>5,327</td></tr><tr><td>other classes</td><td>—</td><td>remaining unassigned</td><td class='num'>5,265</td><td class='num'>92,499</td></tr></tbody>
+    </table>
+    <p>Classes with no defensible type/group candidate are reported, not
+      silently assigned. The largest class is compact-label/type-not-in-prior;
+      <code>other_conifer</code> is explicitly unmatched because the final
+      layer has no <code>other_conifer</code> group.</p>
+  </section>
+
+  <section class="limit">
+    <h2>Limitation</h2>
+    <p>The published payload is at development-type level (939,720 DTs). For
+      this review only, the polygon crosswalk was exported locally from the
+      scratch bundles; it is not published. The polygon join inherits the
+      DT-level assignment and is a coverage audit, not a new published polygon
+      product.</p>
+    <p>Each DT receives one curve from its first valid decoded stratum label,
+      and its area is preserved. The DT fields do not carry the QC BEC/domain
+      or a polygon-level species share, so the join cannot distinguish all 674
+      BEC × group curves. All 674 final UIDs are in the candidate union; the
+      deterministic closest-target tie-break selects 96; the other 578 are tied
+      but not selected because each DT receives one curve.</p>
+    <p>The 36-character compact STRATE labels observed in some units carry the
+      type but no groupement; those DTs can only enter the type-only path.
+      No token was invented from <code>theme_codes</code>; theme 1 is a
+      group-of-strata/management-series label, not a full type key.</p>
+  </section>
+
+  <section>
+    <h2>Sources</h2>
+    <ul>
+      <li>Final curves: <code>tmp/qc_yield/qc_tail_closure/metrics.csv</code>, <code>curves.json</code></li>
+      <li>Targets: <code>tmp/qc_yield/qc_layer_prior/prior_crosswalk_type_eco.csv</code></li>
+      <li>Estate: <code>tmp/qc_yield/bfec_full_raw/dt_cmai_age_years_raw.csv</code></li>
+      <li>Decode: <code>manual_decode/classification_codes.csv</code>, <code>stratum_label_decode.csv</code>, <code>type_eco_domain_distribution.csv</code></li>
+      <li>Rows: <code>tmp/qc_yield/qc_estate_join/qc_estate_join.csv</code>; summary: <code>qc_estate_summary.csv</code>; checks: <code>verification.json</code></li>
+    </ul>
+    <p>No public deploy, no old curve fallback, no new gates.</p>
+  </section>
+  <section>
+    <h2>Local page checks</h2>
+    <ul><li><code>http://127.0.0.1:8012/qc-estate-join.html</code> — 200 text/html</li><li><code>http://127.0.0.1:8131/qc-estate-join.html</code> — 200 text/html</li></ul>
+  </section>
+</main>
+<footer>Local review page. Read-only inputs; outputs under <code>tmp/qc_yield/qc_estate_join/</code>. Not a public claim.</footer>
+</body>
+</html>

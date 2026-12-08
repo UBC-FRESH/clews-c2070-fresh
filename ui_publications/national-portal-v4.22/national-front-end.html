@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>National RSYC front-end — 3,948 curves — Forest Ledger</title>
+  <meta name="description" content="Read-only explorer for the 3,948 national RSYC front-end curves: filter by province, tile, ecozone, ecoprovince, species, species group, target source, status, and free text; compare raw and chosen curves against the target CMAI.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="vendor/fonts.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="national-front-end.css">
+  <script defer src="vendor/echarts.min.js"></script>
+  <script defer src="national-front-end.js"></script>
+</head>
+<body class="nf-page">
+  <a class="skip-link" href="#nf-main">Skip to the curve explorer</a>
+  <a class="skip-link nf-skip-list" href="#nf-curve-list">Skip to curve list</a>
+
+  <header class="site-header nf-header">
+    <div class="header-contours" aria-hidden="true">
+      <svg viewBox="0 0 760 340" preserveAspectRatio="xMidYMid slice">
+        <g fill="none" stroke="currentColor" stroke-width="1">
+          <path d="M-40 280C90 150 160 330 310 205S540 60 800 155"/>
+          <path d="M-40 250C80 135 180 300 320 180S560 45 800 125"/>
+          <path d="M-40 320C100 205 200 360 350 245S600 115 800 190"/>
+          <path d="M-30 205C100 90 210 240 340 140S590 5 810 85"/>
+          <path d="M40 355C170 265 250 390 390 290S610 175 800 230"/>
+        </g>
+      </svg>
+    </div>
+    <div class="header-sun" aria-hidden="true"></div>
+    <div class="header-inner">
+      <div class="brand-block">
+        <p class="eyebrow">UBC FRESH · CLEWS-C2070 · national yield curves</p>
+        <h1>National <em>RSYC</em><br>front end</h1>
+        <p class="subtitle">All 3,948 national front-end curves in one read-only explorer — 2,789 built against the national natural-transform prior, plus 485 accepted BC and 674 accepted QC curves.</p>
+      </div>
+      <div class="header-aside">
+        <p class="release-chip">Read-only static payload · source build 79215ef</p>
+        <p class="provisional-banner"><span class="pulse-dot" aria-hidden="true"></span>Model estimate — not observed, not policy grade</p>
+        <dl class="header-stats">
+          <div><dt>Curves</dt><dd id="nf-stat-curves">3,948</dd></div>
+          <div><dt>Jurisdictions</dt><dd id="nf-stat-provinces">13</dd></div>
+          <div><dt>Tiles</dt><dd id="nf-stat-tiles">385</dd></div>
+          <div><dt>Species</dt><dd id="nf-stat-species">12</dd></div>
+        </dl>
+        <p class="header-note">Ages 1–200 · 200 points per curve · source commit <span id="nf-source-commit">79215ef</span></p>
+      </div>
+    </div>
+  </header>
+
+  <main id="nf-main" class="nf-shell" aria-busy="true">
+    <section class="nf-intro" aria-labelledby="nf-intro-title">
+      <div>
+        <p class="kicker">National RSYC front end · v1</p>
+        <h2 id="nf-intro-title">Every curve, one filterable ledger</h2>
+        <p class="nf-intro-deck">Filter by province, tile, ecozone, ecoprovince, species, species group, target source, status, or free text. Selecting a curve loads its province payload and plots the raw RSYC backend against the chosen front-end curve, with the target CMAI age as a vertical line and raw/chosen CMAI markers.</p>
+      </div>
+      <p class="nf-caveat" id="nf-caveat" role="note"><strong>Prior caveat.</strong> National natural-transform prior for 2,789 built curves; 61 inherited QC curves with 4–8 inflections; exact target attainment is by construction.</p>
+    </section>
+
+    <div id="nf-fatal" class="fatal-banner" role="alert" hidden></div>
+
+    <section class="control-deck nf-controls" aria-label="National front-end curve filters">
+      <label class="select-field">Province
+        <select id="nf-province" autocomplete="off"></select>
+      </label>
+      <label class="select-field">Tile
+        <select id="nf-tile" autocomplete="off"></select>
+      </label>
+      <label class="select-field">Ecozone
+        <select id="nf-ecozone" autocomplete="off"></select>
+      </label>
+      <label class="select-field">Ecoprovince
+        <select id="nf-ecoprovince" autocomplete="off"></select>
+      </label>
+      <label class="select-field">Species
+        <select id="nf-species" autocomplete="off"></select>
+      </label>
+      <label class="select-field">Species group
+        <select id="nf-species-group" autocomplete="off"></select>
+      </label>
+      <label class="select-field">Target source
+        <select id="nf-target-source" autocomplete="off"></select>
+      </label>
+      <label class="select-field">Status
+        <select id="nf-status" autocomplete="off"></select>
+      </label>
+      <label class="select-field nf-text-field">Free text
+        <input id="nf-search" type="search" placeholder="province, tile, species, key…" autocomplete="off" spellcheck="false">
+      </label>
+    </section>
+
+    <div class="nf-count-bar">
+      <p class="nf-count" id="nf-count" aria-live="polite">Loading 3,948 curves…</p>
+      <p class="nf-count-note">All provinces is the default. Selecting a province narrows the tile, ecozone, ecoprovince, species, and species-group options.</p>
+    </div>
+    <p class="nf-keyboard-help" id="nf-keyboard-help">Keyboard: / search · ↑/↓ move · Home/End jump · Enter load · Esc leave list</p>
+    <p class="live-region" id="nf-announce" role="status" aria-live="polite"></p>
+
+    <div class="nf-workspace">
+      <section class="nf-list-panel" aria-labelledby="nf-list-title">
+        <div class="nf-panel-head">
+          <div>
+            <p class="kicker">Curve selector</p>
+            <h2 id="nf-list-title">Filtered curves</h2>
+          </div>
+          <span class="nf-list-badge" id="nf-list-badge">—</span>
+        </div>
+        <label class="nf-search-label" for="nf-curve-search">Search this list</label>
+        <input id="nf-curve-search" class="nf-list-search" type="search" placeholder="Filter the visible list — species, tile, ecozone…" autocomplete="off" spellcheck="false" aria-keyshortcuts="/ Escape">
+        <p class="nf-list-note" id="nf-list-note">Use ↑/↓ to move, Home/End to jump, Enter to load the active curve.</p>
+        <p class="nf-list-empty" id="nf-list-empty" hidden>No curve matches this list search.</p>
+        <ul class="nf-curve-list" id="nf-curve-list" role="listbox" tabindex="0" aria-label="Filtered national front-end curves" aria-keyshortcuts="ArrowUp ArrowDown Home End Enter Escape" aria-describedby="nf-list-note nf-keyboard-help"></ul>
+      </section>
+
+      <section class="nf-detail" aria-label="Selected curve">
+        <figure class="nf-chart-card">
+          <figcaption class="nf-chart-head">
+            <div>
+              <p class="kicker">Raw versus chosen</p>
+              <h2 id="nf-chart-title">Select a curve</h2>
+            </div>
+            <p class="nf-chart-caption" id="nf-chart-caption" aria-live="polite">Loading the national front-end index…</p>
+          </figcaption>
+          <div class="nf-chart-frame">
+            <div id="nf-chart" class="nf-chart" role="img" aria-label="Raw RSYC volume and chosen national front-end volume by age for the selected curve"></div>
+            <div class="nf-chart-message is-loading" id="nf-chart-message" role="status">Loading the national front-end index…</div>
+          </div>
+        </figure>
+
+        <aside class="nf-meta-card" aria-labelledby="nf-meta-title">
+          <div class="nf-meta-head">
+            <div>
+              <p class="kicker">Selected curve</p>
+              <h2 id="nf-meta-title">—</h2>
+            </div>
+            <div class="nf-meta-badges" id="nf-meta-badges"></div>
+          </div>
+          <dl class="nf-meta-grid" id="nf-meta-grid">
+            <div><dt>Status</dt><dd>Waiting for the index…</dd></div>
+          </dl>
+        </aside>
+      </section>
+    </div>
+
+    <noscript>
+      <p class="nf-noscript">This explorer needs JavaScript to load the local static payload and draw the chart. No external network access is used.</p>
+    </noscript>
+  </main>
+
+  <footer class="site-footer">
+    <p><span class="footer-mark" aria-hidden="true"></span>National RSYC front end · read-only review surface · 3,948 curves · 13 jurisdictions · model estimate only.</p>
+    <p><a href="index.html#yield-curves">Return to the live yield curves</a> · <span class="mono">source build 79215ef</span></p>
+  </footer>
+</body>
+</html>

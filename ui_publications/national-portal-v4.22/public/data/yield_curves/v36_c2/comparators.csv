@@ -1,0 +1,8 @@
+label,n,strict,plausible,true_max,decline,v200_pass,zero_bad,raw_identical,cmai_gap_median,v100_ratio_median,status,c1_exact,c2_exact,raw_backend_preserved
+raw RSYC,485,0,0,0,371,485,429,485,84.0,1.0,verified comparator columns,,,
+v3.1,485,132,104,155,403,462,299,330,74.0,1.0,verified comparator columns,,,
+v3.2,485,194,91,126,402,456,220,248,49.0,1.0,verified comparator columns,,,
+v3.3,485,485,424,485,485,485,0,0,0.0,0.972505,verified comparator columns,,,
+v3.5 C1 splice (rejected),485,413,396,485,432,429,0,0,0.0,0.9450168781750388,rejected comparator: C1 corner,464.0,0.0,
+v3.4 global refit,485,475,432,485,485,475,0,0,0.0,1.01865,verified v3.4 comparator metrics,,,
+v3.6 C2 splice,485,413,407,485,432,429,0,0,0.0,0.9450168781750388,built v3.6 C2 splice,485.0,485.0,485.0

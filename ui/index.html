@@ -8,11 +8,13 @@
   <link rel="stylesheet" href="vendor/fonts.css">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <link rel="stylesheet" href="styles.css?v=ae8a102ab802">
+  <link rel="stylesheet" href="portal-shell.css">
+  <link rel="stylesheet" href="yield-curves-panel.css">
   <script defer src="vendor/echarts.min.js"></script>
   <script defer src="vendor/maplibre-gl.js"></script>
   <script defer src="publication-mode.js?v=a46b04b12be8"></script>
   <script defer src="api.js"></script>
-  <script defer src="app.js?v=511d135e8a8a"></script>
+  <script defer src="app.js?v=d4fdf1fa8b7e"></script>
 </head>
 <body>
   <a class="skip-link" href="#scenario-navigator">Skip to scenario navigator</a>
@@ -39,8 +41,10 @@
       <div class="header-aside">
         <p class="release-chip" id="header-release" data-release="">Release: loading…</p>
         <p class="provisional-banner"><span class="pulse-dot" aria-hidden="true"></span>FRESH-side provisional — not C2070 official</p>
-        <p class="mode-badge is-checking" id="mode-badge"><span class="mode-dot" aria-hidden="true"></span><span id="mode-badge-text">Checking live API…</span></p>
-        <p class="role-badge is-checking" id="role-badge" hidden><span class="role-dot" aria-hidden="true"></span><span id="role-badge-text">Role · checking</span></p>
+        <div class="header-status-line" aria-live="polite">
+          <span class="mode-badge is-checking" id="mode-badge"><span class="mode-dot" aria-hidden="true"></span><span id="mode-badge-text">Checking live API…</span></span>
+          <span class="role-badge is-checking" id="role-badge" hidden><span class="role-dot" aria-hidden="true"></span><span id="role-badge-text">Role · checking</span></span>
+        </div>
         <dl class="header-stats">
           <div><dt>Scenarios</dt><dd id="header-scenario-count">—</dd></div>
           <div><dt>Pareto eligible</dt><dd id="header-eligible-count">—</dd></div>
@@ -83,16 +87,19 @@
         <div class="tabbar" role="tablist" aria-label="Explorer views">
           <button class="tab is-active" id="tab-overview" role="tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview" type="button">Overview</button>
           <button class="tab" id="tab-dispatch" role="tab" aria-selected="false" aria-controls="panel-dispatch" data-tab="dispatch" tabindex="-1" type="button">Dispatch</button>
-          <button class="tab" id="tab-tradeoff" role="tab" aria-selected="false" aria-controls="panel-tradeoff" data-tab="tradeoff" tabindex="-1" type="button">Trade-off</button>
-          <button class="tab" id="tab-explore" role="tab" aria-selected="false" aria-controls="panel-explore" data-tab="explore" tabindex="-1" type="button">Explore</button>
-          <button class="tab" id="tab-map" role="tab" aria-selected="false" aria-controls="panel-map" data-tab="map" tabindex="-1" type="button">Map</button>
-          <button class="tab" id="tab-facilities" role="tab" aria-selected="false" aria-controls="panel-facilities" data-tab="facilities" tabindex="-1" type="button">Facilities</button>
           <button class="tab" id="tab-yield-curves" role="tab" aria-selected="false" aria-controls="panel-yield-curves" data-tab="yield-curves" tabindex="-1" type="button">Yield curves</button>
-          <button class="tab" id="tab-zones" role="tab" aria-selected="false" aria-controls="panel-zones" data-tab="zones" tabindex="-1" type="button">Zones</button>
+          <button class="tab" id="tab-map" role="tab" aria-selected="false" aria-controls="panel-map" data-tab="map" tabindex="-1" type="button">Map</button>
           <button class="tab" id="tab-economics" role="tab" aria-selected="false" aria-controls="panel-economics" data-tab="economics" tabindex="-1" type="button">Economics</button>
-          <button class="tab" id="tab-osecan" role="tab" aria-selected="false" aria-controls="panel-osecan" data-tab="osecan" tabindex="-1" type="button">OSeCAN Links</button>
-          <button class="tab" id="tab-run" role="tab" aria-selected="false" aria-controls="panel-run" data-tab="run" tabindex="-1" type="button">Run</button>
           <button class="tab" id="tab-inputs" role="tab" aria-selected="false" aria-controls="panel-inputs" data-tab="inputs" tabindex="-1" type="button">Inputs</button>
+          <button class="tab-more" id="tab-more" aria-haspopup="menu" aria-expanded="false" aria-controls="tab-more-menu" aria-label="More views" type="button">More</button>
+        </div>
+        <div class="tab-more-menu" id="tab-more-menu" role="menu" aria-labelledby="tab-more" hidden>
+          <button class="tab-more-item" id="tab-tradeoff" role="menuitem" aria-controls="panel-tradeoff" data-tab="tradeoff" type="button">Trade-off</button>
+          <button class="tab-more-item" id="tab-explore" role="menuitem" aria-controls="panel-explore" data-tab="explore" type="button">Explore</button>
+          <button class="tab-more-item" id="tab-facilities" role="menuitem" aria-controls="panel-facilities" data-tab="facilities" type="button">Facilities</button>
+          <button class="tab-more-item" id="tab-zones" role="menuitem" aria-controls="panel-zones" data-tab="zones" type="button">Zones</button>
+          <button class="tab-more-item" id="tab-osecan" role="menuitem" aria-controls="panel-osecan" data-tab="osecan" type="button">OSeCAN Links</button>
+          <button class="tab-more-item" id="tab-run" role="menuitem" aria-controls="panel-run" data-tab="run" type="button">Run</button>
         </div>
         <div class="tab-meta" id="tab-scenario-meta" aria-live="polite"></div>
       </div>
@@ -446,212 +453,196 @@
         </section>
       </section>
 
-      <section class="panel" id="panel-yield-curves" role="tabpanel" aria-labelledby="tab-yield-curves" tabindex="0" hidden>
-        <div class="panel-heading">
+      <section class="panel yield-national-panel" id="panel-yield-curves" role="tabpanel" aria-labelledby="tab-yield-curves" tabindex="0" hidden>
+        <div class="panel-heading yield-national-heading">
           <div>
-            <p class="kicker">RSYC volume curves · natural 5-parameter transform</p>
-            <h2>Yield curve explorer</h2>
+            <p class="kicker">RSYC volume curves · national front end</p>
+            <h2>National yield curves</h2>
           </div>
-          <p class="panel-deck">One RSYC tile × province × species curve at a time. The BC default is all 485 evidence-supported curves, each with a 200-point total-volume potential and landscape payload, raw RSYC, local PSP/SCIP cloud, V100 and CMAI. Every curve carries an explicit evidence tier and limit; TSA/AU VDYP and tail curves stay selectable and say “not a local rotation”. QC remains the frozen v4.16 surface. Read-only, static payload.</p>
+          <p class="panel-deck">All 3,948 front-ended RSYC curves. Filter by province, tile, ecozone, ecoprovince, species, and species group; compare raw RSYC against the chosen front end.</p>
         </div>
 
-        <div class="control-deck yield-controls" role="group" aria-label="Yield curve selection">
-          <label class="select-field">Province
-            <select id="yield-province"></select>
-          </label>
-          <label class="select-field">Species
-            <select id="yield-species"></select>
-          </label>
-          <label class="select-field">V2 status
-            <select id="yield-v2-filter">
-              <option value="operational" selected>Operational</option>
-              <option value="review_required">Review required</option>
-              <option value="excluded">Excluded</option>
-              <option value="no_model">No model</option>
-              <option value="casebook_pending">Casebook pending</option>
-              <option value="all">All</option>
-            </select>
-          </label>
-          <label class="select-field select-field--wide">Curve
-            <select id="yield-curve"></select>
-            <span class="yield-selected-status" id="yield-selected-status" aria-live="polite">—</span>
-            <span class="yield-key-hint" id="yield-key-hint" aria-hidden="true">↑/↓ switch curve</span>
-          </label>
-          <fieldset class="segmented yield-source-toggle">
-            <legend>Source</legend>
-            <label><input type="checkbox" id="yield-show-raw" checked><span>Raw RSYC</span></label>
-            <label><input type="checkbox" id="yield-show-v2"><span>V2 provisional</span></label>
-          </fieldset>
-          <fieldset class="segmented yield-v2-mode" id="yield-v2-mode-fieldset" disabled>
-            <legend>V2 mode</legend>
-            <label><input type="radio" name="yield-v2-mode" value="potential" checked><span>Potential</span></label>
-            <label><input type="radio" name="yield-v2-mode" value="landscape"><span>Landscape</span></label>
-          </fieldset>
-          <fieldset class="segmented yield-scale-toggle" id="yield-scale-toggle-fieldset">
-            <legend>Plot scale</legend>
-            <label><input type="checkbox" id="yield-scale-v2"><span>Include V2 in scale</span></label>
-          </fieldset>
-          <fieldset class="segmented yield-sane-toggle" id="yield-sane-toggle-fieldset">
-            <legend>Empirical anchor</legend>
-            <label><input type="checkbox" id="yield-show-sane"><span>V_sane anchor</span></label>
-          </fieldset>
-          <fieldset class="segmented yield-psp-toggle">
-            <legend>Observations &amp; pixels</legend>
-            <label><input type="checkbox" id="yield-show-psp" checked><span id="yield-psp-label">PSP points</span></label>
-            <label><input type="checkbox" id="yield-show-scanfi" checked><span id="yield-scanfi-label">SCANFI 2025 pixels</span></label>
-            <label><input type="checkbox" id="yield-show-nfi"><span id="yield-nfi-label">NFI kNN pixels</span></label>
-          </fieldset>
-          <p class="yield-control-note" id="yield-control-note" aria-live="polite">Yield curves load when this tab opens.</p>
+        <div class="yield-national-actions">
+          <a class="button yield-national-cta" href="national-front-end.html">Open 3,948-curve explorer</a>
+          <a class="yield-national-archive" href="archive.html">Archive &amp; review pages</a>
         </div>
+        <p class="yield-national-caveat" role="note">Model estimate. National natural-transform prior for 2,789 built curves; 61 inherited QC curves.</p>
 
-        <p class="yield-review-callout">
-          <a class="yield-review-link" href="tsa08-estate-join.html?v=v310-20261204#v310">TSA 08 pilot join — validation sample</a>
-          <span>Pilot VRI join used to validate the curve-to-estate method; TSA 08 only, not the BC estate and not a national BC join.</span>
-          <a class="yield-review-link" href="qc-estate-join.html">QC estate join — final 674 curves</a>
-          <span>Polygon-level join of 9,857,465 BFEC polygons to the final 674 QC curves; 97.45% of productive area covered, 820,499 ha explicitly unassigned by class. CMAI ratio median 0.411 (estate-weighted 0.403); 74.3% of matched area below 0.5. 61 proxy-flagged valid curves (inflection_count; not failures). Review only.</span>
-          <a class="yield-review-link" href="bc-v310-review.html?v=final-20261206g">Full-BC yield layer — final coverage review</a>
-          <span>1,647 demand keys / 47,523,330.7 ha. 1,457 keys (47,246,575.5 ha, 99.4176%) RYSC-assigned; 190 keys / 276,755.2 ha remain explicitly labelled no_rysc_source. 706 RYSC curves (485 base + 221 9-TSA), 0 VDYP donors. Review only; the existing live site is unchanged.</span>
-        </p>
+        <details id="yield-legacy" class="yield-legacy">
+          <summary>Legacy BC/QC v1/v2 explorer — audit only</summary>
+          <div class="yield-legacy-body">
+            <div class="control-deck yield-controls" role="group" aria-label="Yield curve selection">
+              <label class="select-field">Province
+                <select id="yield-province"></select>
+              </label>
+              <label class="select-field">Species
+                <select id="yield-species"></select>
+              </label>
+              <label class="select-field">V2 status
+                <select id="yield-v2-filter">
+                  <option value="operational" selected>Operational</option>
+                  <option value="review_required">Review required</option>
+                  <option value="excluded">Excluded</option>
+                  <option value="no_model">No model</option>
+                  <option value="casebook_pending">Casebook pending</option>
+                  <option value="all">All</option>
+                </select>
+              </label>
+              <label class="select-field select-field--wide">Curve
+                <select id="yield-curve"></select>
+                <span class="yield-selected-status" id="yield-selected-status" aria-live="polite">—</span>
+                <span class="yield-key-hint" id="yield-key-hint" aria-hidden="true">↑/↓ switch curve</span>
+              </label>
+              <fieldset class="segmented yield-source-toggle">
+                <legend>Source</legend>
+                <label><input type="checkbox" id="yield-show-raw" checked><span>Raw RSYC</span></label>
+                <label><input type="checkbox" id="yield-show-v2"><span>V2 provisional</span></label>
+              </fieldset>
+              <fieldset class="segmented yield-v2-mode" id="yield-v2-mode-fieldset" disabled>
+                <legend>V2 mode</legend>
+                <label><input type="radio" name="yield-v2-mode" value="potential" checked><span>Potential</span></label>
+                <label><input type="radio" name="yield-v2-mode" value="landscape"><span>Landscape</span></label>
+              </fieldset>
+              <fieldset class="segmented yield-scale-toggle" id="yield-scale-toggle-fieldset">
+                <legend>Plot scale</legend>
+                <label><input type="checkbox" id="yield-scale-v2"><span>Include V2 in scale</span></label>
+              </fieldset>
+              <fieldset class="segmented yield-sane-toggle" id="yield-sane-toggle-fieldset">
+                <legend>Empirical anchor</legend>
+                <label><input type="checkbox" id="yield-show-sane"><span>V_sane anchor</span></label>
+              </fieldset>
+              <fieldset class="segmented yield-psp-toggle">
+                <legend>Observations &amp; pixels</legend>
+                <label><input type="checkbox" id="yield-show-psp" checked><span id="yield-psp-label">PSP points</span></label>
+                <label><input type="checkbox" id="yield-show-scanfi" checked><span id="yield-scanfi-label">SCANFI 2025 pixels</span></label>
+                <label><input type="checkbox" id="yield-show-nfi"><span id="yield-nfi-label">NFI kNN pixels</span></label>
+              </fieldset>
+              <p class="yield-control-note" id="yield-control-note" aria-live="polite">Yield curves load when this tab opens.</p>
+            </div>
 
-        <p class="method-note" id="national-flag-counts" style="margin:0 0 14px;"><strong>Flag counts:</strong> BC final layer — 1,647 keys, 1,457 RYSC-assigned, 190 no_rysc_source (276,755.2 ha), 706 RYSC curves (485 base + 221 9-TSA). QC 674-curve layer — 61 proxy-flagged valid (<code>inflection_count</code>; not failures).</p>
+            <p class="yield-overlay-caption" id="yield-overlay-caption">PSP — · SCANFI — · kNN hidden</p>
 
-        <details class="fold-block" style="margin-top:0;margin-bottom:14px;">
-          <summary>Earlier review pages</summary>
-          <div>
-            <p class="yield-review-callout" style="margin:0;border:0;background:none;box-shadow:none;padding:0;">
-              <a class="yield-review-link" href="bc-v31-review.html">BC v3.1 review</a>
-              <span>All-485 v3.1 comparison against raw RSYC and the live BC v4.21 set. Review only; the live BC sets and default are unchanged.</span>
-              <a class="yield-review-link" href="bc-v32-review.html">BC v3.2 hybrid review</a>
-              <span>All-485 v3.2 hybrid selection across current v3, v3.1 A/pool, observed raw and donor/CMAI-gap sources. Review only; the live BC sets and default are unchanged.</span>
-              <a class="yield-review-link" href="bc-v33-review.html?v=e8311af5710a">BC v3.3 test — 2/24 CMAI fix</a>
-              <span>Targeted 191-row v3.3 test of per-stand-type CMAI targets; full 485 scaling in progress. Review only; not the live BC set.</span>
-              <a class="yield-review-link" href="bc-v37-review.html?v=2676708d9050">BC v3.7 — rounded raw-backend splice</a>
-              <span>Full 485-curve v3.7 5-year rounded raw-backend splice, with v3.6 and v3.4 as comparators. Review only; the live BC sets and default are unchanged.</span>
-            </p>
+            <div class="yield-status-line" id="yield-v2-release" aria-label="Provisional v2 operational status" hidden>
+              <span class="badge badge--yield-provisional">PROVISIONAL</span>
+              <strong id="yield-v2-release-counts">Loading audit status…</strong>
+              <details class="yield-basis-details" id="yield-basis-details">
+                <summary>Basis &amp; status</summary>
+                <div class="yield-basis-body">
+                  <p class="yield-basis-note" id="yield-v2-release-ws4">119 Mm3 diagnostic status loads with the yield-curve payload.</p>
+                  <p class="yield-basis-note" id="yield-basis-local"></p>
+                  <p class="yield-basis-note" id="yield-basis-scope"></p>
+                  <p class="yield-basis-note" id="yield-v2-release-note">Audited v2 status. Validation compares v2 with raw RSYC and observed data only.</p>
+                  <p class="yield-basis-note" id="yield-overlay-note" hidden></p>
+                  <div class="yield-psp-notes" id="yield-psp-notes" hidden>
+                    <p class="yield-psp-basis" id="yield-psp-basis">Observed plot visits; the basis note is filled per province.</p>
+                    <p class="yield-psp-status" id="yield-psp-status" aria-live="polite"></p>
+                  </div>
+                  <div class="yield-knn-notes" id="yield-nfi-notes" hidden>
+                    <p class="yield-knn-basis" id="yield-nfi-basis">NFI kNN 250 m, 2011, forest-masked (2011 VegTreed &gt;= 25%); age is leading-species age; total includes dead/decayed wood; merchantable is separate.</p>
+                    <p class="yield-knn-status" id="yield-nfi-status" aria-live="polite"></p>
+                  </div>
+                  <div class="yield-scanfi-notes" id="yield-scanfi-notes" hidden>
+                    <p class="yield-scanfi-basis" id="yield-scanfi-basis">SCANFI 2025: 30 m age + aboveground biomass, inverted to stem volume with Boudewyn et al. (2007) v2b (caps=True). Not a measured volume.</p>
+                    <p class="yield-scanfi-validation" id="yield-scanfi-validation"></p>
+                    <p class="yield-scanfi-status" id="yield-scanfi-status" aria-live="polite"></p>
+                  </div>
+                  <p class="yield-v2-note" id="yield-v2-note" hidden></p>
+                  <p class="yield-v2-status" id="yield-v2-status" aria-live="polite" hidden></p>
+                  <p class="yield-sane-note" id="yield-sane-note" hidden></p>
+                  <p class="yield-sane-status" id="yield-sane-status" aria-live="polite" hidden></p>
+                  <p class="yield-basis-sources mono" id="yield-v2-release-sources"></p>
+                </div>
+              </details>
+            </div>
+
+            <div class="yield-casebook" id="yield-casebook" hidden>
+              <p class="yield-casebook-head"><strong>BC 485 evidence breakdown</strong> <span id="yield-casebook-counts"></span></p>
+              <details class="yield-casebook-details" open>
+                <summary>Evidence tiers, limits and sources</summary>
+                <div class="yield-casebook-body" id="yield-casebook-body"></div>
+              </details>
+            </div>
+            <p class="yield-v2-warning" id="yield-v2-warning" role="status" hidden></p>
+            <p class="yield-scale-warning" id="yield-scale-warning" role="status" hidden></p>
+
+            <div class="chart-frame chart-frame--yield">
+              <div class="chart" id="yield-chart" role="img" aria-label="Line chart of raw RSYC volume, provisional v2, V_sane empirical anchor, observations, SCANFI 2025 inverted pixels, NFI kNN 250 m pixel points, and CMAI markers on a secondary axis"></div>
+              <div class="chart-loading" id="yield-loading">Loading yield curves…</div>
+              <div class="empty-state" id="yield-state" hidden>Choose a province, species, and curve.</div>
+            </div>
+
+            <div class="yield-meta" id="yield-meta" aria-live="polite">
+              <div class="yield-meta-item yield-meta-item--identity">
+                <span>Province · species · tile</span>
+                <strong id="yield-meta-identity">—</strong>
+                <small id="yield-meta-model">—</small>
+                <div class="yield-meta-badges" id="yield-meta-badges" hidden></div>
+              </div>
+              <div class="yield-meta-item yield-meta-item--v2">
+                <span>V2 provisional</span>
+                <strong id="yield-meta-v2">—</strong>
+                <small id="yield-meta-v2-sub">—</small>
+              </div>
+              <div class="yield-meta-item yield-meta-item--status">
+                <span>V2 status</span>
+                <strong id="yield-meta-status">—</strong>
+                <small id="yield-meta-status-sub">—</small>
+              </div>
+              <div class="yield-meta-item yield-meta-item--coverage">
+                <span>V2 coverage</span>
+                <strong id="yield-meta-coverage">—</strong>
+                <small id="yield-meta-coverage-sub">—</small>
+              </div>
+              <div class="yield-meta-item yield-meta-item--evidence">
+                <span>Evidence tier</span>
+                <strong id="yield-meta-evidence">—</strong>
+                <small id="yield-meta-evidence-sub">—</small>
+              </div>
+              <div class="yield-meta-item yield-meta-item--limit">
+                <span>Evidence limit</span>
+                <strong id="yield-meta-limit">—</strong>
+                <small id="yield-meta-limit-sub">—</small>
+              </div>
+              <div class="yield-meta-item" id="yield-meta-anchor-item">
+                <span>V100 anchor</span>
+                <strong id="yield-meta-anchor">—</strong>
+                <small id="yield-meta-anchor-sub">V2 only</small>
+              </div>
+              <div class="yield-meta-item yield-meta-item--sane">
+                <span>V_sane empirical anchor</span>
+                <strong id="yield-meta-sane">—</strong>
+                <small id="yield-meta-sane-sub">BC/QC only · off by default</small>
+              </div>
+              <div class="yield-meta-item yield-meta-item--fit">
+                <span>Cloud fit flags</span>
+                <strong id="yield-meta-fit">not assessed</strong>
+                <small id="yield-meta-fit-sub">tile fit: not assessed</small>
+              </div>
+              <div class="yield-meta-item">
+                <span>Raw CMAI</span>
+                <strong id="yield-meta-raw-cmai">—</strong>
+                <small id="yield-meta-raw-cmai-sub">—</small>
+              </div>
+              <div class="yield-meta-item">
+                <span>V100</span>
+                <strong id="yield-meta-v100">—</strong>
+                <small id="yield-meta-v100-sub">—</small>
+              </div>
+              <div class="yield-meta-item">
+                <span>QC status</span>
+                <strong id="yield-meta-qc">—</strong>
+                <small id="yield-meta-qc-sub">—</small>
+              </div>
+              <div class="yield-meta-item">
+                <span>Basis</span>
+                <strong id="yield-meta-basis">—</strong>
+                <small id="yield-meta-basis-sub">—</small>
+              </div>
+            </div>
+
+            <p class="method-note yield-foot" id="yield-foot">Left axis: volume m³/ha. Right axis: MAI m³/ha/yr. Raw is dashed grey; the v2 total-volume curve is blue dotted. Grey dots are PSP/PEP visits in the selected tile; green circles are SCANFI 2025 inverted pixels; amber open squares are NFI kNN 2011 250 m pixels. A diamond marks raw CMAI and the blue diamond marks the V100 anchor. BC shows all 485 curves by default with an explicit evidence label: SANE PSP, LOCAL, VDYP TSA or TAIL. SANE PSP curves track the domain-level FAIB PSP cross-section; LOCAL curves pass or out-fit their sane anchor on the same PSP population; VDYP TSA and TAIL curves have no sane anchor and are published as labelled TSA/AU priors, not local rotations. QC curves are the frozen QC front-end payload. This is not a national yield.</p>
           </div>
         </details>
-
-        <p class="yield-overlay-caption" id="yield-overlay-caption">PSP — · SCANFI — · kNN hidden</p>
-
-        <div class="yield-status-line" id="yield-v2-release" aria-label="Provisional v2 operational status" hidden>
-          <span class="badge badge--yield-provisional">PROVISIONAL</span>
-          <strong id="yield-v2-release-counts">Loading audit status…</strong>
-          <details class="yield-basis-details" id="yield-basis-details">
-            <summary>Basis &amp; status</summary>
-            <div class="yield-basis-body">
-              <p class="yield-basis-note" id="yield-v2-release-ws4">119 Mm3 diagnostic status loads with the yield-curve payload.</p>
-              <p class="yield-basis-note" id="yield-basis-local"></p>
-              <p class="yield-basis-note" id="yield-basis-scope"></p>
-              <p class="yield-basis-note" id="yield-v2-release-note">Audited v2 status. Validation compares v2 with raw RSYC and observed data only.</p>
-              <p class="yield-basis-note" id="yield-overlay-note" hidden></p>
-              <div class="yield-psp-notes" id="yield-psp-notes" hidden>
-                <p class="yield-psp-basis" id="yield-psp-basis">Observed plot visits; the basis note is filled per province.</p>
-                <p class="yield-psp-status" id="yield-psp-status" aria-live="polite"></p>
-              </div>
-              <div class="yield-knn-notes" id="yield-nfi-notes" hidden>
-                <p class="yield-knn-basis" id="yield-nfi-basis">NFI kNN 250 m, 2011, forest-masked (2011 VegTreed &gt;= 25%); age is leading-species age; total includes dead/decayed wood; merchantable is separate.</p>
-                <p class="yield-knn-status" id="yield-nfi-status" aria-live="polite"></p>
-              </div>
-              <div class="yield-scanfi-notes" id="yield-scanfi-notes" hidden>
-                <p class="yield-scanfi-basis" id="yield-scanfi-basis">SCANFI 2025: 30 m age + aboveground biomass, inverted to stem volume with Boudewyn et al. (2007) v2b (caps=True). Not a measured volume.</p>
-                <p class="yield-scanfi-validation" id="yield-scanfi-validation"></p>
-                <p class="yield-scanfi-status" id="yield-scanfi-status" aria-live="polite"></p>
-              </div>
-              <p class="yield-v2-note" id="yield-v2-note" hidden></p>
-              <p class="yield-v2-status" id="yield-v2-status" aria-live="polite" hidden></p>
-              <p class="yield-sane-note" id="yield-sane-note" hidden></p>
-              <p class="yield-sane-status" id="yield-sane-status" aria-live="polite" hidden></p>
-              <p class="yield-basis-sources mono" id="yield-v2-release-sources"></p>
-            </div>
-          </details>
-        </div>
-
-        <div class="yield-casebook" id="yield-casebook" hidden>
-          <p class="yield-casebook-head"><strong>BC 485 evidence breakdown</strong> <span id="yield-casebook-counts"></span></p>
-          <details class="yield-casebook-details" open>
-            <summary>Evidence tiers, limits and sources</summary>
-            <div class="yield-casebook-body" id="yield-casebook-body"></div>
-          </details>
-        </div>
-        <p class="yield-v2-warning" id="yield-v2-warning" role="status" hidden></p>
-        <p class="yield-scale-warning" id="yield-scale-warning" role="status" hidden></p>
-
-        <div class="chart-frame chart-frame--yield">
-          <div class="chart" id="yield-chart" role="img" aria-label="Line chart of raw RSYC volume, provisional v2, V_sane empirical anchor, observations, SCANFI 2025 inverted pixels, NFI kNN 250 m pixel points, and CMAI markers on a secondary axis"></div>
-          <div class="chart-loading" id="yield-loading">Loading yield curves…</div>
-          <div class="empty-state" id="yield-state" hidden>Choose a province, species, and curve.</div>
-        </div>
-
-        <div class="yield-meta" id="yield-meta" aria-live="polite">
-          <div class="yield-meta-item yield-meta-item--identity">
-            <span>Province · species · tile</span>
-            <strong id="yield-meta-identity">—</strong>
-            <small id="yield-meta-model">—</small>
-            <div class="yield-meta-badges" id="yield-meta-badges" hidden></div>
-          </div>
-          <div class="yield-meta-item yield-meta-item--v2">
-            <span>V2 provisional</span>
-            <strong id="yield-meta-v2">—</strong>
-            <small id="yield-meta-v2-sub">—</small>
-          </div>
-          <div class="yield-meta-item yield-meta-item--status">
-            <span>V2 status</span>
-            <strong id="yield-meta-status">—</strong>
-            <small id="yield-meta-status-sub">—</small>
-          </div>
-          <div class="yield-meta-item yield-meta-item--coverage">
-            <span>V2 coverage</span>
-            <strong id="yield-meta-coverage">—</strong>
-            <small id="yield-meta-coverage-sub">—</small>
-          </div>
-          <div class="yield-meta-item yield-meta-item--evidence">
-            <span>Evidence tier</span>
-            <strong id="yield-meta-evidence">—</strong>
-            <small id="yield-meta-evidence-sub">—</small>
-          </div>
-          <div class="yield-meta-item yield-meta-item--limit">
-            <span>Evidence limit</span>
-            <strong id="yield-meta-limit">—</strong>
-            <small id="yield-meta-limit-sub">—</small>
-          </div>
-          <div class="yield-meta-item" id="yield-meta-anchor-item">
-            <span>V100 anchor</span>
-            <strong id="yield-meta-anchor">—</strong>
-            <small id="yield-meta-anchor-sub">V2 only</small>
-          </div>
-          <div class="yield-meta-item yield-meta-item--sane">
-            <span>V_sane empirical anchor</span>
-            <strong id="yield-meta-sane">—</strong>
-            <small id="yield-meta-sane-sub">BC/QC only · off by default</small>
-          </div>
-          <div class="yield-meta-item yield-meta-item--fit">
-            <span>Cloud fit flags</span>
-            <strong id="yield-meta-fit">not assessed</strong>
-            <small id="yield-meta-fit-sub">tile fit: not assessed</small>
-          </div>
-          <div class="yield-meta-item">
-            <span>Raw CMAI</span>
-            <strong id="yield-meta-raw-cmai">—</strong>
-            <small id="yield-meta-raw-cmai-sub">—</small>
-          </div>
-          <div class="yield-meta-item">
-            <span>V100</span>
-            <strong id="yield-meta-v100">—</strong>
-            <small id="yield-meta-v100-sub">—</small>
-          </div>
-          <div class="yield-meta-item">
-            <span>QC status</span>
-            <strong id="yield-meta-qc">—</strong>
-            <small id="yield-meta-qc-sub">—</small>
-          </div>
-          <div class="yield-meta-item">
-            <span>Basis</span>
-            <strong id="yield-meta-basis">—</strong>
-            <small id="yield-meta-basis-sub">—</small>
-          </div>
-        </div>
-
-        <p class="method-note yield-foot" id="yield-foot">Left axis: volume m³/ha. Right axis: MAI m³/ha/yr. Raw is dashed grey; the v2 total-volume curve is blue dotted. Grey dots are PSP/PEP visits in the selected tile; green circles are SCANFI 2025 inverted pixels; amber open squares are NFI kNN 2011 250 m pixels. A diamond marks raw CMAI and the blue diamond marks the V100 anchor. BC shows all 485 curves by default with an explicit evidence label: SANE PSP, LOCAL, VDYP TSA or TAIL. SANE PSP curves track the domain-level FAIB PSP cross-section; LOCAL curves pass or out-fit their sane anchor on the same PSP population; VDYP TSA and TAIL curves have no sane anchor and are published as labelled TSA/AU priors, not local rotations. QC remains the frozen v4.16 156 operational / 362 review / 156 BFEC-prior surface. This is not a national yield.</p>
       </section>
 
       <section class="panel" id="panel-zones" role="tabpanel" aria-labelledby="tab-zones" tabindex="0" hidden>

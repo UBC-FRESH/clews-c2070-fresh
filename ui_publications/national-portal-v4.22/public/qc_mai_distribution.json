@@ -1,0 +1,511 @@
+{
+  "artifact": "qc_mai_distribution_v1",
+  "generated_at": "2026-12-05T06:03:22Z",
+  "scope": "Descriptive QC MAI/CMAI ratio distribution over the final 674 curves and the BFEC DT-level estate; no gate, no curve change.",
+  "method": {
+    "catalogue": "unweighted over 674 final valid curves; NumPy linear order-statistic percentile (type 7)",
+    "estate": "area-weighted over productive matched DT rows; inverse area-CDF quantiles at distinct assigned-curve ratio values",
+    "ratio_bins": "<0.5; 0.5<=ratio<0.8; >=0.8",
+    "age": "area-weighted over productive matched DT rows; inverse area-CDF quantiles"
+  },
+  "catalogue": {
+    "n": 674,
+    "min": 0.314039,
+    "p10": 0.3438665,
+    "p25": 0.381384,
+    "median": 0.411269,
+    "p75": 0.47087,
+    "p90": 0.5390647,
+    "max": 0.629948,
+    "mean": 0.4313658783,
+    "count_lt_0_5": 567,
+    "count_0_5_0_8": 107,
+    "count_ge_0_8": 0,
+    "share_lt_0_5": 0.8412462908,
+    "share_0_5_0_8": 0.1587537092,
+    "share_ge_0_8": 0.0
+  },
+  "estate_area_weighted": {
+    "n_rows": 833496,
+    "n_curves": 96,
+    "area_ha": 31372513.2,
+    "p10": 0.352477,
+    "p25": 0.380851,
+    "p50": 0.402642,
+    "p75": 0.50179,
+    "p90": 0.607869,
+    "median": 0.402642,
+    "weighted_mean": 0.4407261508,
+    "area_lt_0_5_ha": 23319315.3,
+    "area_0_5_0_8_ha": 8053197.9,
+    "area_ge_0_8_ha": 0.0,
+    "share_lt_0_5": 0.7433040239,
+    "share_0_5_0_8": 0.2566959761,
+    "share_ge_0_8": 0.0
+  },
+  "by_group": {
+    "spruce_fir": {
+      "n_rows": 299668,
+      "n_curves": 52,
+      "area_ha": 10301086.2,
+      "p10": 0.319653,
+      "p25": 0.352477,
+      "p50": 0.400297,
+      "p75": 0.456558,
+      "p90": 0.50179,
+      "median": 0.400297,
+      "weighted_mean": 0.4027738494,
+      "area_lt_0_5_ha": 8852832.2,
+      "area_0_5_0_8_ha": 1448254.0,
+      "area_ge_0_8_ha": 0.0,
+      "share_lt_0_5": 0.8594076419,
+      "share_0_5_0_8": 0.1405923581,
+      "share_ge_0_8": 0.0
+    },
+    "deciduous": {
+      "n_rows": 140668,
+      "n_curves": 53,
+      "area_ha": 8230129.9,
+      "p10": 0.431695,
+      "p25": 0.49807,
+      "p50": 0.607869,
+      "p75": 0.607869,
+      "p90": 0.627096,
+      "median": 0.607869,
+      "weighted_mean": 0.5517418213,
+      "area_lt_0_5_ha": 2141630.2,
+      "area_0_5_0_8_ha": 6088499.7,
+      "area_ge_0_8_ha": 0.0,
+      "share_lt_0_5": 0.2602182743,
+      "share_0_5_0_8": 0.7397817257,
+      "share_ge_0_8": 0.0
+    },
+    "conifer_mixed": {
+      "n_rows": 251510,
+      "n_curves": 42,
+      "area_ha": 7945554.8,
+      "p10": 0.371384,
+      "p25": 0.376587,
+      "p50": 0.381799,
+      "p75": 0.402642,
+      "p90": 0.402642,
+      "median": 0.381799,
+      "weighted_mean": 0.3889679473,
+      "area_lt_0_5_ha": 7914718.9,
+      "area_0_5_0_8_ha": 30835.9,
+      "area_ge_0_8_ha": 0.0,
+      "share_lt_0_5": 0.9961191005,
+      "share_0_5_0_8": 0.0038808995,
+      "share_ge_0_8": 0.0
+    },
+    "pine": {
+      "n_rows": 60714,
+      "n_curves": 48,
+      "area_ha": 2305863.3,
+      "p10": 0.375117,
+      "p25": 0.399723,
+      "p50": 0.431695,
+      "p75": 0.443936,
+      "p90": 0.457156,
+      "median": 0.431695,
+      "weighted_mean": 0.4234077052,
+      "area_lt_0_5_ha": 2293188.6,
+      "area_0_5_0_8_ha": 12674.7,
+      "area_ge_0_8_ha": 0.0,
+      "share_lt_0_5": 0.9945032735,
+      "share_0_5_0_8": 0.0054967265,
+      "share_ge_0_8": 0.0
+    },
+    "other_conifer": {
+      "n_rows": 51225,
+      "n_curves": 48,
+      "area_ha": 1584041.0,
+      "p10": 0.345714,
+      "p25": 0.352477,
+      "p50": 0.402938,
+      "p75": 0.468437,
+      "p90": 0.535415,
+      "median": 0.402938,
+      "weighted_mean": 0.4248729581,
+      "area_lt_0_5_ha": 1240170.1,
+      "area_0_5_0_8_ha": 343870.9,
+      "area_ge_0_8_ha": 0.0,
+      "share_lt_0_5": 0.7829154043,
+      "share_0_5_0_8": 0.2170845957,
+      "share_ge_0_8": 0.0
+    },
+    "unmapped": {
+      "n_rows": 25965,
+      "n_curves": 45,
+      "area_ha": 777768.6,
+      "p10": 0.319653,
+      "p25": 0.32347,
+      "p50": 0.400297,
+      "p75": 0.439433,
+      "p90": 0.50179,
+      "median": 0.400297,
+      "weighted_mean": 0.4058706543,
+      "area_lt_0_5_ha": 648712.6,
+      "area_0_5_0_8_ha": 129056.0,
+      "area_ge_0_8_ha": 0.0,
+      "share_lt_0_5": 0.8340688992,
+      "share_0_5_0_8": 0.1659311008,
+      "share_ge_0_8": 0.0
+    },
+    "larch": {
+      "n_rows": 3746,
+      "n_curves": 21,
+      "area_ha": 228069.4,
+      "p10": 0.316905,
+      "p25": 0.316905,
+      "p50": 0.355934,
+      "p75": 0.388785,
+      "p90": 0.406019,
+      "median": 0.355934,
+      "weighted_mean": 0.3560140712,
+      "area_lt_0_5_ha": 228062.7,
+      "area_0_5_0_8_ha": 6.7,
+      "area_ge_0_8_ha": 0.0,
+      "share_lt_0_5": 0.999970623,
+      "share_0_5_0_8": 2.9377e-05,
+      "share_ge_0_8": 0.0
+    }
+  },
+  "by_match_level": {
+    "exact_type_group": {
+      "n_rows": 646406,
+      "n_curves": 94,
+      "area_ha": 23777403.1,
+      "p10": 0.352477,
+      "p25": 0.381799,
+      "p50": 0.401804,
+      "p75": 0.50179,
+      "p90": 0.607869,
+      "median": 0.401804,
+      "weighted_mean": 0.44353889,
+      "area_lt_0_5_ha": 17452033.8,
+      "area_0_5_0_8_ha": 6325369.3,
+      "area_ge_0_8_ha": 0.0,
+      "share_lt_0_5": 0.7339756039,
+      "share_0_5_0_8": 0.2660243961,
+      "share_ge_0_8": 0.0
+    },
+    "type_only": {
+      "n_rows": 85172,
+      "n_curves": 46,
+      "area_ha": 4423351.4,
+      "p10": 0.319653,
+      "p25": 0.352477,
+      "p50": 0.402938,
+      "p75": 0.478868,
+      "p90": 0.535415,
+      "median": 0.402938,
+      "weighted_mean": 0.4262116254,
+      "area_lt_0_5_ha": 3340672.5,
+      "area_0_5_0_8_ha": 1082678.9,
+      "area_ge_0_8_ha": 0.0,
+      "share_lt_0_5": 0.7552356116,
+      "share_0_5_0_8": 0.2447643884,
+      "share_ge_0_8": 0.0
+    },
+    "group": {
+      "n_rows": 101918,
+      "n_curves": 38,
+      "area_ha": 3171758.7,
+      "p10": 0.352477,
+      "p25": 0.376587,
+      "p50": 0.40657,
+      "p75": 0.47788,
+      "p90": 0.546224,
+      "median": 0.40657,
+      "weighted_mean": 0.4398822064,
+      "area_lt_0_5_ha": 2526609.0,
+      "area_0_5_0_8_ha": 645149.7,
+      "area_ge_0_8_ha": 0.0,
+      "share_lt_0_5": 0.7965955922,
+      "share_0_5_0_8": 0.2034044078,
+      "share_ge_0_8": 0.0
+    },
+    "group_province_fallback": {
+      "n_rows": 0,
+      "n_curves": 0,
+      "area_ha": 0.0,
+      "p10": null,
+      "p25": null,
+      "p50": null,
+      "p75": null,
+      "p90": null,
+      "median": null,
+      "weighted_mean": null,
+      "area_lt_0_5_ha": 0.0,
+      "area_0_5_0_8_ha": 0.0,
+      "area_ge_0_8_ha": 0.0,
+      "share_lt_0_5": null,
+      "share_0_5_0_8": null,
+      "share_ge_0_8": null
+    }
+  },
+  "cmai_age": {
+    "area_weighted": {
+      "n_rows": 833496,
+      "area_ha": 31372513.2,
+      "cmai_age": {
+        "n_rows": 833496,
+        "n_curves": 96,
+        "area_ha": 31372513.2,
+        "p10": 59.0,
+        "p25": 60.0,
+        "p50": 61.0,
+        "p75": 80.0,
+        "p90": 90.0,
+        "median": 61.0,
+        "weighted_mean": 69.1253002676
+      },
+      "target_age": {
+        "n_rows": 833496,
+        "n_curves": 96,
+        "area_ha": 31372513.2,
+        "p10": 60.0,
+        "p25": 60.0,
+        "p50": 60.0,
+        "p75": 80.0,
+        "p90": 90.0,
+        "median": 60.0,
+        "weighted_mean": 68.0952602325
+      }
+    },
+    "catalogue_unweighted": {
+      "cmai_age": {
+        "n": 674,
+        "min": 42.0,
+        "p10": 55.0,
+        "p25": 60.0,
+        "median": 65.0,
+        "p75": 80.0,
+        "p90": 87.0,
+        "max": 100.0,
+        "mean": 69.443620178
+      },
+      "target_age": {
+        "n": 674,
+        "min": 50.0,
+        "p10": 55.0,
+        "p25": 60.0,
+        "median": 65.0,
+        "p75": 80.0,
+        "p90": 85.0,
+        "max": 95.0,
+        "mean": 69.3545994065
+      }
+    }
+  },
+  "checks": {
+    "curves_674_unique_valid": {
+      "pass": true,
+      "n_curves": 674,
+      "n_valid": 674
+    },
+    "all_assigned_uids_in_674": {
+      "pass": true,
+      "assigned_uids": 96,
+      "outside_674": 0
+    },
+    "matched_area_reconciles": {
+      "pass": true,
+      "computed_matched_area_ha": 31372513.2,
+      "verification_matched_area_ha": 31372513.2,
+      "delta_ha": -4.28e-07,
+      "expected_matched_area_ha": 31372513.2
+    },
+    "row_and_area_totals_reconcile": {
+      "pass": true,
+      "rows": 939720,
+      "total_area_ha": 37852030.700002,
+      "productive_rows": 845396,
+      "productive_area_ha": 32193012.0,
+      "matched_rows": 833496,
+      "unmatched_rows": 11900,
+      "unmatched_area_ha": 820498.8
+    },
+    "join_uses_final_tail_values": {
+      "pass": true,
+      "matched_rows": 833496,
+      "value_mismatches": 0,
+      "max_value_abs_diff": 0.0,
+      "age_mismatches": 0,
+      "target_mismatches": 0
+    },
+    "groups_reconcile": {
+      "pass": true,
+      "group_area_sum_ha": 31372513.2,
+      "matched_area_ha": 31372513.2,
+      "delta_ha": 4.25e-07,
+      "groups": {
+        "spruce_fir": 299668,
+        "deciduous": 140668,
+        "conifer_mixed": 251510,
+        "pine": 60714,
+        "other_conifer": 51225,
+        "unmapped": 25965,
+        "larch": 3746
+      }
+    },
+    "match_levels_reconcile": {
+      "pass": true,
+      "match_level_area_sum_ha": 31372513.2,
+      "matched_area_ha": 31372513.2,
+      "delta_ha": 4.28e-07,
+      "levels": {
+        "exact_type_group": 646406,
+        "type_only": 85172,
+        "group": 101918,
+        "group_province_fallback": 0
+      }
+    },
+    "ratio_bins_reconcile": {
+      "pass": true,
+      "ratio_bin_area_sum_ha": 31372513.2,
+      "matched_area_ha": 31372513.2,
+      "delta_ha": 4.28e-07
+    },
+    "catalogue_bins_reconcile": {
+      "pass": true,
+      "bin_count_sum": 674,
+      "n_curves": 674
+    },
+    "polygon_verification_context": {
+      "pass": true,
+      "polygon_artifact": "qc_estate_polygon_v1",
+      "polygon_mode": "full",
+      "polygon_units": 54,
+      "polygon_assigned_area_ha": 31372513.199997,
+      "polygon_productive_area_ha": 32193011.999997,
+      "polygon_coverage_area_pct": 97.451314
+    },
+    "no_old_curve_file": {
+      "pass": true,
+      "final_ratio_source": "tmp/qc_yield/qc_tail_closure/metrics.csv",
+      "join_verification_no_old_curve_fallback": true,
+      "base_layer_used_for_final_values": false,
+      "bc_v310_485_layer_used_for_ratios": false,
+      "bc_v310_485_summary_used_only_for_low_ratio_count": true,
+      "note": "Only the final tail-closure metrics and the DT join are read for ratios; no pre-tail-closure or UI curve file is used. The BC v3.10 485-curve summary is read only to verify the separate 35 low-ratio count."
+    },
+    "no_raw_fallback": {
+      "pass": true,
+      "group_province_fallback_rows": 0,
+      "join_verification_no_raw_fallback": true,
+      "matched_rows_without_assigned_uid": 0,
+      "matched_prior_basis_counts": {
+        "group_domain_type_eco_soft": 810112,
+        "group_province": 23384
+      },
+      "note": "qc_prior_basis=group_province appears for curves selected through the exact/type/group hierarchy; match_level=group_province_fallback is 0, so no raw fallback is used."
+    },
+    "legacy_35_low_ratio": {
+      "pass": true,
+      "expected": 35,
+      "observed_summary": 35,
+      "observed_flag_rows": 35,
+      "observed_uid_list": 35,
+      "scope": "BC v3.10 485-curve layer (not the 674-curve QC catalogue)",
+      "final_674_count_lt_0_5": 567,
+      "note": "The 35 low-ratio count is explicitly verified for the 485-curve BC layer. The 674-curve QC catalogue has 567 curves below 0.5."
+    }
+  },
+  "source": {
+    "final_curve_source": {
+      "path": "tmp/qc_yield/qc_tail_closure/metrics.csv",
+      "sha256": "acb6a68e798179d0c0fe225919360a288fd57ae9dd5e1e831490bb3b9615ecef",
+      "bytes": 205534,
+      "mtime_utc": "2026-12-04T15:58:51Z"
+    },
+    "base_layer_for_comparison_only": {
+      "path": "tmp/qc_yield/qc_layer_type_eco/metrics.csv",
+      "sha256": "30e4a7580bf2d97e16a8f5b64fe5c7c874706c569b33824fcf04d271ed5970be",
+      "bytes": 182961,
+      "mtime_utc": "2026-12-04T07:23:43Z"
+    },
+    "estate_join": {
+      "path": "tmp/qc_yield/qc_estate_join/qc_estate_join.csv",
+      "sha256": "49393a63150ea7a2fc9e67a960139bb7026967a1f2f542d87be0a32317ef9c76",
+      "bytes": 157849755,
+      "mtime_utc": "2026-12-05T00:34:07Z"
+    },
+    "estate_join_verification": {
+      "path": "tmp/qc_yield/qc_estate_join/verification.json",
+      "sha256": "c9a347e8ba748e986e189f6369967abc86c640929e4d219c1c11e865161b9210",
+      "bytes": 26829,
+      "mtime_utc": "2026-12-05T00:34:26Z"
+    },
+    "polygon_verification": {
+      "path": "tmp/qc_yield/qc_estate_polygon/verification.json",
+      "sha256": "e32cf7c2a92df3fa33501160cf8734a5063e50b165893e75dc1e1589cb4bee31",
+      "bytes": 8961,
+      "mtime_utc": "2026-12-05T01:19:34Z"
+    },
+    "tail_closure_report": {
+      "path": "tmp/qc_yield/qc_tail_closure/REPORT.md",
+      "sha256": "5f7defb48cb6c327cf130d32d16e3141952ed7b39d74adc951a7470edc01454d",
+      "bytes": 7259,
+      "mtime_utc": "2026-12-04T15:58:52Z"
+    },
+    "bc_low_ratio_summary": {
+      "path": "ui/public/data/yield_curves/v310_delivery_summary.json",
+      "sha256": "78d5d935ba30d998f3b8cccf6e8cb93fd4a8a3272e6283b80150285a9ec16757",
+      "bytes": 2997,
+      "mtime_utc": "2026-12-04T22:26:31Z"
+    },
+    "base_layer_catalogue_comparison": {
+      "n": 674,
+      "min": 0.273932,
+      "p10": 0.3432796,
+      "p25": 0.380835,
+      "median": 0.4106685,
+      "p75": 0.4695945,
+      "p90": 0.5390647,
+      "max": 0.629948,
+      "mean": 0.4295692953
+    },
+    "source_decision": {
+      "ratio_source_used": "tmp/qc_yield/qc_tail_closure/metrics.csv",
+      "base_layer": "tmp/qc_yield/qc_layer_type_eco/metrics.csv",
+      "final_median": 0.411269,
+      "expected_median_0_4113_reproduced": true,
+      "base_layer_median": 0.4106685,
+      "median_delta_final_minus_base": 0.0006005,
+      "base_layer_valid_rows": 627,
+      "base_layer_status_counts": {
+        "hard_check_fail": 47,
+        "pass": 390,
+        "valid_unreachable": 237
+      },
+      "base_layer_weighted_median": 0.401804,
+      "base_layer_weighted_mean": 0.4343326302,
+      "final_weighted_median": 0.402642,
+      "final_weighted_mean": 0.4407261508,
+      "base_layer_differing_curves": 17,
+      "differing_uids": [
+        "1662",
+        "1977",
+        "2291",
+        "2293",
+        "2294",
+        "2296",
+        "2303",
+        "2305",
+        "2306",
+        "2308",
+        "2316",
+        "2372",
+        "2595",
+        "3042",
+        "3044",
+        "3045",
+        "3047"
+      ],
+      "reason": "qc_estate_join.csv qc_cmai_value_m3ha_per_year and qc_cmai_age_years match qc_tail_closure/metrics.csv for all 833,496 matched rows (0 mismatches). The earlier base layer differs for 17 curves, so using it would not reproduce the final join or the 0.4113 tail-closure median.",
+      "input_note": "The task brief named qc_layer_type_eco/metrics.csv as the final metrics input. The estate join's own report and verification name qc_tail_closure/metrics.csv as the final curve source. The join values are the tie-breaker and are used here; the base layer is compared only."
+    }
+  }
+}

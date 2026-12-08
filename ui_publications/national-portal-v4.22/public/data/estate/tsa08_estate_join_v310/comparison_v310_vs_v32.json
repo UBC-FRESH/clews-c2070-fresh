@@ -1,0 +1,216 @@
+{
+  "artifact": "tsa08_estate_join_v310_comparison",
+  "reference": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/tsa08_estate_join_full/verification.json",
+  "candidate": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/tmp/bc_all/v3/v310_delivery/verification_v310.json",
+  "polygons": {
+    "v32": 357712,
+    "v310": 357712,
+    "delta": 0
+  },
+  "coverage": {
+    "v32": [
+      {
+        "stage": "VRI rows in input CSV",
+        "n": 371526,
+        "area_ha": 4341495.399999999
+      },
+      {
+        "stage": "Matched to curve UID",
+        "n": 357712,
+        "area_ha": 3767849.3000000003
+      },
+      {
+        "stage": "Joined to VRI geometry",
+        "n": 357712,
+        "area_ha": 3767849.3000000003
+      },
+      {
+        "stage": "SCANFI centroid sample",
+        "n": 357712,
+        "area_ha": 3767849.3000000003
+      },
+      {
+        "stage": "SCANFI age >= 1 y",
+        "n": 335251,
+        "area_ha": 3691135.0
+      },
+      {
+        "stage": "Estate included (nonforest excluded)",
+        "n": 331199,
+        "area_ha": 3552046.4000000004
+      }
+    ],
+    "v310": [
+      {
+        "stage": "VRI rows in input CSV",
+        "n": 371526,
+        "area_ha": 4341495.399999999
+      },
+      {
+        "stage": "Matched to curve UID",
+        "n": 357712,
+        "area_ha": 3767849.3000000003
+      },
+      {
+        "stage": "Joined to VRI geometry",
+        "n": 357712,
+        "area_ha": 3767849.3000000003
+      },
+      {
+        "stage": "SCANFI centroid sample",
+        "n": 357712,
+        "area_ha": 3767849.3000000003
+      },
+      {
+        "stage": "SCANFI age >= 1 y",
+        "n": 335251,
+        "area_ha": 3691135.0
+      },
+      {
+        "stage": "Estate included (nonforest excluded)",
+        "n": 331199,
+        "area_ha": 3552046.4000000004
+      }
+    ],
+    "same_stages": true
+  },
+  "coverage_share_pct": {
+    "v32_by_count": 96.28182146067839,
+    "v310_by_count": 96.28182146067839,
+    "v32_by_area": 86.78690066100268,
+    "v310_by_area": 86.78690066100268
+  },
+  "class_mix": {
+    "v32": {
+      "counts": {
+        "coherent": 234320,
+        "residual_uneven": 76086,
+        "age_agb_mismatch": 20793,
+        "nonforest": 26513
+      },
+      "area_ha": {
+        "coherent": 3108796.7,
+        "residual_uneven": 354014.8,
+        "age_agb_mismatch": 89234.9,
+        "nonforest": 215802.9
+      },
+      "count_share_pct": {
+        "coherent": 65.50521089591626,
+        "residual_uneven": 21.27018383504048,
+        "age_agb_mismatch": 5.812776758956926,
+        "nonforest": 7.411828510086327
+      },
+      "area_share_pct": {
+        "coherent": 82.50852017887233,
+        "residual_uneven": 9.395673016964876,
+        "age_agb_mismatch": 2.3683245505599175,
+        "nonforest": 5.72748225360287
+      },
+      "total_count": 357712,
+      "total_area_ha": 3767849.3000000003
+    },
+    "v310": {
+      "counts": {
+        "coherent": 234320,
+        "residual_uneven": 76086,
+        "age_agb_mismatch": 20793,
+        "nonforest": 26513
+      },
+      "area_ha": {
+        "coherent": 3108796.7,
+        "residual_uneven": 354014.8,
+        "age_agb_mismatch": 89234.9,
+        "nonforest": 215802.9
+      },
+      "count_share_pct": {
+        "coherent": 65.50521089591626,
+        "residual_uneven": 21.27018383504048,
+        "age_agb_mismatch": 5.812776758956926,
+        "nonforest": 7.411828510086327
+      },
+      "area_share_pct": {
+        "coherent": 82.50852017887233,
+        "residual_uneven": 9.395673016964876,
+        "age_agb_mismatch": 2.3683245505599175,
+        "nonforest": 5.72748225360287
+      },
+      "total_count": 357712,
+      "total_area_ha": 3767849.3000000003
+    },
+    "counts_delta": {
+      "coherent": 0,
+      "residual_uneven": 0,
+      "age_agb_mismatch": 0,
+      "nonforest": 0
+    },
+    "area_delta_ha": {
+      "coherent": 0.0,
+      "residual_uneven": 0.0,
+      "age_agb_mismatch": 0.0,
+      "nonforest": 0.0
+    },
+    "same_counts": true,
+    "same_area": true
+  },
+  "sums_m3": {
+    "vri_merch_m3": {
+      "v32": 559329545.3021001,
+      "v310": 559329545.3021001,
+      "delta": 0.0
+    },
+    "initial_total_m3": {
+      "v32": 903986153.1854798,
+      "v310": 903986153.1854798,
+      "delta": 0.0
+    },
+    "initial_merch_m3": {
+      "v32": 540002073.5028,
+      "v310": 540002073.5028,
+      "delta": 0.0
+    },
+    "schema_merch_m3": {
+      "v32": 482370233.04943895,
+      "v310": 429724710.1932324,
+      "delta": -52645522.85620654
+    },
+    "residual_volume_m3": {
+      "v32": 43333116.53084482,
+      "v310": 47160606.82222958,
+      "delta": 3827490.2913847566
+    },
+    "residual_merch_m3": {
+      "v32": 35401640.480649084,
+      "v310": 37855305.62400185,
+      "delta": 2453665.1433527693
+    }
+  },
+  "curve_uids": {
+    "delivery_485": 485,
+    "tsa08_vri_linked": 42,
+    "used": 42,
+    "used_missing_from_delivery": [],
+    "delivery_uids_outside_tsa08": 443,
+    "unused_delivery_uids_sample": [
+      763,
+      764,
+      765,
+      766,
+      767,
+      768,
+      769,
+      770,
+      771,
+      772
+    ]
+  },
+  "unmatched_vri_polygons": 13814,
+  "checks": {
+    "same_polygon_count": true,
+    "same_coverage_stages": true,
+    "no_used_uid_missing": true,
+    "used_uid_set_matches_vri": true,
+    "class_counts_identical": true,
+    "class_areas_identical": true
+  },
+  "all_pass": true
+}

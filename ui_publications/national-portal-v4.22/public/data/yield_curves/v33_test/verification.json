@@ -1,0 +1,210 @@
+{
+ "artifact": "bc_v33_targeted_test",
+ "n_all_uids": 485,
+ "n_subset": 191,
+ "n_same_stratum": 57,
+ "n_same_zone_pool": 33,
+ "n_donor_composite": 62,
+ "n_species_absent": 39,
+ "n_hard_cases": 8,
+ "n_v31_A_failures": 60,
+ "target_prior_counts": {
+  "selected_si_vdyp": 90,
+  "group_bec": 55,
+  "group_province": 38,
+  "species_bec": 8
+ },
+ "raw_distribution": {
+  "n": 485,
+  "peak_all_age_2": 178,
+  "peak_all_age_24": 41,
+  "peak_all_le5": 286,
+  "peak_all_20_30": 96,
+  "cmai_20plus_age_20": 388,
+  "cmai_20plus_age_24": 41,
+  "cmai_20plus_le5": 0,
+  "cmai_20plus_20_30": 484,
+  "cmai_20plus_min": 20,
+  "cmai_20plus_max": 33,
+  "v200_v100_gt_1_5": 0,
+  "v200_v100_max": 1.1504739336492888
+ },
+ "v32_retention": {
+  "observed_raw": {
+   "n": 8,
+   "exact_raw_cmai": 8,
+   "identical_raw_curve": 8,
+   "all_age_peak_2": 0,
+   "cmai_24": 0,
+   "cmai_19_29": 8
+  },
+  "v31_observed_cmai_gap": {
+   "n": 32,
+   "exact_raw_cmai": 32,
+   "identical_raw_curve": 32,
+   "all_age_peak_2": 4,
+   "cmai_24": 3,
+   "cmai_19_29": 32
+  },
+  "v31_observed_donor": {
+   "n": 208,
+   "exact_raw_cmai": 208,
+   "identical_raw_curve": 208,
+   "all_age_peak_2": 85,
+   "cmai_24": 8,
+   "cmai_19_29": 208
+  },
+  "v31_si": {
+   "n": 90,
+   "exact_raw_cmai": 0,
+   "identical_raw_curve": 0,
+   "all_age_peak_2": 0,
+   "cmai_24": 0,
+   "cmai_19_29": 0
+  },
+  "v31_si_pool": {
+   "n": 33,
+   "exact_raw_cmai": 0,
+   "identical_raw_curve": 0,
+   "all_age_peak_2": 0,
+   "cmai_24": 0,
+   "cmai_19_29": 0
+  },
+  "v3_current": {
+   "n": 114,
+   "exact_raw_cmai": 0,
+   "identical_raw_curve": 0,
+   "all_age_peak_2": 0,
+   "cmai_24": 0,
+   "cmai_19_29": 0
+  },
+  "TOTAL": {
+   "n": 485,
+   "exact_raw_cmai": 248,
+   "identical_raw_curve": 248,
+   "all_age_peak_2": 89,
+   "cmai_24": 11,
+   "cmai_19_29": 248
+  }
+ },
+ "v33_strict_pass": 191,
+ "v33_strict_fail": 0,
+ "v33_plausible_pass": 152,
+ "v33_plausible_fail": 39,
+ "v33_eliminates_2_or_24": 190,
+ "v33_cmai_gap_max": 0.0,
+ "v33_cmai_gap_median": 0.0,
+ "v33_true_max_count": 191,
+ "v33_all_age_peak_at_target": 191,
+ "v33_v200_v100_max": 1.5,
+ "v33_v200_v100_over_1_5": 0,
+ "v33_decline_count": 191,
+ "v33_mature_rel_median": 0.07851345291364936,
+ "v33_mature_rel_max": 1.2410803195115332,
+ "v33_late_rel_median": 0.0039179545308038275,
+ "v33_late_rel_max": 0.7644399133151594,
+ "v33_v100_ratio_min": 0.08306863865259081,
+ "v33_v100_ratio_max": 1.472252175436246,
+ "v33_vT_ratio_obs_max_deviation": 0.0,
+ "v33_s_min": 0.75,
+ "v33_s_max": 1.5,
+ "v33_s_values": [
+  0.75,
+  0.85,
+  0.9,
+  0.95,
+  1.0,
+  1.1,
+  1.15,
+  1.2,
+  1.25,
+  1.3,
+  1.35,
+  1.4,
+  1.45,
+  1.5
+ ],
+ "v33_s_basis_counts": {
+  "neutral": 102,
+  "psp_mature_level_level_bound": 58,
+  "psp_mature_level": 28,
+  "neutral_level_bound": 3
+ },
+ "v33_family_counts": {
+  "power": 174,
+  "step": 17
+ },
+ "comparators": {
+  "raw": {
+   "strict_pass": 0,
+   "plausible_pass": 0,
+   "cmai_gap_median": 95.0,
+   "v200_v100_median": 0.9899806076276666,
+   "decline_count": 112
+  },
+  "v31": {
+   "strict_pass": 31,
+   "plausible_pass": 18,
+   "cmai_gap_median": 82.0,
+   "v200_v100_median": 0.9900621118012423,
+   "decline_count": 137
+  },
+  "v32": {
+   "strict_pass": 43,
+   "plausible_pass": 10,
+   "cmai_gap_median": 82.0,
+   "v200_v100_median": 0.9903250773993809,
+   "decline_count": 134
+  },
+  "v33": {
+   "strict_pass": 191,
+   "plausible_pass": 152,
+   "cmai_gap_median": 0.0,
+   "v200_v100_median": 1.0532409033071917,
+   "decline_count": 191
+  }
+ },
+ "all_curves_200_points": 1,
+ "all_curves_finite": 1,
+ "all_curves_nonnegative": 1,
+ "curves_max_abs_value": 483.9902160631582,
+ "no_curve_equals_raw": 191,
+ "inputs_checked": 14,
+ "input_hashes_changed": "none",
+ "n_output_files": 18,
+ "output_files": [
+  "10_test.py",
+  "20_report.py",
+  "40_verify.py",
+  "REPORT.md",
+  "build.log",
+  "lib_v33.py",
+  "metrics.csv",
+  "plots/raw_cmai_distribution.png",
+  "plots/v32_retained_by_source.png",
+  "plots/v33_donor_examples.png",
+  "plots/v33_hard_cases.png",
+  "plots/v33_level_plausibility.png",
+  "plots/v33_shape_cost.png",
+  "plots/v33_target_vs_actual.png",
+  "raw_distribution.csv",
+  "v32_retention.csv",
+  "v33_curves.json",
+  "verification.json"
+ ],
+ "all_outputs_under_v33": 1,
+ "runtime_seconds": 84.9,
+ "py_compile": "pass",
+ "ruff": "pass",
+ "ruff_output": "All checks passed!",
+ "report_present": true,
+ "report_bytes": 40179,
+ "verification_commands": [
+  ".venv/bin/ruff check tmp/bc_all/v3/v33_test/{lib_v33.py,10_test.py,20_report.py,40_verify.py}",
+  ".venv/bin/python -m py_compile tmp/bc_all/v3/v33_test/{lib_v33.py,10_test.py,20_report.py,40_verify.py}",
+  ".venv/bin/python tmp/bc_all/v3/v33_test/20_report.py",
+  ".venv/bin/python tmp/bc_all/v3/v33_test/40_verify.py"
+ ],
+ "v33_post_peak_rise_curves": 25,
+ "v33_post_peak_rise_max_rel": 0.008108233462688533
+}

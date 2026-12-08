@@ -1,0 +1,8 @@
+source,n,exact_raw_cmai,identical_raw_curve,all_age_peak_2,all_age_peak_1_7,cmai_20,cmai_24,cmai_19_29,cmai_20_30
+observed_raw,8,8,8,0,5,5,0,8,8
+v31_observed_cmai_gap,32,32,32,4,9,16,3,32,32
+v31_observed_donor,208,208,208,85,166,188,8,208,208
+v31_si,90,0,0,0,0,0,0,0,0
+v31_si_pool,33,0,0,0,0,0,0,0,0
+v3_current,114,0,0,0,0,0,0,0,0
+TOTAL,485,248,248,89,180,209,11,248,248

@@ -1,0 +1,567 @@
+{
+  "artifact": "p9_2_qc_derived_12_5_ratio_v1",
+  "generated_utc": "2026-12-06T07:57:45.704619+00:00",
+  "source_gpkg": "tmp/qc_yield/p9_qc_pilot/work/PRODUITS_IEQM_21M.gpkg",
+  "source_gpkg_sha256": "7b51a6ae330da2bab916335dfb2be2d47e00414fe8bec586f707d011cd6d7253",
+  "basis": "gross_merchantable_dbh_threshold_share",
+  "limitation": "QC vmb_ha is gross merchantable volume (live commercial stems, DBH >= 9.1 cm, bark included, before defect). The derived ratio is the share of gross 9.1+ volume held by trees with DBH >= 12.5 cm; it is not a net 12.5 cm top-diameter conversion and does not deduct decay, waste, breakage, or bark. The IEQM tree table has no defect/net volume field, so no defect deduction was possible.",
+  "source_fields": {
+    "table": "dendro_pee_tiges_ori",
+    "component_filter": "cat_co_cmp = 'ESS'",
+    "dbh_cm": "dhpq",
+    "species": "co_cmp",
+    "stems_per_ha": "tige_ha",
+    "volume_per_tree": "vmb_tige",
+    "volume_per_ha": "vmb_ha",
+    "area_ha": "pee_ori.superficie",
+    "dbh_rule": "9.1 <= dhpq < 12.5 is the denominator-only class; dhpq >= 12.5 is the numerator",
+    "volume_units": "vmb_ha is m3/ha; vmb_tige is retained as the compiled per-tree field. Cell ratios are area-weighted: sum(vmb_ha * superficie) in the numerator and denominator, which is equivalent to summing vmb_tige * tige_ha * superficie / 1000"
+  },
+  "species_mapping": {
+    "groups": {
+      "spruce": [
+        "EPB",
+        "EPN",
+        "EPO",
+        "EPR"
+      ],
+      "fir": [
+        "SAB"
+      ],
+      "pine": [
+        "PIB",
+        "PIG",
+        "PIR",
+        "PIS"
+      ],
+      "deciduous": [
+        "AME",
+        "AUR",
+        "BOG",
+        "BOJ",
+        "BOP",
+        "CHR",
+        "ERA",
+        "ERE",
+        "ERP",
+        "ERR",
+        "ERS",
+        "FRA",
+        "FRN",
+        "FRP",
+        "HEG",
+        "MAS",
+        "ORA",
+        "OSV",
+        "PEG",
+        "PET",
+        "PRP",
+        "PRV",
+        "SAL",
+        "SOA",
+        "SOD",
+        "TIL"
+      ],
+      "larch": [
+        "MEL"
+      ],
+      "other_conifer": [
+        "CET",
+        "PEB",
+        "PED",
+        "PRU",
+        "THO"
+      ]
+    },
+    "note": "PED, PEB, and CET are conifers in the repository QC species crosswalk but the genus is unresolved; they are assigned to other_conifer."
+  },
+  "cell_rule": {
+    "min_polygons": 30,
+    "support_rule": "cells with fewer than 30 polygons carry forward the nearest lower supported volume class; empty high classes carry forward the last supported class; the group ratio is monotone non-decreasing by cumulative maximum",
+    "area_note": "cell area_ha is the sum of polygon areas over polygon-group rows; a polygon with multiple species groups contributes its area to each group, so cell areas are not mutually exclusive",
+    "zero_volume_note": "polygon-species groups with zero gross 9.1 volume are excluded because the ratio is undefined"
+  },
+  "cells": {
+    "total": 52,
+    "observed": 20,
+    "low_support": 2,
+    "empty": 30,
+    "n_polygon_group_rows": 683187,
+    "n_tree_records": 1848321
+  },
+  "groups": {
+    "spruce": {
+      "cells": 9,
+      "cells_observed": 4,
+      "cells_low_support": 1,
+      "cells_empty": 4,
+      "n_polygon_group_rows": 189818,
+      "n_tree_records": 464287,
+      "area_ha_sum_over_groups": 1112429.0,
+      "gross_9_1_m3": 38205753.2474,
+      "gross_12_5_m3": 37082210.8914,
+      "pooled_ratio": 0.970592325487616,
+      "bc_proxy_converted_ratio": 0.417758596918298,
+      "ratio_delta_vs_bc": 0.552833728569318,
+      "polygon_ratio_area_weighted": {
+        "p10": 0.9950515062476712,
+        "median": 1.0,
+        "p90": 1.0
+      },
+      "cell_ratio_observed": {
+        "min": 0.9570973473702107,
+        "median": 0.9907459958984106,
+        "max": 0.9999996287497306
+      }
+    },
+    "fir": {
+      "cells": 9,
+      "cells_observed": 5,
+      "cells_low_support": 0,
+      "cells_empty": 4,
+      "n_polygon_group_rows": 189815,
+      "n_tree_records": 189815,
+      "area_ha_sum_over_groups": 1112415.0,
+      "gross_9_1_m3": 69771020.0132,
+      "gross_12_5_m3": 68047096.1218,
+      "pooled_ratio": 0.9752916914347268,
+      "bc_proxy_converted_ratio": 0.6313396082231568,
+      "ratio_delta_vs_bc": 0.34395208321157,
+      "polygon_ratio_area_weighted": {
+        "p10": 1.0,
+        "median": 1.0,
+        "p90": 1.0
+      },
+      "cell_ratio_observed": {
+        "min": 0.9150117228041954,
+        "median": 1.0,
+        "max": 1.0
+      }
+    },
+    "pine": {
+      "cells": 9,
+      "cells_observed": 3,
+      "cells_low_support": 0,
+      "cells_empty": 6,
+      "n_polygon_group_rows": 34806,
+      "n_tree_records": 47944,
+      "area_ha_sum_over_groups": 211258.40000000002,
+      "gross_9_1_m3": 1299969.8789,
+      "gross_12_5_m3": 1295499.3976,
+      "pooled_ratio": 0.9965610885509265,
+      "bc_proxy_converted_ratio": 0.25028084112743304,
+      "ratio_delta_vs_bc": 0.7462802474234935,
+      "polygon_ratio_area_weighted": {
+        "p10": 1.0,
+        "median": 1.0,
+        "p90": 1.0
+      },
+      "cell_ratio_observed": {
+        "min": 0.9950689829623535,
+        "median": 1.0,
+        "max": 1.0
+      }
+    },
+    "deciduous": {
+      "cells": 9,
+      "cells_observed": 5,
+      "cells_low_support": 0,
+      "cells_empty": 4,
+      "n_polygon_group_rows": 188655,
+      "n_tree_records": 1049002,
+      "area_ha_sum_over_groups": 1104972.8,
+      "gross_9_1_m3": 35660770.9701,
+      "gross_12_5_m3": 35111751.422,
+      "pooled_ratio": 0.9846043836640456,
+      "bc_proxy_converted_ratio": 0.2506765767176224,
+      "ratio_delta_vs_bc": 0.7339278069464232,
+      "polygon_ratio_area_weighted": {
+        "p10": 0.42648763886271557,
+        "median": 1.0,
+        "p90": 1.0
+      },
+      "cell_ratio_observed": {
+        "min": 0.9581701484659847,
+        "median": 0.9984920354772742,
+        "max": 0.9997228139021084
+      }
+    },
+    "larch": {
+      "cells": 7,
+      "cells_observed": 1,
+      "cells_low_support": 0,
+      "cells_empty": 6,
+      "n_polygon_group_rows": 45979,
+      "n_tree_records": 45979,
+      "area_ha_sum_over_groups": 279645.9,
+      "gross_9_1_m3": 560238.4261,
+      "gross_12_5_m3": 529131.4247999999,
+      "pooled_ratio": 0.9444754235860864,
+      "bc_proxy_converted_ratio": 0.12122331043932988,
+      "ratio_delta_vs_bc": 0.8232521131467565,
+      "polygon_ratio_area_weighted": {
+        "p10": 0.0,
+        "median": 1.0,
+        "p90": 1.0
+      },
+      "cell_ratio_observed": {
+        "min": 0.9444754235860866,
+        "median": 0.9444754235860866,
+        "max": 0.9444754235860866
+      }
+    },
+    "other_conifer": {
+      "cells": 9,
+      "cells_observed": 2,
+      "cells_low_support": 1,
+      "cells_empty": 6,
+      "n_polygon_group_rows": 34114,
+      "n_tree_records": 51294,
+      "area_ha_sum_over_groups": 208534.1,
+      "gross_9_1_m3": 1962231.2141,
+      "gross_12_5_m3": 1954231.5825,
+      "pooled_ratio": 0.9959231962357357,
+      "bc_proxy_converted_ratio": 0.23131971829454076,
+      "ratio_delta_vs_bc": 0.7646034779411949,
+      "polygon_ratio_area_weighted": {
+        "p10": 0.9177588791060828,
+        "median": 1.0,
+        "p90": 1.0
+      },
+      "cell_ratio_observed": {
+        "min": 0.9942345190817021,
+        "median": 0.997064884063027,
+        "max": 0.9998952490443517
+      }
+    }
+  },
+  "cell_comparison": [
+    {
+      "species_group": "spruce",
+      "volume_min_m3ha": 0.0,
+      "volume_max_m3ha": 50.0,
+      "n_polygons": 152302,
+      "n_tree_records": 371649,
+      "gross_9_1_m3": 20209006.065,
+      "gross_12_5_m3": 19341986.0978,
+      "qc_ratio_observed": 0.9570973473702107,
+      "qc_ratio_used": 0.9570973473702107,
+      "bc_proxy_ratio": 0.304449,
+      "ratio_delta_vs_bc": 0.6526483473702107,
+      "support": "observed"
+    },
+    {
+      "species_group": "spruce",
+      "volume_min_m3ha": 50.0,
+      "volume_max_m3ha": 100.0,
+      "n_polygons": 32277,
+      "n_tree_records": 79676,
+      "gross_9_1_m3": 13877823.318,
+      "gross_12_5_m3": 13621415.1392,
+      "qc_ratio_observed": 0.9815238908202968,
+      "qc_ratio_used": 0.9815238908202968,
+      "bc_proxy_ratio": 0.561072,
+      "ratio_delta_vs_bc": 0.42045189082029677,
+      "support": "observed"
+    },
+    {
+      "species_group": "spruce",
+      "volume_min_m3ha": 100.0,
+      "volume_max_m3ha": 150.0,
+      "n_polygons": 4784,
+      "n_tree_records": 11996,
+      "gross_9_1_m3": 3574237.9414,
+      "gross_12_5_m3": 3574123.9267,
+      "qc_ratio_observed": 0.9999681009765246,
+      "qc_ratio_used": 0.9999681009765246,
+      "bc_proxy_ratio": 0.625207,
+      "ratio_delta_vs_bc": 0.3747611009765246,
+      "support": "observed"
+    },
+    {
+      "species_group": "spruce",
+      "volume_min_m3ha": 150.0,
+      "volume_max_m3ha": 200.0,
+      "n_polygons": 441,
+      "n_tree_records": 938,
+      "gross_9_1_m3": 526060.2243,
+      "gross_12_5_m3": 526060.029,
+      "qc_ratio_observed": 0.9999996287497306,
+      "qc_ratio_used": 0.9999996287497306,
+      "bc_proxy_ratio": 0.672623,
+      "ratio_delta_vs_bc": 0.3273766287497306,
+      "support": "observed"
+    },
+    {
+      "species_group": "spruce",
+      "volume_min_m3ha": 200.0,
+      "volume_max_m3ha": 250.0,
+      "n_polygons": 14,
+      "n_tree_records": 28,
+      "gross_9_1_m3": 18625.6987,
+      "gross_12_5_m3": 18625.6987,
+      "qc_ratio_observed": 1.0,
+      "qc_ratio_used": 0.9999996287497306,
+      "bc_proxy_ratio": 0.711372,
+      "ratio_delta_vs_bc": 0.2886276287497306,
+      "support": "low_support_carried_forward"
+    },
+    {
+      "species_group": "fir",
+      "volume_min_m3ha": 0.0,
+      "volume_max_m3ha": 50.0,
+      "n_polygons": 79007,
+      "n_tree_records": 79007,
+      "gross_9_1_m3": 14080058.0431,
+      "gross_12_5_m3": 12883418.1672,
+      "qc_ratio_observed": 0.9150117228041954,
+      "qc_ratio_used": 0.9150117228041954,
+      "bc_proxy_ratio": 0.474056,
+      "ratio_delta_vs_bc": 0.4409557228041954,
+      "support": "observed"
+    },
+    {
+      "species_group": "fir",
+      "volume_min_m3ha": 50.0,
+      "volume_max_m3ha": 100.0,
+      "n_polygons": 72564,
+      "n_tree_records": 72564,
+      "gross_9_1_m3": 29635087.8335,
+      "gross_12_5_m3": 29107803.818,
+      "qc_ratio_observed": 0.9822074421219041,
+      "qc_ratio_used": 0.9822074421219041,
+      "bc_proxy_ratio": 0.650763,
+      "ratio_delta_vs_bc": 0.33144444212190416,
+      "support": "observed"
+    },
+    {
+      "species_group": "fir",
+      "volume_min_m3ha": 100.0,
+      "volume_max_m3ha": 150.0,
+      "n_polygons": 31403,
+      "n_tree_records": 31403,
+      "gross_9_1_m3": 20277606.7346,
+      "gross_12_5_m3": 20277606.7346,
+      "qc_ratio_observed": 1.0,
+      "qc_ratio_used": 1.0,
+      "bc_proxy_ratio": 0.706124,
+      "ratio_delta_vs_bc": 0.293876,
+      "support": "observed"
+    },
+    {
+      "species_group": "fir",
+      "volume_min_m3ha": 150.0,
+      "volume_max_m3ha": 200.0,
+      "n_polygons": 6807,
+      "n_tree_records": 6807,
+      "gross_9_1_m3": 5734587.1904,
+      "gross_12_5_m3": 5734587.1904,
+      "qc_ratio_observed": 1.0,
+      "qc_ratio_used": 1.0,
+      "bc_proxy_ratio": 0.730126,
+      "ratio_delta_vs_bc": 0.26987399999999995,
+      "support": "observed"
+    },
+    {
+      "species_group": "fir",
+      "volume_min_m3ha": 200.0,
+      "volume_max_m3ha": 250.0,
+      "n_polygons": 34,
+      "n_tree_records": 34,
+      "gross_9_1_m3": 43680.2116,
+      "gross_12_5_m3": 43680.2116,
+      "qc_ratio_observed": 1.0,
+      "qc_ratio_used": 1.0,
+      "bc_proxy_ratio": 0.755721,
+      "ratio_delta_vs_bc": 0.24427900000000002,
+      "support": "observed"
+    },
+    {
+      "species_group": "pine",
+      "volume_min_m3ha": 0.0,
+      "volume_max_m3ha": 50.0,
+      "n_polygons": 33993,
+      "n_tree_records": 45580,
+      "gross_9_1_m3": 906604.3102,
+      "gross_12_5_m3": 902133.8289,
+      "qc_ratio_observed": 0.9950689829623535,
+      "qc_ratio_used": 0.9950689829623535,
+      "bc_proxy_ratio": 0.30712,
+      "ratio_delta_vs_bc": 0.6879489829623535,
+      "support": "observed"
+    },
+    {
+      "species_group": "pine",
+      "volume_min_m3ha": 50.0,
+      "volume_max_m3ha": 100.0,
+      "n_polygons": 314,
+      "n_tree_records": 867,
+      "gross_9_1_m3": 129214.7122,
+      "gross_12_5_m3": 129214.7122,
+      "qc_ratio_observed": 1.0,
+      "qc_ratio_used": 1.0,
+      "bc_proxy_ratio": 0.403654,
+      "ratio_delta_vs_bc": 0.596346,
+      "support": "observed"
+    },
+    {
+      "species_group": "pine",
+      "volume_min_m3ha": 100.0,
+      "volume_max_m3ha": 150.0,
+      "n_polygons": 499,
+      "n_tree_records": 1497,
+      "gross_9_1_m3": 264150.8565,
+      "gross_12_5_m3": 264150.8565,
+      "qc_ratio_observed": 1.0,
+      "qc_ratio_used": 1.0,
+      "bc_proxy_ratio": 0.499314,
+      "ratio_delta_vs_bc": 0.500686,
+      "support": "observed"
+    },
+    {
+      "species_group": "deciduous",
+      "volume_min_m3ha": 0.0,
+      "volume_max_m3ha": 50.0,
+      "n_polygons": 149232,
+      "n_tree_records": 722720,
+      "gross_9_1_m3": 12028190.8553,
+      "gross_12_5_m3": 11525053.4176,
+      "qc_ratio_observed": 0.9581701484659847,
+      "qc_ratio_used": 0.9581701484659847,
+      "bc_proxy_ratio": 0.134516,
+      "ratio_delta_vs_bc": 0.8236541484659847,
+      "support": "observed"
+    },
+    {
+      "species_group": "deciduous",
+      "volume_min_m3ha": 50.0,
+      "volume_max_m3ha": 100.0,
+      "n_polygons": 28314,
+      "n_tree_records": 225628,
+      "gross_9_1_m3": 13317814.4157,
+      "gross_12_5_m3": 13279041.2193,
+      "qc_ratio_observed": 0.9970886216619529,
+      "qc_ratio_used": 0.9970886216619529,
+      "bc_proxy_ratio": 0.243941,
+      "ratio_delta_vs_bc": 0.7531476216619529,
+      "support": "observed"
+    },
+    {
+      "species_group": "deciduous",
+      "volume_min_m3ha": 100.0,
+      "volume_max_m3ha": 150.0,
+      "n_polygons": 7688,
+      "n_tree_records": 61989,
+      "gross_9_1_m3": 6498435.8043,
+      "gross_12_5_m3": 6492466.0006,
+      "qc_ratio_observed": 0.9990813475919774,
+      "qc_ratio_used": 0.9990813475919774,
+      "bc_proxy_ratio": 0.3909,
+      "ratio_delta_vs_bc": 0.6081813475919774,
+      "support": "observed"
+    },
+    {
+      "species_group": "deciduous",
+      "volume_min_m3ha": 150.0,
+      "volume_max_m3ha": 200.0,
+      "n_polygons": 3374,
+      "n_tree_records": 38279,
+      "gross_9_1_m3": 3750293.0627,
+      "gross_12_5_m3": 3749253.5336,
+      "qc_ratio_observed": 0.9997228139021084,
+      "qc_ratio_used": 0.9997228139021084,
+      "bc_proxy_ratio": 0.466065,
+      "ratio_delta_vs_bc": 0.5336578139021084,
+      "support": "observed"
+    },
+    {
+      "species_group": "deciduous",
+      "volume_min_m3ha": 200.0,
+      "volume_max_m3ha": 250.0,
+      "n_polygons": 47,
+      "n_tree_records": 386,
+      "gross_9_1_m3": 66036.8321,
+      "gross_12_5_m3": 65937.2509,
+      "qc_ratio_observed": 0.9984920354772742,
+      "qc_ratio_used": 0.9997228139021084,
+      "bc_proxy_ratio": 0.564298,
+      "ratio_delta_vs_bc": 0.4354248139021084,
+      "support": "observed"
+    },
+    {
+      "species_group": "larch",
+      "volume_min_m3ha": 0.0,
+      "volume_max_m3ha": 100.0,
+      "n_polygons": 45979,
+      "n_tree_records": 45979,
+      "gross_9_1_m3": 560238.4261,
+      "gross_12_5_m3": 529131.4248,
+      "qc_ratio_observed": 0.9444754235860866,
+      "qc_ratio_used": 0.9444754235860866,
+      "bc_proxy_ratio": 0.466252,
+      "ratio_delta_vs_bc": 0.4782234235860866,
+      "support": "observed"
+    },
+    {
+      "species_group": "other_conifer",
+      "volume_min_m3ha": 0.0,
+      "volume_max_m3ha": 50.0,
+      "n_polygons": 32902,
+      "n_tree_records": 48442,
+      "gross_9_1_m3": 1376580.4644,
+      "gross_12_5_m3": 1368643.816,
+      "qc_ratio_observed": 0.9942345190817021,
+      "qc_ratio_used": 0.9942345190817021,
+      "bc_proxy_ratio": 0.237323,
+      "ratio_delta_vs_bc": 0.7569115190817022,
+      "support": "observed"
+    },
+    {
+      "species_group": "other_conifer",
+      "volume_min_m3ha": 50.0,
+      "volume_max_m3ha": 100.0,
+      "n_polygons": 1191,
+      "n_tree_records": 2821,
+      "gross_9_1_m3": 571407.6748,
+      "gross_12_5_m3": 571347.8193,
+      "qc_ratio_observed": 0.9998952490443517,
+      "qc_ratio_used": 0.9998952490443517,
+      "bc_proxy_ratio": 0.384336,
+      "ratio_delta_vs_bc": 0.6155592490443517,
+      "support": "observed"
+    },
+    {
+      "species_group": "other_conifer",
+      "volume_min_m3ha": 100.0,
+      "volume_max_m3ha": 150.0,
+      "n_polygons": 21,
+      "n_tree_records": 31,
+      "gross_9_1_m3": 14243.0749,
+      "gross_12_5_m3": 14239.9472,
+      "qc_ratio_observed": 0.99978040556397,
+      "qc_ratio_used": 0.9998952490443517,
+      "bc_proxy_ratio": 0.484285,
+      "ratio_delta_vs_bc": 0.5156102490443517,
+      "support": "low_support_carried_forward"
+    }
+  ],
+  "comparison_to_bc_proxy": {
+    "observed_cells": 20,
+    "mean_ratio_delta": 0.5072704026520745,
+    "median_ratio_delta": 0.4894547117930433,
+    "min_ratio_delta": 0.24427900000000002,
+    "max_ratio_delta": 0.8236541484659847,
+    "all_species_pooled_ratio": 0.9766712105737316,
+    "all_species_bc_proxy_converted_ratio": 0.473324917102113,
+    "all_species_ratio_delta_vs_bc": 0.5033462934716186,
+    "polygon_ratio_area_weighted": {
+      "p10": 0.9533997334451683,
+      "median": 1.0,
+      "p90": 1.0
+    }
+  },
+  "artifacts": {
+    "ratio_table": "tmp/qc_yield/p9_qc_pilot/qc_derived_12_5_ratio.csv",
+    "validation": "tmp/qc_yield/p9_qc_pilot/qc_derived_12_5_validation.json"
+  }
+}

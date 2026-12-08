@@ -1,0 +1,7 @@
+species_group,volume_min_m3ha,volume_max_m3ha,ratio,net_gross_ratio,grossup_factor,basis,vri_conversion,curve_conversion,top_diameter_basis,n_polygons,volume_mid_m3ha,basis_source,proxy,mapped_curve_count,mapped_curve_groups
+spruce,0.0,0.0,0.9399998120000376,0.9399998120000376,1.06383,bfec_net_to_gross_constant,vmb_ha / 1.06383,none (curve used as-is),undocumented,0,0.0,qc_bfec_net_gross,False,178,spruce_fir
+fir,0.0,0.0,0.9399998120000376,0.9399998120000376,1.06383,bfec_net_to_gross_constant,vmb_ha / 1.06383,none (curve used as-is),undocumented,0,0.0,qc_bfec_net_gross,False,90,spruce_fir
+pine,0.0,0.0,0.9399998120000376,0.9399998120000376,1.06383,bfec_net_to_gross_constant,vmb_ha / 1.06383,none (curve used as-is),undocumented,0,0.0,qc_bfec_net_gross,False,205,pine
+deciduous,0.0,0.0,0.9399998120000376,0.9399998120000376,1.06383,bfec_net_to_gross_constant,vmb_ha / 1.06383,none (curve used as-is),undocumented,0,0.0,qc_bfec_net_gross,False,93,deciduous
+larch,0.0,0.0,0.9399998120000376,0.9399998120000376,1.06383,bfec_net_to_gross_constant,vmb_ha / 1.06383,none (curve used as-is),undocumented,0,0.0,qc_bfec_net_gross,False,93,larch
+other_conifer,0.0,0.0,0.9399998120000376,0.9399998120000376,1.06383,bfec_net_to_gross_constant,vmb_ha / 1.06383,none (curve used as-is),undocumented,0,0.0,qc_bfec_net_gross,False,15,conifer_mixed
