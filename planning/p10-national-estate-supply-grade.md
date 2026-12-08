@@ -6,7 +6,7 @@
 | Parent issue | #43 (open) |
 | Branch | `feature/p10-national-estate-supply-grade` |
 | Base | `feature/national-block-estate-v1` at `8cec5e1` |
-| Status | activated 2026-12-08; P10.1 and P10.2 not started |
+| Status | activated 2026-12-08; P10.1 implemented and re-run (exit criteria partly met — maintainer decision open); P10.2 not started |
 | Child issues | P10.1 #44, P10.2 #45 (native sub-issues of #43) |
 | Predecessor | four unmerged national estate branches (see §9) |
 | Governing decisions | G1 (national AAC and annualization) and G2 (THLB and operability) in `planning/national-rsyc-backbone.md` |
@@ -29,19 +29,35 @@ ecodistrict front end attains a tile-prior target with a different `p`, `s`, and
 cannot remove the error and both the factor spread and the off-control residuals
 widen.
 
-| quantity | v1 build | backbone 3.4 reference |
-| --- | --- | --- |
-| control factor p10 | 0.5952 | 0.84 |
-| control factor median | 0.9609 | 1.00 |
-| control factor p90 | 1.5016 | 1.08 |
-| control factor min / max | 0.1785 / 5.1118 | range 0.68-1.23 |
-| relative RMSE 50/150 (median) | 0.104949 | ~0.6% |
+P10.1 replaces that with a true composition layer: the composition is composed
+on **raw** curves, so the front end applies to the control only
+(`pattern_d(a) = raw_ecodistrict_d(a) / raw_tile_control(a)`,
+`composed_d(a) = tile_front_control(a) * pattern_d(a)`). The build now emits
+`national_rsyc_block_estate_v2`; see
+`notes/reports/p10.1-composition-fidelity.md` for the before/after report and
+`notes/reports/national-block-estate-v2.md` for the re-run artifact report.
+
+| quantity | v1 build | v2 build (P10.1) | backbone 3.4 reference |
+| --- | --- | --- | --- |
+| control factor p10 | 0.5952 | 0.5956 | 0.84 |
+| control factor median | 0.9609 | 0.9636 | 1.00 |
+| control factor p90 | 1.5016 | 1.2372 | 1.08 |
+| control factor min / max | 0.1785 / 5.1118 | 0.1797 / 4.1697 | range 0.68-1.23 |
+| cells outside 0.68-1.23 | 1,026 | 646 | — |
+| relative RMSE 50/150 (median) | 0.104949 | 0.008378 | ~0.6% |
+| relative RMSE 50/150 (median, ecodistrict-level keys only) | — | 0.005742 | ~0.6% |
 
 The 2026-11-18 backbone test compared *raw* RSYC tile and ecodistrict curves,
 which share `b2`, `b3`, and `b4` per species and differ only in `b1`; one scalar
 therefore removed almost all level and shape error. A true composition layer
 restores that property: the raw ecodistrict **relative pattern** is carried and
-the tile front-end curve supplies the control.
+the tile front-end curve supplies the control. In the regime the test covered —
+control cells whose composition keys are all at ecodistrict level, 1,615 cells
+and 87.3% of national area — the re-run reproduces it (factor p10 0.8206 /
+median 0.9805 / p90 1.1529; median RMSE 50/150 0.574%). The 1,014 control cells
+(12.7% of area) that carry an ecoregion, ecoprovince, or ecozone fallback key
+are what keeps the national factor distribution wider than the test range; that
+gap is an input property and is reported, never tuned.
 
 ### 1.2 Land base and annualization
 
@@ -68,13 +84,16 @@ flags, but it cannot publish a national supply total until G1 and G2 are decided
 
 ### 2.1 P10.1 — Composition fidelity: ecodistrict composition as a true composition layer
 
-Child issue: #44. Status: not started.
+Child issue: #44. Status: implemented and re-run 2026-12-08; **not closed** — the
+national factor p10/p90 criterion is not met (see §3.1 and
+`notes/reports/p10.1-composition-fidelity.md` §5) and needs a maintainer
+decision on the hierarchy-fallback composition gap.
 
-- [ ] Replace the independently front-ended ecodistrict composition with a true composition layer (raw ecodistrict relative pattern reconciled to the tile front-end control)
-- [ ] Re-run the control-factor reconciliation and the diagnostic estate
-- [ ] Factor p10/p90 inside roughly 0.84-1.08; residual RMSE at 50/150 near the backbone 0.6%
-- [ ] No clipping, tuning, or refitting of the factor
-- [ ] Report factor/residual distributions before and after
+- [x] Replace the independently front-ended ecodistrict composition with a true composition layer (raw ecodistrict relative pattern reconciled to the tile front-end control)
+- [x] Re-run the control-factor reconciliation and the diagnostic estate
+- [ ] Factor p10/p90 inside roughly 0.84-1.08; residual RMSE at 50/150 near the backbone 0.6% — **residual met in substance** (median 0.838% nationally, 0.574% on ecodistrict-level keys); **factor not met nationally** (p10 0.5956, p90 1.2372)
+- [x] No clipping, tuning, or refitting of the factor
+- [x] Report factor/residual distributions before and after
 
 ### 2.2 P10.2 — Land base and AAC/annualization decisions
 
@@ -91,22 +110,27 @@ Child issue: #45. Status: not started.
 
 ### 3.1 P10.1
 
-- The composition layer is derived from the raw ecodistrict relative pattern and
+- [x] The composition layer is derived from the raw ecodistrict relative pattern and
   reconciled to the tile front-end control; it is not an independently
   front-ended layer with its own `p`, `s`, and `J`.
-- The control-factor reconciliation and the diagnostic estate are re-run on the
+- [x] The control-factor reconciliation and the diagnostic estate are re-run on the
   block frame, and `reconciliation.factors_not_clipped_or_tuned` passes.
-- Control-factor p10/p90 land inside roughly 0.84-1.08 and the age-50/150
+- [ ] Control-factor p10/p90 land inside roughly 0.84-1.08 and the age-50/150
   relative RMSE approaches the backbone 0.6%. Factors outside the backbone test
-  range are flagged and reported, never clipped, tuned, or refitted.
-- Factor and residual distributions are reported **before and after**, at the
+  range are flagged and reported, never clipped, tuned, or refitted. —
+  **RMSE met in substance** (median 0.838% nationally; 0.574% on the
+  ecodistrict-level stratum the backbone measured); **factor p10/p90 not met
+  nationally** (0.5956 / 1.2372 against 0.84 / 1.08), driven by 1,014 control
+  cells carrying a hierarchy-fallback composition key. Outliers are flagged,
+  never clipped.
+- [x] Factor and residual distributions are reported **before and after**, at the
   `tile_species` grain with `tile_province_species` as the secondary diagnostic.
-- Age-100 residual remains zero by construction and
+- [x] Age-100 residual remains zero by construction and
   `reconciliation.control_cell_total_closes_at_age_100` still passes.
-- A cell with no ecodistrict still takes the tile control curve as its
+- [x] A cell with no ecodistrict still takes the tile control curve as its
   composition with `composition_source = tile_fallback`, is never nearest-filled,
   and has a factor of exactly 1 by construction.
-- Ages above the RSYC operational range (150 years) are evaluated at the bound
+- [x] Ages above the RSYC operational range (150 years) are evaluated at the bound
   and flagged; nothing is extrapolated.
 
 ### 3.2 P10.2
@@ -143,7 +167,10 @@ Child issue: #45. Status: not started.
 1. **P10.1 gate.** True composition layer; reconciliation and diagnostic estate
    re-run; factor p10/p90 inside roughly 0.84-1.08; residual RMSE at 50/150 near
    the backbone 0.6%; no factor clipped, tuned, or refitted; before/after factor
-   and residual distributions reported.
+   and residual distributions reported. — **Open.** Construction, re-run, no
+   clipping, and before/after reporting are done; the residual criterion is met
+   in substance; the factor criterion is not met nationally and is held for a
+   maintainer decision on the hierarchy-fallback composition gap.
 2. **P10.2 gate.** G2 and G1 decision records written; land-base filter and
    annualization rule implemented on the block frame with per-province coverage
    and fallback flags; estate re-run under both decisions and still diagnostic.
@@ -175,17 +202,19 @@ aggregate remains a diagnostic standing-stock figure only, carrying
 
 ## 6. Deliverables
 
-- True composition layer artifact replacing the independently front-ended
-  ecodistrict composition.
-- Re-run control-factor reconciliation with before/after factor and residual
-  distributions at `tile_species` and `tile_province_species` grains.
-- Re-run diagnostic estate report under the new composition layer.
-- THLB/operability source inventory covering all 13 provinces and territories.
-- G2 land-base decision record.
-- G1 AAC/annualization decision record.
-- Block-frame land-base filter with per-province coverage and fallback flags.
-- Annualization rule implementation and re-run estate under both decisions.
-- Durable report under `notes/reports/` for each re-run.
+- [x] True composition layer artifact replacing the independently front-ended
+  ecodistrict composition (`national_rsyc_block_estate_v2`).
+- [x] Re-run control-factor reconciliation with before/after factor and residual
+  distributions at `tile_species` and `tile_province_species` grains
+  (`notes/reports/p10.1-composition-fidelity.md`).
+- [x] Re-run diagnostic estate report under the new composition layer
+  (`notes/reports/national-block-estate-v2.md`).
+- [ ] THLB/operability source inventory covering all 13 provinces and territories.
+- [ ] G2 land-base decision record.
+- [ ] G1 AAC/annualization decision record.
+- [ ] Block-frame land-base filter with per-province coverage and fallback flags.
+- [ ] Annualization rule implementation and re-run estate under both decisions.
+- [x] Durable report under `notes/reports/` for each re-run.
 
 ## 7. Verification
 

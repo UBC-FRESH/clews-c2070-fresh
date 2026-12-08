@@ -58,7 +58,7 @@ def _config(args: argparse.Namespace) -> BuildConfig:
         output_dir=(
             args.output_dir
             if args.output_dir is not None
-            else Path(args.data_root) / "derived/national/rsyc_block_estate_v1"
+            else Path(args.data_root) / "derived/national/rsyc_block_estate_v2"
         ),
         durable_report_path=(
             None if args.no_durable_report else args.durable_report

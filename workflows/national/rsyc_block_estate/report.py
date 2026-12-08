@@ -69,7 +69,7 @@ def render_report(summary: dict[str, Any]) -> str:
     estate = summary["estate"]
 
     lines: list[str] = [
-        "# National block-frame control reconciliation and WS4 estate v1",
+        "# National block-frame control reconciliation and WS4 estate v2",
         "",
         (f"Generated {summary['generated_utc']} by "
         "`python -m workflows.national.rsyc_block_estate`."),
@@ -98,11 +98,18 @@ def render_report(summary: dict[str, Any]) -> str:
         "label of the species' own group, then the tile group model published "
         "under another species label (recorded as "
         "`tile_front_end_group_label_substitution`)."),
-        (f"- Composition total: area-weighted mean of the published ecodistrict "
-        f"composition curve at age {summary['parameters']['control_age']} over "
-        f"the block-frame cells of that control cell."),
-        ("- `control_factor = control_100 / composition_100`; the scalar is "
-        "recorded, never clipped and never tuned."),
+        ("- Composition: **composed on raw curves**, so the front end applies to "
+        "the control only. `pattern_d(a) = raw_ecodistrict_d(a) / "
+        "raw_tile_control(a)` and `composed_d(a) = tile_front_control(a) * "
+        "pattern_d(a)`. `raw_tile_control` is the raw curve of the same model "
+        "the reconciliation selects as the control, recovered from the tile "
+        "production library by `model_id`. The ecodistrict curve is never "
+        "front-ended."),
+        (f"- Composition total: area-weighted mean of the composed curve at age "
+        f"{summary['parameters']['control_age']} over the block-frame cells of "
+        f"that control cell."),
+        ("- `control_factor = control_100 / area_weighted_composed_100`; the "
+        "scalar is recorded, never clipped and never tuned."),
         ("- A cell with no ecodistrict uses the tile control curve as its "
         "composition, carries `composition_source = tile_fallback`, and is "
         "never nearest-filled. Its factor is exactly 1 by construction."),
@@ -165,21 +172,46 @@ def render_report(summary: dict[str, Any]) -> str:
             f"{factors['below_backbone_test_range_cells']:,}"),
             (f"- above the backbone test range: "
             f"{factors['above_backbone_test_range_cells']:,}"),
+            (f"- outside the backbone test range: "
+            f"{factors['outside_backbone_test_range_cells']:,}"),
+            (f"- `pattern_floor_applied` cells: "
+            f"{factors['pattern_floor_applied_cells']:,} "
+            f"(floor {factors['pattern_denominator_floor_m3ha']:g} m3/ha)"),
             (f"- factors clipped or tuned: "
             f"{factors['factor_clipped_or_tuned']}"),
             "",
-            ("**Why this distribution is wider than the backbone test.** The "
-            "2026-11-18 test compared *raw* RSYC tile and ecodistrict curves, "
-            "which share `b2`, `b3`, and `b4` per species and differ only in "
-            "`b1`; one scalar therefore removed almost all of the level and "
-            "shape error. This build reconciles two *independently "
-            "front-ended* layers: the tile front end attains its own CMAI-age "
-            "target with its own `p`, `s`, and `J`, and the ecodistrict front "
-            "end attains a tile-prior target with a different `p`, `s`, and "
-            "`J`. The two layers therefore differ in shape as well as in "
-            "level, which widens both the scalar and the off-control "
-            "residuals. The scalars are reported exactly as computed; nothing "
-            "is clipped, tuned, or re-fitted."),
+            ("**Construction.** The ecodistrict curve enters as a raw relative "
+            "pattern and the tile front end supplies the control, so the factor "
+            "is `raw_tile(100) / area_weighted_mean(raw_ecodistrict_d(100))` and "
+            "the residual at age `a` is `P(a)/P(100) - 1`, the age trajectory of "
+            "the area-weighted relative pattern. The scalars are reported "
+            "exactly as computed; nothing is clipped, tuned, or re-fitted."),
+            "",
+            ("**Why the national spread is wider than the backbone test.** The "
+            "2026-11-18 test covered 16 tiles with published models and 92 "
+            "tile x species pairs. Nationally most tiles publish a group model "
+            "under species labels, and many control cells carry a composition "
+            "key resolved at ecoregion, ecoprovince, or ecozone level, whose "
+            "raw curve sits at a different level from the tile control. The "
+            "strata below separate those two regimes; they are a diagnostic "
+            "only and never change a factor."),
+            "",
+            "| stratum | cells | area (ha) | min | p10 | median | p90 | max | "
+            "outside 0.68-1.23 |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for name, stratum in factors["factor_distribution_by_composition_level"].items():
+        stats = stratum["factor_distribution"]
+        lines.append(
+            f"| `{name}` | {stratum['cells']:,} | {_ha(stratum['area_ha'])} | "
+            f"{_number(stats['min'], 4)} | {_number(stats['p10'], 4)} | "
+            f"{_number(stats['median'], 4)} | {_number(stats['p90'], 4)} | "
+            f"{_number(stats['max'], 4)} | "
+            f"{stratum['outside_backbone_test_range_cells']:,} |"
+        )
+    lines.extend(
+        [
             "",
         ]
     )
@@ -266,7 +298,7 @@ def render_report(summary: dict[str, Any]) -> str:
             "## 4. Residuals after applying the factor",
             "",
             ("Relative residual is "
-            "`(control_factor * composition(age) - control(age)) / control(age)`. "
+            "`(control_factor * composed(age) - control(age)) / control(age)`. "
             "Age 100 is the reconciliation point and is zero by construction."),
             "",
             "| age | n | min | p10 | median | p90 | max | mean |",
@@ -290,10 +322,21 @@ def render_report(summary: dict[str, Any]) -> str:
                 digits=6,
             ),
             "",
+        ]
+    )
+    for name, stats in residuals[
+        "relative_rmse_50_150_by_composition_level"
+    ].items():
+        lines.append(
+            _distribution_row(f"relative RMSE 50/150 `{name}`", stats, digits=6)
+        )
+    lines.extend(
+        [
+            "",
             "## 5. Diagnostic WS4 estate volumes",
             "",
             ("Volume is the standing stock at the cell's own age: "
-            "`area_ha x control_factor x composition(age)`, area-weighted across "
+            "`area_ha x control_factor x composed(age)`, area-weighted across "
             "the SCANFI species shares of the cell. No AAC, no annualization, "
             "no THLB filter, and no operability filter is applied."),
             "",
@@ -304,8 +347,13 @@ def render_report(summary: dict[str, Any]) -> str:
             "carrying `national_claim = false`, `policy_grade = false`, "
             "`sensitivity_only = true`, and `supply_total_published = false`."),
             "",
+            ("The `row emitted` column below means **a diagnostic row was "
+            "emitted for this unit** because every hectare of it carries a "
+            "control curve. It does **not** mean a supply total is published; "
+            "`supply_total_published` stays `false` on every row."),
+            "",
             ("| level | unit | area (ha) | cells | diagnostic volume (m3) | "
-            "m3/ha | published | missing-control area (ha) | tile-fallback "
+            "m3/ha | row emitted | missing-control area (ha) | tile-fallback "
             "area (ha) |"),
             "|---|---|---:|---:|---:|---:|---|---:|---:|",
         ]
@@ -318,7 +366,7 @@ def render_report(summary: dict[str, Any]) -> str:
             "### By province",
             "",
             ("| level | unit | area (ha) | cells | diagnostic volume (m3) | "
-            "m3/ha | published | missing-control area (ha) | tile-fallback "
+            "m3/ha | row emitted | missing-control area (ha) | tile-fallback "
             "area (ha) |"),
             "|---|---|---:|---:|---:|---:|---|---:|---:|",
         ]
@@ -350,6 +398,10 @@ def render_report(summary: dict[str, Any]) -> str:
             ("- The tile-fallback composition is the tile control curve itself, "
             "so those cells reconcile exactly and are flagged rather than "
             "hidden."),
+            ("- The composition pattern divides by the raw control curve of the "
+            "selected control model; an age where that curve is not positive "
+            "uses the documented floor and sets `pattern_floor_applied`. No "
+            "pattern is ever non-finite and no factor is ever clipped."),
             ("- Ages above the RSYC operational range are evaluated at the bound "
             "and flagged; no curve is extrapolated."),
             ("- `uncovered_area_ha` and `missing_control_area_ha` are zero on "
@@ -372,7 +424,7 @@ def _estate_row(row: dict[str, Any]) -> str:
         f"| {row['level']} | {row['unit_id']} | {_ha(row['area_ha'])} | "
         f"{row['cell_count']:,} | {_ha(row['diagnostic_volume_m3'])} | "
         f"{_number(row['volume_m3_per_ha'], 2)} | "
-        f"{row['volume_published']} | "
+        f"{row['row_emitted']} | "
         f"{_ha(row['missing_control_area_ha'])} | "
         f"{_ha(row['tile_fallback_area_ha'])} |"
     )

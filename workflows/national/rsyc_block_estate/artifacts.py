@@ -51,13 +51,9 @@ def factors_frame(reconciliations: dict[str, Reconciliation]) -> pd.DataFrame:
 
 def _factor_row(cell: ControlCell) -> dict[str, Any]:
     control_values = cell.control_values or (None,) * len(RECONCILIATION_AGES)
-    composition_values = cell.composition_values or (None,) * len(
-        RECONCILIATION_AGES
-    )
+    composed_values = cell.composed_values or (None,) * len(RECONCILIATION_AGES)
     residuals = cell.residuals or (None,) * len(RECONCILIATION_AGES)
-    absolute_residuals = cell.absolute_residuals or (None,) * len(
-        RECONCILIATION_AGES
-    )
+    absolute_residuals = cell.absolute_residuals or (None,) * len(RECONCILIATION_AGES)
     row: dict[str, Any] = {
         "cell_id": cell.cell_id,
         "cell_grain": cell.cell_grain,
@@ -92,9 +88,10 @@ def _factor_row(cell: ControlCell) -> dict[str, Any]:
     }
     for position, age in enumerate(RECONCILIATION_AGES):
         row[f"control_{age}"] = control_values[position]
-        row[f"composition_{age}"] = composition_values[position]
+        row[f"composed_{age}"] = composed_values[position]
         row[f"residual_{age}"] = residuals[position]
         row[f"residual_m3ha_{age}"] = absolute_residuals[position]
+    row["pattern_floor_applied"] = cell.pattern_floor_applied
     row["control_factor"] = cell.control_factor
     row["residual_rmse_50_150"] = cell.residual_rmse_50_150
     row["factor_flag"] = cell.factor_flag

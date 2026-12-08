@@ -18,6 +18,8 @@ from typing import Any
 import numpy as np
 import pyarrow.parquet as pq
 
+from ..rsyc_front_end.front_end import FrontEndError, raw_volume
+
 FIRST_AGE = 1
 LAST_AGE = 200
 CURVE_LENGTH = LAST_AGE - FIRST_AGE + 1
@@ -86,6 +88,14 @@ OVERLAY_COLUMNS: tuple[str, ...] = (
     "intersection_area_ha",
     "fraction_of_district_province",
     "fraction_of_tile",
+)
+
+TILE_PRODUCTION_LIBRARY_COLUMNS: tuple[str, ...] = (
+    "model_id",
+    "b1",
+    "b2",
+    "b3",
+    "b4",
 )
 
 
@@ -182,11 +192,17 @@ class BlockFrameBlocks:
 
 @dataclass(frozen=True)
 class CurveSet:
-    """One published curve collection with its per-curve evidence attributes."""
+    """One published curve collection with its per-curve evidence attributes.
+
+    ``values`` holds the layer's own curve per row: the front-end **chosen**
+    curve for the tile control, and the **raw** RSYC curve for the ecodistrict
+    composition, which is carried as a raw relative pattern and never
+    front-ended.
+    """
 
     keys: tuple[tuple[Any, ...], ...]
     lookup: dict[tuple[Any, ...], int]
-    chosen: np.ndarray  # (n_curves, CURVE_LENGTH) float64
+    values: np.ndarray  # (n_curves, CURVE_LENGTH) float64
     cell_key: tuple[str, ...]
     model_id: tuple[str, ...]
     evidence_tier: tuple[str, ...]
@@ -208,6 +224,26 @@ class CurveSet:
         if position is None:
             raise InputError(f"{self.source_label}: no curve for key {key}")
         return position
+
+
+@dataclass(frozen=True)
+class TileProductionLibrary:
+    """The raw RSYC curve of every published tile model, keyed by model id.
+
+    The tile production library is the coefficient source of the tile layer, so
+    a raw control curve is recovered from it by ``model_id`` and never from the
+    front end, whose ``raw_volume`` is rounded to one decimal place for the
+    ``accepted_1dp`` entries.
+    """
+
+    raw_by_model: dict[str, np.ndarray]  # model_id -> (CURVE_LENGTH,) float64
+
+    def raw(self, model_id: str) -> np.ndarray:
+        """Return the raw curve of one model evaluated at ages 1-200."""
+        curve = self.raw_by_model.get(model_id)
+        if curve is None:
+            raise InputError(f"tile production library has no model {model_id!r}")
+        return curve
 
 
 @dataclass(frozen=True)
@@ -336,24 +372,24 @@ def _load_curve_payload(path: Path) -> tuple[Any, dict[str, dict[str, Any]]]:
     return payload.get("ages"), curves
 
 
-def _chosen_matrix(
-    curves: dict[str, dict[str, Any]], ages: Any, *, label: str
+def _curve_matrix(
+    curves: dict[str, dict[str, Any]], ages: Any, *, field: str, label: str
 ) -> np.ndarray:
     if ages != [FIRST_AGE, LAST_AGE]:
         raise InputError(f"{label}: unsupported age axis {ages!r}")
     matrix = np.empty((len(curves), CURVE_LENGTH), dtype=np.float64)
     for position, (cell_key, entry) in enumerate(curves.items()):
-        chosen = entry.get("chosen_volume")
-        if not isinstance(chosen, list) or len(chosen) != CURVE_LENGTH:
+        values = entry.get(field)
+        if not isinstance(values, list) or len(values) != CURVE_LENGTH:
             raise InputError(
-                f"{label}: {cell_key} chosen_volume must hold {CURVE_LENGTH} ages"
+                f"{label}: {cell_key} {field} must hold {CURVE_LENGTH} ages"
             )
-        matrix[position, :] = np.asarray(chosen, dtype=np.float64)
+        matrix[position, :] = np.asarray(values, dtype=np.float64)
     if not np.all(np.isfinite(matrix)):
-        raise InputError(f"{label}: chosen_volume holds a non-finite value")
+        raise InputError(f"{label}: {field} holds a non-finite value")
     if np.any(matrix[:, RECONCILIATION_AGES[0] - FIRST_AGE :] <= 0.0):
         raise InputError(
-            f"{label}: chosen_volume must be positive at and after age "
+            f"{label}: {field} must be positive at and after age "
             f"{RECONCILIATION_AGES[0]}"
         )
     return matrix
@@ -363,7 +399,7 @@ def load_control_curves(path: Path) -> CurveSet:
     """Parse the published tile front end into one curve per control cell."""
     ages, curves = _load_curve_payload(path)
     label = str(path)
-    chosen = _chosen_matrix(curves, ages, label=label)
+    values = _curve_matrix(curves, ages, field="chosen_volume", label=label)
     keys: list[tuple[Any, ...]] = []
     lookup: dict[tuple[Any, ...], int] = {}
     cell_key: list[str] = []
@@ -395,7 +431,7 @@ def load_control_curves(path: Path) -> CurveSet:
     return CurveSet(
         keys=tuple(keys),
         lookup=lookup,
-        chosen=chosen,
+        values=values,
         cell_key=tuple(cell_key),
         model_id=tuple(model_id),
         evidence_tier=tuple(evidence_tier),
@@ -412,10 +448,15 @@ def load_control_curves(path: Path) -> CurveSet:
 
 
 def load_composition_curves(path: Path) -> CurveSet:
-    """Parse the published ecodistrict composition front end."""
+    """Parse the published ecodistrict composition into its raw curves.
+
+    The composition is carried as a **raw** relative pattern: the published
+    front-ended curve of this layer is never used, so the composition inherits
+    the tile front end's ``p``, ``s``, and ``J`` instead of carrying its own.
+    """
     ages, curves = _load_curve_payload(path)
     label = str(path)
-    chosen = _chosen_matrix(curves, ages, label=label)
+    values = _curve_matrix(curves, ages, field="raw_volume", label=label)
     keys: list[tuple[Any, ...]] = []
     lookup: dict[tuple[Any, ...], int] = {}
     cell_key: list[str] = []
@@ -456,7 +497,7 @@ def load_composition_curves(path: Path) -> CurveSet:
     return CurveSet(
         keys=tuple(keys),
         lookup=lookup,
-        chosen=chosen,
+        values=values,
         cell_key=tuple(cell_key),
         model_id=tuple(model_id),
         evidence_tier=tuple(evidence_tier),
@@ -468,8 +509,61 @@ def load_composition_curves(path: Path) -> CurveSet:
         model_group=tuple(model_group),
         status=tuple(status),
         checks_all_pass=np.asarray(checks, dtype=bool),
-        source_label="ecodistrict_front_end",
+        source_label="ecodistrict_raw",
     )
+
+
+def load_tile_production_library(path: Path) -> TileProductionLibrary:
+    """Parse the published tile production library into raw curves by model id.
+
+    One ``model_id`` may be published under many tile x province x species
+    cells; every publication of one model must carry the same coefficients, or
+    the raw control curve of that model would be ambiguous.
+    """
+    if not Path(path).is_file():
+        raise InputError(f"missing tile production library: {path}")
+    import csv
+
+    coefficients: dict[str, tuple[float, float, float, float]] = {}
+    with Path(path).open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        missing = sorted(
+            set(TILE_PRODUCTION_LIBRARY_COLUMNS) - set(reader.fieldnames or ())
+        )
+        if missing:
+            raise InputError(f"{path}: missing required columns {missing}")
+        for row in reader:
+            model_id = str(row["model_id"])
+            values = tuple(float(row[name]) for name in ("b1", "b2", "b3", "b4"))
+            previous = coefficients.setdefault(model_id, values)
+            if previous != values:
+                raise InputError(
+                    f"{path}: model {model_id!r} is published with two "
+                    f"coefficient sets {previous} and {values}"
+                )
+    if not coefficients:
+        raise InputError(f"{path}: no tile production library rows")
+
+    raw_by_model: dict[str, np.ndarray] = {}
+    for model_id, (b1, b2, b3, b4) in coefficients.items():
+        try:
+            raw_by_model[model_id] = raw_volume(b1, b2, b3, b4, model_id=model_id)
+        except FrontEndError as error:
+            raise InputError(f"{path}: {error}") from error
+    return TileProductionLibrary(raw_by_model=raw_by_model)
+
+
+def raw_control_matrix(library: TileProductionLibrary, control: CurveSet) -> np.ndarray:
+    """Return the raw curve of every published control curve, aligned by row.
+
+    The raw curve is recovered from the tile production library by the model id
+    the control front end publishes, so the reconciliation divides by the raw
+    curve of exactly the model it selected as the control.
+    """
+    matrix = np.empty((len(control), CURVE_LENGTH), dtype=np.float64)
+    for position, model_id in enumerate(control.model_id):
+        matrix[position, :] = library.raw(model_id)
+    return matrix
 
 
 def load_composition_metadata(path: Path) -> dict[tuple[int, str, str], dict[str, Any]]:

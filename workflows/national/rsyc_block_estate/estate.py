@@ -1,9 +1,10 @@
 """National WS4 estate volumes on the block frame (diagnostic only).
 
-Volume at a cell's own age is ``area_ha x control_factor x composition(age)``,
-area-weighted across the SCANFI species shares the cell carries.  A cell with no
-ecodistrict takes the tile control curve as its composition and therefore
-carries a factor of exactly one.
+Volume at a cell's own age is ``area_ha x control_factor x composed(age)``,
+area-weighted across the SCANFI species shares the cell carries, where
+``composed(a) = tile_front_control(a) * raw_ecodistrict(a) / raw_tile_control(a)``.
+A cell with no ecodistrict takes the tile control curve as its composition and
+therefore carries a factor of exactly one.
 
 Nothing here is a supply estimate: no AAC, no annualization, no THLB, and no
 operability filter is applied.  Every row is labelled ``model_estimate``,
@@ -148,7 +149,6 @@ def build_estate_volumes(
 ) -> EstateVolumes:
     """Evaluate every contribution at its cell age and accumulate per group."""
     control_offset = len(composition)
-    combined = np.vstack([composition.chosen, control.chosen])
     age_evaluated = np.minimum(cells.age, OPERATIONAL_MAX_AGE)
     age_above = cells.age > OPERATIONAL_MAX_AGE
     age_index = (age_evaluated - FIRST_AGE).astype(np.int32)
@@ -169,7 +169,7 @@ def build_estate_volumes(
     factor_max = np.full(n_cells, -np.inf, dtype=np.float64)
 
     n_control_cells = len(reconciliation.cells)
-    n_curves = combined.shape[0]
+    n_curves = control_offset + len(control)
     control_pair_parts: list[np.ndarray] = []
     curve_pair_parts: list[np.ndarray] = []
 
@@ -182,7 +182,10 @@ def build_estate_volumes(
         control_cell = reconciliation.lookup[key]
         factor = reconciliation.factor_of_cell[control_cell]
         has_control = np.isfinite(factor)
-        if contribution.composition_source == COMPOSITION_SOURCE_TILE_FALLBACK:
+        is_fallback = (
+            contribution.composition_source == COMPOSITION_SOURCE_TILE_FALLBACK
+        )
+        if is_fallback:
             curve_row = np.where(
                 has_control,
                 control_offset + reconciliation.control_curve_of_cell[control_cell],
@@ -209,7 +212,15 @@ def build_estate_volumes(
         row_controlled = curve_row[controlled]
         factor_controlled = applied_factor[controlled]
         control_controlled = control_cell[controlled]
-        value = combined[row_controlled, age_index[cell_controlled]]
+        ages_controlled = age_index[cell_controlled]
+        if is_fallback:
+            value = control.values[row_controlled - control_offset, ages_controlled]
+        else:
+            value = composition.values[row_controlled, ages_controlled] * (
+                reconciliation.composition_scale_of_cell[
+                    control_controlled, ages_controlled
+                ]
+            )
         volume += np.bincount(
             cell_controlled,
             weights=area_controlled * factor_controlled * value,
@@ -371,7 +382,7 @@ def build_block_frame(
         _control_attributes(int(row), reconciliation)
         for row in dominant.best_control
     ]
-    volume_published = no_control_area <= 0.0
+    row_emitted = no_control_area <= 0.0
     factor = np.where(
         published_area > 0.0,
         factor_area_sum / np.maximum(published_area, 1e-12),
@@ -400,16 +411,14 @@ def build_block_frame(
             "uncovered_area_ha": uncovered_area,
             "composition_area_ha": composition_area,
             "tile_fallback_area_ha": fallback_area,
-            "diagnostic_volume_m3": np.where(volume_published, volume, np.nan),
+            "diagnostic_volume_m3": np.where(row_emitted, volume, np.nan),
             "volume_m3_per_ha": np.where(
-                volume_published & (blocks.area_ha > 0.0),
+                row_emitted & (blocks.area_ha > 0.0),
                 volume / np.maximum(blocks.area_ha, 1e-12),
                 np.nan,
             ),
-            "volume_published": volume_published,
-            "volume_basis": np.where(
-                volume_published, VOLUME_BASIS, VOLUME_BASIS_PARTIAL
-            ),
+            "row_emitted": row_emitted,
+            "volume_basis": np.where(row_emitted, VOLUME_BASIS, VOLUME_BASIS_PARTIAL),
             "control_total_missing": no_control_area > 0.0,
             "control_cell_count": volumes.block_control_cell_count,
             "composition_key_count": volumes.block_composition_key_count,
@@ -494,8 +503,8 @@ def build_summary_frame(
                 int(dominant.best_control[group]), reconciliation
             )
             missing = float(no_control_area[group])
-            published = missing <= 0.0
-            suppress = not published and level == "tile"
+            row_emitted = missing <= 0.0
+            suppress = not row_emitted and level == "tile"
             rows.append(
                 {
                     "level": level,
@@ -518,9 +527,9 @@ def build_summary_frame(
                         if suppress or area[group] <= 0.0
                         else float(volume[group] / area[group])
                     ),
-                    "volume_published": published,
+                    "row_emitted": row_emitted,
                     "volume_basis": (
-                        VOLUME_BASIS if published else VOLUME_BASIS_PARTIAL
+                        VOLUME_BASIS if row_emitted else VOLUME_BASIS_PARTIAL
                     ),
                     "control_total_missing": missing > 0.0,
                     "control_factor": (

@@ -2,8 +2,12 @@
 
 Steps 3 and 4 of the national estate plan, run on the block frame rather than
 on the area-weight CSV: one control scalar per ``tile x species`` control cell
-reconciles the published ecodistrict composition to the published tile front
-end at age 100, and the reconciled curves produce diagnostic block volumes.
+reconciles the ecodistrict composition to the published tile front end at age
+100, and the reconciled curves produce diagnostic block volumes.
+
+The composition is composed on raw curves: the raw ecodistrict relative pattern
+is carried and the tile front end supplies the control, so the front end applies
+to the control only.
 
 No published artifact, WS4 dataset, or chain input is read for writing, and no
 national supply total is produced.
@@ -42,6 +46,8 @@ from .inputs import (
     load_composition_metadata,
     load_control_curves,
     load_overlay,
+    load_tile_production_library,
+    raw_control_matrix,
     sha256_file,
 )
 from .reconcile import (
@@ -51,6 +57,7 @@ from .reconcile import (
     BACKBONE_TEST_RANGE,
     CELL_GRAINS,
     DEFAULT_CELL_GRAIN,
+    PATTERN_DENOMINATOR_FLOOR_M3HA,
     ControlCell,
     Reconciliation,
     distribution,
@@ -61,16 +68,16 @@ from .species import build_species_plan
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_DATA_ROOT = ROOT / "data"
-DEFAULT_OUTPUT_DIR = DEFAULT_DATA_ROOT / "derived/national/rsyc_block_estate_v1"
-DEFAULT_DURABLE_REPORT = ROOT / "notes/reports/national-block-estate-v1.md"
+DEFAULT_OUTPUT_DIR = DEFAULT_DATA_ROOT / "derived/national/rsyc_block_estate_v2"
+DEFAULT_DURABLE_REPORT = ROOT / "notes/reports/national-block-estate-v2.md"
 
 BLOCK_FRAME_DIR = "derived/national/assortments/national_block_frame_v1"
 TILE_FRONT_END_DIR = "derived/national/rsyc_front_end_v1"
 ECODISTRICT_FRONT_END_DIR = "derived/national/rsyc_ecodistrict_front_end_v1"
 TILE_OVERLAY_DIR = "derived/national/assortments/rsyc_tile_production"
 
-ARTIFACT = "national_rsyc_block_estate_v1"
-SCHEMA_VERSION = "national-rsyc-block-estate/1"
+ARTIFACT = "national_rsyc_block_estate_v2"
+SCHEMA_VERSION = "national-rsyc-block-estate/2"
 
 AREA_TOLERANCE_HA = 1e-3
 AREA_RELATIVE_TOLERANCE = 1e-9
@@ -109,6 +116,31 @@ def _check(name: str, passed: bool, detail: Any) -> dict[str, Any]:
     return {"check": name, "passed": bool(passed), "detail": detail}
 
 
+def _reconciled_cells(cells: tuple[ControlCell, ...]) -> list[ControlCell]:
+    return [cell for cell in cells if cell.composition_key_count > 0]
+
+
+def _composition_level_strata(
+    cells: tuple[ControlCell, ...],
+) -> dict[str, list[ControlCell]]:
+    """Split the reconciled cells by whether a composition key is a fallback.
+
+    The backbone 3.4 test covered tiles with published models and ecodistrict
+    curves; nationally many control cells carry a composition key resolved at
+    ecoregion, ecoprovince, or ecozone level.  The split is a diagnostic: it
+    reports where the factor spread comes from and never changes a factor.
+    """
+    reconciled = _reconciled_cells(cells)
+    return {
+        "ecodistrict_level_only": [
+            cell for cell in reconciled if cell.composition_fallback_key_count == 0
+        ],
+        "has_hierarchy_fallback_key": [
+            cell for cell in reconciled if cell.composition_fallback_key_count > 0
+        ],
+    }
+
+
 def _factor_summary(cells: tuple[ControlCell, ...]) -> dict[str, Any]:
     factors = [
         cell.control_factor
@@ -123,6 +155,7 @@ def _factor_summary(cells: tuple[ControlCell, ...]) -> dict[str, Any]:
     flagged_high = [
         cell for cell in cells if cell.factor_flag == "above_backbone_test_range"
     ]
+    floored = [cell for cell in cells if cell.pattern_floor_applied]
     return {
         "control_cells": len(cells),
         "reconciled_cells": len(factors),
@@ -132,8 +165,25 @@ def _factor_summary(cells: tuple[ControlCell, ...]) -> dict[str, Any]:
         ),
         "factor_distribution": distribution(factors),
         "factor_bands": factor_bands(factors),
+        "factor_distribution_by_composition_level": {
+            name: {
+                "cells": len(stratum),
+                "area_ha": float(sum(cell.area_ha for cell in stratum)),
+                "factor_distribution": distribution(
+                    [cell.control_factor for cell in stratum]
+                ),
+                "outside_backbone_test_range_cells": sum(
+                    1
+                    for cell in stratum
+                    if cell.factor_flag
+                    in ("below_backbone_test_range", "above_backbone_test_range")
+                ),
+            }
+            for name, stratum in _composition_level_strata(cells).items()
+        },
         "below_backbone_test_range_cells": len(flagged_low),
         "above_backbone_test_range_cells": len(flagged_high),
+        "outside_backbone_test_range_cells": len(flagged_low) + len(flagged_high),
         "outlier_cell_ids_below": [cell.cell_id for cell in flagged_low],
         "outlier_cell_ids_above": [cell.cell_id for cell in flagged_high],
         "backbone_test_range": list(BACKBONE_TEST_RANGE),
@@ -141,6 +191,9 @@ def _factor_summary(cells: tuple[ControlCell, ...]) -> dict[str, Any]:
         "backbone_test_median": BACKBONE_TEST_MEDIAN,
         "backbone_test_p90": BACKBONE_TEST_P90,
         "factor_clipped_or_tuned": False,
+        "pattern_floor_applied_cells": len(floored),
+        "pattern_floor_applied_cell_ids": [cell.cell_id for cell in floored],
+        "pattern_denominator_floor_m3ha": PATTERN_DENOMINATOR_FLOOR_M3HA,
     }
 
 
@@ -163,6 +216,16 @@ def _residual_summary(cells: tuple[ControlCell, ...]) -> dict[str, Any]:
         "ages": list(RECONCILIATION_AGES),
         "relative_residual_by_age": by_age,
         "relative_rmse_50_150": distribution(rmse),
+        "relative_rmse_50_150_by_composition_level": {
+            name: distribution(
+                [
+                    cell.residual_rmse_50_150
+                    for cell in stratum
+                    if cell.residual_rmse_50_150 is not None
+                ]
+            )
+            for name, stratum in _composition_level_strata(cells).items()
+        },
     }
 
 
@@ -210,6 +273,9 @@ def build_dataset(config: BuildConfig) -> dict[str, Any]:
         ecodistrict_front_end / "curve_metadata.csv"
     )
     overlay = load_overlay(overlay_path)
+    library_path = data_root / TILE_OVERLAY_DIR / "rsyc_tile_production_library.csv"
+    library = load_tile_production_library(library_path)
+    raw_control = raw_control_matrix(library, control)
     check_no_unassigned_ecodistrict_fill(cells)
 
     plan = build_species_plan(metadata)
@@ -219,7 +285,7 @@ def build_dataset(config: BuildConfig) -> dict[str, Any]:
     reconciliations: dict[str, Reconciliation] = {}
     for grain in CELL_GRAINS:
         reconciliations[grain] = reconcile(
-            contribution_set, cells, plan, composition, control, grain
+            contribution_set, cells, plan, composition, control, raw_control, grain
         )
     primary = reconciliations[config.primary_grain]
 
@@ -380,6 +446,12 @@ def build_dataset(config: BuildConfig) -> dict[str, Any]:
             "operational_max_age": OPERATIONAL_MAX_AGE,
             "backbone_test_range": list(BACKBONE_TEST_RANGE),
             "area_basis": "block_frame_species_area",
+            "composition_construction": (
+                "pattern_d(a) = raw_ecodistrict_d(a) / raw_tile_control(a); "
+                "composed_d(a) = tile_front_control(a) * pattern_d(a)"
+            ),
+            "composition_front_ended": False,
+            "pattern_denominator_floor_m3ha": PATTERN_DENOMINATOR_FLOOR_M3HA,
             "unassigned_ecodistrict_rule": (
                 "tile control curve as composition; never nearest-filled"
             ),
@@ -400,10 +472,17 @@ def build_dataset(config: BuildConfig) -> dict[str, Any]:
             "ecodistrict_front_end": {
                 "path": str(ecodistrict_front_end / "curves.json"),
                 "sha256": sha256_file(ecodistrict_front_end / "curves.json"),
+                "role": "raw_volume only; the published chosen curve is not used",
             },
             "ecodistrict_metadata": {
                 "path": str(ecodistrict_front_end / "curve_metadata.csv"),
                 "sha256": sha256_file(ecodistrict_front_end / "curve_metadata.csv"),
+            },
+            "tile_production_library": {
+                "path": str(library_path),
+                "sha256": sha256_file(library_path),
+                "models": len(library.raw_by_model),
+                "role": "raw control curve by model_id (b1-b4 at ages 1-200)",
             },
             "tile_overlay": {
                 "path": str(overlay_path),
@@ -501,11 +580,11 @@ def _reconciliation_closure(reconciliation: Reconciliation) -> float:
             continue
         control_100 = cell.control_values[position]
         scaled = cell.tile_fallback_area_ha * control_100
-        if cell.composition_values is not None:
+        if cell.composed_values is not None:
             scaled += (
                 cell.control_factor
                 * cell.composition_area_ha
-                * cell.composition_values[position]
+                * cell.composed_values[position]
             )
         expected = cell.area_ha * control_100
         if expected <= 0.0:
@@ -542,7 +621,7 @@ def _estate_summary(summary_frame: Any, block_frame_out: Any) -> dict[str, Any]:
             for level in ("national", "province", "ecodistrict", "tile")
         },
         "blocks": len(block_frame_out),
-        "blocks_volume_published": int(block_frame_out["volume_published"].sum()),
+        "blocks_row_emitted": int(block_frame_out["row_emitted"].sum()),
         "blocks_control_total_missing": int(
             block_frame_out["control_total_missing"].sum()
         ),

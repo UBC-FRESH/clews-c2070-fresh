@@ -1,10 +1,20 @@
 """Tile control reconciliation on the national block frame (backbone 2.3).
 
-The published tile front end is the absolute control total; the published
-ecodistrict composition layer is the relative pattern.  One scalar per control
-cell matches the area-weighted composition total to the control at age 100.
-The scalar is recorded, never tuned, and a cell with no control publishes no
-tile total.
+The published tile front end is the absolute control total; the ecodistrict
+composition is the relative pattern.  One scalar per control cell matches the
+area-weighted composition total to the control at age 100.  The scalar is
+recorded, never tuned, and a cell with no control publishes no tile total.
+
+The composition is **composed on raw curves**, so the front end applies to the
+control only::
+
+    pattern_d(a)  = raw_ecodistrict_d(a) / raw_tile_control(a)
+    composed_d(a) = tile_front_control(a) * pattern_d(a)
+
+``raw_tile_control`` is the raw curve of the same model the reconciliation
+selects as the control, so the factor becomes the backbone's validated
+tile-vs-ecodistrict level relation and the residual at age ``a`` becomes the age
+trajectory of the area-weighted relative pattern.
 
 Area weights come from the block frame's own SCANFI species shares, so no
 ecodistrict-to-tile overlay allocation is involved.  A block-frame cell with no
@@ -29,6 +39,7 @@ from .contributions import (
 )
 from .inputs import (
     CONTROL_AGE,
+    CURVE_LENGTH,
     FIRST_AGE,
     RECONCILIATION_AGES,
     BlockFrameCells,
@@ -45,6 +56,12 @@ BACKBONE_TEST_RANGE: tuple[float, float] = (0.68, 1.23)
 BACKBONE_TEST_P10 = 0.84
 BACKBONE_TEST_MEDIAN = 1.00
 BACKBONE_TEST_P90 = 1.08
+
+# Documented floor for the raw control denominator of the composition pattern.
+# It is applied only at an age where the raw control curve is not positive, so
+# that no pattern is ever non-finite; the cell is flagged
+# ``pattern_floor_applied`` and the floor never tunes or clips a factor.
+PATTERN_DENOMINATOR_FLOOR_M3HA = 1e-6
 
 SOURCE_EXACT_SPECIES = "tile_front_end_exact_species"
 SOURCE_GROUP = "tile_front_end_group"
@@ -125,7 +142,8 @@ class ControlCell:
     control_candidate_ratio_100: float
     control_curve_index: int
     control_values: tuple[float, ...] | None
-    composition_values: tuple[float, ...] | None
+    composed_values: tuple[float, ...] | None
+    pattern_floor_applied: bool
     control_factor: float | None
     residuals: tuple[float, ...] | None
     absolute_residuals: tuple[float, ...] | None
@@ -143,6 +161,8 @@ class Reconciliation:
     lookup: np.ndarray
     factor_of_cell: np.ndarray
     control_curve_of_cell: np.ndarray
+    composition_scale_of_cell: np.ndarray
+    pattern_floor_applied_of_cell: np.ndarray
     composition_source_code_of_cell: np.ndarray
     composition_source_vocabulary: tuple[str, ...]
 
@@ -284,7 +304,7 @@ def select_control(
             matches, key=lambda code: (-area_by_province.get(code, 0.0), code)
         )
         control_100 = [
-            float(control.chosen[index, CONTROL_AGE - FIRST_AGE])
+            float(control.values[index, CONTROL_AGE - FIRST_AGE])
             for index in matches.values()
         ]
         return ControlChoice(
@@ -325,7 +345,7 @@ class _CellAccumulator:
     area_ha: np.ndarray
     composition_area_ha: np.ndarray
     fallback_area_ha: np.ndarray
-    composition_sum: np.ndarray  # (n_cells, n_reconciliation_ages)
+    raw_composition_sum: np.ndarray  # (n_cells, n_reconciliation_ages)
     area_by_province: np.ndarray  # (n_cells, n_provinces)
     key_seen: np.ndarray  # (n_cells, n_composition_curves) bool
     weight_source_seen: np.ndarray
@@ -364,7 +384,9 @@ def _accumulate(
     area_ha = np.zeros(n_cells, dtype=np.float64)
     composition_area_ha = np.zeros(n_cells, dtype=np.float64)
     fallback_area_ha = np.zeros(n_cells, dtype=np.float64)
-    composition_sum = np.zeros((n_cells, len(RECONCILIATION_AGES)), dtype=np.float64)
+    raw_composition_sum = np.zeros(
+        (n_cells, len(RECONCILIATION_AGES)), dtype=np.float64
+    )
     area_by_province = np.zeros((n_cells, n_provinces), dtype=np.float64)
     key_seen = np.zeros((n_cells, len(composition)), dtype=bool)
     weight_source_seen = np.zeros((n_cells, len(weight_vocabulary)), dtype=bool)
@@ -424,8 +446,8 @@ def _accumulate(
             minlength=n_cells * len(levels),
         ).reshape(n_cells, len(levels))
         for age_position, age in enumerate(RECONCILIATION_AGES):
-            values = composition.chosen[contribution.curve_index, age - FIRST_AGE]
-            composition_sum[:, age_position] += np.bincount(
+            values = composition.values[contribution.curve_index, age - FIRST_AGE]
+            raw_composition_sum[:, age_position] += np.bincount(
                 cell, weights=area * values, minlength=n_cells
             )
 
@@ -434,13 +456,38 @@ def _accumulate(
         area_ha=area_ha,
         composition_area_ha=composition_area_ha,
         fallback_area_ha=fallback_area_ha,
-        composition_sum=composition_sum,
+        raw_composition_sum=raw_composition_sum,
         area_by_province=area_by_province,
         key_seen=key_seen,
         weight_source_seen=weight_source_seen,
         composition_weight_source_seen=composition_weight_seen,
         level_area=level_area,
     )
+
+
+def composition_scale(
+    tile_front_control: np.ndarray, raw_tile_control: np.ndarray
+) -> tuple[np.ndarray, bool]:
+    """Return the age-wise scale that composes a raw ecodistrict curve.
+
+    ``composed_d(a) = raw_ecodistrict_d(a) * scale(a)`` with
+    ``scale(a) = tile_front_control(a) / raw_tile_control(a)``.  The raw control
+    denominator is guarded to be positive; an age where it is not uses the
+    documented floor, and the returned flag reports that the floor was applied.
+    A non-finite pattern is never returned.
+    """
+    if tile_front_control.shape != raw_tile_control.shape:
+        raise ReconcileError(
+            f"tile front control {tile_front_control.shape} and raw tile control "
+            f"{raw_tile_control.shape} shapes differ"
+        )
+    denominator = np.where(
+        raw_tile_control > 0.0, raw_tile_control, PATTERN_DENOMINATOR_FLOOR_M3HA
+    )
+    scale = tile_front_control / denominator
+    if not np.all(np.isfinite(scale)):
+        raise ReconcileError("the composition pattern holds a non-finite value")
+    return scale, bool(np.any(raw_tile_control <= 0.0))
 
 
 def _composition_source_label(
@@ -461,11 +508,22 @@ def reconcile(
     plan: SpeciesPlan,
     composition: CurveSet,
     control: CurveSet,
+    raw_control: np.ndarray,
     grain: str = DEFAULT_CELL_GRAIN,
 ) -> Reconciliation:
-    """Group contributions into control cells and reconcile each cell."""
+    """Group contributions into control cells and reconcile each cell.
+
+    ``raw_control`` holds the raw RSYC curve of every published control curve,
+    aligned to ``control`` by row, so the pattern of a control cell divides by
+    the raw curve of exactly the model selected as its control.
+    """
     if grain not in CELL_GRAINS:
         raise ReconcileError(f"unknown cell grain {grain!r}")
+    if raw_control.shape != (len(control), CURVE_LENGTH):
+        raise ReconcileError(
+            f"raw control matrix {raw_control.shape} does not match "
+            f"{len(control)} control curves over {CURVE_LENGTH} ages"
+        )
     n_species = contribution_set.n_species
     n_provinces = len(cells.provinces)
 
@@ -517,6 +575,10 @@ def reconcile(
     records: list[ControlCell] = []
     factor_of_cell = np.full(n_cells, np.nan, dtype=np.float64)
     control_curve_of_cell = np.full(n_cells, -1, dtype=np.int32)
+    composition_scale_of_cell = np.full(
+        (n_cells, CURVE_LENGTH), np.nan, dtype=np.float64
+    )
+    pattern_floor_applied_of_cell = np.zeros(n_cells, dtype=bool)
     source_vocabulary = (
         COMPOSITION_SOURCE_ECODISTRICT,
         COMPOSITION_SOURCE_TILE_FALLBACK,
@@ -588,16 +650,6 @@ def reconcile(
             control,
         )
 
-        composition_values: tuple[float, ...] | None = None
-        if composition_area > 0.0:
-            composition_values = tuple(
-                float(
-                    accumulator.composition_sum[position, age_position]
-                    / composition_area
-                )
-                for age_position in range(len(RECONCILIATION_AGES))
-            )
-
         cell_id = (
             f"{tile_id}|{species}"
             if grain == "tile_species"
@@ -648,7 +700,8 @@ def reconcile(
                     control_candidate_ratio_100=0.0,
                     control_curve_index=-1,
                     control_values=None,
-                    composition_values=composition_values,
+                    composed_values=None,
+                    pattern_floor_applied=False,
                     control_factor=None,
                     residuals=None,
                     absolute_residuals=None,
@@ -658,12 +711,29 @@ def reconcile(
             )
             continue
 
+        scale, floor_applied = composition_scale(
+            control.values[choice.curve_index], raw_control[choice.curve_index]
+        )
+        composition_scale_of_cell[position] = scale
+        pattern_floor_applied = floor_applied and composition_area > 0.0
+        pattern_floor_applied_of_cell[position] = pattern_floor_applied
+
         control_values = tuple(
-            float(control.chosen[choice.curve_index, age - FIRST_AGE])
+            float(control.values[choice.curve_index, age - FIRST_AGE])
             for age in RECONCILIATION_AGES
         )
         control_curve_of_cell[position] = choice.curve_index
-        if composition_values is None:
+        composed_values: tuple[float, ...] | None = None
+        if composition_area > 0.0:
+            composed_values = tuple(
+                float(
+                    scale[age - FIRST_AGE]
+                    * accumulator.raw_composition_sum[position, age_position]
+                    / composition_area
+                )
+                for age_position, age in enumerate(RECONCILIATION_AGES)
+            )
+        if composed_values is None:
             factor = 1.0
             residuals: tuple[float, ...] | None = tuple(
                 0.0 for _ in RECONCILIATION_AGES
@@ -675,18 +745,15 @@ def reconcile(
             flag = FLAG_NO_COMPOSITION
         else:
             control_100 = control_values[RECONCILIATION_AGES.index(CONTROL_AGE)]
-            composition_100 = composition_values[
-                RECONCILIATION_AGES.index(CONTROL_AGE)
-            ]
-            if composition_100 <= 0.0:
+            composed_100 = composed_values[RECONCILIATION_AGES.index(CONTROL_AGE)]
+            if composed_100 <= 0.0:
                 raise ReconcileError(
                     f"control cell {fields['cell_id']} has a non-positive "
                     f"composition total at age {CONTROL_AGE}"
                 )
-            factor = control_100 / composition_100
+            factor = control_100 / composed_100
             absolute_residuals = tuple(
-                factor * composition_values[age_position]
-                - control_values[age_position]
+                factor * composed_values[age_position] - control_values[age_position]
                 for age_position in range(len(RECONCILIATION_AGES))
             )
             residuals = tuple(
@@ -719,7 +786,8 @@ def reconcile(
                 control_candidate_ratio_100=choice.candidate_ratio_100,
                 control_curve_index=choice.curve_index,
                 control_values=control_values,
-                composition_values=composition_values,
+                composed_values=composed_values,
+                pattern_floor_applied=pattern_floor_applied,
                 control_factor=factor,
                 residuals=residuals,
                 absolute_residuals=absolute_residuals,
@@ -735,6 +803,8 @@ def reconcile(
         lookup=lookup,
         factor_of_cell=factor_of_cell,
         control_curve_of_cell=control_curve_of_cell,
+        composition_scale_of_cell=composition_scale_of_cell,
+        pattern_floor_applied_of_cell=pattern_floor_applied_of_cell,
         composition_source_code_of_cell=composition_source_code_of_cell,
         composition_source_vocabulary=source_vocabulary,
     )

@@ -2,6 +2,52 @@
 
 ## 2026-12-08
 
+- **P10.1 composition fidelity: true composition layer, re-run estate
+  (2026-12-08; no supply total, no issue close).** Replaced the independently
+  front-ended ecodistrict composition with a composition composed on **raw**
+  curves in `workflows/national/rsyc_block_estate/`, so the front end applies to
+  the control only: `pattern_d(a) = raw_ecodistrict_d(a) / raw_tile_control(a)`
+  and `composed_d(a) = tile_front_control(a) * pattern_d(a)`. `raw_tile_control`
+  is the raw curve of the same model the reconciliation selects as the control,
+  recovered by `model_id` from
+  `data/derived/national/assortments/rsyc_tile_production/rsyc_tile_production_library.csv`
+  (`b1`-`b4` at ages 1-200 with the published RSYC evaluator; the tile front
+  end's own `raw_volume` is not used because 1,159 published control curves
+  carry `raw_precision = accepted_1dp`). The composition layer now reads
+  `raw_volume` from
+  `data/derived/national/rsyc_ecodistrict_front_end_v1/curves.json` and is never
+  front-ended. The factor formula, the tile-fallback path, the fourth
+  control-ladder rung, and the age-150 bound are unchanged; the raw control
+  denominator is guarded to be positive with a documented floor of 1e-6 m3/ha
+  and a `pattern_floor_applied` flag (0 cells triggered on this build). New
+  artifact version `national_rsyc_block_estate_v2` (schema
+  `national-rsyc-block-estate/2`); the v1 artifacts stay in place as the
+  "before" record. **Before/after, grain `tile_species` (n 2,629):** factor min
+  0.1785 -> 0.1797, p10 0.5952 -> 0.5956, median 0.9609 -> 0.9636, p90 1.5016 ->
+  1.2372, max 5.1118 -> 4.1697, cells outside the backbone 0.68-1.23 range 1,026
+  -> 646; relative RMSE 50/150 median 0.104949 -> 0.008378, p90 0.387201 ->
+  0.047378, max 1.184349 -> 0.103188. Grain `tile_province_species` (n 3,496):
+  factor p10 0.5877 -> 0.5979, p90 1.4906 -> 1.2656, outside 1,385 -> 915, RMSE
+  median 0.095064 -> 0.008378. National diagnostic volume 30,094,253,374.79 ->
+  29,416,808,441.45 m3 (73.18 -> 71.53 m3/ha). **Exit criteria: partly met.**
+  The residual criterion is met in substance (0.574% median on the 1,615 control
+  cells whose composition keys are all ecodistrict-level, 87.3% of area, against
+  the backbone 0.6% reference); the factor p10/p90 criterion is **not met
+  nationally** (0.5956 / 1.2372 against 0.84 / 1.08) because 1,014 control cells
+  (12.7% of area) carry an ecoregion/ecoprovince/ecozone fallback composition
+  key whose raw curve sits at a different level from the tile control. No
+  clipping, tuning, or refitting anywhere; all 11 validation checks pass
+  (area conservation, no uncovered area, age-100 residual 2.1e-16, control-cell
+  closure 3.9e-16, factors not clipped or tuned). `volume_published` in the
+  diagnostic volume tables is renamed `row_emitted` with an explicit note that it
+  means "diagnostic row emitted", not "supply published";
+  `supply_total_published` stays `false`. New test module
+  `tests/test_national_block_estate_composition.py` (14 tests). Reports:
+  `notes/reports/p10.1-composition-fidelity.md` and
+  `notes/reports/national-block-estate-v2.md`. #44 stays open pending a
+  maintainer decision on the fallback-key factor gap; no tag, no merge, no issue
+  close.
+
 - **P10 phase activation: national estate to supply grade (2026-12-08; no
   implementation, no supply total).** Activated phase P10 on branch
   `feature/p10-national-estate-supply-grade`, cut from
