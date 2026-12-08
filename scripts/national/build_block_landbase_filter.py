@@ -745,6 +745,21 @@ def build_province_table(
     )
 
 
+def label_reproduced_v2(reproduced: pd.DataFrame) -> pd.DataFrame:
+    """Return the reproduced v2 table with the five evidence labels appended.
+
+    The unlabelled file is the published v2 format and is what the reproduction
+    comparison reads, so the labels are emitted on a copy rather than on it.
+    """
+    return reproduced.assign(
+        model_estimate=True,
+        sensitivity_only=True,
+        national_claim=False,
+        policy_grade=False,
+        supply_total_published=False,
+    )
+
+
 def build_ecoprovince_table(artifact: pd.DataFrame) -> pd.DataFrame:
     """Roll the per-cell eligible area up to province x ecoprovince."""
     grouped = (
@@ -761,6 +776,11 @@ def build_ecoprovince_table(artifact: pd.DataFrame) -> pd.DataFrame:
             coverage_status=("coverage_status", "first"),
             slope_stats_available=("slope_stats_available", "first"),
             legal_thlb=("legal_thlb", "first"),
+            model_estimate=("model_estimate", "first"),
+            sensitivity_only=("sensitivity_only", "first"),
+            national_claim=("national_claim", "first"),
+            policy_grade=("policy_grade", "first"),
+            supply_total_published=("supply_total_published", "first"),
         )
         .reset_index()
     )
@@ -1092,6 +1112,7 @@ def write_outputs(
         "national_block_landbase_by_province.csv",
         "national_block_landbase_by_province_ecoprovince.csv",
         "reproduced_v2_by_ecoprovince.csv",
+        "reproduced_v2_by_ecoprovince_labelled.csv",
         "summary.json",
         "NATIONAL_BLOCK_LANDBASE_REPORT.md",
     ]
@@ -1175,6 +1196,11 @@ def main() -> int:
 
     reproduced_path = out_dir / "reproduced_v2_by_ecoprovince.csv"
     reproduced_v2_ecoprovince.to_csv(reproduced_path, index=False)
+    # The reproduction file is the published v2 format and is compared against
+    # the published table, so it stays byte-identical.  The evidence labels are
+    # emitted on a labelled copy of the same rows instead.
+    labelled_path = out_dir / "reproduced_v2_by_ecoprovince_labelled.csv"
+    label_reproduced_v2(reproduced_v2_ecoprovince).to_csv(labelled_path, index=False)
     reproduced_v2_frame = v3.load_v2_cases(reproduced_path, by_ecoprovince=True)
     slope_shares, _overlay = v3.load_slope_shares(
         args.slope_dir / "slope_operable_overlay.csv"

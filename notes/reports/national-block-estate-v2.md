@@ -1,8 +1,8 @@
 # National block-frame control reconciliation and WS4 estate v2
 
-Generated 2026-12-08T18:52:56.983206+00:00 by `python -m workflows.national.rsyc_block_estate`.
+Generated 2026-12-08T20:44:10.426612+00:00 by `python -m workflows.national.rsyc_block_estate`.
 
-Artifact `national_rsyc_block_estate_v2`, schema `national-rsyc-block-estate/2`, base commit `41a754909bdb7d230243aa38ab0db4311db259c1`.
+Artifact `national_rsyc_block_estate_v2`, schema `national-rsyc-block-estate/2`, base commit `0fa4aa48f188526b0d68f8cb959df6cbaf750224`.
 
 Evidence label: `model_estimate`. This build is **not** a supply estimate, **not** policy grade, and changes no WS4 dataset, chain input, or published artifact.
 
@@ -165,12 +165,12 @@ The `row emitted` column below means **a diagnostic row was emitted for this uni
 | area.contributions_conserve_block_frame_area | PASS | `{"cell_area_ha": 411250630.32, "contribution_area_ha": 411250630.32962996, "difference_ha": 0.009629964828491211, "unresolved_area_ha": 0.0}` |
 | area.no_uncovered_area | PASS | `{"composition_area_ha": 402858508.86967385, "tile_fallback_area_ha": 8392121.459956057, "unresolved_area_ha": 0.0}` |
 | coverage.every_block_has_a_weight_source | PASS | `{"missing": 0}` |
-| coverage.every_block_has_a_composition_source | PASS | `{"empty": 0}` |
+| coverage.every_block_has_a_composition_source | PASS | `{"empty": 0, "none": 0}` |
 | coverage.no_ecodistrict_filled_for_unassigned_cells | PASS | `{"unassigned_cells": 535929}` |
 | coverage.every_cell_has_a_composition_source | PASS | `{"cells_without_any_composition_source": 0}` |
 | reconciliation.age_100_residual_is_zero | PASS | `{"max_abs_relative_residual_100": 2.127440435957595e-16}` |
 | reconciliation.control_cell_total_closes_at_age_100 | PASS | `{"max_relative_gap": 3.888904981880654e-16}` |
-| reconciliation.factors_not_clipped_or_tuned | PASS | `{"backbone_test_range": [0.68, 1.23], "note": "factors are reported as computed; outliers are flagged only"}` |
+| reconciliation.factors_not_clipped_or_tuned | PASS | `{"backbone_test_range": [0.68, 1.23], "by_grain": {"tile_province_species": {"cells_at_a_backbone_bound": 0, "cells_offending": 0, "cells_recomputed": 3496, "clipped_or_tuned": false, "fallback_cells_checked": 21, "max_abs_factor_delta": 0.0, "offending_cell_ids": [], "tolerance": 1e-12}, "tile_species": {"cells_at_a_backbone_bound": 0, "cells_offending": 0, "cells_recomputed": 2629, "clipped_or_tuned": false, "fallback_cells_checked": 11, "max_abs_factor_delta": 0.0, "offending_cell_ids": [], "tolerance": 1e-12}}, "note": "factors are reported as computed; outliers are flagged only"}` |
 
 Validation passed: **True**.
 
@@ -194,4 +194,6 @@ Validation passed: **True**.
 - `/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/national/rsyc_block_estate_v2/REPORT.md` (report)
 - `/tmp/opencode/p10-v1/notes/reports/national-block-estate-v2.md` (durable_report)
 
-Runtime: 89.9 s.
+Every emitted table carries `model_estimate = true`, `sensitivity_only = true`, `national_claim = false`, `policy_grade = false` and `supply_total_published = false`, including `factors.csv`, `estate_blocks.parquet` and `estate_summary.csv`.
+
+Runtime: 65.2 s.

@@ -1,4 +1,4 @@
-"""National RSYC block-frame control reconciliation and diagnostic estate (v1)."""
+"""National RSYC block-frame control reconciliation and diagnostic estate (v2)."""
 
 from .artifacts import factors_frame, write_artifacts
 from .build import ARTIFACT, SCHEMA_VERSION, BuildConfig, BuildError, build_dataset

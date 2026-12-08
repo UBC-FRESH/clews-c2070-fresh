@@ -90,6 +90,7 @@ PROVENANCE_FRAME_COLUMNS: tuple[str, ...] = (
     "weight_source",
     "area_basis",
     "benchmark_status",
+    "pattern_floor_applied",
 )
 
 CAVEATS: tuple[str, ...] = (
@@ -392,6 +393,7 @@ def assemble_estate(
     frag_pair = pair_id[keep]
     frag_age = cell_age[keep]
     frag_block = cell_block[frag_cell]
+    blank_cells_in_harvest_unit = int(np.count_nonzero(cell_blank[frag_cell]))
 
     block_eligible_area = np.bincount(
         frag_block, weights=frag_area, minlength=blocks.n_blocks
@@ -464,6 +466,7 @@ def assemble_estate(
         order=order,
         eligible_blocks=eligible_blocks,
         block_eligible_area=block_eligible_area,
+        blank_cells_in_harvest_unit=blank_cells_in_harvest_unit,
     )
     landbase_weight_source = str(case_rows["weight_source"].mode().iloc[0])
     return AssembledEstate(
@@ -529,6 +532,7 @@ def _coverage_summary(
     order: np.ndarray,
     eligible_blocks: np.ndarray,
     block_eligible_area: np.ndarray,
+    blank_cells_in_harvest_unit: int,
 ) -> dict[str, Any]:
     """Return the land-base coverage and area-conservation summary."""
     status = case_rows["coverage_status"].astype(str)
@@ -573,6 +577,7 @@ def _coverage_summary(
         ),
         "cells": len(case_rows),
         "cells_blank_eligible": int(cell_blank.sum()),
+        "blank_cells_in_harvest_unit": int(blank_cells_in_harvest_unit),
         "blank_eligible_frame_area_ha": float(
             case_rows.loc[case_rows["eligible_area_ha"].isna(), "frame_area_ha"].sum()
         ),
@@ -640,6 +645,55 @@ def run_level(
     }
     run["checks"] = _level_checks(run)
     return run
+
+
+def _shortfall_check(
+    result: base.SelectionResult, province_period: pd.DataFrame
+) -> dict[str, Any]:
+    """Return the evidence that every province with a gap has a shortfall row.
+
+    A shortfall is recorded by the scheduler whenever a province ends a period
+    below its target, so a province-period that ends below target and carries no
+    shortfall row means the gap was dropped.  An empty shortfall frame is only
+    acceptable when no province-period ended below target.
+    """
+    shortfalls = result.shortfalls
+    recorded: set[tuple[str, int]] = set()
+    if not shortfalls.empty:
+        provincial = shortfalls[
+            shortfalls["province"].astype(str) != core.NATIONAL_LABEL
+        ]
+        recorded = {
+            (str(province), int(period))
+            for province, period in zip(
+                provincial["province"], provincial["period"], strict=True
+            )
+        }
+    achieved = province_period["achieved_m3"].to_numpy(dtype=np.float64)
+    target = province_period["target_m3"].to_numpy(dtype=np.float64)
+    gap_mask = achieved + base.PROVINCE_TARGET_TOLERANCE_M3 < target
+    gaps = {
+        (str(province), int(period))
+        for province, period in zip(
+            province_period.loc[gap_mask, "province"],
+            province_period.loc[gap_mask, "period"],
+            strict=True,
+        )
+    }
+    unrecorded = sorted(gaps - recorded)
+    return {
+        "shortfall_rows": len(shortfalls),
+        "provinces": (
+            sorted({str(value) for value in shortfalls["province"]})
+            if not shortfalls.empty
+            else []
+        ),
+        "province_period_gaps": len(gaps),
+        "unrecorded_gap_province_periods": [
+            f"{province}:{period}" for province, period in unrecorded
+        ],
+        "pass": not unrecorded,
+    }
 
 
 def _level_checks(run: dict[str, Any]) -> dict[str, Any]:
@@ -742,14 +796,7 @@ def _level_checks(run: dict[str, Any]) -> dict[str, Any]:
             "pass": len(ledger)
             == int(ledger.drop_duplicates(["block_id", "period"]).shape[0]),
         },
-        "shortfall_recorded_per_province": {
-            "shortfall_rows": len(result.shortfalls),
-            "provinces": sorted(set(result.shortfalls["province"].astype(str))),
-            "pass": bool(
-                result.shortfalls["shortfall_m3"].to_numpy(dtype=np.float64).min()
-                >= 0.0
-            ),
-        },
+        "shortfall_recorded_per_province": _shortfall_check(result, province_period),
     }
 
 
@@ -821,6 +868,7 @@ def level_summary(assembled: AssembledEstate, run: dict[str, Any]) -> dict[str, 
             "age_above_operational_range_events": int(
                 ledger["age_above_operational_range"].sum()
             ),
+            "pattern_floor_applied_events": int(ledger["pattern_floor_applied"].sum()),
         },
         "rotation": {
             "eligible_blocks": len(rotations),
@@ -1113,6 +1161,10 @@ def render_report(summary: dict[str, Any]) -> str:
             f"{selection['rotation_cap_applied_events']:,} |"
         )
         lines.append(
+            f"| pattern floor applied (events) | "
+            f"{selection['pattern_floor_applied_events']:,} |"
+        )
+        lines.append(
             f"| used rotation range (years) | {rotation['used_min_years']}-"
             f"{rotation['used_max_years']} |"
         )
@@ -1264,7 +1316,7 @@ def main(argv: list[str] | None = None) -> int:
 
     cases: list[dict[str, Any]] = []
     levels: list[dict[str, Any]] = []
-    run_paths: dict[str, dict[str, str]] = {}
+    pending_writes: list[tuple[str, Path, dict[str, Any]]] = []
     validation: dict[str, Any] = {}
 
     for screen_case in args.screen_cases:
@@ -1321,7 +1373,12 @@ def main(argv: list[str] | None = None) -> int:
             "blank_eligible_frame_area_ha": assembled.coverage[
                 "blank_eligible_frame_area_ha"
             ],
-            "pass": True,
+            "blank_cells_checked": assembled.coverage["cells_blank_eligible"],
+            "harvest_fragments_checked": assembled.coverage["fragments"],
+            "blank_cells_in_harvest_unit": assembled.coverage[
+                "blank_cells_in_harvest_unit"
+            ],
+            "pass": assembled.coverage["blank_cells_in_harvest_unit"] == 0,
         }
         validation[f"{screen_case}_estate_reconstruction"] = {
             **assembled.reconstruction,
@@ -1340,7 +1397,7 @@ def main(argv: list[str] | None = None) -> int:
                 assembled, spec, shares=shares, target_annual_m3=target_annual
             )
             level_dir = out_dir / f"{screen_case}_{spec.key}"
-            run_paths[f"{screen_case}_{spec.key}"] = write_run_outputs(level_dir, run)
+            pending_writes.append((f"{screen_case}_{spec.key}", level_dir, run))
             summary = level_summary(assembled, run)
             levels.append(summary)
             for name, check in run["checks"].items():
@@ -1364,6 +1421,14 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(_jsonable(validation), indent=2), file=sys.stderr)
         print(f"validation failed: {failed}", file=sys.stderr)
         return 1
+
+    # Every artifact is written only after the gate, so a failed build leaves no
+    # apparently-complete output behind.
+    run_paths = {
+        name: write_run_outputs(level_dir, run)
+        for name, level_dir, run in pending_writes
+    }
+    pending_writes.clear()
 
     summary = {
         "artifact": ARTIFACT,

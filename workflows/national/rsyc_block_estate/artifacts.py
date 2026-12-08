@@ -11,6 +11,13 @@ import numpy as np
 import pandas as pd
 
 from .build import BuildConfig
+from .estate import (
+    MODEL_ESTIMATE,
+    NATIONAL_CLAIM,
+    POLICY_GRADE,
+    SENSITIVITY_ONLY,
+    SUPPLY_TOTAL_PUBLISHED,
+)
 from .inputs import RECONCILIATION_AGES
 from .reconcile import ControlCell, Reconciliation
 
@@ -95,6 +102,11 @@ def _factor_row(cell: ControlCell) -> dict[str, Any]:
     row["control_factor"] = cell.control_factor
     row["residual_rmse_50_150"] = cell.residual_rmse_50_150
     row["factor_flag"] = cell.factor_flag
+    row["model_estimate"] = MODEL_ESTIMATE
+    row["sensitivity_only"] = SENSITIVITY_ONLY
+    row["national_claim"] = NATIONAL_CLAIM
+    row["policy_grade"] = POLICY_GRADE
+    row["supply_total_published"] = SUPPLY_TOTAL_PUBLISHED
     return row
 
 

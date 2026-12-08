@@ -239,11 +239,14 @@ class TileProductionLibrary:
     raw_by_model: dict[str, np.ndarray]  # model_id -> (CURVE_LENGTH,) float64
 
     def raw(self, model_id: str) -> np.ndarray:
-        """Return the raw curve of one model evaluated at ages 1-200."""
+        """Return the raw curve of one model evaluated at ages 1-200.
+
+        A copy is returned so a caller can never mutate the parsed library.
+        """
         curve = self.raw_by_model.get(model_id)
         if curve is None:
             raise InputError(f"tile production library has no model {model_id!r}")
-        return curve
+        return curve.copy()
 
 
 @dataclass(frozen=True)

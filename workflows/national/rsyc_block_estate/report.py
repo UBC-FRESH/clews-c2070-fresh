@@ -196,8 +196,10 @@ def render_report(summary: dict[str, Any]) -> str:
             "strata below separate those two regimes; they are a diagnostic "
             "only and never change a factor."),
             "",
-            "| stratum | cells | area (ha) | min | p10 | median | p90 | max | "
-            "outside 0.68-1.23 |",
+            (
+                "| stratum | cells | area (ha) | min | p10 | median | p90 | max | "
+                "outside 0.68-1.23 |"
+            ),
             "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
         ]
     )
@@ -415,7 +417,21 @@ def render_report(summary: dict[str, Any]) -> str:
     )
     for name, path in summary.get("outputs", {}).items():
         lines.append(f"- `{path}` ({name})")
-    lines.extend(["", f"Runtime: {summary['runtime_seconds']:.1f} s.", ""])
+    lines.extend(
+        [
+            "",
+            (
+                "Every emitted table carries `model_estimate = true`, "
+                "`sensitivity_only = true`, `national_claim = false`, "
+                "`policy_grade = false` and `supply_total_published = false`, "
+                "including `factors.csv`, `estate_blocks.parquet` and "
+                "`estate_summary.csv`."
+            ),
+            "",
+            f"Runtime: {summary['runtime_seconds']:.1f} s.",
+            "",
+        ]
+    )
     return "\n".join(lines)
 
 

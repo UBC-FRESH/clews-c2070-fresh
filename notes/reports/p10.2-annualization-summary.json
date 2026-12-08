@@ -1,10 +1,10 @@
 {
   "artifact": "p10_block_estate_annualization",
   "artifact_version": "1.0.0",
-  "generated_utc": "2026-12-08T20:19:42+00:00",
-  "git_commit": "309c71608a19fc0a913db7f9f716ab8e64f4fad2",
-  "command": "scripts/national/build_p10_annualization.py --data-root /srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data --screen-cases v3_core30 v2_core30 --levels 100m 119m 150m",
-  "runtime_seconds": 323.52566742897034,
+  "generated_utc": "2026-12-08T20:54:08+00:00",
+  "git_commit": "0fa4aa48f188526b0d68f8cb959df6cbaf750224",
+  "command": "scripts/national/build_p10_annualization.py --data-root /srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data --screen-cases v3_core30 v2_core30",
+  "runtime_seconds": 303.7320022583008,
   "evidence_label": "model_estimate",
   "screen_cases": [
     "v3_core30",
@@ -67,7 +67,8 @@
         ],
         "rotation_floor_applied_events": 0,
         "rotation_cap_applied_events": 0,
-        "age_above_operational_range_events": 66982
+        "age_above_operational_range_events": 66982,
+        "pattern_floor_applied_events": 0
       },
       "rotation": {
         "eligible_blocks": 734008,
@@ -150,6 +151,8 @@
             "QC",
             "SK"
           ],
+          "province_period_gaps": 51,
+          "unrecorded_gap_province_periods": [],
           "pass": true
         }
       },
@@ -632,7 +635,8 @@
         ],
         "rotation_floor_applied_events": 0,
         "rotation_cap_applied_events": 0,
-        "age_above_operational_range_events": 67043
+        "age_above_operational_range_events": 67043,
+        "pattern_floor_applied_events": 0
       },
       "rotation": {
         "eligible_blocks": 734008,
@@ -715,6 +719,8 @@
             "QC",
             "SK"
           ],
+          "province_period_gaps": 60,
+          "unrecorded_gap_province_periods": [],
           "pass": true
         }
       },
@@ -1197,7 +1203,8 @@
         ],
         "rotation_floor_applied_events": 0,
         "rotation_cap_applied_events": 0,
-        "age_above_operational_range_events": 67128
+        "age_above_operational_range_events": 67128,
+        "pattern_floor_applied_events": 0
       },
       "rotation": {
         "eligible_blocks": 734008,
@@ -1280,6 +1287,8 @@
             "QC",
             "SK"
           ],
+          "province_period_gaps": 69,
+          "unrecorded_gap_province_periods": [],
           "pass": true
         }
       },
@@ -1762,7 +1771,8 @@
         ],
         "rotation_floor_applied_events": 0,
         "rotation_cap_applied_events": 0,
-        "age_above_operational_range_events": 66982
+        "age_above_operational_range_events": 66982,
+        "pattern_floor_applied_events": 0
       },
       "rotation": {
         "eligible_blocks": 734008,
@@ -1845,6 +1855,8 @@
             "QC",
             "SK"
           ],
+          "province_period_gaps": 51,
+          "unrecorded_gap_province_periods": [],
           "pass": true
         }
       },
@@ -2327,7 +2339,8 @@
         ],
         "rotation_floor_applied_events": 0,
         "rotation_cap_applied_events": 0,
-        "age_above_operational_range_events": 67043
+        "age_above_operational_range_events": 67043,
+        "pattern_floor_applied_events": 0
       },
       "rotation": {
         "eligible_blocks": 734008,
@@ -2410,6 +2423,8 @@
             "QC",
             "SK"
           ],
+          "province_period_gaps": 60,
+          "unrecorded_gap_province_periods": [],
           "pass": true
         }
       },
@@ -2892,7 +2907,8 @@
         ],
         "rotation_floor_applied_events": 0,
         "rotation_cap_applied_events": 0,
-        "age_above_operational_range_events": 67128
+        "age_above_operational_range_events": 67128,
+        "pattern_floor_applied_events": 0
       },
       "rotation": {
         "eligible_blocks": 734008,
@@ -2975,6 +2991,8 @@
             "QC",
             "SK"
           ],
+          "province_period_gaps": 69,
+          "unrecorded_gap_province_periods": [],
           "pass": true
         }
       },
@@ -3416,6 +3434,7 @@
         "max_block_fragment_area_gap_ha": 0.0,
         "cells": 6807192,
         "cells_blank_eligible": 627161,
+        "blank_cells_in_harvest_unit": 0,
         "blank_eligible_frame_area_ha": 9591992.64,
         "cells_by_coverage_status": {
           "tenure_covered": 4419426,
@@ -3568,6 +3587,7 @@
         "max_block_fragment_area_gap_ha": 0.0,
         "cells": 6807192,
         "cells_blank_eligible": 627161,
+        "blank_cells_in_harvest_unit": 0,
         "blank_eligible_frame_area_ha": 9591992.64,
         "cells_by_coverage_status": {
           "tenure_covered": 4419426,
@@ -3753,6 +3773,9 @@
     "v3_core30_blank_eligible_area_never_harvested": {
       "cells_blank_eligible": 627161,
       "blank_eligible_frame_area_ha": 9591992.64,
+      "blank_cells_checked": 627161,
+      "harvest_fragments_checked": 13779400,
+      "blank_cells_in_harvest_unit": 0,
       "pass": true
     },
     "v3_core30_estate_reconstruction": {
@@ -3822,6 +3845,8 @@
         "QC",
         "SK"
       ],
+      "province_period_gaps": 51,
+      "unrecorded_gap_province_periods": [],
       "pass": true
     },
     "v3_core30_119m_schedule_reconciles_with_replay": {
@@ -3884,6 +3909,8 @@
         "QC",
         "SK"
       ],
+      "province_period_gaps": 60,
+      "unrecorded_gap_province_periods": [],
       "pass": true
     },
     "v3_core30_150m_schedule_reconciles_with_replay": {
@@ -3946,6 +3973,8 @@
         "QC",
         "SK"
       ],
+      "province_period_gaps": 69,
+      "unrecorded_gap_province_periods": [],
       "pass": true
     },
     "v2_core30_area_conserved_against_landbase": {
@@ -3962,6 +3991,9 @@
     "v2_core30_blank_eligible_area_never_harvested": {
       "cells_blank_eligible": 627161,
       "blank_eligible_frame_area_ha": 9591992.64,
+      "blank_cells_checked": 627161,
+      "harvest_fragments_checked": 13779400,
+      "blank_cells_in_harvest_unit": 0,
       "pass": true
     },
     "v2_core30_estate_reconstruction": {
@@ -4031,6 +4063,8 @@
         "QC",
         "SK"
       ],
+      "province_period_gaps": 51,
+      "unrecorded_gap_province_periods": [],
       "pass": true
     },
     "v2_core30_119m_schedule_reconciles_with_replay": {
@@ -4093,6 +4127,8 @@
         "QC",
         "SK"
       ],
+      "province_period_gaps": 60,
+      "unrecorded_gap_province_periods": [],
       "pass": true
     },
     "v2_core30_150m_schedule_reconciles_with_replay": {
@@ -4155,6 +4191,8 @@
         "QC",
         "SK"
       ],
+      "province_period_gaps": 69,
+      "unrecorded_gap_province_periods": [],
       "pass": true
     }
   },

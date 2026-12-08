@@ -88,14 +88,6 @@ PROVENANCE_COLUMNS: tuple[str, ...] = (
     "benchmark_status",
 )
 
-ROTATION_COLUMNS: tuple[str, ...] = (
-    "rotation_raw_years",
-    "rotation_years",
-    "rotation_out_of_range",
-    "rotation_floor_applied",
-    "rotation_cap_applied",
-)
-
 
 class AnnualizationError(ValueError):
     """Raised when the annualization cannot be built as specified."""
@@ -932,6 +924,48 @@ def build_shortfall_frame(
     return frame
 
 
+def _merge_replay(
+    scheduler_rows: pd.DataFrame,
+    replay_rows: pd.DataFrame,
+    keys: Sequence[str],
+    label: str,
+) -> pd.DataFrame:
+    """Return an outer merge of scheduler rows and replay rows, fully checked.
+
+    An inner join silently drops a scheduler row the replay does not cover and a
+    replay row the scheduler does not report; a left join silently drops the
+    latter.  The merge is therefore outer and every unmatched row is asserted:
+    a replay row with no scheduler row is always a defect, and a scheduler row
+    with no replay row is only legitimate when the scheduler achieved nothing
+    in that group.
+    """
+    merged = scheduler_rows.merge(
+        replay_rows,
+        on=list(keys),
+        how="outer",
+        validate="one_to_one",
+        indicator=True,
+    )
+    unmatched = merged[merged["_merge"] != "both"]
+    replay_only = unmatched[unmatched["_merge"] == "right_only"]
+    if not replay_only.empty:
+        raise AnnualizationError(
+            f"{label}: {len(replay_only)} replay row(s) have no scheduler row"
+        )
+    scheduler_only = unmatched[unmatched["_merge"] == "left_only"]
+    if not scheduler_only.empty:
+        achieved = scheduler_only["achieved_m3"].to_numpy(dtype=np.float64)
+        if np.any(achieved > 0.0):
+            raise AnnualizationError(
+                f"{label}: {len(scheduler_only)} scheduler row(s) carrying a "
+                "positive achieved volume are missing from the replay"
+            )
+    merged = merged.drop(columns="_merge")
+    for column in ("replay_m3", "replay_area_ha"):
+        merged[column] = merged[column].fillna(0.0)
+    return merged
+
+
 def validate_replay_aggregates(
     result: base.SelectionResult,
     ledger: pd.DataFrame,
@@ -943,7 +977,7 @@ def validate_replay_aggregates(
     period_replay = replay.groupby("period", as_index=False).agg(
         replay_m3=("replay_volume_m3", "sum"), replay_area_ha=("area_ha", "sum")
     )
-    merged = result.period_rows.merge(period_replay, on="period", validate="one_to_one")
+    merged = _merge_replay(result.period_rows, period_replay, ["period"], "period rows")
     period_delta = np.abs(merged["replay_m3"] - merged["achieved_m3"])
     period_allowed = tolerance_m3_per_ha * np.maximum(merged["replay_area_ha"], 1.0)
     if bool((period_delta > period_allowed).any()):
@@ -956,9 +990,12 @@ def validate_replay_aggregates(
     province_replay = replay.groupby(["period", "province"], as_index=False).agg(
         replay_m3=("replay_volume_m3", "sum"), replay_area_ha=("area_ha", "sum")
     )
-    province_merged = result.province_period_rows.merge(
-        province_replay, on=["period", "province"], how="left", validate="one_to_one"
-    ).fillna(0.0)
+    province_merged = _merge_replay(
+        result.province_period_rows,
+        province_replay,
+        ["period", "province"],
+        "province period rows",
+    )
     province_delta = np.abs(
         province_merged["replay_m3"] - province_merged["achieved_m3"]
     )

@@ -73,6 +73,15 @@ def main(argv: list[str] | None = None) -> int:
     config = _config(args)
     result = build_dataset(config)
     summary = result["summary"]
+    if not summary["validation"]["passed"]:
+        for check in summary["validation"]["checks"]:
+            if not check["passed"]:
+                print(
+                    f"ERROR: validation check {check['check']} failed: "
+                    f"{check['detail']}",
+                    file=sys.stderr,
+                )
+        return 1
     paths = write_artifacts(config, result, render_report)
 
     counts = summary["counts"]
@@ -88,13 +97,4 @@ def main(argv: list[str] | None = None) -> int:
     print("control cells:", factors["control_cells"])
     print("factor distribution:", factors["factor_distribution"])
     print("outputs:", paths)
-    if not summary["validation"]["passed"]:
-        for check in summary["validation"]["checks"]:
-            if not check["passed"]:
-                print(
-                    f"ERROR: validation check {check['check']} failed: "
-                    f"{check['detail']}",
-                    file=sys.stderr,
-                )
-        return 1
     return 0

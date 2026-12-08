@@ -13,7 +13,11 @@ import pandas as pd
 import pytest
 
 from workflows.national.rsyc_block_estate import annualization as core
-from workflows.national.rsyc_block_estate.inputs import CURVE_LENGTH, FIRST_AGE
+from workflows.national.rsyc_block_estate.inputs import (
+    CURVE_LENGTH,
+    FIRST_AGE,
+    OPERATIONAL_MAX_AGE,
+)
 
 AGES = np.arange(FIRST_AGE, FIRST_AGE + CURVE_LENGTH, dtype=np.float64)
 
@@ -24,16 +28,18 @@ def _curve(peak_age: float, width: float = 60.0, scale: float = 20.0) -> np.ndar
 
 
 def _composed_curves(peaks: tuple[float, ...]) -> core.ComposedCurves:
+    """Return composed curves built by the production ``compose_curves``."""
     published = np.stack([_curve(peak) for peak in peaks])
-    operational = np.zeros((len(peaks), core.CURVE_AGE_MAX + 1), dtype=np.float64)
-    ages = np.arange(1, core.CURVE_AGE_MAX + 1, dtype=np.int64)
-    operational[:, 1:] = published[:, np.minimum(ages, 150) - FIRST_AGE]
-    keys = np.stack(
-        [np.arange(len(peaks), dtype=np.int64), np.zeros(len(peaks), dtype=np.int64)],
-        axis=1,
-    )
-    return core.ComposedCurves(
-        keys=keys, operational=operational, published=published
+    return core.compose_curves(
+        composition_values=published,
+        control_values=np.ones((1, CURVE_LENGTH)),
+        factor_of_cell=np.ones(len(peaks), dtype=np.float64),
+        composition_scale_of_cell=np.ones((len(peaks), CURVE_LENGTH)),
+        control_curve_of_cell=np.zeros(len(peaks), dtype=np.int64),
+        keys=np.stack(
+            [np.arange(len(peaks), dtype=np.int64), np.zeros(len(peaks), dtype=np.int64)],
+            axis=1,
+        ),
     )
 
 
@@ -201,10 +207,27 @@ def test_compose_curves_uses_the_control_curve_for_a_tile_fallback() -> None:
 
 
 def test_compose_curves_holds_the_operational_bound_and_zeroes_age_zero() -> None:
-    curves = _composed_curves((25.0,))
+    composition = np.stack([_curve(25.0)])
+    curves = core.compose_curves(
+        composition_values=composition,
+        control_values=np.ones((1, CURVE_LENGTH)),
+        factor_of_cell=np.array([1.0]),
+        composition_scale_of_cell=np.ones((1, CURVE_LENGTH)),
+        control_curve_of_cell=np.array([0]),
+        keys=np.array([[0, 0]], dtype=np.int64),
+    )
+    assert curves.operational.shape == (1, core.CURVE_AGE_MAX + 1)
+    # Age zero is never read by the scheduler and stays zero.
     assert curves.operational[0, 0] == 0.0
-    assert curves.operational[0, 150] == pytest.approx(curves.published[0, 149])
-    assert np.allclose(curves.operational[0, 151:], curves.published[0, 149])
+    assert curves.operational[0, FIRST_AGE] == pytest.approx(composition[0, 0])
+    bound = OPERATIONAL_MAX_AGE - FIRST_AGE
+    assert curves.operational[0, OPERATIONAL_MAX_AGE] == pytest.approx(
+        curves.published[0, bound]
+    )
+    assert np.allclose(
+        curves.operational[0, OPERATIONAL_MAX_AGE + 1 :], curves.published[0, bound]
+    )
+    assert np.allclose(curves.published[0], composition[0])
 
 
 def test_compose_curves_rejects_a_missing_control_factor() -> None:
@@ -362,7 +385,29 @@ def test_schedule_records_a_shortfall_and_never_falls_back_across_provinces() ->
     assert not shortfalls.empty
     assert set(shortfalls["province"].astype(str)) - {core.NATIONAL_LABEL}
     assert (shortfalls["shortfall_m3"].to_numpy(dtype=np.float64) > 0.0).all()
-    assert result.diagnostics["national_fallback"] is False
+
+    # Every scheduled province volume is the sum of that province's own blocks,
+    # recomputed here from the ledger rather than read back from the scheduler.
+    scheduled = result.province_period_rows.set_index(["period", "province"])[
+        "achieved_m3"
+    ]
+    own = (
+        ledger.groupby(["period", "province"])["volume_m3"]
+        .sum()
+        .reindex(scheduled.index, fill_value=0.0)
+    )
+    assert float(own.sum()) > 0.0
+    assert np.allclose(
+        scheduled.to_numpy(dtype=np.float64),
+        own.to_numpy(dtype=np.float64),
+        rtol=0.0,
+        atol=1e-6,
+    )
+    # No province carries a scheduled volume without blocks of its own, and no
+    # province carrying blocks is reported as having harvested nothing.
+    assert set(own.index.get_level_values(1)[own.to_numpy() > 0.0]) == set(
+        ledger["province"].astype(str)
+    )
 
     max_block = (
         ledger.groupby(["period", "province"], as_index=False)["volume_m3"]

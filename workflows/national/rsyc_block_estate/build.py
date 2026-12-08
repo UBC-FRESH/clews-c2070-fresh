@@ -32,6 +32,7 @@ from .contributions import (
     unresolved_fallback_area,
 )
 from .estate import (
+    COMPOSITION_SOURCE_MIXED,
     build_block_frame,
     build_estate_volumes,
     build_summary_frame,
@@ -56,6 +57,7 @@ from .reconcile import (
     BACKBONE_TEST_P90,
     BACKBONE_TEST_RANGE,
     CELL_GRAINS,
+    COMPOSITION_SOURCE_NONE,
     DEFAULT_CELL_GRAIN,
     PATTERN_DENOMINATOR_FLOOR_M3HA,
     ControlCell,
@@ -83,6 +85,17 @@ AREA_TOLERANCE_HA = 1e-3
 AREA_RELATIVE_TOLERANCE = 1e-9
 RESIDUAL_TOLERANCE = 1e-9
 BLOCK_FRAME_AREA_HA = 411250630.32
+
+# A recomputed control factor must reproduce the published one to this absolute
+# tolerance; anything larger is evidence that a factor was post-processed.
+FACTOR_RECOMPUTE_TOLERANCE = 1e-12
+
+# The composition sources that mean "this block carries a composition".
+COMPOSITION_SOURCES: tuple[str, ...] = (
+    COMPOSITION_SOURCE_ECODISTRICT,
+    COMPOSITION_SOURCE_TILE_FALLBACK,
+    COMPOSITION_SOURCE_MIXED,
+)
 
 
 class BuildError(ValueError):
@@ -141,6 +154,51 @@ def _composition_level_strata(
     }
 
 
+def _factor_integrity(cells: tuple[ControlCell, ...]) -> dict[str, Any]:
+    """Return the evidence that no published factor was clipped or tuned.
+
+    Every factor is recomputed from the cell's own control and composed values
+    at the reconciliation age and compared with the published scalar, and every
+    factor is checked against the backbone test range, which is a reporting
+    reference and never a clip.  A cell with no composition must carry a factor
+    of exactly one, because it takes the tile control curve as its composition.
+    """
+    position = RECONCILIATION_AGES.index(CONTROL_AGE)
+    low, high = BACKBONE_TEST_RANGE
+    recomputed = 0
+    fallback_cells = 0
+    worst_delta = 0.0
+    at_bound = 0
+    offenders: list[str] = []
+    for cell in cells:
+        factor = cell.control_factor
+        if factor is None or cell.control_values is None:
+            continue
+        if cell.composed_values is None:
+            fallback_cells += 1
+            if factor != 1.0:
+                offenders.append(cell.cell_id)
+            continue
+        expected = cell.control_values[position] / cell.composed_values[position]
+        recomputed += 1
+        delta = abs(factor - expected)
+        worst_delta = max(worst_delta, delta)
+        if delta > FACTOR_RECOMPUTE_TOLERANCE or factor in (low, high):
+            offenders.append(cell.cell_id)
+        if factor in (low, high):
+            at_bound += 1
+    return {
+        "cells_recomputed": recomputed,
+        "fallback_cells_checked": fallback_cells,
+        "max_abs_factor_delta": worst_delta,
+        "tolerance": FACTOR_RECOMPUTE_TOLERANCE,
+        "cells_at_a_backbone_bound": at_bound,
+        "cells_offending": len(offenders),
+        "offending_cell_ids": offenders[:20],
+        "clipped_or_tuned": bool(offenders),
+    }
+
+
 def _factor_summary(cells: tuple[ControlCell, ...]) -> dict[str, Any]:
     factors = [
         cell.control_factor
@@ -156,6 +214,7 @@ def _factor_summary(cells: tuple[ControlCell, ...]) -> dict[str, Any]:
         cell for cell in cells if cell.factor_flag == "above_backbone_test_range"
     ]
     floored = [cell for cell in cells if cell.pattern_floor_applied]
+    integrity = _factor_integrity(cells)
     return {
         "control_cells": len(cells),
         "reconciled_cells": len(factors),
@@ -190,7 +249,8 @@ def _factor_summary(cells: tuple[ControlCell, ...]) -> dict[str, Any]:
         "backbone_test_p10": BACKBONE_TEST_P10,
         "backbone_test_median": BACKBONE_TEST_MEDIAN,
         "backbone_test_p90": BACKBONE_TEST_P90,
-        "factor_clipped_or_tuned": False,
+        "factor_clipped_or_tuned": integrity["clipped_or_tuned"],
+        "factor_integrity": integrity,
         "pattern_floor_applied_cells": len(floored),
         "pattern_floor_applied_cell_ids": [cell.cell_id for cell in floored],
         "pattern_denominator_floor_m3ha": PATTERN_DENOMINATOR_FLOOR_M3HA,
@@ -323,6 +383,10 @@ def build_dataset(config: BuildConfig) -> dict[str, Any]:
 
     reconciliation_residual = _control_cell_age100_residual(primary)
     closure_residual = _reconciliation_closure(primary)
+    factor_integrity = {
+        grain: _factor_integrity(reconciliation.cells)
+        for grain, reconciliation in reconciliations.items()
+    }
     checks = [
         _check(
             "area.cell_area_matches_block_frame_reference",
@@ -373,11 +437,14 @@ def build_dataset(config: BuildConfig) -> dict[str, Any]:
         ),
         _check(
             "coverage.every_block_has_a_composition_source",
-            bool(block_frame_out["composition_source"].ne("").all()),
+            bool(block_frame_out["composition_source"].isin(COMPOSITION_SOURCES).all()),
             {
                 "empty": int(
-                    block_frame_out["composition_source"].eq("").sum()
-                )
+                    (~block_frame_out["composition_source"].isin(COMPOSITION_SOURCES)).sum()
+                ),
+                "none": int(
+                    block_frame_out["composition_source"].eq(COMPOSITION_SOURCE_NONE).sum()
+                ),
             },
         ),
         _check(
@@ -424,10 +491,13 @@ def build_dataset(config: BuildConfig) -> dict[str, Any]:
         ),
         _check(
             "reconciliation.factors_not_clipped_or_tuned",
-            True,
+            not any(
+                item["clipped_or_tuned"] for item in factor_integrity.values()
+            ),
             {
                 "backbone_test_range": list(BACKBONE_TEST_RANGE),
                 "note": "factors are reported as computed; outliers are flagged only",
+                "by_grain": factor_integrity,
             },
         ),
     ]

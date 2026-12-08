@@ -333,3 +333,44 @@ def test_province_table_flags_uncovered_jurisdictions() -> None:
     assert uncovered["eligible_area_ha"].isna().all()
     assert uncovered["delta_vs_published_ha"].isna().all()
     assert (table["legal_thlb"] == False).all()
+
+
+def test_ecoprovince_table_carries_the_evidence_labels() -> None:
+    artifact = landbase.build_cell_artifact(_resolved())
+
+    table = landbase.build_ecoprovince_table(artifact)
+
+    assert not table.empty
+    assert table["model_estimate"].all()
+    assert table["sensitivity_only"].all()
+    assert not table["national_claim"].any()
+    assert not table["policy_grade"].any()
+    assert not table["supply_total_published"].any()
+    assert not table["legal_thlb"].any()
+    assert table["eligible_area_ha"].notna().any()
+
+
+def test_reproduced_v2_labels_are_emitted_on_a_copy_not_on_the_reproduction() -> None:
+    reproduced = pd.DataFrame(
+        {
+            "province": ["AA", "BB"],
+            "ecoprovince": ["E1", "E2"],
+            "ecoprovince_id": [1.0, 2.0],
+            "screen_case": ["screen_core30", "screen_core30"],
+            "operable_proxy_ha": [10.0, np.nan],
+            "coverage_available": [True, False],
+            "scanfi_forest_ha": [20.0, 30.0],
+        }
+    )
+    columns = list(reproduced.columns)
+
+    labelled = landbase.label_reproduced_v2(reproduced)
+
+    assert list(reproduced.columns) == columns
+    assert list(labelled.columns)[: len(columns)] == columns
+    assert labelled["model_estimate"].all()
+    assert labelled["sensitivity_only"].all()
+    assert not labelled["national_claim"].any()
+    assert not labelled["policy_grade"].any()
+    assert not labelled["supply_total_published"].any()
+    assert labelled["operable_proxy_ha"].equals(reproduced["operable_proxy_ha"])

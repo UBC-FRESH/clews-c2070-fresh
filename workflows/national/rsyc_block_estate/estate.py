@@ -31,7 +31,13 @@ from .inputs import (
     BlockFrameCells,
     CurveSet,
 )
-from .reconcile import AREA_BASIS, SOURCE_MISSING, Reconciliation, composite_key
+from .reconcile import (
+    AREA_BASIS,
+    COMPOSITION_SOURCE_NONE,
+    SOURCE_MISSING,
+    Reconciliation,
+    composite_key,
+)
 
 BENCHMARK_STATUS = "not_benchmarked"
 VOLUME_BASIS = "standing_stock_at_cell_age_diagnostic"
@@ -101,6 +107,7 @@ class EstateVolumes:
     factor_max: np.ndarray
     age_evaluated: np.ndarray
     age_above_operational_range: np.ndarray
+    pattern_floor_applied: np.ndarray
     block_index: np.ndarray
     block_control_cell_count: np.ndarray
     block_composition_key_count: np.ndarray
@@ -167,6 +174,7 @@ def build_estate_volumes(
     factor_area_sum = np.zeros(n_cells, dtype=np.float64)
     factor_min = np.full(n_cells, np.inf, dtype=np.float64)
     factor_max = np.full(n_cells, -np.inf, dtype=np.float64)
+    pattern_floor = np.zeros(n_cells, dtype=bool)
 
     n_control_cells = len(reconciliation.cells)
     n_curves = control_offset + len(control)
@@ -236,6 +244,11 @@ def build_estate_volumes(
         )
         np.fmin.at(factor_min, cell_controlled, factor_controlled)
         np.fmax.at(factor_max, cell_controlled, factor_controlled)
+        np.logical_or.at(
+            pattern_floor,
+            cell_controlled,
+            reconciliation.pattern_floor_applied_of_cell[control_controlled],
+        )
         for name, spec in specs.items():
             dominants[name].update(
                 spec.codes[cell_controlled],
@@ -263,6 +276,7 @@ def build_estate_volumes(
         factor_max=np.where(np.isfinite(factor_max), factor_max, np.nan),
         age_evaluated=age_evaluated,
         age_above_operational_range=age_above,
+        pattern_floor_applied=pattern_floor,
         block_index=block_index,
         block_control_cell_count=_distinct_per_group(
             control_pair_parts, n_control_cells, blocks.n_blocks
@@ -322,9 +336,11 @@ def _control_attributes(
 def _composition_source(composition_area: float, fallback_area: float) -> str:
     if composition_area > 0.0 and fallback_area > 0.0:
         return COMPOSITION_SOURCE_MIXED
+    if composition_area > 0.0:
+        return COMPOSITION_SOURCE_ECODISTRICT
     if fallback_area > 0.0:
         return COMPOSITION_SOURCE_TILE_FALLBACK
-    return COMPOSITION_SOURCE_ECODISTRICT
+    return COMPOSITION_SOURCE_NONE
 
 
 def build_block_frame(
@@ -367,6 +383,8 @@ def build_block_frame(
         weights=volumes.age_above_operational_range * cells.area_ha,
         minlength=n_blocks,
     )
+    pattern_floor = np.zeros(n_blocks, dtype=bool)
+    np.logical_or.at(pattern_floor, block_index, volumes.pattern_floor_applied)
     age_evaluated = np.bincount(
         block_index,
         weights=volumes.age_evaluated * cells.area_ha,
@@ -422,6 +440,7 @@ def build_block_frame(
             "control_total_missing": no_control_area > 0.0,
             "control_cell_count": volumes.block_control_cell_count,
             "composition_key_count": volumes.block_composition_key_count,
+            "pattern_floor_applied": pattern_floor,
             "control_factor": factor,
             "control_factor_min": np.where(np.isfinite(factor_min), factor_min, np.nan),
             "control_factor_max": np.where(np.isfinite(factor_max), factor_max, np.nan),
@@ -448,6 +467,13 @@ def build_block_frame(
             "policy_grade": POLICY_GRADE,
             "supply_total_published": SUPPLY_TOTAL_PUBLISHED,
         }
+    )
+
+
+def _group_weight_source(cells: BlockFrameCells, seen: np.ndarray) -> str:
+    """Return the weight sources of one group's own cells, joined and sorted."""
+    return "+".join(
+        sorted(cells.weight_sources[code] for code in np.flatnonzero(seen))
     )
 
 
@@ -493,6 +519,8 @@ def build_summary_frame(
             weights=volumes.age_above_operational_range * cells.area_ha,
             minlength=n_groups,
         )
+        weight_seen = np.zeros((n_groups, len(cells.weight_sources)), dtype=bool)
+        np.logical_or.at(weight_seen, (spec.codes, cells.weight_source_codes), True)
         for group in range(n_groups):
             if area[group] <= 0.0:
                 continue
@@ -543,7 +571,9 @@ def build_summary_frame(
                     "control_total_source": control_attributes[0],
                     "control_evidence_tier": control_attributes[1],
                     "control_model_id": control_attributes[2],
-                    "weight_source": "+".join(sorted(set(cells.weight_sources))),
+                    "weight_source": _group_weight_source(
+                        cells, weight_seen[group]
+                    ),
                     "area_basis": AREA_BASIS,
                     "benchmark_status": BENCHMARK_STATUS,
                     "model_estimate": MODEL_ESTIMATE,

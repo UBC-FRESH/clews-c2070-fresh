@@ -6,7 +6,7 @@
 | Parent issue | #43 (open) |
 | Branch | `feature/p10-national-estate-supply-grade` |
 | Base | `feature/national-block-estate-v1` at `8cec5e1` |
-| Status | activated 2026-12-08; P10.1 implemented and re-run (exit criteria partly met — maintainer decision open); P10.2 **second half implemented 2026-12-08** (the annualization rule is implemented on the block frame and the estate is re-run under both backbone decisions at 100/119/150 Mm³/yr on both screen cases; both decision records remain **proposed**); P10.2 **13-jurisdiction THLB/operability source inventory written 2026-12-08** (`metadata/source-reviews/thlb-operability-13-jurisdictions.md`; `usable_open` = **0** jurisdictions, so under open-data-only no legal THLB is usable anywhere), with the evidence and a BC `misc.thlb.tif` provenance governance finding recorded in `notes/adr/0011-p10-g2-land-base.md` — **not closed** |
+| Status | activated 2026-12-08; P10.1 implemented and re-run (exit criteria partly met — maintainer decision open); P10.2 **second half implemented 2026-12-08** (the annualization rule is implemented on the block frame and the estate is re-run under both backbone decisions at 100/119/150 Mm³/yr on both screen cases; both decision records remain **proposed**); P10.2 **13-jurisdiction THLB/operability source inventory written 2026-12-08** (`metadata/source-reviews/thlb-operability-13-jurisdictions.md`; `usable_open` = **0** jurisdictions, so under open-data-only no legal THLB is usable anywhere), with the evidence and a BC `misc.thlb.tif` provenance governance finding recorded in `notes/adr/0011-p10-g2-land-base.md` — **not closed**; a **code review of P10.1/P10.2 was fixed and re-run 2026-12-08** (§2.3): evidence labels on every emitted table, computed validations in place of vacuous ones, a new estate-volume test module, and a retracted lint claim — all numerically inert |
 | Child issues | P10.1 #44, P10.2 #45 (native sub-issues of #43) |
 | Predecessor | four unmerged national estate branches (see §9) |
 | Governing decisions | G1 (national AAC and annualization) and G2 (THLB and operability) in `planning/national-rsyc-backbone.md`; decision records `notes/adr/0011-p10-g2-land-base.md` (backbone G2) and `notes/adr/0012-p10-g1-aac-annualization.md` (backbone G1), both **proposed — requires maintainer approval** |
@@ -135,6 +135,36 @@ sustained supply figure, and no supply total is published.
 - [x] Write the G1 AAC/annualization decision record — `notes/adr/0012-p10-g1-aac-annualization.md`, status **proposed — requires maintainer approval**
 - [x] Implement the annualization rule and re-run the estate under both decisions — `workflows/national/rsyc_block_estate/annualization.py` and `annualization_build.py`, `scripts/national/build_p10_annualization.py`, tests in `tests/test_p10_annualization.py`, report `notes/reports/p10.2-annualization.md`. The WS4 whole-block scheduler is called unchanged; the P10 side of the join (composed curves, block rotation, eligible land base, replay reconciliation) is new.
 - [x] Estate remains diagnostic (`model_estimate`, `sensitivity_only`, `national_claim=false`) until the maintainer approves — every emitted annualization row carries `model_estimate`, `sensitivity_only = true`, `national_claim = false`, `policy_grade = false`, `supply_total_published = false`, `curve_evidence_tier`, `selected_level`, `control_total_source`, `control_factor`, `weight_source`, `area_basis`, and `benchmark_status`
+
+### 2.3 Code review of P10.1/P10.2 — findings and fixes (2026-12-08)
+
+A review of the P10.1/P10.2 implementation raised three majors, seven minors,
+and three nitpicks. All were fixed in one commit and the estate, the land-base
+filter, and the annualization were **re-run** afterwards. **No factor, area,
+volume, schedule, eligibility, rotation, or composition value changed**, and the
+before/after comparison is bit-identical at full float precision (see §7).
+
+| finding | fix |
+| --- | --- |
+| M1 — unlabelled emitted tables | `factors.csv` and the land-base province x ecoprovince table now carry the five evidence labels; the v2 reproduction stays byte-identical and a labelled copy `reproduced_v2_by_ecoprovince_labelled.csv` is emitted |
+| M2 — vacuous and hardcoded validations | blank-eligible-area check, `factors_not_clipped_or_tuned`, and `shortfall_recorded_per_province` are now computed; two tests were rewritten to exercise production code |
+| M3 — estate volume path untested | new `tests/test_p10_estate_volumes.py` (10 tests) with tamper cases |
+| m1 — `pattern_floor_applied` not propagated | carried into `estate_blocks` and the annualization ledger |
+| m4 — artifacts written before the gate | the gate runs before any write in the estate CLI and the annualization `main` |
+| m5 — `_composition_source` never returned `none` | it now does, and the coverage check can fail |
+| m6 — global `weight_source` vocabulary | per group, as the annualization already does |
+| m7 — inner / left joins in the replay check | validated `one_to_one` outer merge with an explicit completeness assertion |
+| nitpicks | `TileProductionLibrary.raw()` returns a copy; dead `ROTATION_COLUMNS` removed; stale "(v1)" docstring fixed |
+
+**Lint retraction.** The earlier P10.2a/P10.2b entries claimed `ruff` was
+clean. That claim is **retracted**: the bare `ruff` executable is not on `PATH`,
+so those runs were almost certainly made under an unrecorded narrower
+`--select`. Under the project venv binary (`.venv/bin/ruff`, ruff 0.17.5) and
+the repository's real default rule selection — there is no ruff config and
+`--isolated` is identical — the default invocation found one **pre-existing**
+`ISC004` at `workflows/national/rsyc_block_estate/report.py:199`, which
+reproduces against `HEAD`. It is fixed by parenthesising the concatenation; the
+string is byte-identical and no rendered report line changed.
 
 ## 3. Acceptance criteria
 
@@ -292,6 +322,8 @@ aggregate remains a diagnostic standing-stock figure only, carrying
   `tests/test_p10_annualization.py`;
   `data/derived/national/rsyc_block_estate_v2/annualization/`).
 - [x] Durable report under `notes/reports/` for each re-run.
+- [x] Code-review fixes of 2026-12-08 (§2.3) with the estate, land-base filter,
+  and annualization re-run and proven numerically inert.
 
 ## 7. Verification
 
@@ -308,7 +340,29 @@ aggregate remains a diagnostic standing-stock figure only, carrying
   cross-province fallback is used; the national gap is recorded in every
   period; eligible area is conserved against the land-base frame.
 - `ruff`, `py_compile`, and `tests/test_p10_annualization.py` (20 tests) on the
-  annualization module.
+  annualization module. **Retracted and corrected 2026-12-08:** the earlier
+  `ruff` claims were made under an unrecorded rule selection; the project venv
+  binary `.venv/bin/ruff check --no-cache` (ruff 0.17.5, no config,
+  `--isolated` identical) is now the standard and reports `All checks passed!`
+  over `workflows/national/rsyc_block_estate/`,
+  `scripts/national/build_block_landbase_filter.py`,
+  `scripts/national/build_p10_annualization.py`, and every P10 test module.
+- New `tests/test_p10_estate_volumes.py` (10 tests) covers the estate volume
+  path; six production mutations were applied and reverted to confirm the tests
+  fail when the pinned behaviour is removed.
+- **Numeric inertness of the review fixes**, verified after the re-runs at full
+  float precision: national diagnostic volume 29,416,808,441.449642 m3,
+  71.5301236587108 m3/ha, block-frame area 411,250,630.32 ha; eligible area
+  72,169,507.2546876 ha (`v3_core30`) and 73,200,962.7482928 ha (`v2_core30`);
+  annual means 87,180,031.29706295 / 98,452,834.4582302 / 109,340,277.36632693
+  m3/yr at 100m/119m/150m on `v3_core30`; factor p10 0.5955586418209814, median
+  0.9635772017899555, p90 1.2372321722045583, min 0.17972405936607536, max
+  4.169697031969159, 646 cells outside 0.68-1.23. Every value is bit-identical
+  before and after; only the three runtimes differ.
+- Re-run runtimes and validation counts: estate 65.2 s (was 89.9 s), 11 checks
+  before and after; land-base filter 271.2 s (was 263.5 s), 15 checks plus the
+  aggregate before and after; annualization 303.7 s (was 323.5 s), 44 validation
+  keys before and after. All pass.
 - `git diff --check`; `git status --porcelain` with no unexpected `D` in either
   status column.
 - Documentation and issue checklist reconciliation at each task boundary.
