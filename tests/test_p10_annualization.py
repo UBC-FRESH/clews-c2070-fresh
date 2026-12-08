@@ -8,11 +8,14 @@ every emitted row must carry.
 
 from __future__ import annotations
 
+import dataclasses
+
 import numpy as np
 import pandas as pd
 import pytest
 
 from workflows.national.rsyc_block_estate import annualization as core
+from workflows.national.rsyc_block_estate import annualization_build
 from workflows.national.rsyc_block_estate.inputs import (
     CURVE_LENGTH,
     FIRST_AGE,
@@ -129,6 +132,7 @@ def _provenance(estate: core.EligibleEstate) -> pd.DataFrame:
             "weight_source": "species_area",
             "area_basis": core.AREA_BASIS,
             "benchmark_status": core.BENCHMARK_STATUS,
+            "pattern_floor_applied": False,
         }
     )
 
@@ -525,3 +529,127 @@ def test_aggregate_frames_carry_the_diagnostic_flags() -> None:
     province = frames["province"]
     assert core.NATIONAL_LABEL in set(province["province"])
     assert int(province.loc[province["province"] == "BC", "harvest_events_100y"].iloc[0]) > 0
+
+
+def test_pattern_floor_flag_reaches_every_aggregate_and_the_schedule() -> None:
+    """``pattern_floor_applied`` is part of the provenance contract."""
+    assert "pattern_floor_applied" in core.PROVENANCE_COLUMNS
+    _, _, run, ledger = _run()
+    result = run["result"]
+    floored = ledger.copy()
+    floored["pattern_floor_applied"] = floored["block_id"] == floored["block_id"].iloc[0]
+
+    frames = {
+        "period": core.build_period_frame(result, floored),
+        "province_period": core.build_province_period_frame(result, floored),
+        "annual": core.build_annual_frame(result, floored),
+        "rotation": core.build_rotation_frame(floored),
+        "age_class": core.build_age_class_frame(floored),
+    }
+    for name, frame in frames.items():
+        assert "pattern_floor_applied" in frame.columns, name
+        assert frame["pattern_floor_applied"].dtype == bool, name
+        assert frame["pattern_floor_applied"].any(), name
+
+    schedule = core.build_schedule_frame(floored)
+    assert "pattern_floor_applied" in schedule.columns
+    assert schedule["pattern_floor_applied"].sum() == int(floored["pattern_floor_applied"].sum())
+
+
+# ---------------------------------------------------------------------------
+# Checks that can fail
+# ---------------------------------------------------------------------------
+
+
+def test_blank_eligible_check_passes_only_when_no_blank_cell_is_harvested() -> None:
+    honest = annualization_build.blank_eligible_check(
+        blank_cell_ids=np.asarray([7, 9]),
+        harvest_unit_cell_ids=np.asarray([1, 2, 3]),
+        harvest_fragments=3,
+    )
+    assert honest["pass"] is True
+    assert honest["blank_cells_checked"] == 2
+    assert honest["harvest_unit_cells_checked"] == 3
+    assert honest["harvest_fragments_checked"] == 3
+    assert honest["blank_cells_in_harvest_unit"] == 0
+
+    injected = annualization_build.blank_eligible_check(
+        blank_cell_ids=np.asarray([7, 9]),
+        harvest_unit_cell_ids=np.asarray([1, 9, 3]),
+        harvest_fragments=3,
+    )
+    assert injected["pass"] is False
+    assert injected["blank_cells_in_harvest_unit"] == 1
+    assert injected["offending_cell_ids"] == [9]
+
+
+def test_shortfall_check_fails_when_a_gap_row_is_dropped() -> None:
+    _, _, run, ledger = _run()
+    result = run["result"]
+    province_period = core.build_province_period_frame(result, ledger)
+    honest = annualization_build._shortfall_check(result, province_period)
+    assert honest["pass"] is True
+    assert honest["province_period_gaps"] > 0
+
+    provincial = result.shortfalls[
+        result.shortfalls["province"].astype(str) != core.NATIONAL_LABEL
+    ]
+    assert not provincial.empty
+    tampered = dataclasses.replace(
+        result, shortfalls=result.shortfalls.drop(index=provincial.index[0])
+    )
+    broken = annualization_build._shortfall_check(tampered, province_period)
+
+    assert broken["pass"] is False
+    assert broken["unrecorded_gap_province_periods"]
+    assert broken["province_period_gaps"] == honest["province_period_gaps"]
+
+
+def _replay_rows() -> tuple[pd.DataFrame, pd.DataFrame]:
+    scheduler_rows = pd.DataFrame({"period": [0, 1], "achieved_m3": [10.0, 4.0]})
+    replay_rows = pd.DataFrame(
+        {
+            "period": [0, 1],
+            "replay_m3": [10.0, 4.0],
+            "replay_area_ha": [2.0, 1.0],
+        }
+    )
+    return scheduler_rows, replay_rows
+
+
+def test_merge_replay_accepts_a_complete_pair_of_frames() -> None:
+    scheduler_rows, replay_rows = _replay_rows()
+
+    merged = core._merge_replay(scheduler_rows, replay_rows, ["period"], "test")
+
+    assert len(merged) == 2
+    assert "_merge" not in merged.columns
+
+
+def test_merge_replay_rejects_a_dropped_scheduler_row() -> None:
+    scheduler_rows, replay_rows = _replay_rows()
+
+    with pytest.raises(core.AnnualizationError, match="have no scheduler row"):
+        core._merge_replay(scheduler_rows.iloc[[0]], replay_rows, ["period"], "test")
+
+
+def test_merge_replay_rejects_a_replay_only_row() -> None:
+    scheduler_rows, replay_rows = _replay_rows()
+    extra = pd.DataFrame(
+        {"period": [2], "replay_m3": [5.0], "replay_area_ha": [1.0]}
+    )
+
+    with pytest.raises(core.AnnualizationError, match="have no scheduler row"):
+        core._merge_replay(
+            scheduler_rows,
+            pd.concat([replay_rows, extra], ignore_index=True),
+            ["period"],
+            "test",
+        )
+
+
+def test_merge_replay_rejects_a_scheduler_row_with_volume_missing_from_the_replay() -> None:
+    scheduler_rows, replay_rows = _replay_rows()
+
+    with pytest.raises(core.AnnualizationError, match="missing from the replay"):
+        core._merge_replay(scheduler_rows, replay_rows.iloc[[0]], ["period"], "test")

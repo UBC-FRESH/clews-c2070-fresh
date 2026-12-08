@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from .artifacts import write_artifacts
+from .artifacts import quarantine_output_dir, write_artifacts
 from .build import (
     DEFAULT_DATA_ROOT,
     DEFAULT_DURABLE_REPORT,
@@ -81,6 +81,7 @@ def main(argv: list[str] | None = None) -> int:
                     f"{check['detail']}",
                     file=sys.stderr,
                 )
+        quarantine_output_dir(config.output_dir, label="estate")
         return 1
     paths = write_artifacts(config, result, render_report)
 

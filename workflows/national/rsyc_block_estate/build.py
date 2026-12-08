@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import subprocess
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -27,6 +28,7 @@ import numpy as np
 from .contributions import (
     COMPOSITION_SOURCE_ECODISTRICT,
     COMPOSITION_SOURCE_TILE_FALLBACK,
+    ContributionSet,
     build_contributions,
     check_no_unassigned_ecodistrict_fill,
     unresolved_fallback_area,
@@ -39,8 +41,11 @@ from .estate import (
 )
 from .inputs import (
     CONTROL_AGE,
+    FIRST_AGE,
     OPERATIONAL_MAX_AGE,
     RECONCILIATION_AGES,
+    BlockFrameCells,
+    CurveSet,
     load_block_frame_blocks,
     load_block_frame_cells,
     load_composition_curves,
@@ -62,9 +67,11 @@ from .reconcile import (
     PATTERN_DENOMINATOR_FLOOR_M3HA,
     ControlCell,
     Reconciliation,
+    composite_key,
     distribution,
     factor_bands,
     reconcile,
+    select_control,
 )
 from .species import build_species_plan
 
@@ -89,6 +96,10 @@ BLOCK_FRAME_AREA_HA = 411250630.32
 # A recomputed control factor must reproduce the published one to this absolute
 # tolerance; anything larger is evidence that a factor was post-processed.
 FACTOR_RECOMPUTE_TOLERANCE = 1e-12
+
+# A stored control or composed value at the reconciliation age must reproduce the
+# independently recomputed one to this relative tolerance.
+VALUE_RECOMPUTE_RELATIVE_TOLERANCE = 1e-12
 
 # The composition sources that mean "this block carries a composition".
 COMPOSITION_SOURCES: tuple[str, ...] = (
@@ -154,52 +165,243 @@ def _composition_level_strata(
     }
 
 
-def _factor_integrity(cells: tuple[ControlCell, ...]) -> dict[str, Any]:
+@dataclass(frozen=True)
+class RecomputedCell:
+    """One control cell's age-100 inputs and factor, recomputed from the inputs."""
+
+    control_100: float
+    composed_100: float | None
+    factor: float
+
+
+def _value_tolerance(value: float) -> float:
+    """Return the absolute tolerance of one recomputed curve value."""
+    return max(
+        FACTOR_RECOMPUTE_TOLERANCE, VALUE_RECOMPUTE_RELATIVE_TOLERANCE * abs(value)
+    )
+
+
+def _recomputed_factors(
+    contribution_set: ContributionSet,
+    cells: BlockFrameCells,
+    composition: CurveSet,
+    control: CurveSet,
+    raw_control: np.ndarray,
+    grain: str,
+) -> dict[str, RecomputedCell]:
+    """Recompute every control cell's control, composition and factor at age 100.
+
+    The recomputation reads the raw ecodistrict curves, the tile front-end
+    control curve, the raw control curve and the block-frame cell areas only.
+    It never reads ``control_values``, ``composed_values``, ``control_factor``
+    or ``factor_of_cell`` from a reconciliation, so a factor that was clipped or
+    tuned after the reconciliation cannot be reproduced here: the value this
+    returns is the pre-clip factor.
+
+    ``composed_100`` is the area-weighted mean of the raw ecodistrict curves
+    scaled by ``tile_front_control(100) / raw_tile_control(100)``, with the
+    documented pattern floor standing in for a raw control that is not positive.
+    A cell with no ecodistrict composition carries a factor of exactly one.
+    """
+    n_species = contribution_set.n_species
+    n_provinces = len(cells.provinces)
+    key_parts = [
+        composite_key(contribution, cells, grain, n_species)
+        for contribution in contribution_set.contributions
+    ]
+    used: set[int] = set()
+    for key in key_parts:
+        used.update(np.unique(key).tolist())
+    if not used:
+        raise BuildError("no contribution carries positive area")
+    ordered = np.asarray(sorted(used), dtype=np.int64)
+    lookup = np.full(int(ordered[-1]) + 1, -1, dtype=np.int32)
+    lookup[ordered] = np.arange(ordered.size, dtype=np.int32)
+    n_cells = int(ordered.size)
+    control_age_index = CONTROL_AGE - FIRST_AGE
+
+    area_ha = np.zeros(n_cells, dtype=np.float64)
+    composition_area_ha = np.zeros(n_cells, dtype=np.float64)
+    raw_composition_100 = np.zeros(n_cells, dtype=np.float64)
+    area_by_province = np.zeros((n_cells, n_provinces), dtype=np.float64)
+    for contribution, key in zip(
+        contribution_set.contributions, key_parts, strict=True
+    ):
+        cell = lookup[key]
+        area = contribution.area_ha
+        area_ha += np.bincount(cell, weights=area, minlength=n_cells)
+        province = cells.province_codes[contribution.cell_index]
+        area_by_province += np.bincount(
+            cell * n_provinces + province,
+            weights=area,
+            minlength=n_cells * n_provinces,
+        ).reshape(n_cells, n_provinces)
+        if contribution.composition_source == COMPOSITION_SOURCE_TILE_FALLBACK:
+            continue
+        composition_area_ha += np.bincount(cell, weights=area, minlength=n_cells)
+        values = composition.values[contribution.curve_index, control_age_index]
+        raw_composition_100 += np.bincount(
+            cell, weights=area * values, minlength=n_cells
+        )
+
+    species_group_of = dict(
+        zip(composition.species, composition.species_group, strict=True)
+    )
+    for species, group in zip(control.species, control.species_group, strict=True):
+        species_group_of.setdefault(species, group)
+
+    recomputed: dict[str, RecomputedCell] = {}
+    for position, key in enumerate(ordered.tolist()):
+        species_code = key % n_species
+        remainder = key // n_species
+        if grain == "tile_species":
+            tile_code, province_code = remainder, None
+        else:
+            tile_code, province_code = remainder // n_provinces, remainder % n_provinces
+        tile_id = contribution_set.tiles[tile_code]
+        species = contribution_set.species_vocabulary[species_code]
+        species_group = species_group_of.get(species)
+        if species_group is None:
+            raise BuildError(f"no published species group for {species!r}")
+        cell_id = (
+            f"{tile_id}|{species}"
+            if province_code is None
+            else f"{tile_id}|{cells.provinces[province_code]}|{species}"
+        )
+        cell_area = float(area_ha[position])
+        if cell_area <= 0.0:
+            raise BuildError(f"control cell {cell_id} carries no positive area")
+        area_of_province = {
+            cells.provinces[code]: float(area_by_province[position, code])
+            for code in range(n_provinces)
+            if area_by_province[position, code] > 0.0
+        }
+        choice = select_control(
+            tile_id,
+            species,
+            species_group,
+            area_of_province,
+            cell_area,
+            control,
+        )
+        if choice is None:
+            continue
+        control_100 = float(control.values[choice.curve_index, control_age_index])
+        raw_100 = float(raw_control[choice.curve_index, control_age_index])
+        denominator = raw_100 if raw_100 > 0.0 else PATTERN_DENOMINATOR_FLOOR_M3HA
+        composition_area = float(composition_area_ha[position])
+        if composition_area <= 0.0:
+            recomputed[cell_id] = RecomputedCell(
+                control_100=control_100, composed_100=None, factor=1.0
+            )
+            continue
+        composed_100 = (
+            control_100 / denominator * float(raw_composition_100[position])
+        ) / composition_area
+        if composed_100 <= 0.0:
+            raise BuildError(
+                f"control cell {cell_id} has a non-positive composition total at "
+                f"age {CONTROL_AGE}"
+            )
+        recomputed[cell_id] = RecomputedCell(
+            control_100=control_100,
+            composed_100=composed_100,
+            factor=control_100 / composed_100,
+        )
+    return recomputed
+
+
+def _factor_integrity(
+    cells: tuple[ControlCell, ...], recomputed: Mapping[str, RecomputedCell]
+) -> dict[str, Any]:
     """Return the evidence that no published factor was clipped or tuned.
 
-    Every factor is recomputed from the cell's own control and composed values
-    at the reconciliation age and compared with the published scalar, and every
-    factor is checked against the backbone test range, which is a reporting
-    reference and never a clip.  A cell with no composition must carry a factor
-    of exactly one, because it takes the tile control curve as its composition.
+    What this proves: the control value at the reconciliation age, the
+    area-weighted composed value at that age, and the factor they imply are
+    recomputed from the raw ecodistrict curves, the tile front-end control
+    curve, the raw control curve and the cell areas (see
+    :func:`_recomputed_factors`), and compared with the values the
+    reconciliation stored.  The recomputed factor is the pre-clip value, so a
+    stored factor that differs from it is evidence of clipping or tuning, and a
+    stored control or composed value that differs is evidence the stored frame
+    was edited.  A cell with no composition must carry a factor of exactly one
+    and no composed values.
+
+    What this does not prove: that a factor lies inside the backbone test range.
+    The range is a reporting reference, never a clip, so a factor sitting on a
+    bound is counted and reported but is only an offence when it also differs
+    from its own recomputed value.
     """
     position = RECONCILIATION_AGES.index(CONTROL_AGE)
     low, high = BACKBONE_TEST_RANGE
-    recomputed = 0
+    recomputed_count = 0
     fallback_cells = 0
-    worst_delta = 0.0
+    worst_factor_delta = 0.0
+    worst_control_delta = 0.0
+    worst_composed_delta = 0.0
     at_bound = 0
     offenders: list[str] = []
+    unreproducible: list[str] = []
     for cell in cells:
-        factor = cell.control_factor
-        if factor is None or cell.control_values is None:
+        expected = recomputed.get(cell.cell_id)
+        if expected is None:
+            if cell.control_factor is not None or cell.control_values is not None:
+                unreproducible.append(cell.cell_id)
             continue
-        if cell.composed_values is None:
-            fallback_cells += 1
-            if factor != 1.0:
-                offenders.append(cell.cell_id)
-            continue
-        expected = cell.control_values[position] / cell.composed_values[position]
-        recomputed += 1
-        delta = abs(factor - expected)
-        worst_delta = max(worst_delta, delta)
-        if delta > FACTOR_RECOMPUTE_TOLERANCE or factor in (low, high):
+        if cell.control_factor is None or cell.control_values is None:
             offenders.append(cell.cell_id)
-        if factor in (low, high):
+            continue
+
+        offending = False
+        factor_delta = abs(cell.control_factor - expected.factor)
+        worst_factor_delta = max(worst_factor_delta, factor_delta)
+        offending = offending or factor_delta > FACTOR_RECOMPUTE_TOLERANCE
+
+        control_delta = abs(cell.control_values[position] - expected.control_100)
+        worst_control_delta = max(worst_control_delta, control_delta)
+        offending = offending or control_delta > _value_tolerance(expected.control_100)
+
+        if expected.composed_100 is None:
+            fallback_cells += 1
+            if cell.composed_values is not None or cell.control_factor != 1.0:
+                offending = True
+        else:
+            recomputed_count += 1
+            if cell.composed_values is None:
+                offending = True
+            else:
+                composed_delta = abs(
+                    cell.composed_values[position] - expected.composed_100
+                )
+                worst_composed_delta = max(worst_composed_delta, composed_delta)
+                offending = offending or composed_delta > _value_tolerance(
+                    expected.composed_100
+                )
+
+        if cell.control_factor in (low, high):
             at_bound += 1
+        if offending:
+            offenders.append(cell.cell_id)
     return {
-        "cells_recomputed": recomputed,
+        "cells_recomputed": recomputed_count,
         "fallback_cells_checked": fallback_cells,
-        "max_abs_factor_delta": worst_delta,
+        "max_abs_factor_delta": worst_factor_delta,
+        "max_abs_control_100_delta": worst_control_delta,
+        "max_abs_composed_100_delta": worst_composed_delta,
         "tolerance": FACTOR_RECOMPUTE_TOLERANCE,
+        "value_relative_tolerance": VALUE_RECOMPUTE_RELATIVE_TOLERANCE,
         "cells_at_a_backbone_bound": at_bound,
         "cells_offending": len(offenders),
         "offending_cell_ids": offenders[:20],
-        "clipped_or_tuned": bool(offenders),
+        "cells_without_a_recomputation": len(unreproducible),
+        "unreproducible_cell_ids": unreproducible[:20],
+        "clipped_or_tuned": bool(offenders or unreproducible),
     }
 
 
-def _factor_summary(cells: tuple[ControlCell, ...]) -> dict[str, Any]:
+def _factor_summary(
+    cells: tuple[ControlCell, ...], integrity: Mapping[str, Any]
+) -> dict[str, Any]:
     factors = [
         cell.control_factor
         for cell in cells
@@ -214,7 +416,6 @@ def _factor_summary(cells: tuple[ControlCell, ...]) -> dict[str, Any]:
         cell for cell in cells if cell.factor_flag == "above_backbone_test_range"
     ]
     floored = [cell for cell in cells if cell.pattern_floor_applied]
-    integrity = _factor_integrity(cells)
     return {
         "control_cells": len(cells),
         "reconciled_cells": len(factors),
@@ -384,7 +585,17 @@ def build_dataset(config: BuildConfig) -> dict[str, Any]:
     reconciliation_residual = _control_cell_age100_residual(primary)
     closure_residual = _reconciliation_closure(primary)
     factor_integrity = {
-        grain: _factor_integrity(reconciliation.cells)
+        grain: _factor_integrity(
+            reconciliation.cells,
+            _recomputed_factors(
+                contribution_set,
+                cells,
+                composition,
+                control,
+                raw_control,
+                grain,
+            ),
+        )
         for grain, reconciliation in reconciliations.items()
     }
     checks = [
@@ -496,7 +707,12 @@ def build_dataset(config: BuildConfig) -> dict[str, Any]:
             ),
             {
                 "backbone_test_range": list(BACKBONE_TEST_RANGE),
-                "note": "factors are reported as computed; outliers are flagged only",
+                "note": (
+                    "every stored factor, control value and composed value at age "
+                    "100 is compared with one recomputed from the raw curves and "
+                    "the cell areas; the range is a reporting reference and never "
+                    "a clip"
+                ),
                 "by_grain": factor_integrity,
             },
         ),
@@ -601,7 +817,9 @@ def build_dataset(config: BuildConfig) -> dict[str, Any]:
                 "composition_source": _composition_source_summary(
                     reconciliation.cells
                 ),
-                "factors": _factor_summary(reconciliation.cells),
+                "factors": _factor_summary(
+                    reconciliation.cells, factor_integrity[grain]
+                ),
                 "residuals": _residual_summary(reconciliation.cells),
             }
             for grain, reconciliation in reconciliations.items()

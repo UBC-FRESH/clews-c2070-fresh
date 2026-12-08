@@ -13,12 +13,14 @@ tile-fallback area from the pattern.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from pathlib import Path
 
 import numpy as np
 import pytest
 
+from workflows.national.rsyc_block_estate import build
 from workflows.national.rsyc_block_estate.contributions import (
     COMPOSITION_SOURCE_ECODISTRICT,
     COMPOSITION_SOURCE_TILE_FALLBACK,
@@ -39,6 +41,8 @@ from workflows.national.rsyc_block_estate.inputs import (
     raw_control_matrix,
 )
 from workflows.national.rsyc_block_estate.reconcile import (
+    BACKBONE_TEST_RANGE,
+    DEFAULT_CELL_GRAIN,
     FLAG_NO_COMPOSITION,
     PATTERN_DENOMINATOR_FLOOR_M3HA,
     ReconcileError,
@@ -555,3 +559,114 @@ def test_reconcile_rejects_a_raw_control_matrix_of_the_wrong_shape() -> None:
         reconcile(
             contribution_set, cells, plan, composition, control, _raw_control()[:, :10]
         )
+
+
+# ---------------------------------------------------------------------------
+# The factor-integrity check can fail
+# ---------------------------------------------------------------------------
+
+
+def _integrity_fixture():
+    """Return the reconciliation and its independently recomputed factors."""
+    contribution_set, cells, plan, composition, control = _fixture()
+    reconciliation = reconcile(
+        contribution_set, cells, plan, composition, control, _raw_control()
+    )
+    recomputed = build._recomputed_factors(
+        contribution_set,
+        cells,
+        composition,
+        control,
+        _raw_control(),
+        DEFAULT_CELL_GRAIN,
+    )
+    return reconciliation, recomputed
+
+
+def _replace_cell(reconciliation, tile_id: str, **changes):
+    """Return the reconciliation cells with one cell's fields replaced."""
+    cells = list(reconciliation.cells)
+    position = next(
+        index for index, cell in enumerate(cells) if cell.tile_id == tile_id
+    )
+    cells[position] = dataclasses.replace(cells[position], **changes)
+    return tuple(cells)
+
+
+def test_factor_integrity_recomputes_every_factor_from_the_raw_inputs() -> None:
+    """The honest run reproduces every stored value exactly."""
+    reconciliation, recomputed = _integrity_fixture()
+
+    integrity = build._factor_integrity(reconciliation.cells, recomputed)
+
+    assert integrity["clipped_or_tuned"] is False
+    assert integrity["max_abs_factor_delta"] == 0.0
+    assert integrity["max_abs_control_100_delta"] == 0.0
+    assert integrity["max_abs_composed_100_delta"] == 0.0
+    assert integrity["cells_recomputed"] == 1
+    assert integrity["fallback_cells_checked"] == 1
+    assert integrity["cells_offending"] == 0
+    # The bound count is reported and is not by itself an offence.
+    assert "cells_at_a_backbone_bound" in integrity
+
+
+def test_factor_integrity_fails_when_a_stored_factor_is_tuned() -> None:
+    """A factor that no longer equals its recomputed value is an offence."""
+    reconciliation, recomputed = _integrity_fixture()
+    cell = _cell(reconciliation, TILE_COMPOSED)
+
+    tampered = _replace_cell(
+        reconciliation, TILE_COMPOSED, control_factor=cell.control_factor * 1.05
+    )
+    integrity = build._factor_integrity(tampered, recomputed)
+
+    assert integrity["clipped_or_tuned"] is True
+    assert integrity["cells_offending"] == 1
+    assert integrity["offending_cell_ids"] == [cell.cell_id]
+    assert integrity["max_abs_factor_delta"] > build.FACTOR_RECOMPUTE_TOLERANCE
+
+
+def test_factor_integrity_fails_when_a_stored_composed_value_is_edited() -> None:
+    """A stored composed value that is not the recomputed one is an offence."""
+    reconciliation, recomputed = _integrity_fixture()
+    cell = _cell(reconciliation, TILE_COMPOSED)
+    position = RECONCILIATION_AGES.index(CONTROL_AGE)
+    composed = list(cell.composed_values)
+    composed[position] = composed[position] * 1.02
+
+    tampered = _replace_cell(
+        reconciliation, TILE_COMPOSED, composed_values=tuple(composed)
+    )
+    integrity = build._factor_integrity(tampered, recomputed)
+
+    assert integrity["clipped_or_tuned"] is True
+    assert integrity["cells_offending"] == 1
+    assert integrity["offending_cell_ids"] == [cell.cell_id]
+    assert integrity["max_abs_composed_100_delta"] > 0.0
+
+
+def test_factor_integrity_fails_when_a_factor_is_clipped_to_a_backbone_bound() -> None:
+    """Clipping to a bound is caught by the pre-clip comparison, not the bound."""
+    reconciliation, recomputed = _integrity_fixture()
+    cell = _cell(reconciliation, TILE_COMPOSED)
+
+    tampered = _replace_cell(
+        reconciliation, TILE_COMPOSED, control_factor=BACKBONE_TEST_RANGE[1]
+    )
+    integrity = build._factor_integrity(tampered, recomputed)
+
+    assert integrity["cells_at_a_backbone_bound"] == 1
+    assert integrity["clipped_or_tuned"] is True
+    assert integrity["offending_cell_ids"] == [cell.cell_id]
+
+
+def test_factor_integrity_fails_when_a_fallback_cell_leaves_factor_one() -> None:
+    """A cell with no composition must carry a factor of exactly one."""
+    reconciliation, recomputed = _integrity_fixture()
+
+    tampered = _replace_cell(reconciliation, TILE_FALLBACK, control_factor=1.5)
+    integrity = build._factor_integrity(tampered, recomputed)
+
+    assert integrity["clipped_or_tuned"] is True
+    assert integrity["fallback_cells_checked"] == 1
+    assert integrity["offending_cell_ids"] == [_cell(reconciliation, TILE_FALLBACK).cell_id]

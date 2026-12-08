@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +31,31 @@ REPORT_NAME = "REPORT.md"
 
 class ArtifactError(ValueError):
     """Raised when an artifact cannot be written as specified."""
+
+
+def quarantine_output_dir(output_dir: Path, *, label: str) -> Path | None:
+    """Rename a failed run's output directory so nothing appears current.
+
+    A validation failure must not leave the previous successful run's artifacts
+    looking like the output of this run, and it must not destroy them either.
+    The directory is therefore renamed to ``<dir>.failed-<UTC timestamp>`` and
+    nothing is deleted.  Only the directory passed in — the one this run owns —
+    is renamed, and an absent or empty directory is left untouched.
+
+    Returns the new path, or ``None`` when there was nothing to rename.
+    """
+    path = Path(output_dir)
+    if not path.is_dir() or not any(path.iterdir()):
+        return None
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    target = path.with_name(f"{path.name}.failed-{stamp}")
+    suffix = 0
+    while target.exists():
+        suffix += 1
+        target = path.with_name(f"{path.name}.failed-{stamp}-{suffix}")
+    path.rename(target)
+    print(f"{label}: renamed {path} to {target}; nothing was deleted", flush=True)
+    return target
 
 
 def _jsonable(value: Any) -> Any:

@@ -52,6 +52,7 @@ import json
 import math
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import UTC, datetime
 from multiprocessing import Pool
@@ -67,6 +68,9 @@ import build_operable_proxy as v1
 import build_operable_proxy_v2 as v2
 import build_operable_proxy_v3 as v3
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from workflows.national.rsyc_block_estate.artifacts import quarantine_output_dir
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATA_ROOT = REPO_ROOT / "data"
 DEFAULT_OUT_RELATIVE = "derived/national/assortments/national_block_landbase_v1"
@@ -76,6 +80,7 @@ DEFAULT_MANAGED_RELATIVE = "derived/national/managed_landbase"
 ARTIFACT = "national_block_landbase_v1"
 SCHEMA_VERSION = "national_block_landbase_manifest_v1"
 EVIDENCE_LABEL = "model_estimate"
+REPRODUCED_V2_NAME = "reproduced_v2_by_ecoprovince.csv"
 
 DEFAULT_CASE = "v3_core30"
 ALTERNATIVE_CASE = "v2_core30"
@@ -748,8 +753,11 @@ def build_province_table(
 def label_reproduced_v2(reproduced: pd.DataFrame) -> pd.DataFrame:
     """Return the reproduced v2 table with the five evidence labels appended.
 
-    The unlabelled file is the published v2 format and is what the reproduction
-    comparison reads, so the labels are emitted on a copy rather than on it.
+    The labels go on the emitted table itself.  ``build_operable_proxy_v3.
+    load_v2_cases`` requires a superset of the v2 columns and then selects the
+    subset it uses, so the extra label columns do not change what the v3
+    combination reads; the emitted table is read back through that loader in
+    this build, which is what proves it.
     """
     return reproduced.assign(
         model_estimate=True,
@@ -1085,6 +1093,7 @@ def write_outputs(
     artifact: pd.DataFrame,
     province_table: pd.DataFrame,
     ecoprovince_table: pd.DataFrame,
+    reproduced_v2_bytes: bytes,
     summary: dict[str, Any],
     report: str,
 ) -> dict[str, Any]:
@@ -1102,6 +1111,7 @@ def write_outputs(
     ecoprovince_table.to_csv(
         out_dir / "national_block_landbase_by_province_ecoprovince.csv", index=False
     )
+    (out_dir / REPRODUCED_V2_NAME).write_bytes(reproduced_v2_bytes)
     (out_dir / "summary.json").write_text(
         json.dumps(summary, indent=2, default=str) + "\n", encoding="utf-8"
     )
@@ -1111,8 +1121,7 @@ def write_outputs(
         "national_block_landbase_cells.parquet",
         "national_block_landbase_by_province.csv",
         "national_block_landbase_by_province_ecoprovince.csv",
-        "reproduced_v2_by_ecoprovince.csv",
-        "reproduced_v2_by_ecoprovince_labelled.csv",
+        REPRODUCED_V2_NAME,
         "summary.json",
         "NATIONAL_BLOCK_LANDBASE_REPORT.md",
     ]
@@ -1140,13 +1149,28 @@ def write_outputs(
     return manifest
 
 
+def stage_reproduced_v2(reproduced: pd.DataFrame) -> tuple[bytes, pd.DataFrame]:
+    """Return the emitted reproduction CSV bytes and its v3-loader read-back.
+
+    The emitted table carries the five evidence labels, so the file that is read
+    back here is exactly what the artifact will hold.  Reading it through the
+    published ``build_operable_proxy_v3.load_v2_cases`` proves the loader
+    accepts the labelled table and yields the same numbers.  The file is staged
+    outside the artifact directory so the validation gate still runs before any
+    output is written.
+    """
+    with tempfile.TemporaryDirectory(prefix="landbase_reproduced_v2_") as staging:
+        path = Path(staging) / REPRODUCED_V2_NAME
+        label_reproduced_v2(reproduced).to_csv(path, index=False)
+        return path.read_bytes(), v3.load_v2_cases(path, by_ecoprovince=True)
+
+
 def main() -> int:
     args = parse_args()
     start = time.time()
     helper_args = build_helper_args(args)
     grid = v1.build_grid(helper_args)
     out_dir = args.out_dir
-    out_dir.mkdir(parents=True, exist_ok=True)
 
     attribution = build_attribution(helper_args, grid)
     print(
@@ -1194,14 +1218,9 @@ def main() -> int:
         flush=True,
     )
 
-    reproduced_path = out_dir / "reproduced_v2_by_ecoprovince.csv"
-    reproduced_v2_ecoprovince.to_csv(reproduced_path, index=False)
-    # The reproduction file is the published v2 format and is compared against
-    # the published table, so it stays byte-identical.  The evidence labels are
-    # emitted on a labelled copy of the same rows instead.
-    labelled_path = out_dir / "reproduced_v2_by_ecoprovince_labelled.csv"
-    label_reproduced_v2(reproduced_v2_ecoprovince).to_csv(labelled_path, index=False)
-    reproduced_v2_frame = v3.load_v2_cases(reproduced_path, by_ecoprovince=True)
+    reproduced_v2_bytes, reproduced_v2_frame = stage_reproduced_v2(
+        reproduced_v2_ecoprovince
+    )
     slope_shares, _overlay = v3.load_slope_shares(
         args.slope_dir / "slope_operable_overlay.csv"
     )
@@ -1290,6 +1309,7 @@ def main() -> int:
         published_v2_summary,
     )
     if not checks["all_checks_pass"]:
+        quarantine_output_dir(out_dir, label="land-base filter")
         raise LandbaseError(f"validation failed: {json.dumps(checks, default=str)}")
 
     summary = build_summary(
@@ -1309,6 +1329,7 @@ def main() -> int:
         artifact,
         province_table,
         ecoprovince_table,
+        reproduced_v2_bytes,
         summary,
         report,
     )

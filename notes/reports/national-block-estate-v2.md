@@ -1,8 +1,8 @@
 # National block-frame control reconciliation and WS4 estate v2
 
-Generated 2026-12-08T20:44:10.426612+00:00 by `python -m workflows.national.rsyc_block_estate`.
+Generated 2026-12-08T21:39:56.542096+00:00 by `python -m workflows.national.rsyc_block_estate`.
 
-Artifact `national_rsyc_block_estate_v2`, schema `national-rsyc-block-estate/2`, base commit `0fa4aa48f188526b0d68f8cb959df6cbaf750224`.
+Artifact `national_rsyc_block_estate_v2`, schema `national-rsyc-block-estate/2`, base commit `d5ae3fa910bbda0303fae12b91558d9add5aa22f`.
 
 Evidence label: `model_estimate`. This build is **not** a supply estimate, **not** policy grade, and changes no WS4 dataset, chain input, or published artifact.
 
@@ -64,6 +64,10 @@ Backbone 3.4 test reference: range 0.68-1.23, p10 0.84, median 1.00, p90 1.08. F
 - outside the backbone test range: 646
 - `pattern_floor_applied` cells: 0 (floor 1e-06 m3/ha)
 - factors clipped or tuned: False
+
+**What `reconciliation.factors_not_clipped_or_tuned` proves.** The control value at the reconciliation age, the area-weighted composed value at that age and the factor they imply are recomputed from the raw ecodistrict curves, the tile front-end control curve, the raw control curve and the block-frame cell areas, and compared with the values the reconciliation stored. A stored factor that differs from its recomputed value is evidence that the factor was clipped or tuned after the fact; a stored control or composed value that differs is evidence that the stored frame was edited.
+
+**What it does not prove.** It does not prove that a factor lies inside the backbone test range: 0.68-1.23 is a reporting reference, never a clip, so a factor outside it is reported and flagged rather than corrected, and a factor that happens to equal a bound is only an offence when it also differs from its own recomputed value.
 
 **Construction.** The ecodistrict curve enters as a raw relative pattern and the tile front end supplies the control, so the factor is `raw_tile(100) / area_weighted_mean(raw_ecodistrict_d(100))` and the residual at age `a` is `P(a)/P(100) - 1`, the age trajectory of the area-weighted relative pattern. The scalars are reported exactly as computed; nothing is clipped, tuned, or re-fitted.
 
@@ -170,7 +174,7 @@ The `row emitted` column below means **a diagnostic row was emitted for this uni
 | coverage.every_cell_has_a_composition_source | PASS | `{"cells_without_any_composition_source": 0}` |
 | reconciliation.age_100_residual_is_zero | PASS | `{"max_abs_relative_residual_100": 2.127440435957595e-16}` |
 | reconciliation.control_cell_total_closes_at_age_100 | PASS | `{"max_relative_gap": 3.888904981880654e-16}` |
-| reconciliation.factors_not_clipped_or_tuned | PASS | `{"backbone_test_range": [0.68, 1.23], "by_grain": {"tile_province_species": {"cells_at_a_backbone_bound": 0, "cells_offending": 0, "cells_recomputed": 3496, "clipped_or_tuned": false, "fallback_cells_checked": 21, "max_abs_factor_delta": 0.0, "offending_cell_ids": [], "tolerance": 1e-12}, "tile_species": {"cells_at_a_backbone_bound": 0, "cells_offending": 0, "cells_recomputed": 2629, "clipped_or_tuned": false, "fallback_cells_checked": 11, "max_abs_factor_delta": 0.0, "offending_cell_ids": [], "tolerance": 1e-12}}, "note": "factors are reported as computed; outliers are flagged only"}` |
+| reconciliation.factors_not_clipped_or_tuned | PASS | `{"backbone_test_range": [0.68, 1.23], "by_grain": {"tile_province_species": {"cells_at_a_backbone_bound": 0, "cells_offending": 0, "cells_recomputed": 3496, "cells_without_a_recomputation": 0, "clipped_or_tuned": false, "fallback_cells_checked": 21, "max_abs_composed_100_delta": 0.0, "max_abs_control_100_delta": 0.0, "max_abs_factor_delta": 0.0, "offending_cell_ids": [], "tolerance": 1e-12, "unreproducible_cell_ids": [], "value_relative_tolerance": 1e-12}, "tile_species": {"cells_at_a_backbone_bound": 0, "cells_offending": 0, "cells_recomputed": 2629, "cells_without_a_recomputation": 0, "clipped_or_tuned": false, "fallback_cells_checked": 11, "max_abs_composed_100_delta": 0.0, "max_abs_control_100_delta": 0.0, "max_abs_factor_delta": 0.0, "offending_cell_ids": [], "tolerance": 1e-12, "unreproducible_cell_ids": [], "value_relative_tolerance": 1e-12}}, "note": "every stored factor, control value and composed value at age 100 is compared with one recomputed from the raw curves and the cell areas; the range is a reporting reference and never a clip"}` |
 
 Validation passed: **True**.
 
@@ -194,6 +198,6 @@ Validation passed: **True**.
 - `/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/national/rsyc_block_estate_v2/REPORT.md` (report)
 - `/tmp/opencode/p10-v1/notes/reports/national-block-estate-v2.md` (durable_report)
 
-Every emitted table carries `model_estimate = true`, `sensitivity_only = true`, `national_claim = false`, `policy_grade = false` and `supply_total_published = false`, including `factors.csv`, `estate_blocks.parquet` and `estate_summary.csv`.
+The three emitted tables carry `model_estimate = true`, `sensitivity_only = true`, `national_claim = false`, `policy_grade = false` and `supply_total_published = false`: `factors.csv`, `estate_blocks.parquet` and `estate_summary.csv`. The remaining outputs are `summary.json` and this report, which carry the label in prose.
 
-Runtime: 65.2 s.
+Runtime: 73.9 s.

@@ -6,7 +6,7 @@
 | Parent issue | #43 (open) |
 | Branch | `feature/p10-national-estate-supply-grade` |
 | Base | `feature/national-block-estate-v1` at `8cec5e1` |
-| Status | activated 2026-12-08; P10.1 implemented and re-run (exit criteria partly met — maintainer decision open); P10.2 **second half implemented 2026-12-08** (the annualization rule is implemented on the block frame and the estate is re-run under both backbone decisions at 100/119/150 Mm³/yr on both screen cases; both decision records remain **proposed**); P10.2 **13-jurisdiction THLB/operability source inventory written 2026-12-08** (`metadata/source-reviews/thlb-operability-13-jurisdictions.md`; `usable_open` = **0** jurisdictions, so under open-data-only no legal THLB is usable anywhere), with the evidence and a BC `misc.thlb.tif` provenance governance finding recorded in `notes/adr/0011-p10-g2-land-base.md` — **not closed**; a **code review of P10.1/P10.2 was fixed and re-run 2026-12-08** (§2.3): evidence labels on every emitted table, computed validations in place of vacuous ones, a new estate-volume test module, and a retracted lint claim — all numerically inert |
+| Status | activated 2026-12-08; P10.1 implemented and re-run (exit criteria partly met — maintainer decision open); P10.2 **second half implemented 2026-12-08** (the annualization rule is implemented on the block frame and the estate is re-run under both backbone decisions at 100/119/150 Mm³/yr on both screen cases; both decision records remain **proposed**); P10.2 **13-jurisdiction THLB/operability source inventory written 2026-12-08** (`metadata/source-reviews/thlb-operability-13-jurisdictions.md`; `usable_open` = **0** jurisdictions, so under open-data-only no legal THLB is usable anywhere), with the evidence and a BC `misc.thlb.tif` provenance governance finding recorded in `notes/adr/0011-p10-g2-land-base.md` — **not closed**; a **code review of P10.1/P10.2 was fixed and re-run 2026-12-08** (§2.3): evidence labels on every emitted table, computed validations in place of vacuous ones, a new estate-volume test module, and a retracted lint claim; a **second review round of `d5ae3fa` was fixed and re-run 2026-12-08** (§2.4): the factor-integrity and blank-eligible-area checks are now independently falsifiable, the evidence labels ride on the emitted v2 reproduction, `pattern_floor_applied` is part of the aggregate provenance contract, tamper tests prove each check can fail, and a failed build renames its own output directory instead of deleting it — all numerically inert |
 | Child issues | P10.1 #44, P10.2 #45 (native sub-issues of #43) |
 | Predecessor | four unmerged national estate branches (see §9) |
 | Governing decisions | G1 (national AAC and annualization) and G2 (THLB and operability) in `planning/national-rsyc-backbone.md`; decision records `notes/adr/0011-p10-g2-land-base.md` (backbone G2) and `notes/adr/0012-p10-g1-aac-annualization.md` (backbone G1), both **proposed — requires maintainer approval** |
@@ -165,6 +165,23 @@ the repository's real default rule selection — there is no ruff config and
 `ISC004` at `workflows/national/rsyc_block_estate/report.py:199`, which
 reproduces against `HEAD`. It is fixed by parenthesising the concatenation; the
 string is byte-identical and no rendered report line changed.
+
+### 2.4 Second code review of P10.1/P10.2 — findings and fixes (2026-12-08)
+
+A re-review of `d5ae3fa` returned **REQUEST_CHANGES** with two majors and
+several minors. All are fixed in one commit and the estate, the land-base filter
+and the annualization were **re-run** afterwards. **No factor, area, volume,
+schedule, eligibility, rotation or composition value changed**, and every listed
+value is bit-identical at full float precision (see §7).
+
+| finding | fix |
+| --- | --- |
+| M1 — `factors_not_clipped_or_tuned` was unfalsifiable | the check no longer recomputes `control_100 / composed_100` from the same stored tuples; `_recomputed_factors` recomputes the control value at age 100, the area-weighted composed value at age 100 and the factor from the raw ecodistrict curves, the tile front-end control curve, the raw control curve and the cell areas, and the stored factor **and** stored control/composed values are compared with that independent recomputation. Clipping is detected by comparing against the pre-clip value; a factor sitting on a backbone bound is counted and reported but is only an offence when it also differs from its own recomputed value |
+| M2 — the blank-eligible-area check could not fail | the blank-eligible cell ids are now built from the land-base frame **before** any `keep` filter, the cell ids actually present in the harvest unit are built from the fragments, and the intersection must be empty. The vacuous pre-filter raise is removed, `blank_cells_checked`, `harvest_unit_cells_checked` and `harvest_fragments_checked` are three separate numbers, and `pass` is false when a blank cell reaches the harvest unit |
+| Item 1 — the loader justification was false | `load_v2_cases` requires a superset and selects a subset, so the five evidence labels are now emitted **on** `reproduced_v2_by_ecoprovince.csv`; the labelled sibling is retired and the false claim is retracted in the durable report |
+| Item 7 — `pattern_floor_applied` dropped by aggregates | added to `annualization.PROVENANCE_COLUMNS` so every aggregate and `build_schedule_frame` carry it, and added to the annualization test fixture |
+| Items 2–4, 9–10 — "can fail" was asserted, not proven | new tamper tests: a tuned stored factor, an edited stored `composed_100`, a factor clipped to a backbone bound, a fallback cell leaving factor one, a blank-eligible cell injected into the harvest unit, a dropped shortfall row, a dropped scheduler row, a replay-only row, and a scheduler row missing from the replay |
+| Item 12 — misleading assurance and duplicated work | the estate report now names the three emitted tables exactly instead of "every emitted table"; `_factor_integrity` is computed once per grain and reused; the land-base gate runs before the reproduced/labelled writes (the reproduction is staged outside the artifact directory and read back through the v3 loader); on a validation failure no gate deletes anything — the run's own output directory is renamed to `<dir>.failed-<UTC timestamp>` |
 
 ## 3. Acceptance criteria
 
@@ -339,7 +356,7 @@ aggregate remains a diagnostic standing-stock figure only, carrying
   whole blocks only; every province's volume is its own blocks only and no
   cross-province fallback is used; the national gap is recorded in every
   period; eligible area is conserved against the land-base frame.
-- `ruff`, `py_compile`, and `tests/test_p10_annualization.py` (20 tests) on the
+- `ruff`, `py_compile`, and `tests/test_p10_annualization.py` (27 tests) on the
   annualization module. **Retracted and corrected 2026-12-08:** the earlier
   `ruff` claims were made under an unrecorded rule selection; the project venv
   binary `.venv/bin/ruff check --no-cache` (ruff 0.17.5, no config,
@@ -350,7 +367,7 @@ aggregate remains a diagnostic standing-stock figure only, carrying
 - New `tests/test_p10_estate_volumes.py` (10 tests) covers the estate volume
   path; six production mutations were applied and reverted to confirm the tests
   fail when the pinned behaviour is removed.
-- **Numeric inertness of the review fixes**, verified after the re-runs at full
+- **Numeric inertness of both review rounds**, verified after the re-runs at full
   float precision: national diagnostic volume 29,416,808,441.449642 m3,
   71.5301236587108 m3/ha, block-frame area 411,250,630.32 ha; eligible area
   72,169,507.2546876 ha (`v3_core30`) and 73,200,962.7482928 ha (`v2_core30`);
@@ -358,11 +375,17 @@ aggregate remains a diagnostic standing-stock figure only, carrying
   m3/yr at 100m/119m/150m on `v3_core30`; factor p10 0.5955586418209814, median
   0.9635772017899555, p90 1.2372321722045583, min 0.17972405936607536, max
   4.169697031969159, 646 cells outside 0.68-1.23. Every value is bit-identical
-  before and after; only the three runtimes differ.
-- Re-run runtimes and validation counts: estate 65.2 s (was 89.9 s), 11 checks
-  before and after; land-base filter 271.2 s (was 263.5 s), 15 checks plus the
-  aggregate before and after; annualization 303.7 s (was 323.5 s), 44 validation
-  keys before and after. All pass.
+  before and after; only the three runtimes differ. The v2/v3 province-table
+  reproduction tolerances are unchanged at 3.7e-09 ha and 7.5e-09 ha.
+- Re-run runtimes and validation counts, second review round: estate 73.9 s
+  (was 65.2 s), 11 checks before and after; land-base filter 265.7 s (was
+  271.2 s), 15 checks plus the aggregate before and after; annualization 342.3 s
+  (was 303.7 s), 44 validation keys before and after. All pass.
+- **Tamper tests that prove the checks can fail** (second review round):
+  `tests/test_national_block_estate_composition.py` (19 tests),
+  `tests/test_block_landbase_filter.py` (20 tests),
+  `tests/test_p10_annualization.py` (27 tests) and
+  `tests/test_p10_estate_volumes.py` (10 tests) — 76 tests, all passing.
 - `git diff --check`; `git status --porcelain` with no unexpected `D` in either
   status column.
 - Documentation and issue checklist reconciliation at each task boundary.

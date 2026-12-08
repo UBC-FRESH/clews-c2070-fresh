@@ -32,6 +32,7 @@ import pandas as pd
 from workflows.national.facilities import ws4_chain_119m as chain
 from workflows.national.facilities import ws4_sustainable_119m as base
 from workflows.national.rsyc_block_estate import annualization as core
+from workflows.national.rsyc_block_estate.artifacts import quarantine_output_dir
 from workflows.national.rsyc_block_estate.build import (
     BLOCK_FRAME_DIR,
     DEFAULT_CELL_GRAIN,
@@ -275,6 +276,35 @@ def load_landbase_cells(
     return cell_eligible, fraction, cell_blank, case.reset_index(drop=True)
 
 
+def blank_eligible_check(
+    *,
+    blank_cell_ids: np.ndarray,
+    harvest_unit_cell_ids: np.ndarray,
+    harvest_fragments: int,
+) -> dict[str, Any]:
+    """Return the evidence that no blank-eligible cell reached the harvest unit.
+
+    ``blank_cell_ids`` is every block-frame cell whose land-base eligible area is
+    blank, built from the land-base frame before any eligibility filter, and
+    ``harvest_unit_cell_ids`` is every cell the harvest unit actually carries.
+    The intersection is empty only when no blank-eligible cell was harvested, so
+    a blank cell reaching the harvest unit makes this check fail.  The three
+    counts are distinct and reported separately: blank cells examined, cells in
+    the harvest unit, and fragment rows.
+    """
+    blank = np.unique(np.asarray(blank_cell_ids, dtype=np.int64))
+    harvested = np.unique(np.asarray(harvest_unit_cell_ids, dtype=np.int64))
+    offenders = np.intersect1d(blank, harvested, assume_unique=True)
+    return {
+        "blank_cells_checked": int(blank.size),
+        "harvest_unit_cells_checked": int(harvested.size),
+        "harvest_fragments_checked": int(harvest_fragments),
+        "blank_cells_in_harvest_unit": int(offenders.size),
+        "offending_cell_ids": [int(value) for value in offenders[:20]],
+        "pass": offenders.size == 0,
+    }
+
+
 def assemble_estate(
     *,
     data_root: Path,
@@ -383,17 +413,17 @@ def assemble_estate(
     )
 
     eligible_area = contribution_area * cell_fraction[cell_index]
-    if bool((eligible_area[cell_blank[cell_index]] > 0.0).any()):
-        raise AnnualizationBuildError(
-            "a cell with a blank eligible area contributed harvest area"
-        )
     keep = eligible_area > 0.0
     frag_cell = cell_index[keep]
     frag_area = eligible_area[keep]
     frag_pair = pair_id[keep]
     frag_age = cell_age[keep]
     frag_block = cell_block[frag_cell]
-    blank_cells_in_harvest_unit = int(np.count_nonzero(cell_blank[frag_cell]))
+    blank_check = blank_eligible_check(
+        blank_cell_ids=np.flatnonzero(cell_blank),
+        harvest_unit_cell_ids=frag_cell,
+        harvest_fragments=int(frag_cell.size),
+    )
 
     block_eligible_area = np.bincount(
         frag_block, weights=frag_area, minlength=blocks.n_blocks
@@ -466,7 +496,7 @@ def assemble_estate(
         order=order,
         eligible_blocks=eligible_blocks,
         block_eligible_area=block_eligible_area,
-        blank_cells_in_harvest_unit=blank_cells_in_harvest_unit,
+        blank_eligible_check=blank_check,
     )
     landbase_weight_source = str(case_rows["weight_source"].mode().iloc[0])
     return AssembledEstate(
@@ -532,7 +562,7 @@ def _coverage_summary(
     order: np.ndarray,
     eligible_blocks: np.ndarray,
     block_eligible_area: np.ndarray,
-    blank_cells_in_harvest_unit: int,
+    blank_eligible_check: dict[str, Any],
 ) -> dict[str, Any]:
     """Return the land-base coverage and area-conservation summary."""
     status = case_rows["coverage_status"].astype(str)
@@ -577,7 +607,7 @@ def _coverage_summary(
         ),
         "cells": len(case_rows),
         "cells_blank_eligible": int(cell_blank.sum()),
-        "blank_cells_in_harvest_unit": int(blank_cells_in_harvest_unit),
+        "blank_eligible_check": blank_eligible_check,
         "blank_eligible_frame_area_ha": float(
             case_rows.loc[case_rows["eligible_area_ha"].isna(), "frame_area_ha"].sum()
         ),
@@ -1373,12 +1403,7 @@ def main(argv: list[str] | None = None) -> int:
             "blank_eligible_frame_area_ha": assembled.coverage[
                 "blank_eligible_frame_area_ha"
             ],
-            "blank_cells_checked": assembled.coverage["cells_blank_eligible"],
-            "harvest_fragments_checked": assembled.coverage["fragments"],
-            "blank_cells_in_harvest_unit": assembled.coverage[
-                "blank_cells_in_harvest_unit"
-            ],
-            "pass": assembled.coverage["blank_cells_in_harvest_unit"] == 0,
+            **assembled.coverage["blank_eligible_check"],
         }
         validation[f"{screen_case}_estate_reconstruction"] = {
             **assembled.reconstruction,
@@ -1420,10 +1445,12 @@ def main(argv: list[str] | None = None) -> int:
     if failed:
         print(json.dumps(_jsonable(validation), indent=2), file=sys.stderr)
         print(f"validation failed: {failed}", file=sys.stderr)
+        quarantine_output_dir(out_dir, label="annualization")
         return 1
 
-    # Every artifact is written only after the gate, so a failed build leaves no
-    # apparently-complete output behind.
+    # Every artifact is written only after the gate, and a failed gate renames
+    # this run's own output directory, so a previous successful build can never
+    # be mistaken for the output of a failed one.
     run_paths = {
         name: write_run_outputs(level_dir, run)
         for name, level_dir, run in pending_writes

@@ -350,8 +350,8 @@ def test_ecoprovince_table_carries_the_evidence_labels() -> None:
     assert table["eligible_area_ha"].notna().any()
 
 
-def test_reproduced_v2_labels_are_emitted_on_a_copy_not_on_the_reproduction() -> None:
-    reproduced = pd.DataFrame(
+def _reproduced_v2() -> pd.DataFrame:
+    return pd.DataFrame(
         {
             "province": ["AA", "BB"],
             "ecoprovince": ["E1", "E2"],
@@ -362,6 +362,10 @@ def test_reproduced_v2_labels_are_emitted_on_a_copy_not_on_the_reproduction() ->
             "scanfi_forest_ha": [20.0, 30.0],
         }
     )
+
+
+def test_emitted_reproduction_carries_the_evidence_labels() -> None:
+    reproduced = _reproduced_v2()
     columns = list(reproduced.columns)
 
     labelled = landbase.label_reproduced_v2(reproduced)
@@ -374,3 +378,32 @@ def test_reproduced_v2_labels_are_emitted_on_a_copy_not_on_the_reproduction() ->
     assert not labelled["policy_grade"].any()
     assert not labelled["supply_total_published"].any()
     assert labelled["operable_proxy_ha"].equals(reproduced["operable_proxy_ha"])
+
+
+def test_emitted_reproduction_still_loads_through_the_published_v3_loader() -> None:
+    """The labels ride on the emitted table and the v3 loader still reads it."""
+    reproduced = _reproduced_v2()
+
+    payload, frame = landbase.stage_reproduced_v2(reproduced)
+
+    header = payload.decode("utf-8").splitlines()[0].split(",")
+    for label in (
+        "model_estimate",
+        "sensitivity_only",
+        "national_claim",
+        "policy_grade",
+        "supply_total_published",
+    ):
+        assert label in header
+    assert list(frame.columns) == [
+        "province",
+        "ecoprovince",
+        "ecoprovince_id",
+        "v2_case",
+        "operable_proxy_ha",
+        "coverage_available",
+    ]
+    assert frame["v2_case"].tolist() == ["core30", "core30"]
+    assert frame["operable_proxy_ha"].tolist()[0] == pytest.approx(10.0)
+    assert np.isnan(frame["operable_proxy_ha"].tolist()[1])
+    assert frame["coverage_available"].tolist() == [True, False]

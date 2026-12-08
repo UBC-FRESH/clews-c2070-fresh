@@ -86,6 +86,15 @@ PROVENANCE_COLUMNS: tuple[str, ...] = (
     "weight_source",
     "area_basis",
     "benchmark_status",
+    "pattern_floor_applied",
+)
+
+# The provenance columns that aggregate to a joined text label; `control_factor`
+# is an area-weighted mean and `pattern_floor_applied` is a boolean any().
+TEXT_PROVENANCE_COLUMNS: tuple[str, ...] = tuple(
+    column
+    for column in PROVENANCE_COLUMNS
+    if column not in {"control_factor", "pattern_floor_applied"}
 )
 
 
@@ -618,6 +627,7 @@ def _empty_provenance() -> dict[str, Any]:
         "weight_source": "",
         "area_basis": "",
         "benchmark_status": "",
+        "pattern_floor_applied": False,
     }
 
 
@@ -640,6 +650,7 @@ def _provenance_columns(frame: pd.DataFrame) -> dict[str, Any]:
         "weight_source": _joined(frame["weight_source"]),
         "area_basis": _joined(frame["area_basis"]),
         "benchmark_status": _joined(frame["benchmark_status"]),
+        "pattern_floor_applied": bool(frame["pattern_floor_applied"].any()),
     }
 
 
@@ -656,10 +667,11 @@ def attach_group_provenance(
         records.append(record)
     provenance = pd.DataFrame(records, columns=[*keys, *PROVENANCE_COLUMNS])
     merged = frame.merge(provenance, on=list(keys), how="left", validate="one_to_one")
-    for column in PROVENANCE_COLUMNS:
-        if column == "control_factor":
-            continue
+    for column in TEXT_PROVENANCE_COLUMNS:
         merged[column] = merged[column].fillna("")
+    merged["pattern_floor_applied"] = (
+        merged["pattern_floor_applied"].fillna(False).astype(bool)
+    )
     return merged
 
 

@@ -180,6 +180,22 @@ def render_report(summary: dict[str, Any]) -> str:
             (f"- factors clipped or tuned: "
             f"{factors['factor_clipped_or_tuned']}"),
             "",
+            ("**What `reconciliation.factors_not_clipped_or_tuned` proves.** The "
+            "control value at the reconciliation age, the area-weighted composed "
+            "value at that age and the factor they imply are recomputed from the "
+            "raw ecodistrict curves, the tile front-end control curve, the raw "
+            "control curve and the block-frame cell areas, and compared with the "
+            "values the reconciliation stored. A stored factor that differs from "
+            "its recomputed value is evidence that the factor was clipped or "
+            "tuned after the fact; a stored control or composed value that "
+            "differs is evidence that the stored frame was edited."),
+            "",
+            ("**What it does not prove.** It does not prove that a factor lies "
+            "inside the backbone test range: 0.68-1.23 is a reporting reference, "
+            "never a clip, so a factor outside it is reported and flagged rather "
+            "than corrected, and a factor that happens to equal a bound is only "
+            "an offence when it also differs from its own recomputed value."),
+            "",
             ("**Construction.** The ecodistrict curve enters as a raw relative "
             "pattern and the tile front end supplies the control, so the factor "
             "is `raw_tile(100) / area_weighted_mean(raw_ecodistrict_d(100))` and "
@@ -421,11 +437,12 @@ def render_report(summary: dict[str, Any]) -> str:
         [
             "",
             (
-                "Every emitted table carries `model_estimate = true`, "
+                "The three emitted tables carry `model_estimate = true`, "
                 "`sensitivity_only = true`, `national_claim = false`, "
-                "`policy_grade = false` and `supply_total_published = false`, "
-                "including `factors.csv`, `estate_blocks.parquet` and "
-                "`estate_summary.csv`."
+                "`policy_grade = false` and `supply_total_published = false`: "
+                "`factors.csv`, `estate_blocks.parquet` and "
+                "`estate_summary.csv`. The remaining outputs are `summary.json` "
+                "and this report, which carry the label in prose."
             ),
             "",
             f"Runtime: {summary['runtime_seconds']:.1f} s.",

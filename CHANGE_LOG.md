@@ -2,6 +2,115 @@
 
 ## 2026-12-08
 
+- **P10 second code review round: falsifiable checks, tamper tests, labels on
+  the emitted v2 reproduction, and a failed-build quarantine (2026-12-08; no
+  factor, area, volume, schedule, eligibility, rotation, or composition value
+  changed; no supply total, no issue close, no tag, no merge, no `data`
+  submodule pointer change).** A re-review of `d5ae3fa` returned
+  **REQUEST_CHANGES** with two majors and several minors. All are fixed in one
+  commit, and the estate, the land-base filter, and the annualization were
+  **re-run** afterwards.
+
+  **M1 — `factors_not_clipped_or_tuned` was unfalsifiable.** The check recomputed
+  `control_100 / composed_100` from the **same stored tuples** the reconciliation
+  had just written, so the delta was 0.0 by construction and proved nothing
+  about clipping or tuning. `build._recomputed_factors` now recomputes, from the
+  contributions and the raw curves only, the tile front-end control value at age
+  100, the area-weighted composed value at age 100, and the factor they imply —
+  using the raw ecodistrict curves, the raw control curve, the documented
+  pattern floor, and the block-frame cell areas. It never reads `composed_100`,
+  `control_100` or `factor_of_cell` from the reconciliation frame. The stored
+  factor **and** the stored control/composed values are compared with that
+  independent recomputation, so clipping is detected by comparing against the
+  pre-clip value; the at-a-bound count is still reported but a bound is only an
+  offence when the stored factor also differs from its own recomputed value. The
+  emitted key names are unchanged. The estate report and the check detail now
+  state exactly what the check proves and what it does not. `max_abs_factor_delta`,
+  `max_abs_control_100_delta` and `max_abs_composed_100_delta` are all `0.0` on
+  the re-run over 2,629 (`tile_species`) and 3,496 (`tile_province_species`)
+  cells, with 11 and 21 fallback cells at factor exactly 1.
+
+  **M2 — the blank-eligible-area check could not fail.** Blank cells became
+  fraction 0, were removed by `keep = eligible_area > 0`, and were then counted
+  inside the already-filtered set, so `blank_cells_in_harvest_unit` was 0 by
+  construction and `pass` could never be false; the earlier raise was the same
+  construction restated. `blank_eligible_check` now builds the blank-eligible
+  cell ids from the land-base frame **before** any eligibility filter, builds
+  the cell ids actually present in the harvest unit from the fragments, and
+  requires the intersection to be empty. The vacuous raise is removed, and
+  `blank_cells_checked` (627,161 distinct blank cells),
+  `harvest_unit_cells_checked` (2,110,339 distinct cells in the harvest unit) and
+  `harvest_fragments_checked` (13,779,400 fragment rows) are three separate
+  numbers instead of one conflated count.
+
+  **Item 1 — the loader justification was false, and the emitted file is now
+  labelled.** `build_operable_proxy_v3.load_v2_cases` requires a *superset* of
+  the v2 columns and then selects the subset it uses, so extra label columns
+  cannot break it. The five evidence labels are now emitted **on**
+  `reproduced_v2_by_ecoprovince.csv` (552,759 bytes, sha256 `d788379690c7ef0c…`,
+  exactly the content and hash the retired labelled sibling carried). The
+  labelled sibling `reproduced_v2_by_ecoprovince_labelled.csv` is retired and
+  the stale file removed from the artifact directory. The build proves the claim
+  on every run: the labelled table is staged, read back through the published v3
+  loader, and the v3 combination built from the read-back frame reproduces the
+  published v3 province table to the same **7.5e-09 ha**; the v2 reproduction is
+  unchanged at **3.7e-09 ha**. The false claim in
+  `notes/reports/p10.2-block-landbase-filter.md` is retracted.
+
+  **Item 7 — `pattern_floor_applied` is now part of the provenance contract.**
+  It reaches `estate_blocks` and the selected-block ledger but was absent from
+  `annualization.PROVENANCE_COLUMNS`, so every aggregate frame and
+  `build_schedule_frame` silently dropped it. It is added to the contract, is
+  aggregated as a boolean `any()` (the factor stays an area-weighted mean), and
+  the annualization test fixture carries it so the path is tested.
+
+  **Items 2–4, 9–10 — "can fail" is now proven, not asserted.** New tamper
+  tests: a tuned stored factor, an edited stored `composed_100`, a factor clipped
+  to a backbone bound, and a fallback cell leaving factor one all make
+  `_factor_integrity` report `clipped_or_tuned`; a blank-eligible cell injected
+  into the harvest unit makes the blank check fail; a dropped shortfall row while
+  a gap remains makes `_shortfall_check` fail; a dropped scheduler row, a
+  replay-only row, and a scheduler row missing from the replay each make
+  `_merge_replay` raise. Tests across the four P10 modules: **76 passed** (was
+  63).
+
+  **Item 12 — misleading assurance, duplicated work, and stale outputs.** The
+  estate report no longer claims "every emitted table" carries the labels; it
+  names the three emitted tables exactly (`factors.csv`,
+  `estate_blocks.parquet`, `estate_summary.csv`, all verified to carry them).
+  `_factor_integrity` is computed once per grain and reused by `_factor_summary`
+  and the validation check. The land-base gate now runs **before** the
+  reproduced/labelled writes: the reproduction is staged outside the artifact
+  directory and read back through the v3 loader, and the artifact directory is
+  written only after every check passes. On a validation failure no gate deletes
+  anything; the run's own output directory — and only that directory — is
+  renamed to `<dir>.failed-<UTC timestamp>` (`artifacts.quarantine_output_dir`,
+  used by the estate CLI, the annualization `main`, and the land-base `main`), so
+  a previous successful build can never look like the output of a failed one and
+  nothing is destroyed.
+
+  **Numeric inertness, verified after the re-runs (full float precision, not
+  rounded):** national diagnostic volume 29,416,808,441.449642 m3 and
+  71.5301236587108 m3/ha; block-frame area 411,250,630.32 ha; eligible area
+  72,169,507.2546876 ha (`v3_core30`) and 73,200,962.7482928 ha (`v2_core30`);
+  annual means 87,180,031.29706295 / 98,452,834.4582302 / 109,340,277.36632693
+  m3/yr at 100m/119m/150m on `v3_core30`; factor distribution p10
+  0.5955586418209814, median 0.9635772017899555, p90 1.2372321722045583, min
+  0.17972405936607536, max 4.169697031969159, 646 cells outside 0.68-1.23.
+  Every one is bit-identical before and after; the only differences in the
+  captured summaries are the three runtimes.
+
+  **Re-runs and validation counts.** Estate 73.9 s (was 65.2 s), 11 checks
+  before and after, all pass. Land-base filter 265.7 s (was 271.2 s), 15 checks
+  plus the aggregate, all pass. Annualization 342.3 s (was 303.7 s), 44
+  validation keys before and after, all pass. `ruff check --no-cache` with the
+  project venv binary reports `All checks passed!`; `python -m py_compile` and
+  `git diff --check` are clean. Durable reports updated:
+  `notes/reports/national-block-estate-v2.md`,
+  `notes/reports/p10.2-annualization.md` and its summary JSON,
+  `notes/reports/p10.2-block-landbase-filter.md` and its summary JSON. #43, #44
+  and #45 all stay open.
+
 - **P10 code review: evidence labels, computed validations, estate volume tests,
   and a lint retraction (2026-12-08; no factor, area, volume, schedule,
   eligibility, rotation, or composition value changed; no supply total, no issue
