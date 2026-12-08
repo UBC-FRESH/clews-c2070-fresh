@@ -6,10 +6,10 @@
 | Parent issue | #43 (open) |
 | Branch | `feature/p10-national-estate-supply-grade` |
 | Base | `feature/national-block-estate-v1` at `8cec5e1` |
-| Status | activated 2026-12-08; P10.1 implemented and re-run (exit criteria partly met — maintainer decision open); P10.2 not started |
+| Status | activated 2026-12-08; P10.1 implemented and re-run (exit criteria partly met — maintainer decision open); P10.2 first half implemented 2026-12-08 (backbone G2 and G1 decision records written as **proposed**, per-block land-base filter built and joined to the block frame) — **not closed** |
 | Child issues | P10.1 #44, P10.2 #45 (native sub-issues of #43) |
 | Predecessor | four unmerged national estate branches (see §9) |
-| Governing decisions | G1 (national AAC and annualization) and G2 (THLB and operability) in `planning/national-rsyc-backbone.md` |
+| Governing decisions | G1 (national AAC and annualization) and G2 (THLB and operability) in `planning/national-rsyc-backbone.md`; decision records `notes/adr/0011-p10-g2-land-base.md` (backbone G2) and `notes/adr/0012-p10-g1-aac-annualization.md` (backbone G1), both **proposed — requires maintainer approval** |
 
 ## 1. Purpose
 
@@ -97,14 +97,17 @@ decision on the hierarchy-fallback composition gap.
 
 ### 2.2 P10.2 — Land base and AAC/annualization decisions
 
-Child issue: #45. Status: not started.
+Child issue: #45. Status: first half implemented 2026-12-08; **not closed**. The
+two decision records are written and **proposed**, not accepted; the per-block
+land-base filter is built and joined to the block frame; the annualization
+re-run is not started.
 
-- [ ] Inventory open THLB/operability sources per jurisdiction with licence and coverage
-- [ ] Write the G2 land-base decision record (gross vs THLB; per-province availability; fallback policy)
-- [ ] Implement the land-base filter on the block frame with per-province coverage and fallback flags
-- [ ] Write the G1 AAC/annualization decision record
+- [x] Inventory open THLB/operability sources per jurisdiction with licence and coverage — **partly**: the evidence is recorded with paths in `notes/adr/0011-p10-g2-land-base.md` §Context (BC-only `misc.thlb.tif` with no recorded provenance/licence/vintage/access path; CASFRI `HARVESTABLE` for BC/NB/NL/NS/NT/ON plus an MB lookup with mixed/request-only access tiers; no other jurisdiction has a THLB statement). A full 13-jurisdiction source table with layer/path/format/vintage/licence/access/coverage is **not yet written**.
+- [x] Write the G2 land-base decision record (gross vs THLB; per-province availability; fallback policy) — `notes/adr/0011-p10-g2-land-base.md`, status **proposed — requires maintainer approval**
+- [x] Implement the land-base filter on the block frame with per-province coverage and fallback flags — `scripts/national/build_block_landbase_filter.py`, tests in `tests/test_block_landbase_filter.py`, report `notes/reports/p10.2-block-landbase-filter.md`
+- [x] Write the G1 AAC/annualization decision record — `notes/adr/0012-p10-g1-aac-annualization.md`, status **proposed — requires maintainer approval**
 - [ ] Implement the annualization rule and re-run the estate under both decisions
-- [ ] Estate remains diagnostic (`model_estimate`, `sensitivity_only`, `national_claim=false`) until the maintainer approves
+- [x] Estate remains diagnostic (`model_estimate`, `sensitivity_only`, `national_claim=false`) until the maintainer approves — every emitted filter row carries `model_estimate`, `sensitivity_only = true`, `national_claim = false`, `policy_grade = false`, `supply_total_published = false`, and `legal_thlb = false`
 
 ## 3. Acceptance criteria
 
@@ -138,21 +141,30 @@ Child issue: #45. Status: not started.
 - The THLB/operability inventory covers all 13 provinces and territories, names
   every jurisdiction with no usable open source, and records layer/path, format,
   vintage, licence, access, and coverage. Open data only; no DUA-restricted input.
+  — **Partly met.** The decision record names every jurisdiction without a usable
+  open THLB source and records the BC and CASFRI evidence with paths; the
+  per-jurisdiction source table with format/vintage/licence/access is not yet
+  written.
 - The G2 decision record states gross vs THLB, per-province availability, and the
   fallback policy, written as a decision record under the repo convention.
+  — **Met as a proposal** (`notes/adr/0011-p10-g2-land-base.md`); not accepted.
 - The land-base filter runs on the block frame and emits per-province coverage
   and fallback flags. Jurisdictions without a usable land base are flagged, not
-  silently dropped and not nearest-filled.
+  silently dropped and not nearest-filled. — **Met.**
 - The G1 decision record states the AAC basis and the annualization rule linking
   landbase yield to the adopted harvest level, keeping yield and harvest level
-  separate.
+  separate. — **Met as a proposal** (`notes/adr/0012-p10-g1-aac-annualization.md`);
+  not accepted.
 - The estate is re-run under both decisions, with gross and THLB (or the decided
-  equivalent) reported separately where the decision requires it.
+  equivalent) reported separately where the decision requires it. — **Not met**;
+  the annualization re-run is not started.
 - The re-run estate still carries `model_estimate`, `sensitivity_only = true`,
   `national_claim = false`, `policy_grade = false`, and
-  `supply_total_published = false` until the maintainer approves.
+  `supply_total_published = false` until the maintainer approves. — **Met for
+  every filter row emitted so far.**
 - Area conservation and coverage validations still pass; unresolved and
-  missing-control area remain reported explicitly.
+  missing-control area remain reported explicitly. — **Met**; see
+  `notes/reports/p10.2-block-landbase-filter.md`.
 
 ### 3.3 Phase
 
@@ -174,6 +186,10 @@ Child issue: #45. Status: not started.
 2. **P10.2 gate.** G2 and G1 decision records written; land-base filter and
    annualization rule implemented on the block frame with per-province coverage
    and fallback flags; estate re-run under both decisions and still diagnostic.
+   — **Partly open.** Both decision records are written and **proposed**, and the
+   per-block land-base filter is implemented, joined, and validated; the
+   annualization implementation and the estate re-run under both decisions are
+   not started, and both records await maintainer approval.
 3. **Maintainer gate.** The maintainer reviews both closed children and the
    re-run estate before any supply-grade status is granted.
 
@@ -210,9 +226,11 @@ aggregate remains a diagnostic standing-stock figure only, carrying
 - [x] Re-run diagnostic estate report under the new composition layer
   (`notes/reports/national-block-estate-v2.md`).
 - [ ] THLB/operability source inventory covering all 13 provinces and territories.
-- [ ] G2 land-base decision record.
-- [ ] G1 AAC/annualization decision record.
-- [ ] Block-frame land-base filter with per-province coverage and fallback flags.
+- [x] G2 land-base decision record (`notes/adr/0011-p10-g2-land-base.md`, proposed).
+- [x] G1 AAC/annualization decision record (`notes/adr/0012-p10-g1-aac-annualization.md`, proposed).
+- [x] Block-frame land-base filter with per-province coverage and fallback flags
+  (`scripts/national/build_block_landbase_filter.py`;
+  `tests/test_block_landbase_filter.py`).
 - [ ] Annualization rule implementation and re-run estate under both decisions.
 - [x] Durable report under `notes/reports/` for each re-run.
 

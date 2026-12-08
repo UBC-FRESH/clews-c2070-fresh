@@ -2,6 +2,51 @@
 
 ## 2026-12-08
 
+- **P10.2 first half: backbone G2/G1 decision records and the per-block
+  land-base filter (2026-12-08; no supply total, no issue close, no tag, no
+  merge).** Wrote two decision records under the repo convention, both
+  **proposed — requires maintainer approval** and explicitly not accepted:
+  `notes/adr/0011-p10-g2-land-base.md` (backbone G2, land base) and
+  `notes/adr/0012-p10-g1-aac-annualization.md` (backbone G1, AAC and
+  annualization). Both disambiguate the numbering against
+  `planning/scientific-model-recovery-plan.md`, which carries its own G0–G8
+  ladder (its G1 is the quarantine/relabel ontology and its G2 is cheap LP
+  sensitivity reconnaissance); the records are **backbone** G1/G2 of
+  `planning/national-rsyc-backbone.md` §6. Recorded G2 defaults: report gross
+  treed and the operable proxy separately; adopt v3 slope-adjusted `core30` as
+  the proxy of record with v2 `screen_core30` as a labelled alternative; PE and
+  NU flagged uncovered and never zero-filled; the outside-ecoprovince gap flagged
+  and never nearest-filled; no invented netdown; `legal_thlb = false` always.
+  Recorded G1 defaults: the WS4 whole-block scheduler is the annualization rule
+  of record (ten 10-year periods, 100-year horizon, rotation = integer age of
+  maximum MAI capped 40–200 with the 40-year floor flagged, longest-processing-time
+  spread, whole blocks only, no cross-province fallback), targeting the
+  118,977,339.1 m³/yr base with 100 and 150 Mm³/yr as bounds and 200 Mm³/yr
+  still rejected. New build `scripts/national/build_block_landbase_filter.py`
+  runs the v2/v3 screens on the **same 990 m block grid the block frame uses**,
+  reuses `build_operable_proxy`, `build_operable_proxy_v2`, and
+  `build_operable_proxy_v3` without reimplementing raster work, and **persists
+  the per-block result** instead of aggregating it away
+  (`block_id`/`cell_row`/`cell_col`, `screen_case`, `eligible_area_ha`,
+  `coverage_status`, `weight_source`). Artifact `national_block_landbase_v1`:
+  13,614,384 rows (6,807,192 cells x 2 cases), frame area conserved at
+  411,250,630.32 ha, default `v3_core30` eligible **72,169,507.25 ha** and
+  `v2_core30` **73,200,962.75 ha**, 627,161 cells blank (NU/PE no tenure
+  coverage and outside-ecoprovince, never zero), 1,760,605 cells labelled
+  `tenure_zero_share`, `legal_thlb = false` on every row. The published v2 and
+  v3 province tables are reproduced from the same block counts to 3.7e-09 ha and
+  7.5e-09 ha, and the 3,849,108.89 ha (`v2_core30`) / 3,842,166.92 ha
+  (`v3_core30`) national deltas decompose exactly into "outside the block frame"
+  and "outside-ecoprovince, flagged not nearest-filled" with a residual of at
+  most 5.4e-06 ha. All 15 validation checks pass. New test module
+  `tests/test_block_landbase_filter.py` (17 tests). Report:
+  `notes/reports/p10.2-block-landbase-filter.md`, with
+  `notes/reports/p10.2-block-landbase-by-province.csv` and
+  `notes/reports/p10.2-block-landbase-summary.json`. Heavy artifacts stay in the
+  `data` submodule and are not committed here. The annualization implementation
+  and the estate re-run under both decisions are **not started**; #45 stays
+  open.
+
 - **P10.1 composition fidelity: true composition layer, re-run estate
   (2026-12-08; no supply total, no issue close).** Replaced the independently
   front-ended ecodistrict composition with a composition composed on **raw**
