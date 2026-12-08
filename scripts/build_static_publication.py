@@ -22,7 +22,38 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-APP_FILES = ("index.html", "app.js", "api.js", "styles.css")
+APP_FILES = (
+    "index.html",
+    "app.js",
+    "api.js",
+    "styles.css",
+    "national-front-end.html",
+    "national-front-end.js",
+    "national-front-end.css",
+    "archive.html",
+    "yield-curves-panel.css",
+    "portal-shell.css",
+    "bc-v310-review.html",
+    "bc-v310-review.js",
+    "bc-v31-review.html",
+    "bc-v31-review.js",
+    "bc-v32-review.html",
+    "bc-v32-review.js",
+    "bc-v33-review.html",
+    "bc-v33-review.js",
+    "bc-v34-review.html",
+    "bc-v34-review.js",
+    "bc-v35-review.html",
+    "bc-v35-review.js",
+    "bc-v36-review.html",
+    "bc-v36-review.js",
+    "bc-v37-review.html",
+    "bc-v37-review.js",
+    "final-bc-layer.js",
+    "qc-estate-join.html",
+    "tsa08-estate-join.html",
+    "tsa08-estate-join.css",
+)
 GUARD_FILE = "publication-mode.js"
 VERSIONED_ASSETS = ("app.js", "styles.css")
 MANIFEST_FILE = "manifest.json"
@@ -31,6 +62,19 @@ DATA_MANIFEST = Path("public/data/manifest.json")
 ECONOMICS_MANIFEST = Path("public/data/economics/manifest.json")
 NATIONAL_MANIFEST = Path("public/data/economics/national.manifest.json")
 NATIONAL_FILE = Path("public/data/economics/national.json")
+NATIONAL_FRONT_END_INDEX = Path(
+    "public/data/yield_curves/national_front_end/index.json"
+)
+NATIONAL_FRONT_END_PROVINCES = Path(
+    "public/data/yield_curves/national_front_end/province"
+)
+NATIONAL_FRONT_END_EXPECTED = {
+    "curves": 3948,
+    "provinces": 13,
+    "built": 2789,
+    "reused_bc": 485,
+    "reused_qc": 674,
+}
 FACILITY_MANIFEST = Path("public/data/facilities/manifest.json")
 FACILITY_FILE = Path("public/data/facilities/facilities.json")
 FACILITY_SCENARIOS = ("100m", "119m", "150m")
@@ -100,6 +144,33 @@ def verify_generated_payload(root: Path, manifest_path: Path) -> tuple[dict, dic
     if record["bytes"] != generated[0].get("bytes") or record["sha256"] != generated[0].get("sha256"):
         fail(f"manifest mismatch for {generated[0]['path']}")
     return payload, record
+
+
+def verify_national_front_end(destination: Path) -> tuple[dict, dict]:
+    index_path = destination / NATIONAL_FRONT_END_INDEX
+    index = load_json(index_path)
+    if index.get("schema_version") != "national-front-end/1":
+        fail("national front-end schema mismatch")
+    if index.get("artifact") != "ui_national_front_end_v1":
+        fail("national front-end artifact mismatch")
+    counts = index.get("counts") or {}
+    statuses = counts.get("statuses") or {}
+    provinces = index.get("filter_domains", {}).get("provinces") or []
+    observed = {
+        "curves": index.get("count"),
+        "provinces": len(provinces),
+        "built": statuses.get("built"),
+        "reused_bc": statuses.get("reused_bc"),
+        "reused_qc": statuses.get("reused_qc"),
+    }
+    if observed != NATIONAL_FRONT_END_EXPECTED:
+        fail(f"national front-end counts changed: {observed}")
+    province_files = sorted(
+        path.name for path in (destination / NATIONAL_FRONT_END_PROVINCES).glob("*.json")
+    )
+    if len(province_files) != NATIONAL_FRONT_END_EXPECTED["provinces"]:
+        fail("national front-end province payload count changed")
+    return index, file_record(destination, NATIONAL_FRONT_END_INDEX)
 
 
 def git_status(repo: Path) -> list[str]:
@@ -542,13 +613,27 @@ def main() -> None:
     economics = load_json(destination / "public/data/economics/summary.json")
     headline = economics["headline"]
     qc_reference = economics["qc_reference"]
+    national_front_end, national_front_end_record = verify_national_front_end(destination)
+    national_front_end_statuses = national_front_end["counts"]["statuses"]
 
     manifest = payload_manifest(destination)
     manifest_path = destination / MANIFEST_FILE
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
     artifacts = {}
-    for name in ("index.html", "app.js", "api.js", "styles.css", GUARD_FILE):
+    for name in (
+        "index.html",
+        "app.js",
+        "api.js",
+        "styles.css",
+        GUARD_FILE,
+        "national-front-end.html",
+        "national-front-end.js",
+        "national-front-end.css",
+        "archive.html",
+        "yield-curves-panel.css",
+        "portal-shell.css",
+    ):
         record = file_record(destination, Path(name))
         artifacts[name.replace(".", "_").replace("-", "_")] = record
     for name, relative in (
@@ -603,6 +688,13 @@ def main() -> None:
             "allocation_net_value_lp_rows": len(allocation_rows),
             "allocation_net_value_lp_province_shifts": len(allocation_shifts),
             "province_break_even_rows": len(break_even_rows),
+            "national_front_end_curves": national_front_end["count"],
+            "national_front_end_provinces": len(
+                national_front_end["filter_domains"]["provinces"]
+            ),
+            "national_front_end_built": national_front_end_statuses["built"],
+            "national_front_end_reused_bc": national_front_end_statuses["reused_bc"],
+            "national_front_end_reused_qc": national_front_end_statuses["reused_qc"],
             "payload_manifest_files": len(manifest["files"]),
         },
         "economics": {
@@ -702,6 +794,19 @@ def main() -> None:
                 "sources": len(facility_manifest["sources"]),
             },
         },
+        "national_front_end": {
+            "schema_version": national_front_end["schema_version"],
+            "artifact": national_front_end["artifact"],
+            "count": national_front_end["count"],
+            "provinces": len(national_front_end["filter_domains"]["provinces"]),
+            "statuses": dict(national_front_end_statuses),
+            "source_commit": national_front_end.get("source_commit_short"),
+            "ages": national_front_end.get("ages"),
+            "payload": national_front_end_record,
+            "province_payloads": len(
+                list((destination / NATIONAL_FRONT_END_PROVINCES).glob("*.json"))
+            ),
+        },
         "data_bundle": {
             "manifest_path": DATA_MANIFEST.as_posix(),
             "manifest_sha256": sha256_file(destination / DATA_MANIFEST),
@@ -755,6 +860,8 @@ def main() -> None:
         "facility_scenarios": [scenario["id"] for scenario in facility_scenarios],
         "national_base_margin_cad_m3": diagnostic["donor_flat"]["base_cad_m3"],
         "national_sensitivity_margin_cad_m3": diagnostic["stumpage_scaled"]["base_cad_m3"],
+        "national_front_end_curves": national_front_end["count"],
+        "national_front_end_provinces": len(national_front_end["filter_domains"]["provinces"]),
         "headline": headline,
         "qc_spread": qc_reference["cost_spread_after_transfers_cad_m3"],
     }, indent=2))
