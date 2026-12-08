@@ -1,5 +1,40 @@
 # Change Log
 
+## 2026-12-08
+
+- **P10 phase activation: national estate to supply grade (2026-12-08; no
+  implementation, no supply total).** Activated phase P10 on branch
+  `feature/p10-national-estate-supply-grade`, cut from
+  `feature/national-block-estate-v1` at `8cec5e1`. Parent issue #43 with two
+  native child sub-issues: **P10.1 #44** (composition fidelity: ecodistrict
+  composition as a true composition layer) and **P10.2 #45** (land base and
+  AAC/annualization decisions). Governing note:
+  `planning/p10-national-estate-supply-grade.md`. Purpose: close the two gaps
+  that keep `national_rsyc_block_estate_v1` a diagnostic standing-stock
+  artifact. (1) Composition fidelity — the v1 estate reconciles two
+  independently front-ended layers, which widens the control factor to p10
+  0.5952 / median 0.9609 / p90 1.5016 (min 0.1785, max 5.1118, n 2,629) against
+  the backbone 3.4 reference of range 0.68-1.23, p10 0.84, median 1.00, p90
+  1.08, with age-50/150 relative RMSE median 0.104949; P10.1 replaces the
+  independently front-ended ecodistrict composition with a true composition
+  layer (raw ecodistrict relative pattern reconciled to the tile front-end
+  control), with no clipping, tuning, or refitting of the factor. (2) Land base
+  and annualization — the v1 estate applies no THLB filter, no operability
+  filter, no AAC, and no annualization, and G1/G2 remain undecided in
+  `planning/national-rsyc-backbone.md`; P10.2 inventories open THLB/operability
+  sources per jurisdiction, writes the G2 land-base and G1 AAC/annualization
+  decision records, and implements both on the block frame. **No supply total
+  may be published until both children close and the maintainer approves**; the
+  national aggregate remains `model_estimate` with `national_claim = false`,
+  `policy_grade = false`, `sensitivity_only = true`, and
+  `supply_total_published = false`. The four national estate branches
+  (`feature/national-ecodistrict-composition-v1`,
+  `feature/national-block-frame-v1`,
+  `feature/national-control-reconciliation-v1`,
+  `feature/national-block-estate-v1`) are unmerged predecessors and are not
+  modified. No model, portal, WS4, chain, OSeCAN, or `data`-submodule change; no
+  tag, no merge, no issue close.
+
 ## 2026-12-07
 
 - **P9.3 QC taper-basis conversion (partial; 2026-12-07; no factor/lock).**

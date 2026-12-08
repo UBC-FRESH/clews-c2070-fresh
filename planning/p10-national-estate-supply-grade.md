@@ -1,0 +1,223 @@
+# P10: National estate to supply grade
+
+| Field | Value |
+| --- | --- |
+| Phase | P10 |
+| Parent issue | #43 (open) |
+| Branch | `feature/p10-national-estate-supply-grade` |
+| Base | `feature/national-block-estate-v1` at `8cec5e1` |
+| Status | activated 2026-12-08; P10.1 and P10.2 not started |
+| Child issues | P10.1 #44, P10.2 #45 (native sub-issues of #43) |
+| Predecessor | four unmerged national estate branches (see §9) |
+| Governing decisions | G1 (national AAC and annualization) and G2 (THLB and operability) in `planning/national-rsyc-backbone.md` |
+
+## 1. Purpose
+
+Promote the national block-frame estate from a diagnostic standing-stock
+artifact to a supply-grade national estate.
+
+The v1 estate (`national_rsyc_block_estate_v1`, built on
+`national_block_frame_v1`) is explicitly **not** a supply estimate and **not**
+policy grade. Two gaps separate it from supply grade.
+
+### 1.1 Composition fidelity
+
+The v1 estate reconciles two *independently front-ended* layers. The tile front
+end attains its own CMAI-age target with its own `p`, `s`, and `J`; the
+ecodistrict front end attains a tile-prior target with a different `p`, `s`, and
+`J`. The layers therefore differ in shape as well as in level, so one scalar
+cannot remove the error and both the factor spread and the off-control residuals
+widen.
+
+| quantity | v1 build | backbone 3.4 reference |
+| --- | --- | --- |
+| control factor p10 | 0.5952 | 0.84 |
+| control factor median | 0.9609 | 1.00 |
+| control factor p90 | 1.5016 | 1.08 |
+| control factor min / max | 0.1785 / 5.1118 | range 0.68-1.23 |
+| relative RMSE 50/150 (median) | 0.104949 | ~0.6% |
+
+The 2026-11-18 backbone test compared *raw* RSYC tile and ecodistrict curves,
+which share `b2`, `b3`, and `b4` per species and differ only in `b1`; one scalar
+therefore removed almost all level and shape error. A true composition layer
+restores that property: the raw ecodistrict **relative pattern** is carried and
+the tile front-end curve supplies the control.
+
+### 1.2 Land base and annualization
+
+The v1 estate applies no THLB filter, no operability filter, no AAC, and no
+annualization. Its area basis is SCANFI gross treed area on the block frame
+(411,250,630.32 ha; 6,807,192 cells; 1,984,017 blocks; 384 tiles; 13 provinces),
+with 8,392,121.46 ha (2.0406%) carried as `tile_fallback`.
+
+G1 and G2 are undecided in `planning/national-rsyc-backbone.md`:
+
+- **G2 — THLB and operability.** SCANFI's 422.5 Mha is gross treed area with no
+  THLB or operability filter; it is 1.145x the NFI Table 4.0 forest-land
+  benchmark. Gate: define the national land-base filter, or report gross and
+  THLB separately; no national total until decided.
+- **G1 — National AAC and harvest scenario; annualization.** RSYC gives m3/ha by
+  age, so annual supply cannot be derived from RSYC alone. Remaining: the
+  provincial AAC trajectory and the annualization rule linking landbase yield to
+  the adopted harvest level; yield and harvest level stay separate.
+
+Both are decisions, not acquisition wishes. The model can proceed with explicit
+flags, but it cannot publish a national supply total until G1 and G2 are decided.
+
+## 2. Tasks and subtasks
+
+### 2.1 P10.1 — Composition fidelity: ecodistrict composition as a true composition layer
+
+Child issue: #44. Status: not started.
+
+- [ ] Replace the independently front-ended ecodistrict composition with a true composition layer (raw ecodistrict relative pattern reconciled to the tile front-end control)
+- [ ] Re-run the control-factor reconciliation and the diagnostic estate
+- [ ] Factor p10/p90 inside roughly 0.84-1.08; residual RMSE at 50/150 near the backbone 0.6%
+- [ ] No clipping, tuning, or refitting of the factor
+- [ ] Report factor/residual distributions before and after
+
+### 2.2 P10.2 — Land base and AAC/annualization decisions
+
+Child issue: #45. Status: not started.
+
+- [ ] Inventory open THLB/operability sources per jurisdiction with licence and coverage
+- [ ] Write the G2 land-base decision record (gross vs THLB; per-province availability; fallback policy)
+- [ ] Implement the land-base filter on the block frame with per-province coverage and fallback flags
+- [ ] Write the G1 AAC/annualization decision record
+- [ ] Implement the annualization rule and re-run the estate under both decisions
+- [ ] Estate remains diagnostic (`model_estimate`, `sensitivity_only`, `national_claim=false`) until the maintainer approves
+
+## 3. Acceptance criteria
+
+### 3.1 P10.1
+
+- The composition layer is derived from the raw ecodistrict relative pattern and
+  reconciled to the tile front-end control; it is not an independently
+  front-ended layer with its own `p`, `s`, and `J`.
+- The control-factor reconciliation and the diagnostic estate are re-run on the
+  block frame, and `reconciliation.factors_not_clipped_or_tuned` passes.
+- Control-factor p10/p90 land inside roughly 0.84-1.08 and the age-50/150
+  relative RMSE approaches the backbone 0.6%. Factors outside the backbone test
+  range are flagged and reported, never clipped, tuned, or refitted.
+- Factor and residual distributions are reported **before and after**, at the
+  `tile_species` grain with `tile_province_species` as the secondary diagnostic.
+- Age-100 residual remains zero by construction and
+  `reconciliation.control_cell_total_closes_at_age_100` still passes.
+- A cell with no ecodistrict still takes the tile control curve as its
+  composition with `composition_source = tile_fallback`, is never nearest-filled,
+  and has a factor of exactly 1 by construction.
+- Ages above the RSYC operational range (150 years) are evaluated at the bound
+  and flagged; nothing is extrapolated.
+
+### 3.2 P10.2
+
+- The THLB/operability inventory covers all 13 provinces and territories, names
+  every jurisdiction with no usable open source, and records layer/path, format,
+  vintage, licence, access, and coverage. Open data only; no DUA-restricted input.
+- The G2 decision record states gross vs THLB, per-province availability, and the
+  fallback policy, written as a decision record under the repo convention.
+- The land-base filter runs on the block frame and emits per-province coverage
+  and fallback flags. Jurisdictions without a usable land base are flagged, not
+  silently dropped and not nearest-filled.
+- The G1 decision record states the AAC basis and the annualization rule linking
+  landbase yield to the adopted harvest level, keeping yield and harvest level
+  separate.
+- The estate is re-run under both decisions, with gross and THLB (or the decided
+  equivalent) reported separately where the decision requires it.
+- The re-run estate still carries `model_estimate`, `sensitivity_only = true`,
+  `national_claim = false`, `policy_grade = false`, and
+  `supply_total_published = false` until the maintainer approves.
+- Area conservation and coverage validations still pass; unresolved and
+  missing-control area remain reported explicitly.
+
+### 3.3 Phase
+
+- `ROADMAP.md`, `CHANGE_LOG.md`, this note, the parent issue, and both child
+  issues stay reconciled at each task boundary.
+- `git status --porcelain` shows no unexpected `D` in either status column
+  (fail-closed collateral rule).
+- `git diff --check` is clean.
+
+## 4. Gates
+
+1. **P10.1 gate.** True composition layer; reconciliation and diagnostic estate
+   re-run; factor p10/p90 inside roughly 0.84-1.08; residual RMSE at 50/150 near
+   the backbone 0.6%; no factor clipped, tuned, or refitted; before/after factor
+   and residual distributions reported.
+2. **P10.2 gate.** G2 and G1 decision records written; land-base filter and
+   annualization rule implemented on the block frame with per-province coverage
+   and fallback flags; estate re-run under both decisions and still diagnostic.
+3. **Maintainer gate.** The maintainer reviews both closed children and the
+   re-run estate before any supply-grade status is granted.
+
+**Publication constraint.** No supply total may be published until both P10.1
+and P10.2 are closed and the maintainer approves. Until then the national
+aggregate remains a diagnostic standing-stock figure only, carrying
+`model_estimate`, `national_claim = false`, `policy_grade = false`,
+`sensitivity_only = true`, and `supply_total_published = false`.
+
+## 5. Non-goals
+
+- No clipping, tuning, or refitting of the control factor in any build.
+- No new front-end equation, no new pass criterion, and no curve reshaping
+  outside the existing constructions.
+- No modification, rebase, or rewrite of the four unmerged predecessor branches.
+- No change to `main`, frozen `national-facility-chain-v5.1`, official OSeCAN,
+  the WS4 dataset, the tile front-end dataset, or the `data` submodule pointer.
+- No provincial benchmark application; `benchmark_status` remains
+  `not_benchmarked` unless separately authorized.
+- No tag, no release, no merge, and no issue close without maintainer approval.
+- No DUA-restricted or non-open input; open data only.
+- No invented land base: a jurisdiction without an open, licensed source is
+  reported as uncovered, not estimated.
+- Raw/heavy payloads stay in the `data` submodule or ignored `tmp/`; the parent
+  repo tracks code, metadata, manifests, and lightweight audits only.
+
+## 6. Deliverables
+
+- True composition layer artifact replacing the independently front-ended
+  ecodistrict composition.
+- Re-run control-factor reconciliation with before/after factor and residual
+  distributions at `tile_species` and `tile_province_species` grains.
+- Re-run diagnostic estate report under the new composition layer.
+- THLB/operability source inventory covering all 13 provinces and territories.
+- G2 land-base decision record.
+- G1 AAC/annualization decision record.
+- Block-frame land-base filter with per-province coverage and fallback flags.
+- Annualization rule implementation and re-run estate under both decisions.
+- Durable report under `notes/reports/` for each re-run.
+
+## 7. Verification
+
+- In-scope validations on each re-run estate: area conservation, coverage,
+  age-100 residual zero, control-cell total closure, factors not clipped or
+  tuned.
+- `git diff --check`; `git status --porcelain` with no unexpected `D` in either
+  status column.
+- Documentation and issue checklist reconciliation at each task boundary.
+
+## 8. Issue surface
+
+| level | issue | title |
+| --- | --- | --- |
+| phase | #43 | P10: National estate to supply grade |
+| task | #44 | P10.1 Composition fidelity: ecodistrict composition as a true composition layer |
+| task | #45 | P10.2 Land base and AAC/annualization decisions |
+
+Subtasks remain checklist items inside the child issue bodies, per the
+UBC-FRESH phase/task/subtask discipline (at most three issue levels).
+
+## 9. Predecessor note
+
+P10 is cut from `feature/national-block-estate-v1` at `8cec5e1`. The four
+national estate branches are **unmerged predecessors** and must not be modified,
+rebased, or rewritten by this phase:
+
+| branch | role |
+| --- | --- |
+| `feature/national-ecodistrict-composition-v1` | ecodistrict composition front end |
+| `feature/national-block-frame-v1` | national block frame |
+| `feature/national-control-reconciliation-v1` | tile x species control reconciliation |
+| `feature/national-block-estate-v1` | block-frame estate v1 (P10 base) |
+
+`main` is not moved by this phase, and none of these branches is merged by P10.
