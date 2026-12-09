@@ -1,0 +1,3597 @@
+{
+  "headline_year": 2024,
+  "rotations": [
+    60,
+    80,
+    100,
+    120,
+    150,
+    200
+  ],
+  "anomaly_band": [
+    0.5,
+    2.0
+  ],
+  "national": {
+    "area_ha": 668060.0,
+    "volume_m3": 118977339.0,
+    "implied_m3_per_ha": 178.0937924737299
+  },
+  "headline": [
+    {
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 96016.0,
+      "volume_m3": 22260402.0,
+      "implied_m3_per_ha": 231.84054740876522,
+      "ratio_to_national": 1.3017890415409248,
+      "anomaly_flag": "within_band",
+      "implied_land_base_ha": {
+        "60": 5760960.0,
+        "80": 7681280.0,
+        "100": 9601600.0,
+        "120": 11521920.0,
+        "150": 14402400.0,
+        "200": 19203200.0
+      }
+    },
+    {
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 91999.0,
+      "volume_m3": 38876568.0,
+      "implied_m3_per_ha": 422.5759845215709,
+      "ratio_to_national": 2.3727721143560006,
+      "anomaly_flag": "above_twice_national",
+      "implied_land_base_ha": {
+        "60": 5519940.0,
+        "80": 7359920.0,
+        "100": 9199900.0,
+        "120": 11039880.0,
+        "150": 13799850.0,
+        "200": 18399800.0
+      }
+    },
+    {
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 668060.0,
+      "volume_m3": 118977339.0,
+      "implied_m3_per_ha": 178.0937924737299,
+      "ratio_to_national": 1.0,
+      "anomaly_flag": "within_band",
+      "implied_land_base_ha": {
+        "60": 40083600.0,
+        "80": 53444800.0,
+        "100": 66806000.0,
+        "120": 80167200.0,
+        "150": 100209000.0,
+        "200": 133612000.0
+      }
+    },
+    {
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 7885.0,
+      "volume_m3": 1103943.0,
+      "implied_m3_per_ha": 140.00545339251744,
+      "ratio_to_national": 0.7861332584804674,
+      "anomaly_flag": "within_band",
+      "implied_land_base_ha": {
+        "60": 473100.0,
+        "80": 630800.0,
+        "100": 788500.0,
+        "120": 946200.0,
+        "150": 1182750.0,
+        "200": 1577000.0
+      }
+    },
+    {
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 79925.0,
+      "volume_m3": 9341187.0,
+      "implied_m3_per_ha": 116.87440725680325,
+      "ratio_to_national": 0.6562519986430355,
+      "anomaly_flag": "within_band",
+      "implied_land_base_ha": {
+        "60": 4795500.0,
+        "80": 6394000.0,
+        "100": 7992500.0,
+        "120": 9591000.0,
+        "150": 11988750.0,
+        "200": 15985000.0
+      }
+    },
+    {
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 7869.0,
+      "volume_m3": 1413957.0,
+      "implied_m3_per_ha": 179.68699961875714,
+      "ratio_to_national": 1.0089458881351085,
+      "anomaly_flag": "within_band",
+      "implied_land_base_ha": {
+        "60": 472140.0,
+        "80": 629520.0,
+        "100": 786900.0,
+        "120": 944280.0,
+        "150": 1180350.0,
+        "200": 1573800.0
+      }
+    },
+    {
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 339.0,
+      "volume_m3": 36637.0,
+      "implied_m3_per_ha": 108.07374631268436,
+      "ratio_to_national": 0.6068361216386922,
+      "anomaly_flag": "within_band",
+      "implied_land_base_ha": {
+        "60": 20340.0,
+        "80": 27120.0,
+        "100": 33900.0,
+        "120": 40680.0,
+        "150": 50850.0,
+        "200": 67800.0
+      }
+    },
+    {
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 21042.0,
+      "volume_m3": 2322413.0,
+      "implied_m3_per_ha": 110.37035452903716,
+      "ratio_to_national": 0.6197316200412631,
+      "anomaly_flag": "within_band",
+      "implied_land_base_ha": {
+        "60": 1262520.0,
+        "80": 1683360.0,
+        "100": 2104200.0,
+        "120": 2525040.0,
+        "150": 3156300.0,
+        "200": 4208400.0
+      }
+    },
+    {
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": null,
+      "volume_m3": null,
+      "implied_m3_per_ha": null,
+      "ratio_to_national": null,
+      "anomaly_flag": "not_computable",
+      "implied_land_base_ha": {
+        "60": null,
+        "80": null,
+        "100": null,
+        "120": null,
+        "150": null,
+        "200": null
+      }
+    },
+    {
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 112131.0,
+      "volume_m3": 13121645.0,
+      "implied_m3_per_ha": 117.02067224942255,
+      "ratio_to_national": 0.6570732793322032,
+      "anomaly_flag": "within_band",
+      "implied_land_base_ha": {
+        "60": 6727860.0,
+        "80": 8970480.0,
+        "100": 11213100.0,
+        "120": 13455720.0,
+        "150": 16819650.0,
+        "200": 22426200.0
+      }
+    },
+    {
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 478.0,
+      "volume_m3": 293880.0,
+      "implied_m3_per_ha": 614.8117154811715,
+      "ratio_to_national": 3.4521793653861383,
+      "anomaly_flag": "above_twice_national",
+      "implied_land_base_ha": {
+        "60": 28680.0,
+        "80": 38240.0,
+        "100": 47800.0,
+        "120": 57360.0,
+        "150": 71700.0,
+        "200": 95600.0
+      }
+    },
+    {
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 226671.0,
+      "volume_m3": 25939056.0,
+      "implied_m3_per_ha": 114.43482404012865,
+      "ratio_to_national": 0.6425536929200303,
+      "anomaly_flag": "within_band",
+      "implied_land_base_ha": {
+        "60": 13600260.0,
+        "80": 18133680.0,
+        "100": 22667100.0,
+        "120": 27200520.0,
+        "150": 34000650.0,
+        "200": 45334200.0
+      }
+    },
+    {
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 23377.0,
+      "volume_m3": 4224936.0,
+      "implied_m3_per_ha": 180.7304615647859,
+      "ratio_to_national": 1.0148049466207247,
+      "anomaly_flag": "within_band",
+      "implied_land_base_ha": {
+        "60": 1402620.0,
+        "80": 1870160.0,
+        "100": 2337700.0,
+        "120": 2805240.0,
+        "150": 3506550.0,
+        "200": 4675400.0
+      }
+    },
+    {
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 328.0,
+      "volume_m3": 42715.0,
+      "implied_m3_per_ha": 130.22865853658536,
+      "ratio_to_national": 0.7312363711710783,
+      "anomaly_flag": "within_band",
+      "implied_land_base_ha": {
+        "60": 19680.0,
+        "80": 26240.0,
+        "100": 32800.0,
+        "120": 39360.0,
+        "150": 49200.0,
+        "200": 65600.0
+      }
+    }
+  ],
+  "national_series": [
+    {
+      "year": 2000,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 1076845.0,
+      "volume_m3": 202372324.0,
+      "implied_m3_per_ha": 187.93078298176619
+    },
+    {
+      "year": 2001,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 1042877.0,
+      "volume_m3": 187299974.0,
+      "implied_m3_per_ha": 179.59929502712208
+    },
+    {
+      "year": 2002,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 1052556.0,
+      "volume_m3": 198230683.0,
+      "implied_m3_per_ha": 188.33267113578754
+    },
+    {
+      "year": 2003,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 1039289.0,
+      "volume_m3": 184272739.0,
+      "implied_m3_per_ha": 177.30654226110352
+    },
+    {
+      "year": 2004,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 1054935.0,
+      "volume_m3": 210870752.0,
+      "implied_m3_per_ha": 199.8898055330423
+    },
+    {
+      "year": 2005,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 1114207.0,
+      "volume_m3": 205664697.0,
+      "implied_m3_per_ha": 184.58392112058172
+    },
+    {
+      "year": 2006,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 890635.0,
+      "volume_m3": 185359271.0,
+      "implied_m3_per_ha": 208.1203534556805
+    },
+    {
+      "year": 2007,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 829417.0,
+      "volume_m3": 165920946.0,
+      "implied_m3_per_ha": 200.04526794121654
+    },
+    {
+      "year": 2008,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 719860.0,
+      "volume_m3": 141397484.0,
+      "implied_m3_per_ha": 196.4235879198733
+    },
+    {
+      "year": 2009,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 642570.0,
+      "volume_m3": 118935116.0,
+      "implied_m3_per_ha": 185.09285525312418
+    },
+    {
+      "year": 2010,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 725966.0,
+      "volume_m3": 144309525.0,
+      "implied_m3_per_ha": 198.78275979866825
+    },
+    {
+      "year": 2011,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 710015.0,
+      "volume_m3": 150707489.0,
+      "implied_m3_per_ha": 212.25958465666218
+    },
+    {
+      "year": 2012,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 739297.0,
+      "volume_m3": 153207519.0,
+      "implied_m3_per_ha": 207.23406019502312
+    },
+    {
+      "year": 2013,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 775336.0,
+      "volume_m3": 155593709.0,
+      "implied_m3_per_ha": 200.6790720410248
+    },
+    {
+      "year": 2014,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 749764.0,
+      "volume_m3": 154915263.0,
+      "implied_m3_per_ha": 206.61870001760553
+    },
+    {
+      "year": 2015,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 810905.0,
+      "volume_m3": 160055454.0,
+      "implied_m3_per_ha": 197.3787977629932
+    },
+    {
+      "year": 2016,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 793989.0,
+      "volume_m3": 157231709.0,
+      "implied_m3_per_ha": 198.02756587307886
+    },
+    {
+      "year": 2017,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 794185.0,
+      "volume_m3": 154134948.0,
+      "implied_m3_per_ha": 194.07939963610494
+    },
+    {
+      "year": 2018,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 792637.0,
+      "volume_m3": 156183859.0,
+      "implied_m3_per_ha": 197.04336158922683
+    },
+    {
+      "year": 2019,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 765001.0,
+      "volume_m3": 141274212.0,
+      "implied_m3_per_ha": 184.6719311478024
+    },
+    {
+      "year": 2020,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 744309.0,
+      "volume_m3": 140156592.0,
+      "implied_m3_per_ha": 188.30430909743131
+    },
+    {
+      "year": 2021,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 722458.0,
+      "volume_m3": 139417556.0,
+      "implied_m3_per_ha": 192.97669345484442
+    },
+    {
+      "year": 2022,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 667772.0,
+      "volume_m3": 130038592.0,
+      "implied_m3_per_ha": 194.7350173412482
+    },
+    {
+      "year": 2023,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 670690.0,
+      "volume_m3": 110830798.0,
+      "implied_m3_per_ha": 165.24891976919292
+    },
+    {
+      "year": 2024,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 668060.0,
+      "volume_m3": 118977339.0,
+      "implied_m3_per_ha": 178.0937924737299
+    }
+  ],
+  "series": [
+    {
+      "year": 2000,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 73488.0,
+      "volume_m3": 23418265.0,
+      "implied_m3_per_ha": 318.6678777487481
+    },
+    {
+      "year": 2000,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 212563.0,
+      "volume_m3": 78457322.0,
+      "implied_m3_per_ha": 369.1014993202015
+    },
+    {
+      "year": 2000,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 1076845.0,
+      "volume_m3": 202372324.0,
+      "implied_m3_per_ha": 187.93078298176619
+    },
+    {
+      "year": 2000,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 15633.0,
+      "volume_m3": 2188486.0,
+      "implied_m3_per_ha": 139.991428388665
+    },
+    {
+      "year": 2000,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 113414.0,
+      "volume_m3": 11872453.0,
+      "implied_m3_per_ha": 104.68242897702224
+    },
+    {
+      "year": 2000,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 23216.0,
+      "volume_m3": 2868395.0,
+      "implied_m3_per_ha": 123.55250689179876
+    },
+    {
+      "year": 2000,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 3.0,
+      "volume_m3": 19558.0,
+      "implied_m3_per_ha": 6519.333333333333
+    },
+    {
+      "year": 2000,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 54433.0,
+      "volume_m3": 6470221.0,
+      "implied_m3_per_ha": 118.8657799496629
+    },
+    {
+      "year": 2000,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": 0.0,
+      "volume_m3": 0.0,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2000,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 213260.0,
+      "volume_m3": 28647251.0,
+      "implied_m3_per_ha": 134.33016505673825
+    },
+    {
+      "year": 2000,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 5522.0,
+      "volume_m3": 716082.0,
+      "implied_m3_per_ha": 129.67801521187977
+    },
+    {
+      "year": 2000,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 344137.0,
+      "volume_m3": 43484532.0,
+      "implied_m3_per_ha": 126.35820036787675
+    },
+    {
+      "year": 2000,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 21169.0,
+      "volume_m3": 4197141.0,
+      "implied_m3_per_ha": 198.26826963956728
+    },
+    {
+      "year": 2000,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 7.0,
+      "volume_m3": 32618.0,
+      "implied_m3_per_ha": 4659.714285714285
+    },
+    {
+      "year": 2001,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 79357.0,
+      "volume_m3": 23474395.0,
+      "implied_m3_per_ha": 295.8074902025026
+    },
+    {
+      "year": 2001,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 196613.0,
+      "volume_m3": 71895565.0,
+      "implied_m3_per_ha": 365.67045414087573
+    },
+    {
+      "year": 2001,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 1042877.0,
+      "volume_m3": 187299974.0,
+      "implied_m3_per_ha": 179.59929502712208
+    },
+    {
+      "year": 2001,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 14849.0,
+      "volume_m3": 2078811.0,
+      "implied_m3_per_ha": 139.99670011448583
+    },
+    {
+      "year": 2001,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 103460.0,
+      "volume_m3": 10185695.0,
+      "implied_m3_per_ha": 98.45056060313165
+    },
+    {
+      "year": 2001,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 22980.0,
+      "volume_m3": 2556461.0,
+      "implied_m3_per_ha": 111.24721496953873
+    },
+    {
+      "year": 2001,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 2.0,
+      "volume_m3": 19339.0,
+      "implied_m3_per_ha": 9669.5
+    },
+    {
+      "year": 2001,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 53226.0,
+      "volume_m3": 6182192.0,
+      "implied_m3_per_ha": 116.1498515762973
+    },
+    {
+      "year": 2001,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": 0.0,
+      "volume_m3": 0.0,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2001,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 220607.0,
+      "volume_m3": 25544923.0,
+      "implied_m3_per_ha": 115.79380074068366
+    },
+    {
+      "year": 2001,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 4903.0,
+      "volume_m3": 625512.0,
+      "implied_m3_per_ha": 127.57740159086273
+    },
+    {
+      "year": 2001,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 323609.0,
+      "volume_m3": 40578613.0,
+      "implied_m3_per_ha": 125.39395690478324
+    },
+    {
+      "year": 2001,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 23222.0,
+      "volume_m3": 4119457.0,
+      "implied_m3_per_ha": 177.39458272327965
+    },
+    {
+      "year": 2001,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 49.0,
+      "volume_m3": 39011.0,
+      "implied_m3_per_ha": 796.1428571428571
+    },
+    {
+      "year": 2002,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 81965.0,
+      "volume_m3": 24673120.0,
+      "implied_m3_per_ha": 301.0201915451717
+    },
+    {
+      "year": 2002,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 221525.0,
+      "volume_m3": 77864057.0,
+      "implied_m3_per_ha": 351.49105969980815
+    },
+    {
+      "year": 2002,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 1052556.0,
+      "volume_m3": 198230683.0,
+      "implied_m3_per_ha": 188.33267113578754
+    },
+    {
+      "year": 2002,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 15042.0,
+      "volume_m3": 2105962.0,
+      "implied_m3_per_ha": 140.005451402739
+    },
+    {
+      "year": 2002,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 98567.0,
+      "volume_m3": 9989404.0,
+      "implied_m3_per_ha": 101.34633295119056
+    },
+    {
+      "year": 2002,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 22000.0,
+      "volume_m3": 2561207.0,
+      "implied_m3_per_ha": 116.4185
+    },
+    {
+      "year": 2002,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 9.0,
+      "volume_m3": 29671.0,
+      "implied_m3_per_ha": 3296.777777777778
+    },
+    {
+      "year": 2002,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 49704.0,
+      "volume_m3": 6066274.0,
+      "implied_m3_per_ha": 122.04800418477386
+    },
+    {
+      "year": 2002,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": 0.0,
+      "volume_m3": 0.0,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2002,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 194941.0,
+      "volume_m3": 28430600.0,
+      "implied_m3_per_ha": 145.84207529457632
+    },
+    {
+      "year": 2002,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 4627.0,
+      "volume_m3": 635016.0,
+      "implied_m3_per_ha": 137.24140912038038
+    },
+    {
+      "year": 2002,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 339064.0,
+      "volume_m3": 41524562.0,
+      "implied_m3_per_ha": 122.46821249085718
+    },
+    {
+      "year": 2002,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 25070.0,
+      "volume_m3": 4308836.0,
+      "implied_m3_per_ha": 171.8721978460311
+    },
+    {
+      "year": 2002,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 42.0,
+      "volume_m3": 41974.0,
+      "implied_m3_per_ha": 999.3809523809524
+    },
+    {
+      "year": 2003,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 79707.0,
+      "volume_m3": 24228202.0,
+      "implied_m3_per_ha": 303.96579974155344
+    },
+    {
+      "year": 2003,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 218315.0,
+      "volume_m3": 65357574.0,
+      "implied_m3_per_ha": 299.37280535006755
+    },
+    {
+      "year": 2003,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 1039289.0,
+      "volume_m3": 184272739.0,
+      "implied_m3_per_ha": 177.30654226110352
+    },
+    {
+      "year": 2003,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 15584.0,
+      "volume_m3": 2105962.0,
+      "implied_m3_per_ha": 135.1361652977413
+    },
+    {
+      "year": 2003,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 99972.0,
+      "volume_m3": 10788255.0,
+      "implied_m3_per_ha": 107.91276557436082
+    },
+    {
+      "year": 2003,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 22110.0,
+      "volume_m3": 2289138.0,
+      "implied_m3_per_ha": 103.53405698778833
+    },
+    {
+      "year": 2003,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 31.0,
+      "volume_m3": 25831.0,
+      "implied_m3_per_ha": 833.258064516129
+    },
+    {
+      "year": 2003,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 52939.0,
+      "volume_m3": 6085306.0,
+      "implied_m3_per_ha": 114.94939458622189
+    },
+    {
+      "year": 2003,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": 0.0,
+      "volume_m3": 0.0,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2003,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 231217.0,
+      "volume_m3": 27565749.0,
+      "implied_m3_per_ha": 119.2202519710921
+    },
+    {
+      "year": 2003,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 5754.0,
+      "volume_m3": 649581.0,
+      "implied_m3_per_ha": 112.89207507820646
+    },
+    {
+      "year": 2003,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 284563.0,
+      "volume_m3": 40247338.0,
+      "implied_m3_per_ha": 141.43559774109775
+    },
+    {
+      "year": 2003,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 29053.0,
+      "volume_m3": 4897912.0,
+      "implied_m3_per_ha": 168.58541286614118
+    },
+    {
+      "year": 2003,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 44.0,
+      "volume_m3": 31891.0,
+      "implied_m3_per_ha": 724.7954545454545
+    },
+    {
+      "year": 2004,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 79979.0,
+      "volume_m3": 23509548.0,
+      "implied_m3_per_ha": 293.9465109591268
+    },
+    {
+      "year": 2004,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 225300.0,
+      "volume_m3": 86997549.0,
+      "implied_m3_per_ha": 386.14091877496674
+    },
+    {
+      "year": 2004,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 1054935.0,
+      "volume_m3": 210870752.0,
+      "implied_m3_per_ha": 199.8898055330423
+    },
+    {
+      "year": 2004,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 17528.0,
+      "volume_m3": 2105962.0,
+      "implied_m3_per_ha": 120.14844819717024
+    },
+    {
+      "year": 2004,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 98329.0,
+      "volume_m3": 11004084.0,
+      "implied_m3_per_ha": 111.91087064853706
+    },
+    {
+      "year": 2004,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 22867.0,
+      "volume_m3": 2327277.0,
+      "implied_m3_per_ha": 101.77447850614422
+    },
+    {
+      "year": 2004,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 51.0,
+      "volume_m3": 26437.0,
+      "implied_m3_per_ha": 518.3725490196078
+    },
+    {
+      "year": 2004,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 59550.0,
+      "volume_m3": 6888524.0,
+      "implied_m3_per_ha": 115.67630562552478
+    },
+    {
+      "year": 2004,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": 0.0,
+      "volume_m3": 0.0,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2004,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 210226.0,
+      "volume_m3": 28099561.0,
+      "implied_m3_per_ha": 133.66358585522246
+    },
+    {
+      "year": 2004,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 5495.0,
+      "volume_m3": 656832.0,
+      "implied_m3_per_ha": 119.5326660600546
+    },
+    {
+      "year": 2004,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 306321.0,
+      "volume_m3": 43125793.0,
+      "implied_m3_per_ha": 140.78627648773673
+    },
+    {
+      "year": 2004,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 29241.0,
+      "volume_m3": 6102785.0,
+      "implied_m3_per_ha": 208.70643958824937
+    },
+    {
+      "year": 2004,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 48.0,
+      "volume_m3": 26400.0,
+      "implied_m3_per_ha": 550.0
+    },
+    {
+      "year": 2005,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 81889.0,
+      "volume_m3": 27545885.0,
+      "implied_m3_per_ha": 336.38077153219604
+    },
+    {
+      "year": 2005,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 255012.0,
+      "volume_m3": 86880467.0,
+      "implied_m3_per_ha": 340.6916811757878
+    },
+    {
+      "year": 2005,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 1114207.0,
+      "volume_m3": 205664697.0,
+      "implied_m3_per_ha": 184.58392112058172
+    },
+    {
+      "year": 2005,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 13648.0,
+      "volume_m3": 2497574.0,
+      "implied_m3_per_ha": 182.9992672919109
+    },
+    {
+      "year": 2005,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 92756.0,
+      "volume_m3": 9968491.0,
+      "implied_m3_per_ha": 107.47003967398335
+    },
+    {
+      "year": 2005,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 23664.0,
+      "volume_m3": 2399548.0,
+      "implied_m3_per_ha": 101.40077755240027
+    },
+    {
+      "year": 2005,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 141.0,
+      "volume_m3": 24243.0,
+      "implied_m3_per_ha": 171.93617021276594
+    },
+    {
+      "year": 2005,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 54395.0,
+      "volume_m3": 6249369.0,
+      "implied_m3_per_ha": 114.88866623770568
+    },
+    {
+      "year": 2005,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": 0.0,
+      "volume_m3": 0.0,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2005,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 225213.0,
+      "volume_m3": 25711041.0,
+      "implied_m3_per_ha": 114.16321881951752
+    },
+    {
+      "year": 2005,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 2001.0,
+      "volume_m3": 569009.0,
+      "implied_m3_per_ha": 284.3623188405797
+    },
+    {
+      "year": 2005,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 323642.0,
+      "volume_m3": 38464175.0,
+      "implied_m3_per_ha": 118.8479091094481
+    },
+    {
+      "year": 2005,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 41825.0,
+      "volume_m3": 5330495.0,
+      "implied_m3_per_ha": 127.44757919904363
+    },
+    {
+      "year": 2005,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 21.0,
+      "volume_m3": 24400.0,
+      "implied_m3_per_ha": 1161.904761904762
+    },
+    {
+      "year": 2006,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 74674.0,
+      "volume_m3": 25268683.0,
+      "implied_m3_per_ha": 338.38662720625655
+    },
+    {
+      "year": 2006,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 217920.0,
+      "volume_m3": 80059018.0,
+      "implied_m3_per_ha": 367.37801945668133
+    },
+    {
+      "year": 2006,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 890635.0,
+      "volume_m3": 185359271.0,
+      "implied_m3_per_ha": 208.1203534556805
+    },
+    {
+      "year": 2006,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 13648.0,
+      "volume_m3": 2510692.0,
+      "implied_m3_per_ha": 183.96043376318875
+    },
+    {
+      "year": 2006,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 77217.0,
+      "volume_m3": 10450510.0,
+      "implied_m3_per_ha": 135.3394977789865
+    },
+    {
+      "year": 2006,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 17280.0,
+      "volume_m3": 2049977.0,
+      "implied_m3_per_ha": 118.63292824074074
+    },
+    {
+      "year": 2006,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 141.0,
+      "volume_m3": 24243.0,
+      "implied_m3_per_ha": 171.93617021276594
+    },
+    {
+      "year": 2006,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 44010.0,
+      "volume_m3": 5208833.0,
+      "implied_m3_per_ha": 118.35566916609861
+    },
+    {
+      "year": 2006,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": 0.0,
+      "volume_m3": 0.0,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2006,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 211874.0,
+      "volume_m3": 22089673.0,
+      "implied_m3_per_ha": 104.25853573350199
+    },
+    {
+      "year": 2006,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 2195.0,
+      "volume_m3": 602379.0,
+      "implied_m3_per_ha": 274.4323462414579
+    },
+    {
+      "year": 2006,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 216058.0,
+      "volume_m3": 33574839.0,
+      "implied_m3_per_ha": 155.39734238028677
+    },
+    {
+      "year": 2006,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 15433.0,
+      "volume_m3": 3501924.0,
+      "implied_m3_per_ha": 226.91142357286336
+    },
+    {
+      "year": 2006,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 185.0,
+      "volume_m3": 18500.0,
+      "implied_m3_per_ha": 100.0
+    },
+    {
+      "year": 2007,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 67834.0,
+      "volume_m3": 20512718.0,
+      "implied_m3_per_ha": 302.39581920570805
+    },
+    {
+      "year": 2007,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 203211.0,
+      "volume_m3": 75478284.0,
+      "implied_m3_per_ha": 371.4281411931441
+    },
+    {
+      "year": 2007,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 829417.0,
+      "volume_m3": 165920946.0,
+      "implied_m3_per_ha": 200.04526794121654
+    },
+    {
+      "year": 2007,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 13648.0,
+      "volume_m3": 2160056.0,
+      "implied_m3_per_ha": 158.26905041031654
+    },
+    {
+      "year": 2007,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 72248.0,
+      "volume_m3": 8943599.0,
+      "implied_m3_per_ha": 123.79026409035544
+    },
+    {
+      "year": 2007,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 16999.0,
+      "volume_m3": 2050389.0,
+      "implied_m3_per_ha": 120.61821283604918
+    },
+    {
+      "year": 2007,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 51.0,
+      "volume_m3": 24243.0,
+      "implied_m3_per_ha": 475.3529411764706
+    },
+    {
+      "year": 2007,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 44041.0,
+      "volume_m3": 5259596.0,
+      "implied_m3_per_ha": 119.42499034990122
+    },
+    {
+      "year": 2007,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": 0.0,
+      "volume_m3": 0.0,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2007,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 183985.0,
+      "volume_m3": 17518886.0,
+      "implied_m3_per_ha": 95.21909938310188
+    },
+    {
+      "year": 2007,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 2110.0,
+      "volume_m3": 570230.0,
+      "implied_m3_per_ha": 270.25118483412325
+    },
+    {
+      "year": 2007,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 210492.0,
+      "volume_m3": 30969528.0,
+      "implied_m3_per_ha": 147.1292400661308
+    },
+    {
+      "year": 2007,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 14588.0,
+      "volume_m3": 2411917.0,
+      "implied_m3_per_ha": 165.33568686591718
+    },
+    {
+      "year": 2007,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 210.0,
+      "volume_m3": 21500.0,
+      "implied_m3_per_ha": 102.38095238095238
+    },
+    {
+      "year": 2008,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 65036.0,
+      "volume_m3": 19824086.0,
+      "implied_m3_per_ha": 304.8171166738422
+    },
+    {
+      "year": 2008,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 170115.0,
+      "volume_m3": 61858329.0,
+      "implied_m3_per_ha": 363.6265408694119
+    },
+    {
+      "year": 2008,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 719860.0,
+      "volume_m3": 141397484.0,
+      "implied_m3_per_ha": 196.4235879198733
+    },
+    {
+      "year": 2008,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 13736.0,
+      "volume_m3": 2216471.0,
+      "implied_m3_per_ha": 161.36218695398952
+    },
+    {
+      "year": 2008,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 72241.0,
+      "volume_m3": 8930707.0,
+      "implied_m3_per_ha": 123.62380088869202
+    },
+    {
+      "year": 2008,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 16990.0,
+      "volume_m3": 2049797.0,
+      "implied_m3_per_ha": 120.64726309593878
+    },
+    {
+      "year": 2008,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 60.0,
+      "volume_m3": 23750.0,
+      "implied_m3_per_ha": 395.8333333333333
+    },
+    {
+      "year": 2008,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 45328.0,
+      "volume_m3": 4899407.0,
+      "implied_m3_per_ha": 108.08787063183904
+    },
+    {
+      "year": 2008,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": 0.0,
+      "volume_m3": 0.0,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2008,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 158651.0,
+      "volume_m3": 14184380.0,
+      "implied_m3_per_ha": 89.40618086239607
+    },
+    {
+      "year": 2008,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 2133.0,
+      "volume_m3": 404156.0,
+      "implied_m3_per_ha": 189.47773089545242
+    },
+    {
+      "year": 2008,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 162302.0,
+      "volume_m3": 25633677.0,
+      "implied_m3_per_ha": 157.93814617195105
+    },
+    {
+      "year": 2008,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 13078.0,
+      "volume_m3": 1353724.0,
+      "implied_m3_per_ha": 103.51154610796758
+    },
+    {
+      "year": 2008,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 190.0,
+      "volume_m3": 19000.0,
+      "implied_m3_per_ha": 100.0
+    },
+    {
+      "year": 2009,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 70064.0,
+      "volume_m3": 20013829.0,
+      "implied_m3_per_ha": 285.6506765243206
+    },
+    {
+      "year": 2009,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 151981.0,
+      "volume_m3": 48030843.0,
+      "implied_m3_per_ha": 316.0318921444128
+    },
+    {
+      "year": 2009,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 642570.0,
+      "volume_m3": 118935116.0,
+      "implied_m3_per_ha": 185.09285525312418
+    },
+    {
+      "year": 2009,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 13648.0,
+      "volume_m3": 1284113.0,
+      "implied_m3_per_ha": 94.08799824150059
+    },
+    {
+      "year": 2009,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 63072.0,
+      "volume_m3": 7939664.0,
+      "implied_m3_per_ha": 125.88254693049214
+    },
+    {
+      "year": 2009,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 16992.0,
+      "volume_m3": 2050086.0,
+      "implied_m3_per_ha": 120.65007062146893
+    },
+    {
+      "year": 2009,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 60.0,
+      "volume_m3": 23750.0,
+      "implied_m3_per_ha": 395.8333333333333
+    },
+    {
+      "year": 2009,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 38685.0,
+      "volume_m3": 4127091.0,
+      "implied_m3_per_ha": 106.68452888716557
+    },
+    {
+      "year": 2009,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": 0.0,
+      "volume_m3": 0.0,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2009,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 123965.0,
+      "volume_m3": 11790447.0,
+      "implied_m3_per_ha": 95.11109587383535
+    },
+    {
+      "year": 2009,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 2376.0,
+      "volume_m3": 404156.0,
+      "implied_m3_per_ha": 170.0993265993266
+    },
+    {
+      "year": 2009,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 153507.0,
+      "volume_m3": 21469345.0,
+      "implied_m3_per_ha": 139.85906180174194
+    },
+    {
+      "year": 2009,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 7920.0,
+      "volume_m3": 1774792.0,
+      "implied_m3_per_ha": 224.08989898989898
+    },
+    {
+      "year": 2009,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 300.0,
+      "volume_m3": 27000.0,
+      "implied_m3_per_ha": 90.0
+    },
+    {
+      "year": 2010,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 76697.0,
+      "volume_m3": 21052188.0,
+      "implied_m3_per_ha": 274.48515587311107
+    },
+    {
+      "year": 2010,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 195219.0,
+      "volume_m3": 62246354.0,
+      "implied_m3_per_ha": 318.85397425455517
+    },
+    {
+      "year": 2010,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 725966.0,
+      "volume_m3": 144309525.0,
+      "implied_m3_per_ha": 198.78275979866825
+    },
+    {
+      "year": 2010,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 10129.0,
+      "volume_m3": 1275343.0,
+      "implied_m3_per_ha": 125.91006022312173
+    },
+    {
+      "year": 2010,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 71483.0,
+      "volume_m3": 9218941.0,
+      "implied_m3_per_ha": 128.96690122126938
+    },
+    {
+      "year": 2010,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 16977.0,
+      "volume_m3": 1501342.0,
+      "implied_m3_per_ha": 88.43388113329799
+    },
+    {
+      "year": 2010,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 60.0,
+      "volume_m3": 30404.0,
+      "implied_m3_per_ha": 506.73333333333335
+    },
+    {
+      "year": 2010,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 40990.0,
+      "volume_m3": 4481540.0,
+      "implied_m3_per_ha": 109.3325201268602
+    },
+    {
+      "year": 2010,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": 0.0,
+      "volume_m3": 0.0,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2010,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 100100.0,
+      "volume_m3": 15287393.0,
+      "implied_m3_per_ha": 152.7212087912088
+    },
+    {
+      "year": 2010,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 2906.0,
+      "volume_m3": 388364.0,
+      "implied_m3_per_ha": 133.64211975223674
+    },
+    {
+      "year": 2010,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 201411.0,
+      "volume_m3": 26424372.0,
+      "implied_m3_per_ha": 131.1962703129422
+    },
+    {
+      "year": 2010,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 9694.0,
+      "volume_m3": 2376284.0,
+      "implied_m3_per_ha": 245.1293583659996
+    },
+    {
+      "year": 2010,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 300.0,
+      "volume_m3": 27000.0,
+      "implied_m3_per_ha": 90.0
+    },
+    {
+      "year": 2011,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 77811.0,
+      "volume_m3": 24886478.0,
+      "implied_m3_per_ha": 319.83238873681097
+    },
+    {
+      "year": 2011,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 207074.0,
+      "volume_m3": 69203564.0,
+      "implied_m3_per_ha": 334.19726281425966
+    },
+    {
+      "year": 2011,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 710015.0,
+      "volume_m3": 150707489.0,
+      "implied_m3_per_ha": 212.25958465666218
+    },
+    {
+      "year": 2011,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 7576.0,
+      "volume_m3": 1243378.0,
+      "implied_m3_per_ha": 164.12064413938754
+    },
+    {
+      "year": 2011,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 59330.0,
+      "volume_m3": 9231392.0,
+      "implied_m3_per_ha": 155.5939996629024
+    },
+    {
+      "year": 2011,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 17069.0,
+      "volume_m3": 1344421.0,
+      "implied_m3_per_ha": 78.76389946686976
+    },
+    {
+      "year": 2011,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 60.0,
+      "volume_m3": 27883.0,
+      "implied_m3_per_ha": 464.71666666666664
+    },
+    {
+      "year": 2011,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 34369.0,
+      "volume_m3": 3903139.0,
+      "implied_m3_per_ha": 113.5656841921499
+    },
+    {
+      "year": 2011,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": 0.0,
+      "volume_m3": 0.0,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2011,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 120884.0,
+      "volume_m3": 14309538.0,
+      "implied_m3_per_ha": 118.37412726249958
+    },
+    {
+      "year": 2011,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 2871.0,
+      "volume_m3": 388547.0,
+      "implied_m3_per_ha": 135.33507488679902
+    },
+    {
+      "year": 2011,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 167897.0,
+      "volume_m3": 23737606.0,
+      "implied_m3_per_ha": 141.38195441252674
+    },
+    {
+      "year": 2011,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 14774.0,
+      "volume_m3": 2404543.0,
+      "implied_m3_per_ha": 162.75504264248002
+    },
+    {
+      "year": 2011,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 300.0,
+      "volume_m3": 27000.0,
+      "implied_m3_per_ha": 90.0
+    },
+    {
+      "year": 2012,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 79720.0,
+      "volume_m3": 23030991.0,
+      "implied_m3_per_ha": 288.89853236327144
+    },
+    {
+      "year": 2012,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 216812.0,
+      "volume_m3": 68831918.0,
+      "implied_m3_per_ha": 317.4728243824143
+    },
+    {
+      "year": 2012,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 739297.0,
+      "volume_m3": 153207519.0,
+      "implied_m3_per_ha": 207.23406019502312
+    },
+    {
+      "year": 2012,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 8984.0,
+      "volume_m3": 1257644.0,
+      "implied_m3_per_ha": 139.98708815672308
+    },
+    {
+      "year": 2012,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 57772.0,
+      "volume_m3": 9437285.0,
+      "implied_m3_per_ha": 163.3539603960396
+    },
+    {
+      "year": 2012,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 6007.0,
+      "volume_m3": 1107243.0,
+      "implied_m3_per_ha": 184.325453637423
+    },
+    {
+      "year": 2012,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 80.0,
+      "volume_m3": 10868.0,
+      "implied_m3_per_ha": 135.85
+    },
+    {
+      "year": 2012,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 30860.0,
+      "volume_m3": 3446993.0,
+      "implied_m3_per_ha": 111.69776409591705
+    },
+    {
+      "year": 2012,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": 0.0,
+      "volume_m3": 0.0,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2012,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 115358.0,
+      "volume_m3": 14356210.0,
+      "implied_m3_per_ha": 124.44919294717315
+    },
+    {
+      "year": 2012,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 3347.0,
+      "volume_m3": 448634.0,
+      "implied_m3_per_ha": 134.0406334030475
+    },
+    {
+      "year": 2012,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 205495.0,
+      "volume_m3": 28315712.0,
+      "implied_m3_per_ha": 137.7927054186233
+    },
+    {
+      "year": 2012,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 14562.0,
+      "volume_m3": 2937021.0,
+      "implied_m3_per_ha": 201.6907704985579
+    },
+    {
+      "year": 2012,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 300.0,
+      "volume_m3": 27000.0,
+      "implied_m3_per_ha": 90.0
+    },
+    {
+      "year": 2013,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 82675.0,
+      "volume_m3": 22528301.0,
+      "implied_m3_per_ha": 272.4923011793166
+    },
+    {
+      "year": 2013,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 226501.0,
+      "volume_m3": 71135020.0,
+      "implied_m3_per_ha": 314.06051187411975
+    },
+    {
+      "year": 2013,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 775336.0,
+      "volume_m3": 155593709.0,
+      "implied_m3_per_ha": 200.6790720410248
+    },
+    {
+      "year": 2013,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 9078.0,
+      "volume_m3": 1267355.0,
+      "implied_m3_per_ha": 139.6072923551443
+    },
+    {
+      "year": 2013,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 69576.0,
+      "volume_m3": 9901514.0,
+      "implied_m3_per_ha": 142.31220535816948
+    },
+    {
+      "year": 2013,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 5937.0,
+      "volume_m3": 1181983.0,
+      "implied_m3_per_ha": 199.0875863230588
+    },
+    {
+      "year": 2013,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 190.0,
+      "volume_m3": 16750.0,
+      "implied_m3_per_ha": 88.15789473684211
+    },
+    {
+      "year": 2013,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 29112.0,
+      "volume_m3": 3453087.0,
+      "implied_m3_per_ha": 118.6138705688376
+    },
+    {
+      "year": 2013,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": 0.0,
+      "volume_m3": 0.0,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2013,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 124857.0,
+      "volume_m3": 15547833.0,
+      "implied_m3_per_ha": 124.52512073812441
+    },
+    {
+      "year": 2013,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 2635.0,
+      "volume_m3": 360416.0,
+      "implied_m3_per_ha": 136.78026565464896
+    },
+    {
+      "year": 2013,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 206774.0,
+      "volume_m3": 26383590.0,
+      "implied_m3_per_ha": 127.59626452068441
+    },
+    {
+      "year": 2013,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 17701.0,
+      "volume_m3": 3780610.0,
+      "implied_m3_per_ha": 213.58171854697474
+    },
+    {
+      "year": 2013,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 300.0,
+      "volume_m3": 37250.0,
+      "implied_m3_per_ha": 124.16666666666667
+    },
+    {
+      "year": 2014,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 81509.0,
+      "volume_m3": 23358416.0,
+      "implied_m3_per_ha": 286.57468500411
+    },
+    {
+      "year": 2014,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 199728.0,
+      "volume_m3": 66500243.0,
+      "implied_m3_per_ha": 332.95403248417847
+    },
+    {
+      "year": 2014,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 749764.0,
+      "volume_m3": 154915263.0,
+      "implied_m3_per_ha": 206.61870001760553
+    },
+    {
+      "year": 2014,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 10686.0,
+      "volume_m3": 1496007.0,
+      "implied_m3_per_ha": 139.9969118472768
+    },
+    {
+      "year": 2014,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 72085.0,
+      "volume_m3": 10167917.0,
+      "implied_m3_per_ha": 141.05454671568287
+    },
+    {
+      "year": 2014,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 7037.0,
+      "volume_m3": 1695831.0,
+      "implied_m3_per_ha": 240.98777888304676
+    },
+    {
+      "year": 2014,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 182.0,
+      "volume_m3": 18053.0,
+      "implied_m3_per_ha": 99.1923076923077
+    },
+    {
+      "year": 2014,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 32187.0,
+      "volume_m3": 3643052.0,
+      "implied_m3_per_ha": 113.18395625563116
+    },
+    {
+      "year": 2014,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": 0.0,
+      "volume_m3": 0.0,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2014,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 117230.0,
+      "volume_m3": 15714582.0,
+      "implied_m3_per_ha": 134.04915124114987
+    },
+    {
+      "year": 2014,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 2760.0,
+      "volume_m3": 370923.0,
+      "implied_m3_per_ha": 134.39239130434783
+    },
+    {
+      "year": 2014,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 205859.0,
+      "volume_m3": 28430256.0,
+      "implied_m3_per_ha": 138.10547996444168
+    },
+    {
+      "year": 2014,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 20201.0,
+      "volume_m3": 3496983.0,
+      "implied_m3_per_ha": 173.1094005247265
+    },
+    {
+      "year": 2014,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 300.0,
+      "volume_m3": 23000.0,
+      "implied_m3_per_ha": 76.66666666666667
+    },
+    {
+      "year": 2015,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 90628.0,
+      "volume_m3": 27794761.0,
+      "implied_m3_per_ha": 306.69065851613186
+    },
+    {
+      "year": 2015,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 232875.0,
+      "volume_m3": 67969770.0,
+      "implied_m3_per_ha": 291.8723349436393
+    },
+    {
+      "year": 2015,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 810905.0,
+      "volume_m3": 160055454.0,
+      "implied_m3_per_ha": 197.3787977629932
+    },
+    {
+      "year": 2015,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 7644.0,
+      "volume_m3": 1072083.0,
+      "implied_m3_per_ha": 140.2515698587127
+    },
+    {
+      "year": 2015,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 83345.0,
+      "volume_m3": 9362789.0,
+      "implied_m3_per_ha": 112.33774071629972
+    },
+    {
+      "year": 2015,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 3936.0,
+      "volume_m3": 1391537.0,
+      "implied_m3_per_ha": 353.5409044715447
+    },
+    {
+      "year": 2015,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 390.0,
+      "volume_m3": 18175.0,
+      "implied_m3_per_ha": 46.6025641025641
+    },
+    {
+      "year": 2015,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 34777.0,
+      "volume_m3": 3748685.0,
+      "implied_m3_per_ha": 107.79207522212957
+    },
+    {
+      "year": 2015,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": 0.0,
+      "volume_m3": 0.0,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2015,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 131081.0,
+      "volume_m3": 15828853.0,
+      "implied_m3_per_ha": 120.75627283893165
+    },
+    {
+      "year": 2015,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 2760.0,
+      "volume_m3": 370923.0,
+      "implied_m3_per_ha": 134.39239130434783
+    },
+    {
+      "year": 2015,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 202054.0,
+      "volume_m3": 28559310.0,
+      "implied_m3_per_ha": 141.3449374919576
+    },
+    {
+      "year": 2015,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 21265.0,
+      "volume_m3": 3921568.0,
+      "implied_m3_per_ha": 184.41420173994828
+    },
+    {
+      "year": 2015,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 150.0,
+      "volume_m3": 17000.0,
+      "implied_m3_per_ha": 113.33333333333333
+    },
+    {
+      "year": 2016,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 89381.0,
+      "volume_m3": 25818477.0,
+      "implied_m3_per_ha": 288.85867242478827
+    },
+    {
+      "year": 2016,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 207607.0,
+      "volume_m3": 66379661.0,
+      "implied_m3_per_ha": 319.7371042402231
+    },
+    {
+      "year": 2016,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 793989.0,
+      "volume_m3": 157231709.0,
+      "implied_m3_per_ha": 198.02756587307886
+    },
+    {
+      "year": 2016,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 8563.0,
+      "volume_m3": 1198891.0,
+      "implied_m3_per_ha": 140.0082914866285
+    },
+    {
+      "year": 2016,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 81439.0,
+      "volume_m3": 9345246.0,
+      "implied_m3_per_ha": 114.75148270484657
+    },
+    {
+      "year": 2016,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 7881.0,
+      "volume_m3": 1225467.0,
+      "implied_m3_per_ha": 155.49638370765132
+    },
+    {
+      "year": 2016,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 390.0,
+      "volume_m3": 32606.0,
+      "implied_m3_per_ha": 83.60512820512821
+    },
+    {
+      "year": 2016,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 34075.0,
+      "volume_m3": 3736468.0,
+      "implied_m3_per_ha": 109.65423330887748
+    },
+    {
+      "year": 2016,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": 0.0,
+      "volume_m3": 0.0,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2016,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 138222.0,
+      "volume_m3": 15123867.0,
+      "implied_m3_per_ha": 109.41722012414812
+    },
+    {
+      "year": 2016,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 2919.0,
+      "volume_m3": 340600.0,
+      "implied_m3_per_ha": 116.68379582048647
+    },
+    {
+      "year": 2016,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 202124.0,
+      "volume_m3": 30026645.0,
+      "implied_m3_per_ha": 148.55556490075398
+    },
+    {
+      "year": 2016,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 21119.0,
+      "volume_m3": 3985881.0,
+      "implied_m3_per_ha": 188.7343624224632
+    },
+    {
+      "year": 2016,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 270.0,
+      "volume_m3": 17900.0,
+      "implied_m3_per_ha": 66.29629629629629
+    },
+    {
+      "year": 2017,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 91347.0,
+      "volume_m3": 27807416.0,
+      "implied_m3_per_ha": 304.41520794333695
+    },
+    {
+      "year": 2017,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 203320.0,
+      "volume_m3": 64528326.0,
+      "implied_m3_per_ha": 317.3732343104466
+    },
+    {
+      "year": 2017,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 794185.0,
+      "volume_m3": 154134948.0,
+      "implied_m3_per_ha": 194.07939963610494
+    },
+    {
+      "year": 2017,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 9643.0,
+      "volume_m3": 1350037.0,
+      "implied_m3_per_ha": 140.00176293684538
+    },
+    {
+      "year": 2017,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 80478.0,
+      "volume_m3": 9347159.0,
+      "implied_m3_per_ha": 116.1455180297721
+    },
+    {
+      "year": 2017,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 7586.0,
+      "volume_m3": 1132835.0,
+      "implied_m3_per_ha": 149.33232269971
+    },
+    {
+      "year": 2017,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 460.0,
+      "volume_m3": 38847.0,
+      "implied_m3_per_ha": 84.45
+    },
+    {
+      "year": 2017,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 27416.0,
+      "volume_m3": 3292525.0,
+      "implied_m3_per_ha": 120.09501750802451
+    },
+    {
+      "year": 2017,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": 0.0,
+      "volume_m3": 0.0,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2017,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 137427.0,
+      "volume_m3": 15176833.0,
+      "implied_m3_per_ha": 110.43559853594999
+    },
+    {
+      "year": 2017,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 2777.0,
+      "volume_m3": 342812.0,
+      "implied_m3_per_ha": 123.4468851278358
+    },
+    {
+      "year": 2017,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 213385.0,
+      "volume_m3": 27078839.0,
+      "implied_m3_per_ha": 126.90132389811842
+    },
+    {
+      "year": 2017,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 20246.0,
+      "volume_m3": 4023574.0,
+      "implied_m3_per_ha": 198.734268497481
+    },
+    {
+      "year": 2017,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 100.0,
+      "volume_m3": 15745.0,
+      "implied_m3_per_ha": 157.45
+    },
+    {
+      "year": 2018,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 92373.0,
+      "volume_m3": 27370018.0,
+      "implied_m3_per_ha": 296.2988968638022
+    },
+    {
+      "year": 2018,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 199950.0,
+      "volume_m3": 67919644.0,
+      "implied_m3_per_ha": 339.6831407851963
+    },
+    {
+      "year": 2018,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 792637.0,
+      "volume_m3": 156183859.0,
+      "implied_m3_per_ha": 197.04336158922683
+    },
+    {
+      "year": 2018,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 9439.0,
+      "volume_m3": 1321436.0,
+      "implied_m3_per_ha": 139.99745735777094
+    },
+    {
+      "year": 2018,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 74520.0,
+      "volume_m3": 9362714.0,
+      "implied_m3_per_ha": 125.64028448738594
+    },
+    {
+      "year": 2018,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 8623.0,
+      "volume_m3": 1266649.0,
+      "implied_m3_per_ha": 146.89191696625304
+    },
+    {
+      "year": 2018,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 326.0,
+      "volume_m3": 33151.0,
+      "implied_m3_per_ha": 101.69018404907976
+    },
+    {
+      "year": 2018,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 30480.0,
+      "volume_m3": 3359178.0,
+      "implied_m3_per_ha": 110.20925196850393
+    },
+    {
+      "year": 2018,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": 0.0,
+      "volume_m3": 0.0,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2018,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 126111.0,
+      "volume_m3": 13803945.0,
+      "implied_m3_per_ha": 109.45869115303185
+    },
+    {
+      "year": 2018,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 2241.0,
+      "volume_m3": 342449.0,
+      "implied_m3_per_ha": 152.81079875055778
+    },
+    {
+      "year": 2018,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 225815.0,
+      "volume_m3": 27454570.0,
+      "implied_m3_per_ha": 121.57992161725306
+    },
+    {
+      "year": 2018,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 22659.0,
+      "volume_m3": 3944295.0,
+      "implied_m3_per_ha": 174.07189196345823
+    },
+    {
+      "year": 2018,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 100.0,
+      "volume_m3": 5810.0,
+      "implied_m3_per_ha": 58.1
+    },
+    {
+      "year": 2019,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 105685.0,
+      "volume_m3": 24637867.0,
+      "implied_m3_per_ha": 233.12548611439655
+    },
+    {
+      "year": 2019,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 155574.0,
+      "volume_m3": 54292867.0,
+      "implied_m3_per_ha": 348.9841940169951
+    },
+    {
+      "year": 2019,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 765001.0,
+      "volume_m3": 141274212.0,
+      "implied_m3_per_ha": 184.6719311478024
+    },
+    {
+      "year": 2019,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 9721.0,
+      "volume_m3": 1360947.0,
+      "implied_m3_per_ha": 140.00072009052568
+    },
+    {
+      "year": 2019,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 79047.0,
+      "volume_m3": 9341187.0,
+      "implied_m3_per_ha": 118.17256821890774
+    },
+    {
+      "year": 2019,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 7807.0,
+      "volume_m3": 1438225.0,
+      "implied_m3_per_ha": 184.2224926348149
+    },
+    {
+      "year": 2019,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 392.0,
+      "volume_m3": 39169.0,
+      "implied_m3_per_ha": 99.92091836734694
+    },
+    {
+      "year": 2019,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 33412.0,
+      "volume_m3": 3314626.0,
+      "implied_m3_per_ha": 99.20465700945768
+    },
+    {
+      "year": 2019,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": null,
+      "volume_m3": null,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2019,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 130526.0,
+      "volume_m3": 14792051.0,
+      "implied_m3_per_ha": 113.32647135436618
+    },
+    {
+      "year": 2019,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 2852.0,
+      "volume_m3": 412627.0,
+      "implied_m3_per_ha": 144.679873772791
+    },
+    {
+      "year": 2019,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 216919.0,
+      "volume_m3": 27278197.0,
+      "implied_m3_per_ha": 125.75291698744692
+    },
+    {
+      "year": 2019,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 22909.0,
+      "volume_m3": 4353813.0,
+      "implied_m3_per_ha": 190.04814701645643
+    },
+    {
+      "year": 2019,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 158.0,
+      "volume_m3": 12636.0,
+      "implied_m3_per_ha": 79.9746835443038
+    },
+    {
+      "year": 2020,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 96317.0,
+      "volume_m3": 29751701.0,
+      "implied_m3_per_ha": 308.89355980771825
+    },
+    {
+      "year": 2020,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 155443.0,
+      "volume_m3": 51485219.0,
+      "implied_m3_per_ha": 331.2160663394299
+    },
+    {
+      "year": 2020,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 744309.0,
+      "volume_m3": 140156592.0,
+      "implied_m3_per_ha": 188.30430909743131
+    },
+    {
+      "year": 2020,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 8946.0,
+      "volume_m3": 1252415.0,
+      "implied_m3_per_ha": 139.99720545495194
+    },
+    {
+      "year": 2020,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 79047.0,
+      "volume_m3": 9341187.0,
+      "implied_m3_per_ha": 118.17256821890774
+    },
+    {
+      "year": 2020,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 7509.0,
+      "volume_m3": 1299627.0,
+      "implied_m3_per_ha": 173.07590890930882
+    },
+    {
+      "year": 2020,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 334.0,
+      "volume_m3": 36669.0,
+      "implied_m3_per_ha": 109.7874251497006
+    },
+    {
+      "year": 2020,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 25000.0,
+      "volume_m3": 2502463.0,
+      "implied_m3_per_ha": 100.09852
+    },
+    {
+      "year": 2020,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": null,
+      "volume_m3": null,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2020,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 125456.0,
+      "volume_m3": 14025132.0,
+      "implied_m3_per_ha": 111.79323428134167
+    },
+    {
+      "year": 2020,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 2652.0,
+      "volume_m3": 376251.0,
+      "implied_m3_per_ha": 141.87443438914028
+    },
+    {
+      "year": 2020,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 221709.0,
+      "volume_m3": 25925399.0,
+      "implied_m3_per_ha": 116.93435539378194
+    },
+    {
+      "year": 2020,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 21594.0,
+      "volume_m3": 4147078.0,
+      "implied_m3_per_ha": 192.0476984347504
+    },
+    {
+      "year": 2020,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 302.0,
+      "volume_m3": 13450.0,
+      "implied_m3_per_ha": 44.5364238410596
+    },
+    {
+      "year": 2021,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 85873.0,
+      "volume_m3": 25537054.0,
+      "implied_m3_per_ha": 297.38164498736506
+    },
+    {
+      "year": 2021,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 142943.0,
+      "volume_m3": 52390785.0,
+      "implied_m3_per_ha": 366.51521935316873
+    },
+    {
+      "year": 2021,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 722458.0,
+      "volume_m3": 139417556.0,
+      "implied_m3_per_ha": 192.97669345484442
+    },
+    {
+      "year": 2021,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 7992.0,
+      "volume_m3": 1118937.0,
+      "implied_m3_per_ha": 140.00713213213214
+    },
+    {
+      "year": 2021,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 79047.0,
+      "volume_m3": 9341187.0,
+      "implied_m3_per_ha": 118.17256821890774
+    },
+    {
+      "year": 2021,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 8247.0,
+      "volume_m3": 1393346.0,
+      "implied_m3_per_ha": 168.95186128289075
+    },
+    {
+      "year": 2021,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 362.0,
+      "volume_m3": 39375.0,
+      "implied_m3_per_ha": 108.7707182320442
+    },
+    {
+      "year": 2021,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 27814.0,
+      "volume_m3": 2625561.0,
+      "implied_m3_per_ha": 94.3971021787589
+    },
+    {
+      "year": 2021,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": null,
+      "volume_m3": null,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2021,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 119512.0,
+      "volume_m3": 14172503.0,
+      "implied_m3_per_ha": 118.58644320235625
+    },
+    {
+      "year": 2021,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 2471.0,
+      "volume_m3": 376633.0,
+      "implied_m3_per_ha": 152.42128692836908
+    },
+    {
+      "year": 2021,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 226840.0,
+      "volume_m3": 28438705.0,
+      "implied_m3_per_ha": 125.36900458472932
+    },
+    {
+      "year": 2021,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 21183.0,
+      "volume_m3": 3969597.0,
+      "implied_m3_per_ha": 187.39541141481376
+    },
+    {
+      "year": 2021,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 173.0,
+      "volume_m3": 13873.0,
+      "implied_m3_per_ha": 80.1907514450867
+    },
+    {
+      "year": 2022,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 90810.0,
+      "volume_m3": 22458748.0,
+      "implied_m3_per_ha": 247.31580222442463
+    },
+    {
+      "year": 2022,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 112902.0,
+      "volume_m3": 47577636.0,
+      "implied_m3_per_ha": 421.40649412765055
+    },
+    {
+      "year": 2022,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 667772.0,
+      "volume_m3": 130038592.0,
+      "implied_m3_per_ha": 194.7350173412482
+    },
+    {
+      "year": 2022,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 9091.0,
+      "volume_m3": 1265329.0,
+      "implied_m3_per_ha": 139.1847981520185
+    },
+    {
+      "year": 2022,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 67253.0,
+      "volume_m3": 9341187.0,
+      "implied_m3_per_ha": 138.89621280835055
+    },
+    {
+      "year": 2022,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 7659.0,
+      "volume_m3": 1430232.0,
+      "implied_m3_per_ha": 186.73873873873873
+    },
+    {
+      "year": 2022,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 386.0,
+      "volume_m3": 41744.0,
+      "implied_m3_per_ha": 108.14507772020725
+    },
+    {
+      "year": 2022,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 25384.0,
+      "volume_m3": 2315054.0,
+      "implied_m3_per_ha": 91.2013079104948
+    },
+    {
+      "year": 2022,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": null,
+      "volume_m3": null,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2022,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 111544.0,
+      "volume_m3": 14172503.0,
+      "implied_m3_per_ha": 127.05751093738793
+    },
+    {
+      "year": 2022,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 2439.0,
+      "volume_m3": 333479.0,
+      "implied_m3_per_ha": 136.72775727757278
+    },
+    {
+      "year": 2022,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 215774.0,
+      "volume_m3": 26974340.0,
+      "implied_m3_per_ha": 125.01200329974881
+    },
+    {
+      "year": 2022,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 24300.0,
+      "volume_m3": 4109982.0,
+      "implied_m3_per_ha": 169.13506172839507
+    },
+    {
+      "year": 2022,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 230.0,
+      "volume_m3": 18358.0,
+      "implied_m3_per_ha": 79.81739130434782
+    },
+    {
+      "year": 2023,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 97875.0,
+      "volume_m3": 14623153.0,
+      "implied_m3_per_ha": 149.40641634738188
+    },
+    {
+      "year": 2023,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 91999.0,
+      "volume_m3": 38888908.0,
+      "implied_m3_per_ha": 422.71011641430886
+    },
+    {
+      "year": 2023,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 670690.0,
+      "volume_m3": 110830798.0,
+      "implied_m3_per_ha": 165.24891976919292
+    },
+    {
+      "year": 2023,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 8768.0,
+      "volume_m3": 1227575.0,
+      "implied_m3_per_ha": 140.00627281021897
+    },
+    {
+      "year": 2023,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 72959.0,
+      "volume_m3": 9341187.0,
+      "implied_m3_per_ha": 128.03337490919557
+    },
+    {
+      "year": 2023,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 7654.0,
+      "volume_m3": 1432371.0,
+      "implied_m3_per_ha": 187.14018813692186
+    },
+    {
+      "year": 2023,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 249.0,
+      "volume_m3": 27455.0,
+      "implied_m3_per_ha": 110.26104417670683
+    },
+    {
+      "year": 2023,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 20617.0,
+      "volume_m3": 2360382.0,
+      "implied_m3_per_ha": 114.487170781394
+    },
+    {
+      "year": 2023,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": null,
+      "volume_m3": null,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2023,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 114172.0,
+      "volume_m3": 13121645.0,
+      "implied_m3_per_ha": 114.92874785411485
+    },
+    {
+      "year": 2023,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 2551.0,
+      "volume_m3": 359990.0,
+      "implied_m3_per_ha": 141.1172089376715
+    },
+    {
+      "year": 2023,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 230186.0,
+      "volume_m3": 25022914.0,
+      "implied_m3_per_ha": 108.70736708574805
+    },
+    {
+      "year": 2023,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 23377.0,
+      "volume_m3": 4388115.0,
+      "implied_m3_per_ha": 187.71078410403388
+    },
+    {
+      "year": 2023,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 283.0,
+      "volume_m3": 37103.0,
+      "implied_m3_per_ha": 131.1060070671378
+    },
+    {
+      "year": 2024,
+      "jurisdiction": "Alberta",
+      "code": "AB",
+      "area_ha": 96016.0,
+      "volume_m3": 22260402.0,
+      "implied_m3_per_ha": 231.84054740876522
+    },
+    {
+      "year": 2024,
+      "jurisdiction": "British Columbia",
+      "code": "BC",
+      "area_ha": 91999.0,
+      "volume_m3": 38876568.0,
+      "implied_m3_per_ha": 422.5759845215709
+    },
+    {
+      "year": 2024,
+      "jurisdiction": "Canada",
+      "code": "CAN",
+      "area_ha": 668060.0,
+      "volume_m3": 118977339.0,
+      "implied_m3_per_ha": 178.0937924737299
+    },
+    {
+      "year": 2024,
+      "jurisdiction": "Manitoba",
+      "code": "MB",
+      "area_ha": 7885.0,
+      "volume_m3": 1103943.0,
+      "implied_m3_per_ha": 140.00545339251744
+    },
+    {
+      "year": 2024,
+      "jurisdiction": "New Brunswick",
+      "code": "NB",
+      "area_ha": 79925.0,
+      "volume_m3": 9341187.0,
+      "implied_m3_per_ha": 116.87440725680325
+    },
+    {
+      "year": 2024,
+      "jurisdiction": "Newfoundland and Labrador",
+      "code": "NL",
+      "area_ha": 7869.0,
+      "volume_m3": 1413957.0,
+      "implied_m3_per_ha": 179.68699961875714
+    },
+    {
+      "year": 2024,
+      "jurisdiction": "Northwest Territories",
+      "code": "NT",
+      "area_ha": 339.0,
+      "volume_m3": 36637.0,
+      "implied_m3_per_ha": 108.07374631268436
+    },
+    {
+      "year": 2024,
+      "jurisdiction": "Nova Scotia",
+      "code": "NS",
+      "area_ha": 21042.0,
+      "volume_m3": 2322413.0,
+      "implied_m3_per_ha": 110.37035452903716
+    },
+    {
+      "year": 2024,
+      "jurisdiction": "Nunavut",
+      "code": "NU",
+      "area_ha": null,
+      "volume_m3": null,
+      "implied_m3_per_ha": null
+    },
+    {
+      "year": 2024,
+      "jurisdiction": "Ontario",
+      "code": "ON",
+      "area_ha": 112131.0,
+      "volume_m3": 13121645.0,
+      "implied_m3_per_ha": 117.02067224942255
+    },
+    {
+      "year": 2024,
+      "jurisdiction": "Prince Edward Island",
+      "code": "PE",
+      "area_ha": 478.0,
+      "volume_m3": 293880.0,
+      "implied_m3_per_ha": 614.8117154811715
+    },
+    {
+      "year": 2024,
+      "jurisdiction": "Quebec",
+      "code": "QC",
+      "area_ha": 226671.0,
+      "volume_m3": 25939056.0,
+      "implied_m3_per_ha": 114.43482404012865
+    },
+    {
+      "year": 2024,
+      "jurisdiction": "Saskatchewan",
+      "code": "SK",
+      "area_ha": 23377.0,
+      "volume_m3": 4224936.0,
+      "implied_m3_per_ha": 180.7304615647859
+    },
+    {
+      "year": 2024,
+      "jurisdiction": "Yukon",
+      "code": "YT",
+      "area_ha": 328.0,
+      "volume_m3": 42715.0,
+      "implied_m3_per_ha": 130.22865853658536
+    }
+  ],
+  "bc_calibration": {
+    "thlb_ha": 18653774,
+    "actual_harvest_area_ha": 91999.0,
+    "actual_harvest_volume_m3": 38876568.0,
+    "implied_m3_per_ha": 422.5759845215709,
+    "aac_m3": 45223877.8,
+    "aac_implied_harvest_area_ha": 107019.51709631878,
+    "implied_rotation_actual_years": 202.76061696322787,
+    "implied_rotation_aac_years": 174.3025431820197
+  },
+  "bc_calibrated_national": [
+    {
+      "basis": "BC THLB / BC actual harvest area",
+      "rotation_years": 202.76061696322787,
+      "national_land_base_ha": 135456257.76845402
+    },
+    {
+      "basis": "BC THLB / BC AAC-implied harvest area",
+      "rotation_years": 174.3025431820197,
+      "national_land_base_ha": 116444556.99818008
+    }
+  ],
+  "vintage_reconciliation": [
+    {
+      "quantity": "national harvest area (ha)",
+      "sof_2025": 669812,
+      "fsd": 670690.0,
+      "difference": -878.0
+    },
+    {
+      "quantity": "national harvest volume (m3)",
+      "sof_2025": 116809112,
+      "fsd": 110830798.0,
+      "difference": 5978314.0
+    },
+    {
+      "quantity": "SoF 2025 per-jurisdiction area sum vs its own national area (ha)",
+      "sof_2025": 669812,
+      "fsd": 669812,
+      "difference": 0
+    },
+    {
+      "quantity": "SoF 2025 per-jurisdiction volume sum vs its own national volume (m3)",
+      "sof_2025": 116823452,
+      "fsd": 116809112,
+      "difference": 14340
+    },
+    {
+      "quantity": "NFD Table 5.2 2023 crown + private vs SoF 2025 2023 national area (ha)",
+      "sof_2025": 669812,
+      "fsd": 669811,
+      "difference": 1
+    }
+  ],
+  "comparison": [
+    {
+      "label": "screen `v3_core30` eligible area",
+      "area_ha": 72169507.25,
+      "implied_rotation_years": 108.02848134898063
+    },
+    {
+      "label": "block-frame gross treed area",
+      "area_ha": 411250630.32,
+      "implied_rotation_years": 615.5893637098465
+    },
+    {
+      "label": "NFI forest land, researched figure",
+      "area_ha": 368770601,
+      "implied_rotation_years": 552.0022168667485
+    },
+    {
+      "label": "NFI forest land, local `ca_t4_for_area_en.csv`",
+      "area_ha": 369019352.0,
+      "implied_rotation_years": 552.3745651588181
+    },
+    {
+      "label": "BC-calibrated national land base (BC THLB / BC actual harvest area)",
+      "area_ha": 135456257.76845402,
+      "implied_rotation_years": 202.76061696322787
+    },
+    {
+      "label": "BC-calibrated national land base (BC THLB / BC AAC-implied harvest area)",
+      "area_ha": 116444556.99818008,
+      "implied_rotation_years": 174.3025431820197
+    },
+    {
+      "label": "implied land base at 60 years",
+      "area_ha": 40083600.0,
+      "implied_rotation_years": 60.0
+    },
+    {
+      "label": "implied land base at 80 years",
+      "area_ha": 53444800.0,
+      "implied_rotation_years": 80.0
+    },
+    {
+      "label": "implied land base at 100 years",
+      "area_ha": 66806000.0,
+      "implied_rotation_years": 100.0
+    },
+    {
+      "label": "implied land base at 120 years",
+      "area_ha": 80167200.0,
+      "implied_rotation_years": 120.0
+    },
+    {
+      "label": "implied land base at 150 years",
+      "area_ha": 100209000.0,
+      "implied_rotation_years": 150.0
+    },
+    {
+      "label": "implied land base at 200 years",
+      "area_ha": 133612000.0,
+      "implied_rotation_years": 200.0
+    }
+  ],
+  "screen_implied_rotation_years": 108.02848134898063,
+  "screen_by_jurisdiction": [
+    {
+      "code": "AB",
+      "eligible_area_ha": 10452369.095784372,
+      "harvest_area_ha": 96016.0,
+      "implied_rotation_years": 108.86070129753762
+    },
+    {
+      "code": "BC",
+      "eligible_area_ha": 21336749.25726193,
+      "harvest_area_ha": 91999.0,
+      "implied_rotation_years": 231.92370848880887
+    },
+    {
+      "code": "MB",
+      "eligible_area_ha": 1995824.9219392634,
+      "harvest_area_ha": 7885.0,
+      "implied_rotation_years": 253.11666733535364
+    },
+    {
+      "code": "NB",
+      "eligible_area_ha": 1764944.5316467932,
+      "harvest_area_ha": 79925.0,
+      "implied_rotation_years": 22.082508997770326
+    },
+    {
+      "code": "NL",
+      "eligible_area_ha": 665699.6857190183,
+      "harvest_area_ha": 7869.0,
+      "implied_rotation_years": 84.59774885233426
+    },
+    {
+      "code": "NS",
+      "eligible_area_ha": 849225.640333174,
+      "harvest_area_ha": 21042.0,
+      "implied_rotation_years": 40.35859900832497
+    },
+    {
+      "code": "NT",
+      "eligible_area_ha": 184006.22181900116,
+      "harvest_area_ha": 339.0,
+      "implied_rotation_years": 542.7912148053132
+    },
+    {
+      "code": "NU",
+      "eligible_area_ha": null,
+      "harvest_area_ha": null,
+      "implied_rotation_years": null
+    },
+    {
+      "code": "ON",
+      "eligible_area_ha": 20875831.27070868,
+      "harvest_area_ha": 112131.0,
+      "implied_rotation_years": 186.17359401689703
+    },
+    {
+      "code": "PE",
+      "eligible_area_ha": null,
+      "harvest_area_ha": 478.0,
+      "implied_rotation_years": null
+    },
+    {
+      "code": "QC",
+      "eligible_area_ha": 9991768.589768812,
+      "harvest_area_ha": 226671.0,
+      "implied_rotation_years": 44.08048929844935
+    },
+    {
+      "code": "SK",
+      "eligible_area_ha": 2581959.801780723,
+      "harvest_area_ha": 23377.0,
+      "implied_rotation_years": 110.4487231800797
+    },
+    {
+      "code": "YT",
+      "eligible_area_ha": 1471128.237925849,
+      "harvest_area_ha": 328.0,
+      "implied_rotation_years": 4485.1470668471
+    }
+  ],
+  "product_volume_2019_m3": {
+    "logs and bolts": 121335204,
+    "pulpwood": 16628826,
+    "other industrial roundwood": 1868326,
+    "fuelwood and firewood": 2336335
+  },
+  "product_volume_2019_total_m3": 142168691,
+  "ownership_area": [
+    {
+      "year": 2015,
+      "crown_ha": 738316,
+      "private_ha": 72296,
+      "sum_ha": 810612
+    },
+    {
+      "year": 2016,
+      "crown_ha": 718980,
+      "private_ha": 74856,
+      "sum_ha": 793836
+    },
+    {
+      "year": 2017,
+      "crown_ha": 726398,
+      "private_ha": 73123,
+      "sum_ha": 799521
+    },
+    {
+      "year": 2018,
+      "crown_ha": 704091,
+      "private_ha": 92860,
+      "sum_ha": 796951
+    },
+    {
+      "year": 2019,
+      "crown_ha": 677572,
+      "private_ha": 92058,
+      "sum_ha": 769630
+    },
+    {
+      "year": 2020,
+      "crown_ha": 666091,
+      "private_ha": 78750,
+      "sum_ha": 744841
+    },
+    {
+      "year": 2021,
+      "crown_ha": 642010,
+      "private_ha": 83087,
+      "sum_ha": 725097
+    },
+    {
+      "year": 2022,
+      "crown_ha": 601548,
+      "private_ha": 73270,
+      "sum_ha": 674818
+    },
+    {
+      "year": 2023,
+      "crown_ha": 598289,
+      "private_ha": 71522,
+      "sum_ha": 669811
+    }
+  ],
+  "nfi_local_forest_land_ha": 369019352.0,
+  "nfi_local_area_table_ha": {
+    "Forest land": 369019352.0,
+    "Other wooded land": 35730397.0,
+    "Other land with tree cover": 6830004.0,
+    "Other Non-forest land": 236176921.0,
+    "Total": 647756674.0
+  },
+  "nfi_forest_land_researched_ha": 368770601,
+  "nfi_ownership_shares": {
+    "Provincial": 0.754,
+    "Territorial": 0.13,
+    "Private": 0.067,
+    "Indigenous": 0.021,
+    "Federal": 0.017
+  },
+  "nfi_ownership_share_sum": 0.989,
+  "nfi_ownership_share_unattributed": 0.01100000000000001,
+  "sof_2025_2023_by_jurisdiction": {
+    "BC": {
+      "area_ha": 91999,
+      "volume_m3": 38954242
+    },
+    "AB": {
+      "area_ha": 105527,
+      "volume_m3": 18575011
+    },
+    "SK": {
+      "area_ha": 24389,
+      "volume_m3": 4386016
+    },
+    "MB": {
+      "area_ha": 9091,
+      "volume_m3": 1265329
+    },
+    "ON": {
+      "area_ha": 114172,
+      "volume_m3": 13127684
+    },
+    "QC": {
+      "area_ha": 219809,
+      "volume_m3": 26974340
+    },
+    "NB": {
+      "area_ha": 72959,
+      "volume_m3": 9337803
+    },
+    "NS": {
+      "area_ha": 21182,
+      "volume_m3": 2360519
+    },
+    "PE": {
+      "area_ha": 2551,
+      "volume_m3": 359990
+    },
+    "NL": {
+      "area_ha": 7654,
+      "volume_m3": 1432371
+    },
+    "YT": {
+      "area_ha": 230,
+      "volume_m3": 22692
+    },
+    "NT": {
+      "area_ha": 249,
+      "volume_m3": 27455
+    }
+  },
+  "evidence_label": "published_statistics_derivation",
+  "national_claim": false,
+  "policy_grade": false,
+  "supply_total_published": false,
+  "legal_thlb": false
+}
