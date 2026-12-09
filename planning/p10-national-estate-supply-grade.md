@@ -6,7 +6,7 @@
 | Parent issue | #43 (open) |
 | Branch | `feature/p10-national-estate-supply-grade` |
 | Base | `feature/national-block-estate-v1` at `8cec5e1` |
-| Status | activated 2026-12-08; P10.1 implemented and re-run (exit criteria partly met — maintainer decision open); P10.2 **second half implemented 2026-12-08** (the annualization rule is implemented on the block frame and the estate is re-run under both backbone decisions at 100/119/150 Mm³/yr on both screen cases; both decision records remain **proposed**); P10.2 **13-jurisdiction THLB/operability source inventory written 2026-12-08** (`metadata/source-reviews/thlb-operability-13-jurisdictions.md`; `usable_open` = **0** jurisdictions, so under open-data-only no legal THLB is usable anywhere), with the evidence and a BC `misc.thlb.tif` provenance governance finding recorded in `notes/adr/0011-p10-g2-land-base.md` — **not closed**; a **code review of P10.1/P10.2 was fixed and re-run 2026-12-08** (§2.3): evidence labels on every emitted table, computed validations in place of vacuous ones, a new estate-volume test module, and a retracted lint claim; a **second review round of `d5ae3fa` was fixed and re-run 2026-12-08** (§2.4): the factor-integrity and blank-eligible-area checks are now independently falsifiable, the evidence labels ride on the emitted v2 reproduction, `pattern_floor_applied` is part of the aggregate provenance contract, tamper tests prove each check can fail, and a failed build renames its own output directory instead of deleting it — all numerically inert |
+| Status | activated 2026-12-08; P10.1 implemented and re-run (exit criteria partly met — maintainer decision open); P10.2 **second half implemented 2026-12-08** (the annualization rule is implemented on the block frame and the estate is re-run under both backbone decisions at 100/119/150 Mm³/yr on both screen cases; both decision records remain **proposed**); P10.2 **13-jurisdiction THLB/operability source inventory written 2026-12-08** (`metadata/source-reviews/thlb-operability-13-jurisdictions.md`; `usable_open` = **0** jurisdictions, so under open-data-only no legal THLB is usable anywhere), with the evidence and a BC `misc.thlb.tif` provenance governance finding recorded in `notes/adr/0011-p10-g2-land-base.md` — **not closed**; a **code review of P10.1/P10.2 was fixed and re-run 2026-12-08** (§2.3): evidence labels on every emitted table, computed validations in place of vacuous ones, a new estate-volume test module, and a retracted lint claim; a **second review round of `d5ae3fa` was fixed and re-run 2026-12-08** (§2.4): the factor-integrity and blank-eligible-area checks are now independently falsifiable, the evidence labels ride on the emitted v2 reproduction, `pattern_floor_applied` is part of the aggregate provenance contract, tamper tests prove each check can fail, and a failed build renames its own output directory instead of deleting it — all numerically inert; a **maintainer decision of 2026-12-09 moved the annualization curve axis to the published 1-200 years and the annualization was re-run** (§2.5) — **not numerically inert**: the rotation raw-peak range moves from 46-150 to 46-164 years, 65,570 eligible blocks change their MAI peak, and the estate-interaction with the published 1-150 estate is reported rather than resolved |
 | Child issues | P10.1 #44, P10.2 #45 (native sub-issues of #43) |
 | Predecessor | four unmerged national estate branches (see §9) |
 | Governing decisions | G1 (national AAC and annualization) and G2 (THLB and operability) in `planning/national-rsyc-backbone.md`; decision records `notes/adr/0011-p10-g2-land-base.md` (backbone G2) and `notes/adr/0012-p10-g1-aac-annualization.md` (backbone G1), both **proposed — requires maintainer approval** |
@@ -80,30 +80,40 @@ G1 and G2 are undecided in `planning/national-rsyc-backbone.md`:
 Both are decisions, not acquisition wishes. The model can proceed with explicit
 flags, but it cannot publish a national supply total until G1 and G2 are decided.
 
-#### Annualization result (2026-12-08, diagnostic only)
+#### Annualization result (2026-12-09 re-run, diagnostic only)
 
 The WS4 whole-block scheduler is applied unchanged to the **eligible** blocks of
 the P10 estate. The harvest unit is a whole block and the harvested area of that
 block is its eligible land-base area; the yield layer is the P10.1 composed
 curve, rebuilt from the published inputs and verified against
-`national_rsyc_block_estate_v2` to 1.064e-12 m³/ha over 1,984,017 blocks.
+`national_rsyc_block_estate_v2` to 1.064e-12 m³/ha over 1,984,017 blocks on that
+artifact's own 1-150 axis.
 
 | screen case | level | target (Mm³/yr) | annual mean (Mm³/yr) | shortfall (Mm³/yr) | harvest events | unique blocks |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `v3_core30` | 100m | 100.00 | 87.18 | 12.82 | 419,340 | 394,121 |
-| `v3_core30` | 119m | 118.98 | 98.45 | 20.52 | 491,358 | 461,838 |
-| `v3_core30` | 150m | 150.00 | 109.34 | 40.66 | 544,050 | 499,814 |
-| `v2_core30` | 100m | 100.00 | 87.23 | 12.77 | 413,168 | 387,942 |
-| `v2_core30` | 119m | 118.98 | 98.48 | 20.50 | 480,215 | 450,649 |
-| `v2_core30` | 150m | 150.00 | 109.34 | 40.66 | 534,357 | 490,248 |
+| `v3_core30` | 100m | 100.00 | 87.22 | 12.78 | 417,240 | 392,063 |
+| `v3_core30` | 119m | 118.98 | 98.88 | 20.10 | 486,181 | 456,550 |
+| `v3_core30` | 150m | 150.00 | 109.25 | 40.75 | 536,071 | 491,944 |
+| `v2_core30` | 100m | 100.00 | 87.28 | 12.72 | 409,003 | 383,746 |
+| `v2_core30` | 119m | 118.98 | 98.90 | 20.08 | 477,306 | 447,613 |
+| `v2_core30` | 150m | 150.00 | 109.29 | 40.71 | 525,970 | 481,810 |
 
 The eligible land base does **not** sustain the 119 Mm³/yr base: BC meets its
 frozen share, YT and NT overshoot their very small shares, and AB, SK, MB, ON,
 QC, NB, NS, NL and PE record shortfalls in every period. PE and NU carry no
 eligible area at all. The rotation floor is **never applied**: the raw MAI peak
-of every eligible block lies between 46 and 150 years, so the 40-year floor and
+of every eligible block lies between 46 and 164 years, so the 40-year floor and
 the 200-year cap are both flagged and both applied zero times. See
 `notes/reports/p10.2-annualization.md`.
+
+The annualization now evaluates the composed curve on the **published 1-200 age
+axis** (maintainer decision of 2026-12-09, `notes/adr/0012-p10-g1-aac-annualization.md`
+§Amendment) while the published estate still evaluates the same curves on the
+RSYC operational range 1-150 and holds them at that bound. 206,408 blocks
+(67,130 eligible) therefore carry a different volume in the schedule than in the
+estate; the worst block differs by 152,381.5 m³ and the signed national
+difference is +8,639,745.9 m³. Whether the estate also moves to the 1-200 axis
+is a **maintainer decision** and is reported, not resolved.
 
 ## 2. Tasks and subtasks
 
@@ -183,7 +193,80 @@ value is bit-identical at full float precision (see §7).
 | Items 2–4, 9–10 — "can fail" was asserted, not proven | new tamper tests: a tuned stored factor, an edited stored `composed_100`, a factor clipped to a backbone bound, a fallback cell leaving factor one, a blank-eligible cell injected into the harvest unit, a dropped shortfall row, a dropped scheduler row, a replay-only row, and a scheduler row missing from the replay |
 | Item 12 — misleading assurance and duplicated work | the estate report now names the three emitted tables exactly instead of "every emitted table"; `_factor_integrity` is computed once per grain and reused; the land-base gate runs before the reproduced/labelled writes (the reproduction is staged outside the artifact directory and read back through the v3 loader); on a validation failure no gate deletes anything — the run's own output directory is renamed to `<dir>.failed-<UTC timestamp>` |
 
-## 3. Acceptance criteria
+### 2.5 Maintainer decision on the annualization curve axis, and a blank-check fix (2026-12-09)
+
+Two changes, both in `workflows/national/rsyc_block_estate/annualization.py` and
+`annualization_build.py`, with the annualization **re-run** afterwards. The
+first is **not numerically inert**; the second is.
+
+**A. The curve axis moves to the published 1-200 years (maintainer decision).**
+The annualization now evaluates the composed curve on the published 1-200 age
+axis for rotation determination and for scheduling volumes, and no longer holds
+it at the 150-year RSYC operational bound. The decision, its date and its
+consequences are recorded in `notes/adr/0012-p10-g1-aac-annualization.md`
+§Amendment.
+
+| quantity | before | after |
+| --- | --- | --- |
+| rotation raw peak range (years) | 46-150 | 46-164 |
+| rotation floor applied (eligible blocks) | 0 | 0 |
+| rotation cap applied (eligible blocks) | 0 | 0 |
+| blocks whose MAI peak moved | — | 65,570 |
+| eligible blocks | 734,008 | 734,008 |
+| eligible area, `v3_core30` / `v2_core30` (ha) | 72,169,507.26 / 73,200,962.75 | unchanged |
+| annual means, `v3_core30` 100/119/150m (Mm³/yr) | 87.18 / 98.45 / 109.34 | 87.22 / 98.88 / 109.25 |
+| annual means, `v2_core30` 100/119/150m (Mm³/yr) | 87.23 / 98.48 / 109.34 | 87.28 / 98.90 / 109.29 |
+| harvested area, `v3_core30` 100/119/150m (ha) | 47,736,953.93 / 53,524,473.56 / 59,921,939.34 | 47,200,966.38 / 53,289,432.17 / 59,304,020.09 |
+
+The 65,570 blocks whose peak moved are exactly the blocks the previous run
+reported as having a published-axis peak above the operational bound.
+
+**Estate interaction — reported, not resolved.** The published estate
+`national_rsyc_block_estate_v2` evaluates ages above 150 at the 150 bound and
+flags 29,377,947.78 ha (359,298 cells). Because the annualization now evaluates
+to age 200, a block carrying one of those cells has a different volume in the
+schedule than in the estate: 206,408 of 1,984,017 blocks (67,130 of them
+eligible), worst block 152,381.5 m³ (37.2330 m³/ha), signed national difference
++8,639,745.9 m³.
+
+The estate-reconstruction check **still passes**: it compares on the estate's own
+axis, which is now named explicitly in the emitted detail
+(`comparison_axis = rsyc_operational_1_150_held_at_bound`), and it still closes
+at 1.064e-12 m³/ha over 1,984,017 blocks. It was neither weakened nor deleted.
+**The maintainer must still decide** whether the estate also moves to the 1-200
+axis — which would change `diagnostic_volume_m3` for those 206,408 blocks and
+require the estate artifact to be rebuilt — or whether only the
+rotation/scheduling layer moves and the disagreement stays reported.
+
+**B. The blank-eligible-area check no longer overclaims.** The check's
+intersection was structurally empty in the production flow, because blank cells
+were zero-filled and filtered out before the harvest unit's cell ids were built,
+so `pass` could never be false; the existing test injected a cell id straight
+into the helper and so proved nothing about production.
+
+- The blank-cell ids are now read **independently from the land-base artifact**
+  (`blank_cell_ids_from_artifact`), never from the array the eligibility filter
+  was built from.
+- The harvest-unit construction is now the production function
+  `build_harvest_unit`, which applies the eligibility filter and produces the
+  exclusion evidence in the same call.
+- The check is renamed `blank_cell_exclusion_evidence` and the emitted
+  validation key is `{case}_harvest_unit_excludes_blank_landbase_cells`. Both the
+  docstring and the emitted `what_it_proves` field state that this verifies a
+  **structural invariant enforced by the eligibility filter**, not an independent
+  validation, so the summary no longer implies a check that cannot fail.
+- Tests: `test_harvest_unit_carries_no_blank_landbase_cell` (the real
+  construction, blank cells absent),
+  `test_harvest_unit_exclusion_fails_when_a_blank_cell_is_zero_filled` (the
+  defect applied to the fraction the filter reads),
+  `test_blank_cell_ids_are_read_from_the_landbase_artifact`,
+  `test_blank_cell_ids_reject_a_case_that_is_not_on_the_cell_grid`, and two
+  end-to-end `assemble_estate` tests —
+  `test_assemble_estate_excludes_the_blank_cell_and_reports_the_axis_gap` and
+  `test_assemble_estate_exclusion_fails_when_the_loader_estimates_a_blank_cell`
+  — which run the production assembly against on-disk artifacts and fail when a
+  loader estimates a blank cell instead of excluding it.
+
 
 ### 3.1 P10.1
 
@@ -242,7 +325,7 @@ value is bit-identical at full float precision (see §7).
   reports the gross block-frame area (411,250,630.32 ha) separately from the
   eligible area (72,169,507.25 ha `v3_core30`, 73,200,962.75 ha `v2_core30`).
   The re-run is a **shortfall** result at every level: on `v3_core30` the
-  100/119/150 Mm³/yr targets achieve 87.18 / 98.45 / 109.34 Mm³/yr annual means
+  100/119/150 Mm³/yr targets achieve 87.22 / 98.88 / 109.25 Mm³/yr annual means
   against 100.00 / 118.98 / 150.00 Mm³/yr targets. See
   `notes/reports/p10.2-annualization.md`.
 - The re-run estate still carries `model_estimate`, `sensitivity_only = true`,
@@ -287,9 +370,9 @@ value is bit-identical at full float precision (see §7).
    joined, and validated, and the annualization rule is implemented and run at
    100/119/150 Mm³/yr on both screen cases with every invariant passing; both
    records still await maintainer approval, and the annualization surfaces three
-   decisions the maintainer must make (the operational-range curve axis, the
-   whole-block harvest unit on a partly eligible block, and the screen case of
-   record).
+   decisions the maintainer must make (the estate-vs-annualization axis
+   interaction, the whole-block harvest unit on a partly eligible block, and the
+   screen case of record).
 3. **Maintainer gate.** The maintainer reviews both closed children and the
    re-run estate before any supply-grade status is granted.
 
@@ -349,13 +432,14 @@ aggregate remains a diagnostic standing-stock figure only, carrying
   tuned.
 - Annualization invariants: the rebuilt yield layer reproduces the published
   `national_rsyc_block_estate_v2` block frame to 1.064e-12 m³/ha over
-  1,984,017 blocks; the schedule reconciles with an independent replay of its
-  own ledger to 0.0 m³/ha per block (1e-6 m³/ha tolerance); rotation is never
-  relaxed and equals the clipped raw MAI peak on every selected block; the
-  40-year floor and the 200-year cap are flagged and applied **zero** times;
-  whole blocks only; every province's volume is its own blocks only and no
-  cross-province fallback is used; the national gap is recorded in every
-  period; eligible area is conserved against the land-base frame.
+  1,984,017 blocks **on that artifact's own 1-150 axis**; the schedule
+  reconciles with an independent replay of its own ledger to 0.0 m³/ha per block
+  (1e-6 m³/ha tolerance); rotation is never relaxed and equals the clipped raw
+  MAI peak on every selected block; the 40-year floor and the 200-year cap are
+  flagged and applied **zero** times; whole blocks only; every province's volume
+  is its own blocks only and no cross-province fallback is used; the national gap
+  is recorded in every period; eligible area is conserved against the land-base
+  frame.
 - `ruff`, `py_compile`, and `tests/test_p10_annualization.py` (27 tests) on the
   annualization module. **Retracted and corrected 2026-12-08:** the earlier
   `ruff` claims were made under an unrecorded rule selection; the project venv
@@ -381,11 +465,20 @@ aggregate remains a diagnostic standing-stock figure only, carrying
   (was 65.2 s), 11 checks before and after; land-base filter 265.7 s (was
   271.2 s), 15 checks plus the aggregate before and after; annualization 342.3 s
   (was 303.7 s), 44 validation keys before and after. All pass.
+- **Curve-axis re-run of 2026-12-09** (§2.5): annualization 334.0 s, **44
+  validation keys, all pass** — the same key count as before, with
+  `{case}_blank_eligible_area_never_harvested` renamed to
+  `{case}_harvest_unit_excludes_blank_landbase_cells` and
+  `{case}_estate_reconstruction` now carrying its explicit `comparison_axis`.
+  Tests across the four P10 modules: **82 passed** (was 76). `ruff check
+  --no-cache` with the project venv binary reports `All checks passed!`;
+  `python -m py_compile` and `git diff --check` are clean.
 - **Tamper tests that prove the checks can fail** (second review round):
   `tests/test_national_block_estate_composition.py` (19 tests),
   `tests/test_block_landbase_filter.py` (20 tests),
-  `tests/test_p10_annualization.py` (27 tests) and
-  `tests/test_p10_estate_volumes.py` (10 tests) — 76 tests, all passing.
+  `tests/test_p10_annualization.py` (33 tests after the 2026-12-09 blank-check
+  rewrite) and `tests/test_p10_estate_volumes.py` (10 tests) — 82 tests, all
+  passing.
 - `git diff --check`; `git status --porcelain` with no unexpected `D` in either
   status column.
 - Documentation and issue checklist reconciliation at each task boundary.

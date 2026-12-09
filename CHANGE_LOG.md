@@ -1,5 +1,86 @@
 # Change Log
 
+## 2026-12-09
+
+- **P10 maintainer decision: the annualization curve axis moves to the published
+  1-200 years, and the blank-eligible-area check stops overclaiming
+  (2026-12-09; the axis change is deliberately NOT numerically inert; no supply
+  total, no issue close, no tag, no merge, no `data` submodule pointer change).**
+  Two changes in `workflows/national/rsyc_block_estate/annualization.py` and
+  `annualization_build.py`, with the annualization re-run on both screen cases at
+  all three levels afterwards.
+
+  **A — the curve axis (maintainer decision, recorded in
+  `notes/adr/0012-p10-g1-aac-annualization.md` §Amendment).** The annualization
+  now evaluates the composed curve on the **published 1-200 age axis** for
+  rotation determination and for scheduling volumes, and no longer holds it at
+  the 150-year RSYC operational bound. `ComposedCurves.operational` is renamed
+  `scheduled`, the axis constants `SCHEDULE_MAX_AGE` (200) and
+  `ESTATE_MAX_AGE` (150) are named explicitly, and the rotation table carries a
+  `rsyc_axis_peak_age_years` diagnostic plus a `mai_peak_moved` flag in place of
+  the old `published_peak_age_years`.
+
+  | quantity | before | after |
+  | --- | --- | --- |
+  | rotation raw peak range (years) | 46-150 | 46-164 |
+  | rotation floor / cap applied (eligible blocks) | 0 / 0 | 0 / 0 |
+  | blocks whose MAI peak moved | — | 65,570 |
+  | eligible blocks | 734,008 | 734,008 |
+  | eligible area `v3_core30` / `v2_core30` (ha) | 72,169,507.26 / 73,200,962.75 | unchanged |
+  | annual means `v3_core30` 100/119/150m (m3/yr) | 87,180,031.3 / 98,452,834.5 / 109,340,277.4 | 87,220,981.5 / 98,876,918.2 / 109,247,437.3 |
+  | annual shortfalls `v3_core30` (m3/yr) | 12,819,968.8 / 20,524,504.6 / 40,659,722.8 | 12,779,018.6 / 20,100,420.9 / 40,752,562.9 |
+  | annual means `v2_core30` 100/119/150m (m3/yr) | 87,225,068.5 / 98,481,330.7 / 109,335,907.2 | 87,278,113.2 / 98,902,070.8 / 109,285,920.5 |
+  | annual shortfalls `v2_core30` (m3/yr) | 12,774,931.6 / 20,496,008.4 / 40,664,093.0 | 12,721,886.9 / 20,075,268.3 / 40,714,079.7 |
+  | harvested area `v3_core30` 100/119/150m (ha) | 47,736,953.93 / 53,524,473.56 / 59,921,939.34 | 47,200,966.38 / 53,289,432.17 / 59,304,020.09 |
+
+  The 65,570 blocks whose MAI peak moved are exactly the blocks the previous run
+  reported as having a published-axis peak above the operational bound.
+
+  **Estate interaction — reported, not resolved.** The published estate
+  `national_rsyc_block_estate_v2` evaluates ages above 150 at the 150 bound and
+  flags 29,377,947.78 ha across 359,298 cells. Because the annualization now
+  evaluates to age 200, a block carrying one of those cells has a different
+  volume in the schedule than in the estate: 206,408 of 1,984,017 blocks
+  (67,130 eligible), 29,639,900.43 ha of block-frame area, worst block
+  152,381.5 m3 (37.2330 m3/ha), signed national difference +8,639,745.9 m3. The
+  estate-reconstruction check **still passes**: it compares on the estate's own
+  axis, now named explicitly in the emitted detail
+  (`comparison_axis = rsyc_operational_1_150_held_at_bound`), and still closes at
+  1.064e-12 m3/ha over 1,984,017 blocks. It was neither weakened nor deleted. A
+  new `_axis_interaction` table in §3.3 of the durable report carries the
+  discrepancy, and the open-decision list now asks the maintainer whether the
+  estate should also move to the 1-200 axis or whether only the
+  rotation/scheduling layer moves.
+
+  **B — the blank-eligible-area check no longer overclaims.** The intersection
+  was structurally empty in the production flow: blank cells were zero-filled and
+  removed by `keep = eligible_area > 0` before `frag_cell` was built, so `pass`
+  could never be false, and the existing test injected a cell id straight into
+  the helper, proving nothing about production. The blank-cell ids are now read
+  **independently from the land-base artifact**
+  (`blank_cell_ids_from_artifact`), the harvest unit is built by the production
+  function `build_harvest_unit`, which applies the eligibility filter and emits
+  the evidence in the same call, and the check is renamed
+  `blank_cell_exclusion_evidence` with the emitted validation key
+  `{case}_harvest_unit_excludes_blank_landbase_cells`. The docstring and the
+  emitted `what_it_proves` field both state that this verifies a **structural
+  invariant enforced by the eligibility filter**, not an independent validation.
+  The failure mode is now demonstrated through the real path by
+  `test_assemble_estate_exclusion_fails_when_the_loader_estimates_a_blank_cell`
+  (an end-to-end `assemble_estate` run against on-disk artifacts with a loader
+  that estimates a blank cell) and by
+  `test_harvest_unit_exclusion_fails_when_a_blank_cell_is_zero_filled`.
+
+  **Verification.** Annualization 334.0 s, **44 validation keys, all pass** (the
+  same count as before; one key renamed and one key gained its explicit
+  comparison axis). Tests across the four P10 modules: **82 passed** (was 76).
+  `ruff check --no-cache` with the project venv binary reports `All checks
+  passed!`; `python -m py_compile` and `git diff --check` are clean; the `data`
+  submodule pointer is unchanged. Durable report, summary JSON and province CSV
+  regenerated; `notes/adr/0012-p10-g1-aac-annualization.md`,
+  `planning/p10-national-estate-supply-grade.md` and `ROADMAP.md` reconciled.
+  #43, #44 and #45 all stay open.
+
 ## 2026-12-08
 
 - **P10 second code review round: falsifiable checks, tamper tests, labels on

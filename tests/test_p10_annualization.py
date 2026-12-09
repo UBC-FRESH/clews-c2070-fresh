@@ -9,6 +9,7 @@ every emitted row must carry.
 from __future__ import annotations
 
 import dataclasses
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -101,7 +102,7 @@ def _estate(curves: core.ComposedCurves) -> core.EligibleEstate:
     volume_initial = np.bincount(
         frag_block_array,
         weights=frag_area_array
-        * curves.operational[frag_curve_array, np.clip(frag_age_array, 0, core.CURVE_AGE_MAX)],
+        * curves.scheduled[frag_curve_array, np.clip(frag_age_array, 0, core.CURVE_AGE_MAX)],
         minlength=count,
     )
     above_range = np.zeros(count, dtype=bool)
@@ -210,7 +211,7 @@ def test_compose_curves_uses_the_control_curve_for_a_tile_fallback() -> None:
     assert np.allclose(curves.published[0], control[0])
 
 
-def test_compose_curves_holds_the_operational_bound_and_zeroes_age_zero() -> None:
+def test_compose_curves_holds_the_published_bound_and_zeroes_age_zero() -> None:
     composition = np.stack([_curve(25.0)])
     curves = core.compose_curves(
         composition_values=composition,
@@ -220,18 +221,40 @@ def test_compose_curves_holds_the_operational_bound_and_zeroes_age_zero() -> Non
         control_curve_of_cell=np.array([0]),
         keys=np.array([[0, 0]], dtype=np.int64),
     )
-    assert curves.operational.shape == (1, core.CURVE_AGE_MAX + 1)
+    assert curves.scheduled.shape == (1, core.CURVE_AGE_MAX + 1)
     # Age zero is never read by the scheduler and stays zero.
-    assert curves.operational[0, 0] == 0.0
-    assert curves.operational[0, FIRST_AGE] == pytest.approx(composition[0, 0])
-    bound = OPERATIONAL_MAX_AGE - FIRST_AGE
-    assert curves.operational[0, OPERATIONAL_MAX_AGE] == pytest.approx(
+    assert curves.scheduled[0, 0] == 0.0
+    assert curves.scheduled[0, FIRST_AGE] == pytest.approx(composition[0, 0])
+    assert np.allclose(curves.scheduled[0, FIRST_AGE:core.SCHEDULE_MAX_AGE + 1], composition[0])
+    bound = core.SCHEDULE_MAX_AGE - FIRST_AGE
+    assert curves.scheduled[0, core.SCHEDULE_MAX_AGE] == pytest.approx(
         curves.published[0, bound]
     )
     assert np.allclose(
-        curves.operational[0, OPERATIONAL_MAX_AGE + 1 :], curves.published[0, bound]
+        curves.scheduled[0, core.SCHEDULE_MAX_AGE + 1 :], curves.published[0, bound]
     )
     assert np.allclose(curves.published[0], composition[0])
+
+
+def test_compose_curves_no_longer_holds_the_rsyc_operational_bound() -> None:
+    """The maintainer decision of 2026-12-09 moved the axis to 1-200 years."""
+    composition = np.stack([_curve(180.0)])
+    curves = core.compose_curves(
+        composition_values=composition,
+        control_values=np.ones((1, CURVE_LENGTH)),
+        factor_of_cell=np.array([1.0]),
+        composition_scale_of_cell=np.ones((1, CURVE_LENGTH)),
+        control_curve_of_cell=np.array([0]),
+        keys=np.array([[0, 0]], dtype=np.int64),
+    )
+    rsyc_bound = OPERATIONAL_MAX_AGE - FIRST_AGE
+    assert curves.scheduled[0, OPERATIONAL_MAX_AGE] == pytest.approx(
+        composition[0, rsyc_bound]
+    )
+    assert curves.scheduled[0, OPERATIONAL_MAX_AGE + 1] == pytest.approx(
+        composition[0, rsyc_bound + 1]
+    )
+    assert curves.scheduled[0, OPERATIONAL_MAX_AGE + 1] > curves.scheduled[0, OPERATIONAL_MAX_AGE]
 
 
 def test_compose_curves_rejects_a_missing_control_factor() -> None:
@@ -262,15 +285,22 @@ def test_rotation_flags_the_forty_year_floor_without_relaxing_it() -> None:
     assert (rotations["rotation_out_of_range"] == rotations["rotation_floor_applied"]).all()
 
 
-def test_rotation_uses_the_operational_bound_and_never_the_cap() -> None:
+def test_rotation_uses_the_published_axis_and_flags_the_moved_peaks() -> None:
     curves = _composed_curves((25.0, 60.0, 120.0, 180.0))
     estate = _estate(curves)
     rotations, _ = _rotations(estate, curves)
-    assert rotations["rotation_raw_years"].max() <= 150
+    assert rotations["rotation_raw_years"].max() == 180
     assert int(rotations["rotation_cap_applied"].sum()) == 0
-    above = rotations[rotations["rotation_raw_years"] == 150]
-    assert not above.empty
-    assert (above["published_peak_age_years"] == 180).all()
+    moved = rotations[rotations["mai_peak_moved"]]
+    assert not moved.empty
+    assert (moved["rotation_raw_years"] == 180).all()
+    assert (moved["rsyc_axis_peak_age_years"] <= OPERATIONAL_MAX_AGE).all()
+    still = rotations[~rotations["mai_peak_moved"]]
+    assert not still.empty
+    assert np.array_equal(
+        still["rotation_raw_years"].to_numpy(dtype=np.int64),
+        still["rsyc_axis_peak_age_years"].to_numpy(dtype=np.int64),
+    )
 
 
 def test_rotation_is_the_integer_age_of_maximum_mean_annual_increment() -> None:
@@ -561,26 +591,245 @@ def test_pattern_floor_flag_reaches_every_aggregate_and_the_schedule() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_blank_eligible_check_passes_only_when_no_blank_cell_is_harvested() -> None:
-    honest = annualization_build.blank_eligible_check(
-        blank_cell_ids=np.asarray([7, 9]),
-        harvest_unit_cell_ids=np.asarray([1, 2, 3]),
-        harvest_fragments=3,
+def test_harvest_unit_carries_no_blank_landbase_cell() -> None:
+    """The production harvest-unit construction excludes every blank cell."""
+    unit = annualization_build.build_harvest_unit(
+        cell_index=np.asarray([0, 1, 2, 3], dtype=np.int64),
+        contribution_area=np.asarray([10.0, 10.0, 10.0, 10.0]),
+        cell_fraction=np.asarray([0.5, 0.0, 0.25, 0.0]),
+        cell_age=np.asarray([60, 70, 80, 90], dtype=np.int64),
+        pair_id=np.asarray([0, 1, 2, 3], dtype=np.int64),
+        blank_cell_ids=np.asarray([1, 3], dtype=np.int64),
     )
-    assert honest["pass"] is True
-    assert honest["blank_cells_checked"] == 2
-    assert honest["harvest_unit_cells_checked"] == 3
-    assert honest["harvest_fragments_checked"] == 3
-    assert honest["blank_cells_in_harvest_unit"] == 0
 
-    injected = annualization_build.blank_eligible_check(
-        blank_cell_ids=np.asarray([7, 9]),
-        harvest_unit_cell_ids=np.asarray([1, 9, 3]),
-        harvest_fragments=3,
+    assert np.array_equal(unit.cell_id, np.asarray([0, 2], dtype=np.int64))
+    assert np.allclose(unit.area_ha, [5.0, 2.5])
+    assert np.array_equal(unit.age, np.asarray([60, 80], dtype=np.int64))
+    assert unit.exclusion["pass"] is True
+    assert unit.exclusion["blank_cells_checked"] == 2
+    assert unit.exclusion["harvest_unit_cells_checked"] == 2
+    assert unit.exclusion["harvest_fragments_checked"] == 2
+    assert unit.exclusion["blank_cells_in_harvest_unit"] == 0
+    assert unit.exclusion["offending_cell_ids"] == []
+
+
+def test_harvest_unit_exclusion_fails_when_a_blank_cell_is_zero_filled() -> None:
+    """A blank cell that reaches the harvest unit fails the exclusion evidence.
+
+    The tamper is applied to the eligible fraction the production filter reads,
+    not to the check's own arguments, so the failure travels through the real
+    harvest-unit construction.
+    """
+    cell_fraction = np.asarray([0.5, 0.0, 0.25, 0.0])
+    estimated = cell_fraction.copy()
+    estimated[3] = 0.5
+
+    unit = annualization_build.build_harvest_unit(
+        cell_index=np.asarray([0, 1, 2, 3], dtype=np.int64),
+        contribution_area=np.asarray([10.0, 10.0, 10.0, 10.0]),
+        cell_fraction=estimated,
+        cell_age=np.asarray([60, 70, 80, 90], dtype=np.int64),
+        pair_id=np.asarray([0, 1, 2, 3], dtype=np.int64),
+        blank_cell_ids=np.asarray([1, 3], dtype=np.int64),
     )
-    assert injected["pass"] is False
-    assert injected["blank_cells_in_harvest_unit"] == 1
-    assert injected["offending_cell_ids"] == [9]
+
+    assert 3 in unit.cell_id
+    assert unit.exclusion["pass"] is False
+    assert unit.exclusion["blank_cells_in_harvest_unit"] == 1
+    assert unit.exclusion["offending_cell_ids"] == [3]
+    assert unit.exclusion["harvest_fragments_checked"] == 3
+
+
+def test_blank_cell_ids_are_read_from_the_landbase_artifact(tmp_path: Path) -> None:
+    """The blank set comes from the artifact, not from the filtered arrays."""
+    cells = pd.DataFrame(
+        {
+            "cell_row": [0, 0, 1, 1],
+            "cell_col": [0, 1, 0, 1],
+            "block_id": [1, 1, 2, 2],
+        }
+    )
+    cells_path = tmp_path / "cells.parquet"
+    cells.to_parquet(cells_path, index=False)
+    landbase = pd.DataFrame(
+        {
+            "block_id": [1, 1, 2, 2],
+            "cell_row": [0, 0, 1, 1],
+            "cell_col": [0, 1, 0, 1],
+            "screen_case": ["v3_core30"] * 4,
+            "eligible_area_ha": [5.0, np.nan, 0.0, np.nan],
+        }
+    )
+    landbase_path = tmp_path / "landbase.parquet"
+    landbase.to_parquet(landbase_path, index=False)
+
+    blank = annualization_build.blank_cell_ids_from_artifact(
+        landbase_path, "v3_core30", cells_path
+    )
+
+    assert np.array_equal(blank, np.asarray([1, 3], dtype=np.int64))
+
+
+def test_blank_cell_ids_reject_a_case_that_is_not_on_the_cell_grid(
+    tmp_path: Path,
+) -> None:
+    cells = pd.DataFrame(
+        {"cell_row": [0, 0], "cell_col": [0, 1], "block_id": [1, 1]}
+    )
+    cells_path = tmp_path / "cells.parquet"
+    cells.to_parquet(cells_path, index=False)
+    landbase = pd.DataFrame(
+        {
+            "block_id": [1, 1],
+            "cell_row": [0, 5],
+            "cell_col": [0, 1],
+            "screen_case": ["v3_core30", "v3_core30"],
+            "eligible_area_ha": [5.0, np.nan],
+        }
+    )
+    landbase_path = tmp_path / "landbase.parquet"
+    landbase.to_parquet(landbase_path, index=False)
+
+    with pytest.raises(annualization_build.AnnualizationBuildError):
+        annualization_build.blank_cell_ids_from_artifact(
+            landbase_path, "v3_core30", cells_path
+        )
+
+
+def _assemble_fixture(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[Path, Path]:
+    """Write the on-disk artifacts ``assemble_estate`` reads for one case.
+
+    The curve, cell and block tables are the ones the estate-volume module
+    already builds, so the composition, the reconciliation and the published
+    estate frame all come from production code; only the file parsers are
+    replaced, which leaves the harvest-unit wiring under test.
+    """
+    from tests.test_p10_estate_volumes import (
+        _fixture,
+        _plan,
+        _raw_control,
+    )
+    from workflows.national.rsyc_block_estate.estate import (
+        build_block_frame,
+        build_estate_volumes,
+    )
+
+    data_root = tmp_path / "data"
+    frame_dir = data_root / "derived/national/assortments/national_block_frame_v1"
+    landbase_dir = data_root / "derived/national/assortments/national_block_landbase_v1"
+    estate_dir = tmp_path / "estate"
+    for directory in (frame_dir, landbase_dir, estate_dir):
+        directory.mkdir(parents=True, exist_ok=True)
+
+    contribution_set, cells, blocks, composition, control, reconciliation = _fixture()
+    volumes = build_estate_volumes(
+        contribution_set, cells, blocks, composition, control, reconciliation
+    )
+    build_block_frame(
+        cells, blocks, volumes, composition, control, reconciliation
+    ).to_parquet(estate_dir / "estate_blocks.parquet", index=False)
+
+    grid = pd.DataFrame(
+        {
+            "cell_row": np.arange(cells.n_cells, dtype=np.int64),
+            "cell_col": np.zeros(cells.n_cells, dtype=np.int64),
+            "block_id": cells.block_id,
+        }
+    )
+    grid.to_parquet(frame_dir / "cells.parquet", index=False)
+
+    # Cell 2 carries the tile-fallback composition and is the blank cell.
+    pd.DataFrame(
+        {
+            "block_id": cells.block_id,
+            "cell_row": np.arange(cells.n_cells, dtype=np.int64),
+            "cell_col": np.zeros(cells.n_cells, dtype=np.int64),
+            "screen_case": ["v3_core30"] * cells.n_cells,
+            "frame_area_ha": cells.area_ha,
+            "eligible_area_ha": [100.0, 300.0, np.nan, 20.0],
+            "coverage_status": ["covered"] * cells.n_cells,
+            "weight_source": ["species_area"] * cells.n_cells,
+        }
+    ).to_parquet(
+        landbase_dir / "national_block_landbase_cells.parquet", index=False
+    )
+
+    plan = _plan()
+    raw_control = _raw_control()
+    monkeypatch.setattr(annualization_build, "load_block_frame_cells", lambda _p: cells)
+    monkeypatch.setattr(annualization_build, "load_block_frame_blocks", lambda _p: blocks)
+    monkeypatch.setattr(annualization_build, "load_control_curves", lambda _p: control)
+    monkeypatch.setattr(
+        annualization_build, "load_composition_curves", lambda _p: composition
+    )
+    monkeypatch.setattr(annualization_build, "load_composition_metadata", lambda _p: {})
+    monkeypatch.setattr(
+        annualization_build, "load_tile_production_library", lambda _p: None
+    )
+    monkeypatch.setattr(
+        annualization_build, "raw_control_matrix", lambda _library, _control: raw_control
+    )
+    monkeypatch.setattr(annualization_build, "build_species_plan", lambda _m: plan)
+    return data_root, estate_dir
+
+
+def test_assemble_estate_excludes_the_blank_cell_and_reports_the_axis_gap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The production assembly excludes a blank cell and reports both axes."""
+    data_root, estate_dir = _assemble_fixture(tmp_path, monkeypatch)
+
+    assembled = annualization_build.assemble_estate(
+        data_root=data_root, screen_case="v3_core30", estate_dir=estate_dir
+    )
+
+    exclusion = assembled.coverage["blank_cell_exclusion"]
+    assert exclusion["pass"] is True
+    assert exclusion["blank_cells_checked"] == 1
+    assert exclusion["blank_cells_in_harvest_unit"] == 0
+    assert exclusion["offending_cell_ids"] == []
+    assert 2 not in assembled.estate.frag_block_pos
+    assert assembled.coverage["cells_blank_eligible"] == 1
+
+    # The reconstruction compares on the estate's own axis and still closes.
+    assert assembled.reconstruction["max_abs_delta_m3_per_ha"] == 0.0
+    assert assembled.reconstruction["comparison_axis"].startswith("rsyc_operational")
+    # Cell 3 is 180 years old, so the two axes disagree for its block.
+    interaction = assembled.axis_interaction
+    assert interaction["cells_above_estate_bound"] == 1
+    assert interaction["blocks_with_a_different_volume"] == 1
+    assert interaction["max_abs_delta_m3"] > 0.0
+
+
+def test_assemble_estate_exclusion_fails_when_the_loader_estimates_a_blank_cell(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A loader that estimates a blank cell instead of excluding it is caught."""
+    data_root, estate_dir = _assemble_fixture(tmp_path, monkeypatch)
+    honest = annualization_build.load_landbase_cells
+
+    def estimating(
+        path: Path, screen_case: str, cells_frame_path: Path
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, pd.DataFrame]:
+        cell_eligible, fraction, cell_blank, case_rows = honest(
+            path, screen_case, cells_frame_path
+        )
+        estimated = fraction.copy()
+        estimated[2] = 0.5
+        return cell_eligible, estimated, cell_blank, case_rows
+
+    monkeypatch.setattr(annualization_build, "load_landbase_cells", estimating)
+
+    assembled = annualization_build.assemble_estate(
+        data_root=data_root, screen_case="v3_core30", estate_dir=estate_dir
+    )
+
+    exclusion = assembled.coverage["blank_cell_exclusion"]
+    assert exclusion["pass"] is False
+    assert exclusion["blank_cells_in_harvest_unit"] == 1
+    assert exclusion["offending_cell_ids"] == [2]
 
 
 def test_shortfall_check_fails_when_a_gap_row_is_dropped() -> None:

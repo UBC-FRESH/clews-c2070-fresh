@@ -3,9 +3,14 @@
 The yield layer is rebuilt from the published inputs exactly as the P10.1
 estate builds it, so the annualization cannot drift from
 ``national_rsyc_block_estate_v2``; the rebuild is verified against that
-artifact's own ``diagnostic_volume_m3`` before anything is scheduled.  The land
-base is the per-block filter of ``national_block_landbase_v1`` for one screen
-case, and the harvest level is the frozen provincial allocation.
+artifact's own ``diagnostic_volume_m3`` before anything is scheduled.  That
+comparison runs on the estate's own axis (the RSYC operational range, held at
+its 150-year bound), which is the axis the published artifact was built on; the
+annualization itself rotates and schedules on the published 1-200 age axis
+following the maintainer decision of 2026-12-09, and the difference between the
+two axes is reported rather than hidden.  The land base is the per-block filter
+of ``national_block_landbase_v1`` for one screen case, and the harvest level is
+the frozen provincial allocation.
 
 Run:
     .venv/bin/python scripts/national/build_p10_annualization.py \
@@ -43,6 +48,7 @@ from workflows.national.rsyc_block_estate.build import (
 from workflows.national.rsyc_block_estate.contributions import build_contributions
 from workflows.national.rsyc_block_estate.estate import block_index_of
 from workflows.national.rsyc_block_estate.inputs import (
+    FIRST_AGE,
     OPERATIONAL_MAX_AGE,
     load_block_frame_blocks,
     load_block_frame_cells,
@@ -120,8 +126,15 @@ CAVEATS: tuple[str, ...] = (
         "target and the 40-year floor is flagged where it applies."
     ),
     (
-        "Ages above the RSYC operational range are evaluated at the bound and "
-        "flagged; nothing is extrapolated."
+        "The composed curve is evaluated on the published 1-200 age axis for "
+        "rotation determination and for scheduling volumes; an age above that "
+        "axis is evaluated at its 200-year bound and nothing is extrapolated."
+    ),
+    (
+        "The published estate artifact evaluates the same curves on the RSYC "
+        "operational range (1-150 years) and holds them at that bound, so a "
+        "block older than 150 years carries a different volume in the schedule "
+        "than in the estate. The difference is reported, never reconciled away."
     ),
     (
         "Provincial shortfalls are recorded and never filled from another "
@@ -161,6 +174,18 @@ class AssembledEstate:
     provenance: pd.DataFrame
     coverage: dict[str, Any]
     reconstruction: dict[str, Any]
+    axis_interaction: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class HarvestUnit:
+    """The contributions the scheduler may select, on the eligible land base."""
+
+    cell_id: np.ndarray
+    area_ha: np.ndarray
+    pair_id: np.ndarray
+    age: np.ndarray
+    exclusion: dict[str, Any]
 
 
 def _git_commit(root: Path) -> str | None:
@@ -227,7 +252,34 @@ def load_landbase_cells(
         raise AnnualizationBuildError(
             f"land-base case {screen_case!r} is not unique on (cell_row, cell_col)"
         )
+    case = case.reset_index(drop=True)
+    cell_index, n_frame_cells = _cell_grid_position(case, cells_frame_path)
 
+    eligible = case["eligible_area_ha"].to_numpy(dtype=np.float64)
+    blank = np.isnan(eligible)
+    frame_area = case["frame_area_ha"].to_numpy(dtype=np.float64)
+    cell_eligible = np.zeros(n_frame_cells, dtype=np.float64)
+    cell_frame_area = np.zeros(n_frame_cells, dtype=np.float64)
+    cell_blank = np.zeros(n_frame_cells, dtype=bool)
+    cell_eligible[cell_index] = np.nan_to_num(eligible, nan=0.0)
+    cell_frame_area[cell_index] = frame_area
+    cell_blank[cell_index] = blank
+    if (cell_eligible > cell_frame_area + 1e-9).any():
+        raise AnnualizationBuildError(
+            "a cell's eligible area exceeds its block-frame area"
+        )
+    fraction = np.where(
+        cell_frame_area > 0.0,
+        cell_eligible / np.maximum(cell_frame_area, 1e-12),
+        0.0,
+    )
+    return cell_eligible, fraction, cell_blank, case
+
+
+def _cell_grid_position(
+    case: pd.DataFrame, cells_frame_path: Path
+) -> tuple[np.ndarray, int]:
+    """Return the block-frame cell row of every land-base row, and the grid size."""
     frame_cells = pd.read_parquet(
         cells_frame_path, columns=["cell_row", "cell_col", "block_id"]
     )
@@ -254,48 +306,72 @@ def load_landbase_cells(
         raise AnnualizationBuildError(
             "land-base block ids do not match the block-frame cells"
         )
+    return cell_index, len(frame_cells)
 
-    eligible = case["eligible_area_ha"].to_numpy(dtype=np.float64)
-    blank = np.isnan(eligible)
-    frame_area = case["frame_area_ha"].to_numpy(dtype=np.float64)
-    cell_eligible = np.zeros(len(frame_cells), dtype=np.float64)
-    cell_frame_area = np.zeros(len(frame_cells), dtype=np.float64)
-    cell_blank = np.zeros(len(frame_cells), dtype=bool)
-    cell_eligible[cell_index] = np.nan_to_num(eligible, nan=0.0)
-    cell_frame_area[cell_index] = frame_area
-    cell_blank[cell_index] = blank
-    if (cell_eligible > cell_frame_area + 1e-9).any():
-        raise AnnualizationBuildError(
-            "a cell's eligible area exceeds its block-frame area"
-        )
-    fraction = np.where(
-        cell_frame_area > 0.0,
-        cell_eligible / np.maximum(cell_frame_area, 1e-12),
-        0.0,
+
+def blank_cell_ids_from_artifact(
+    path: Path, screen_case: str, cells_frame_path: Path
+) -> np.ndarray:
+    """Return the block-frame cell ids the land base reports as blank.
+
+    This reads the land-base artifact on its own and derives the blank set from
+    ``eligible_area_ha`` alone.  It never reuses the eligible area the harvest
+    unit was built from, so a defect in the loader that zero-fills or estimates
+    a blank area cannot hide a blank cell from the exclusion evidence.
+    """
+    if not path.is_file():
+        raise AnnualizationBuildError(f"missing land-base cells: {path}")
+    frame = pd.read_parquet(
+        path,
+        columns=[
+            "block_id",
+            "cell_row",
+            "cell_col",
+            "screen_case",
+            "eligible_area_ha",
+        ],
     )
-    return cell_eligible, fraction, cell_blank, case.reset_index(drop=True)
+    case = frame[frame["screen_case"].astype(str) == screen_case]
+    if case.empty:
+        raise AnnualizationBuildError(
+            f"the land base has no rows for screen case {screen_case!r}"
+        )
+    if case.duplicated(["cell_row", "cell_col"]).any():
+        raise AnnualizationBuildError(
+            f"land-base case {screen_case!r} is not unique on (cell_row, cell_col)"
+        )
+    cell_index, _n_frame_cells = _cell_grid_position(case, cells_frame_path)
+    blank = case["eligible_area_ha"].isna().to_numpy()
+    return np.unique(cell_index[blank].astype(np.int64))
 
 
-def blank_eligible_check(
+def blank_cell_exclusion_evidence(
     *,
     blank_cell_ids: np.ndarray,
     harvest_unit_cell_ids: np.ndarray,
     harvest_fragments: int,
 ) -> dict[str, Any]:
-    """Return the evidence that no blank-eligible cell reached the harvest unit.
+    """Return the evidence that the harvest unit carries no blank cell.
 
-    ``blank_cell_ids`` is every block-frame cell whose land-base eligible area is
-    blank, built from the land-base frame before any eligibility filter, and
-    ``harvest_unit_cell_ids`` is every cell the harvest unit actually carries.
-    The intersection is empty only when no blank-eligible cell was harvested, so
-    a blank cell reaching the harvest unit makes this check fail.  The three
-    counts are distinct and reported separately: blank cells examined, cells in
-    the harvest unit, and fragment rows.
+    This verifies a **structural invariant enforced by the eligibility filter**,
+    not an independent validation of the schedule: a contribution survives only
+    when its own cell's eligible fraction is positive, and a cell the land base
+    reports as blank has no eligible area, so the intersection is empty
+    whenever the blank detection and the eligibility filter agree.  It fails when
+    they do not — for example when a blank eligible area is zero-filled or
+    estimated instead of being left out — and ``blank_cell_ids`` is read from the
+    land-base artifact independently of the array the filter was built from, so
+    such a defect cannot hide itself.
     """
     blank = np.unique(np.asarray(blank_cell_ids, dtype=np.int64))
     harvested = np.unique(np.asarray(harvest_unit_cell_ids, dtype=np.int64))
     offenders = np.intersect1d(blank, harvested, assume_unique=True)
     return {
+        "what_it_proves": (
+            "the harvest unit carries no cell the land-base artifact reports as "
+            "blank; a structural invariant of the eligibility filter "
+            "(eligible_area > 0), not an independent validation"
+        ),
         "blank_cells_checked": int(blank.size),
         "harvest_unit_cells_checked": int(harvested.size),
         "harvest_fragments_checked": int(harvest_fragments),
@@ -303,6 +379,39 @@ def blank_eligible_check(
         "offending_cell_ids": [int(value) for value in offenders[:20]],
         "pass": offenders.size == 0,
     }
+
+
+def build_harvest_unit(
+    *,
+    cell_index: np.ndarray,
+    contribution_area: np.ndarray,
+    cell_fraction: np.ndarray,
+    cell_age: np.ndarray,
+    pair_id: np.ndarray,
+    blank_cell_ids: np.ndarray,
+) -> HarvestUnit:
+    """Return the eligible contributions of one screen case and their evidence.
+
+    A contribution survives only when its own cell's eligible fraction is
+    positive.  A cell the land base reports as blank carries no eligible area
+    and is therefore excluded here; ``blank_cell_ids`` is supplied from an
+    independent read of the artifact so the exclusion evidence can fail when
+    this filter and the artifact disagree.
+    """
+    eligible_area = contribution_area * cell_fraction[cell_index]
+    keep = eligible_area > 0.0
+    cell_id = cell_index[keep]
+    return HarvestUnit(
+        cell_id=cell_id,
+        area_ha=eligible_area[keep],
+        pair_id=pair_id[keep],
+        age=cell_age[keep],
+        exclusion=blank_cell_exclusion_evidence(
+            blank_cell_ids=blank_cell_ids,
+            harvest_unit_cell_ids=cell_id,
+            harvest_fragments=int(cell_id.size),
+        ),
+    )
 
 
 def assemble_estate(
@@ -395,35 +504,51 @@ def assemble_estate(
     )
 
     cell_age = cells.age[cell_index]
-    evaluated = np.clip(np.minimum(cell_age, OPERATIONAL_MAX_AGE), 0, core.CURVE_AGE_MAX)
-    yield_per_ha = curves.operational[pair_id, evaluated]
 
     # Rebuild the published estate volume from the same composed curves so the
-    # annualization provably uses the P10.1 yield layer.
+    # annualization provably uses the P10.1 yield layer.  The published artifact
+    # evaluates every cell on the RSYC operational range and holds it at that
+    # bound, so the comparison runs on that axis; the annualization schedules on
+    # the published 1-200 axis and the difference is reported separately.
+    estate_axis_age = np.minimum(cell_age, core.ESTATE_MAX_AGE) - FIRST_AGE
+    schedule_axis_age = np.minimum(cell_age, core.SCHEDULE_MAX_AGE) - FIRST_AGE
     block_gross_volume = np.bincount(
         cell_block[cell_index],
-        weights=contribution_area * yield_per_ha,
+        weights=contribution_area * curves.published[pair_id, estate_axis_age],
         minlength=blocks.n_blocks,
     )
+    block_gross_volume_scheduled = np.bincount(
+        cell_block[cell_index],
+        weights=contribution_area * curves.published[pair_id, schedule_axis_age],
+        minlength=blocks.n_blocks,
+    )
+    published_volume = _published_estate_volume(
+        estate_dir / "estate_blocks.parquet", blocks.block_id[order]
+    )
     reconstruction = _verify_estate_reconstruction(
-        estate_dir / "estate_blocks.parquet",
-        blocks.block_id[order],
-        block_gross_volume,
-        blocks.area_ha[order],
+        published_volume=published_volume,
+        block_id=blocks.block_id[order],
+        rebuilt_volume=block_gross_volume,
+        block_frame_area=blocks.area_ha[order],
     )
 
-    eligible_area = contribution_area * cell_fraction[cell_index]
-    keep = eligible_area > 0.0
-    frag_cell = cell_index[keep]
-    frag_area = eligible_area[keep]
-    frag_pair = pair_id[keep]
-    frag_age = cell_age[keep]
-    frag_block = cell_block[frag_cell]
-    blank_check = blank_eligible_check(
-        blank_cell_ids=np.flatnonzero(cell_blank),
-        harvest_unit_cell_ids=frag_cell,
-        harvest_fragments=int(frag_cell.size),
+    harvest_unit = build_harvest_unit(
+        cell_index=cell_index,
+        contribution_area=contribution_area,
+        cell_fraction=cell_fraction,
+        cell_age=cell_age,
+        pair_id=pair_id,
+        blank_cell_ids=blank_cell_ids_from_artifact(
+            data_root / LANDBASE_DIR / "national_block_landbase_cells.parquet",
+            screen_case,
+            block_frame / "cells.parquet",
+        ),
     )
+    frag_cell = harvest_unit.cell_id
+    frag_area = harvest_unit.area_ha
+    frag_pair = harvest_unit.pair_id
+    frag_age = harvest_unit.age
+    frag_block = cell_block[frag_cell]
 
     block_eligible_area = np.bincount(
         frag_block, weights=frag_area, minlength=blocks.n_blocks
@@ -451,11 +576,21 @@ def assemble_estate(
     )
     volume_initial = np.bincount(
         frag_block_dense,
-        weights=frag_area * curves.operational[frag_pair, np.clip(frag_age, 0, core.CURVE_AGE_MAX)],
+        weights=frag_area
+        * curves.scheduled[frag_pair, np.clip(frag_age, 0, core.CURVE_AGE_MAX)],
         minlength=eligible_blocks.size,
     )
     above_range = np.zeros(eligible_blocks.size, dtype=bool)
     np.logical_or.at(above_range, frag_block_dense, frag_age > OPERATIONAL_MAX_AGE)
+
+    axis_interaction = _axis_interaction(
+        published_volume=published_volume,
+        scheduled_volume=block_gross_volume_scheduled,
+        block_frame_area=blocks.area_ha[order],
+        eligible_blocks=block_eligible_area > 0.0,
+        cell_age=cells.age,
+        cell_area_ha=cells.area_ha,
+    )
 
     estate = core.EligibleEstate(
         block_id=blocks.block_id[order][eligible_blocks].astype(np.int64),
@@ -496,7 +631,7 @@ def assemble_estate(
         order=order,
         eligible_blocks=eligible_blocks,
         block_eligible_area=block_eligible_area,
-        blank_eligible_check=blank_check,
+        blank_cell_exclusion=harvest_unit.exclusion,
     )
     landbase_weight_source = str(case_rows["weight_source"].mode().iloc[0])
     return AssembledEstate(
@@ -509,16 +644,12 @@ def assemble_estate(
         provenance=provenance,
         coverage=coverage,
         reconstruction=reconstruction,
+        axis_interaction=axis_interaction,
     )
 
 
-def _verify_estate_reconstruction(
-    path: Path,
-    block_id: np.ndarray,
-    block_gross_volume: np.ndarray,
-    block_frame_area: np.ndarray,
-) -> dict[str, Any]:
-    """Fail when the rebuilt yield layer differs from the published estate."""
+def _published_estate_volume(path: Path, block_id: np.ndarray) -> np.ndarray:
+    """Return the published estate's diagnostic volume, aligned to the blocks."""
     if not path.is_file():
         raise AnnualizationBuildError(f"missing estate block frame: {path}")
     published = pd.read_parquet(
@@ -534,8 +665,25 @@ def _verify_estate_reconstruction(
             f"{missing} estate blocks have no control total; the annualization "
             "requires a complete control"
         )
-    expected = published["diagnostic_volume_m3"].to_numpy(dtype=np.float64)
-    delta = np.abs(block_gross_volume - expected)
+    return published["diagnostic_volume_m3"].to_numpy(dtype=np.float64)
+
+
+def _verify_estate_reconstruction(
+    *,
+    published_volume: np.ndarray,
+    block_id: np.ndarray,
+    rebuilt_volume: np.ndarray,
+    block_frame_area: np.ndarray,
+) -> dict[str, Any]:
+    """Fail when the rebuilt yield layer differs from the published estate.
+
+    The comparison axis is the published estate's own: every cell is evaluated
+    on the RSYC operational range and held at its 150-year bound.  The
+    annualization schedules on the published 1-200 axis, so a block older than
+    150 years is expected to differ between the two layers; that difference is
+    reported by :func:`_axis_interaction` and is never folded into this check.
+    """
+    delta = np.abs(rebuilt_volume - published_volume)
     per_ha = delta / np.maximum(block_frame_area, 1e-12)
     worst = float(per_ha.max())
     if worst > core.RECONCILIATION_TOLERANCE_M3_PER_HA:
@@ -546,9 +694,50 @@ def _verify_estate_reconstruction(
         )
     return {
         "blocks": int(block_id.size),
+        "comparison_axis": f"rsyc_operational_1_{core.ESTATE_MAX_AGE}_held_at_bound",
         "max_abs_delta_m3_per_ha": worst,
         "max_abs_delta_m3": float(delta.max()),
         "tolerance_m3_per_ha": core.RECONCILIATION_TOLERANCE_M3_PER_HA,
+    }
+
+
+def _axis_interaction(
+    *,
+    published_volume: np.ndarray,
+    scheduled_volume: np.ndarray,
+    block_frame_area: np.ndarray,
+    eligible_blocks: np.ndarray,
+    cell_age: np.ndarray,
+    cell_area_ha: np.ndarray,
+) -> dict[str, Any]:
+    """Return how far the annualization axis departs from the published estate.
+
+    The published estate evaluates every cell above the RSYC operational bound
+    at that bound; the annualization evaluates the same composed curve on the
+    published 1-200 axis.  A block that carries a cell older than 150 years
+    therefore has a different volume in the schedule than in the estate.  This
+    is reported, not reconciled: whether the estate should also move to the
+    1-200 axis is a maintainer decision.
+    """
+    delta = scheduled_volume - published_volume
+    per_ha = np.abs(delta) / np.maximum(block_frame_area, 1e-12)
+    moved = per_ha > core.RECONCILIATION_TOLERANCE_M3_PER_HA
+    above_bound = cell_age > core.ESTATE_MAX_AGE
+    return {
+        "estate_axis": f"rsyc_operational_1_{core.ESTATE_MAX_AGE}_held_at_bound",
+        "annualization_axis": f"published_1_{core.SCHEDULE_MAX_AGE}_held_at_bound",
+        "blocks": int(published_volume.size),
+        "blocks_with_a_different_volume": int(moved.sum()),
+        "eligible_blocks_with_a_different_volume": int(
+            (moved & eligible_blocks).sum()
+        ),
+        "frame_area_ha_of_differing_blocks": float(block_frame_area[moved].sum()),
+        "max_abs_delta_m3": float(np.abs(delta).max()),
+        "max_abs_delta_m3_per_ha": float(per_ha.max()),
+        "total_delta_m3": float(delta.sum()),
+        "total_abs_delta_m3": float(np.abs(delta).sum()),
+        "cells_above_estate_bound": int(above_bound.sum()),
+        "cell_area_ha_above_estate_bound": float(cell_area_ha[above_bound].sum()),
     }
 
 
@@ -562,7 +751,7 @@ def _coverage_summary(
     order: np.ndarray,
     eligible_blocks: np.ndarray,
     block_eligible_area: np.ndarray,
-    blank_eligible_check: dict[str, Any],
+    blank_cell_exclusion: dict[str, Any],
 ) -> dict[str, Any]:
     """Return the land-base coverage and area-conservation summary."""
     status = case_rows["coverage_status"].astype(str)
@@ -607,7 +796,7 @@ def _coverage_summary(
         ),
         "cells": len(case_rows),
         "cells_blank_eligible": int(cell_blank.sum()),
-        "blank_eligible_check": blank_eligible_check,
+        "blank_cell_exclusion": blank_cell_exclusion,
         "blank_eligible_frame_area_ha": float(
             case_rows.loc[case_rows["eligible_area_ha"].isna(), "frame_area_ha"].sum()
         ),
@@ -909,9 +1098,16 @@ def level_summary(assembled: AssembledEstate, run: dict[str, Any]) -> dict[str, 
             "floor_applied_blocks": int(rotations["rotation_floor_applied"].sum()),
             "cap_applied_blocks": int(rotations["rotation_cap_applied"].sum()),
             "out_of_range_blocks": int(rotations["rotation_out_of_range"].sum()),
-            "published_peak_above_operational_bound_blocks": int(
-                (rotations["published_peak_age_years"] > OPERATIONAL_MAX_AGE).sum()
+            "raw_peak_above_rsyc_bound_blocks": int(
+                (rotations["rotation_raw_years"] > OPERATIONAL_MAX_AGE).sum()
             ),
+            "rsyc_axis_peak_min_years": int(
+                rotations["rsyc_axis_peak_age_years"].min()
+            ),
+            "rsyc_axis_peak_max_years": int(
+                rotations["rsyc_axis_peak_age_years"].max()
+            ),
+            "blocks_with_moved_mai_peak": int(rotations["mai_peak_moved"].sum()),
         },
         "reconciliation": run["reconciliation"],
         "checks": run["checks"],
@@ -1047,10 +1243,16 @@ def render_report(summary: dict[str, Any]) -> str:
     )
     lines.append("")
     lines.append(
-        "Ages above the RSYC operational range "
-        f"({OPERATIONAL_MAX_AGE} years) are evaluated at the bound and flagged; "
-        "nothing is extrapolated, so the operational curve is flat above the "
-        "bound and the MAI peak can never fall above it."
+        "The annualization evaluates the composed curve on the **published "
+        f"1-{core.SCHEDULE_MAX_AGE} age axis** (maintainer decision of "
+        "2026-12-09, `notes/adr/0012-p10-g1-aac-annualization.md`) for rotation "
+        "determination and for scheduling volumes; an age above that axis is "
+        "evaluated at its bound and nothing is extrapolated. The published "
+        f"estate artifact evaluates the same curves on the RSYC operational "
+        f"range (1-{OPERATIONAL_MAX_AGE} years) and holds them at that bound, "
+        "so the reconstruction check compares on the estate's own axis and the "
+        f"difference between the two axes is reported in §3."
+        f"{len(summary['cases']) + 1}."
     )
     lines.append("")
     lines.append("## 3. Land base and the harvest unit")
@@ -1073,7 +1275,8 @@ def render_report(summary: dict[str, Any]) -> str:
         lines.append(
             f"| estate reconstruction, worst block difference (m3/ha) | "
             f"{reconstruction['max_abs_delta_m3_per_ha']:.3e} over "
-            f"{reconstruction['blocks']:,} blocks |"
+            f"{reconstruction['blocks']:,} blocks on the "
+            f"`{reconstruction['comparison_axis']}` axis |"
         )
         lines.append(f"| block-frame area (ha) | {coverage['frame_area_ha']:,.2f} |")
         lines.append(
@@ -1104,8 +1307,14 @@ def render_report(summary: dict[str, Any]) -> str:
             f"{', '.join(coverage['provinces_without_eligible_area']) or 'none'} |"
         )
         lines.append(
-            f"| rotation raw peak range (years) | {case['rotation']['raw_min_years']}-"
+            f"| rotation raw peak range, published 1-{core.SCHEDULE_MAX_AGE} axis "
+            f"(years) | {case['rotation']['raw_min_years']}-"
             f"{case['rotation']['raw_max_years']} |"
+        )
+        lines.append(
+            f"| rotation raw peak range, RSYC 1-{OPERATIONAL_MAX_AGE} axis "
+            f"(years) | {case['rotation']['rsyc_axis_peak_min_years']}-"
+            f"{case['rotation']['rsyc_axis_peak_max_years']} |"
         )
         lines.append(
             f"| rotation floor applied (eligible blocks) | "
@@ -1116,16 +1325,66 @@ def render_report(summary: dict[str, Any]) -> str:
             f"{case['rotation']['cap_applied_blocks']:,} |"
         )
         lines.append(
-            f"| blocks whose published-axis MAI peak exceeds the bound | "
-            f"{case['rotation']['published_peak_above_operational_bound_blocks']:,} |"
+            f"| blocks whose MAI peak moved with the axis change | "
+            f"{case['rotation']['blocks_with_moved_mai_peak']:,} |"
+        )
+        lines.append(
+            f"| blocks whose MAI peak is above the RSYC bound | "
+            f"{case['rotation']['raw_peak_above_rsyc_bound_blocks']:,} |"
         )
         lines.append("")
         lines.append(
             "A blank eligible area is never zero-filled and never estimated: the "
             "cell is excluded from the harvest unit and its frame area is "
-            "reported."
+            "reported. The exclusion is enforced by the eligibility filter "
+            "(`eligible_area > 0`); the emitted evidence compares the harvest "
+            "unit's cell ids against the blank-cell ids read independently from "
+            "the land-base artifact, so it fails when the filter and the "
+            "artifact disagree."
         )
         lines.append("")
+    lines.append(f"### 3.{len(summary['cases']) + 1} Axis interaction with the published estate")
+    lines.append("")
+    lines.append(
+        "The published estate `national_rsyc_block_estate_v2` evaluates every "
+        f"cell on the RSYC operational range (1-{OPERATIONAL_MAX_AGE} years) and "
+        "holds it at that bound; the annualization evaluates the same composed "
+        f"curve on the published 1-{core.SCHEDULE_MAX_AGE} axis. A block that "
+        f"carries a cell older than {OPERATIONAL_MAX_AGE} years therefore has a "
+        "different volume in the schedule than in the estate. This is reported, "
+        "never reconciled away."
+    )
+    lines.append("")
+    lines.append(
+        "| screen case | blocks | blocks with a different volume | of which "
+        "eligible | frame area of those blocks (ha) | worst block difference "
+        "(m3) | worst block difference (m3/ha) | total difference (m3) | cells "
+        f"above age {OPERATIONAL_MAX_AGE} | cell area above age "
+        f"{OPERATIONAL_MAX_AGE} (ha) |"
+    )
+    lines.append("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+    for case in summary["cases"]:
+        interaction = case["axis_interaction"]
+        lines.append(
+            f"| `{case['screen_case']}` | {interaction['blocks']:,} | "
+            f"{interaction['blocks_with_a_different_volume']:,} | "
+            f"{interaction['eligible_blocks_with_a_different_volume']:,} | "
+            f"{interaction['frame_area_ha_of_differing_blocks']:,.2f} | "
+            f"{interaction['max_abs_delta_m3']:,.1f} | "
+            f"{interaction['max_abs_delta_m3_per_ha']:,.4f} | "
+            f"{interaction['total_delta_m3']:+,.1f} | "
+            f"{interaction['cells_above_estate_bound']:,} | "
+            f"{interaction['cell_area_ha_above_estate_bound']:,.2f} |"
+        )
+    lines.append("")
+    lines.append(
+        "The estate-reconstruction check still passes, and it compares on the "
+        "estate's own axis (`"
+        f"{summary['cases'][0]['reconstruction']['comparison_axis']}`). It "
+        "proves the annualization rebuilds the P10.1 yield layer; it does not "
+        "claim the two axes agree."
+    )
+    lines.append("")
     lines.append("## 4. Results")
     lines.append("")
     for index, level in enumerate(summary["levels"], start=1):
@@ -1374,13 +1633,23 @@ def main(argv: list[str] | None = None) -> int:
                     "cap_applied_blocks": int(
                         assembled.rotations["rotation_cap_applied"].sum()
                     ),
-                    "published_peak_above_operational_bound_blocks": int(
+                    "raw_peak_above_rsyc_bound_blocks": int(
                         (
-                            assembled.rotations["published_peak_age_years"]
+                            assembled.rotations["rotation_raw_years"]
                             > OPERATIONAL_MAX_AGE
                         ).sum()
                     ),
+                    "rsyc_axis_peak_min_years": int(
+                        assembled.rotations["rsyc_axis_peak_age_years"].min()
+                    ),
+                    "rsyc_axis_peak_max_years": int(
+                        assembled.rotations["rsyc_axis_peak_age_years"].max()
+                    ),
+                    "blocks_with_moved_mai_peak": int(
+                        assembled.rotations["mai_peak_moved"].sum()
+                    ),
                 },
+                "axis_interaction": assembled.axis_interaction,
             }
         )
         validation[f"{screen_case}_area_conserved_against_landbase"] = {
@@ -1398,12 +1667,12 @@ def main(argv: list[str] | None = None) -> int:
             ],
             "pass": assembled.coverage["max_block_fragment_area_gap_ha"] <= 1e-6,
         }
-        validation[f"{screen_case}_blank_eligible_area_never_harvested"] = {
+        validation[f"{screen_case}_harvest_unit_excludes_blank_landbase_cells"] = {
             "cells_blank_eligible": assembled.coverage["cells_blank_eligible"],
             "blank_eligible_frame_area_ha": assembled.coverage[
                 "blank_eligible_frame_area_ha"
             ],
-            **assembled.coverage["blank_eligible_check"],
+            **assembled.coverage["blank_cell_exclusion"],
         }
         validation[f"{screen_case}_estate_reconstruction"] = {
             **assembled.reconstruction,
@@ -1518,12 +1787,17 @@ def main(argv: list[str] | None = None) -> int:
                 "maintainer approval."
             ),
             (
-                "The composed curve is evaluated on the RSYC operational range "
-                f"(1-{OPERATIONAL_MAX_AGE} years) and held at the bound above it, "
-                "which is the P10.1 rule. On the published 1-200 axis the MAI peak "
-                "of some eligible blocks would fall above the bound; adopting the "
-                "published axis instead would raise those rotations and delay "
-                "their eligibility. This is a maintainer decision."
+                "The annualization now evaluates the composed curve on the "
+                f"published 1-{core.SCHEDULE_MAX_AGE} axis (maintainer decision "
+                "of 2026-12-09) while the published estate "
+                "`national_rsyc_block_estate_v2` still evaluates the same curves "
+                f"on the RSYC operational range 1-{OPERATIONAL_MAX_AGE} and holds "
+                "them at that bound. A block carrying a cell older than "
+                f"{OPERATIONAL_MAX_AGE} years therefore has a different volume in "
+                "the schedule than in the estate; see the axis-interaction table. "
+                "The maintainer must decide whether the estate also moves to the "
+                f"1-{core.SCHEDULE_MAX_AGE} axis or whether only the "
+                "rotation/scheduling layer moves."
             ),
             (
                 "The harvest unit is a whole block whose harvested area is its "

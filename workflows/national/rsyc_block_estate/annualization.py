@@ -14,9 +14,16 @@ What this module adds is the P10 side of the join.
 ``composed(a) = control_factor x composition_scale(a) x raw_ecodistrict(a)``
 for an ecodistrict composition and the tile control curve itself for a
 ``tile_fallback`` composition, which is exactly the construction the P10.1
-estate uses.  Curves are evaluated on the RSYC operational range only: an age
-above :data:`OPERATIONAL_MAX_AGE` is evaluated at the bound and flagged, never
-extrapolated, so the operational curve is flat above the bound.
+estate uses.  Curves are evaluated on the **published 1-200 age axis**
+(:data:`SCHEDULE_MAX_AGE`): an age above that axis is evaluated at its bound
+and never extrapolated, so the scheduled curve is flat above age 200.
+
+The published estate artifact ``national_rsyc_block_estate_v2`` evaluates the
+same composed curves on the **RSYC operational range** 1-150 years
+(:data:`ESTATE_MAX_AGE`) and holds them at that bound.  The two axes are named
+separately everywhere so a block older than 150 years is never silently given
+the same volume by both layers: the annualization schedules on the published
+axis and the estate-reconstruction check compares on the estate's own axis.
 
 *Land base.*  The harvest unit is a whole block and the harvested area of that
 block is its eligible land-base area for the screen case
@@ -50,6 +57,7 @@ from workflows.national.facilities import ws4_sustainable_119m as base
 from workflows.national.rsyc_block_estate.inputs import (
     CURVE_LENGTH,
     FIRST_AGE,
+    LAST_AGE,
     OPERATIONAL_MAX_AGE,
 )
 
@@ -61,6 +69,14 @@ ROTATION_MIN = base.ROTATION_MIN
 ROTATION_MAX = base.ROTATION_MAX
 PROVINCES = base.PROVINCES
 SCHEDULE_TREATMENT = base.SCHEDULE_TREATMENT
+
+# Maintainer decision of 2026-12-09 (ADR 0012 amendment): the annualization
+# evaluates the composed curve on the published 1-200 age axis for rotation
+# determination and for scheduling volumes.  The published estate artifact
+# still evaluates the same curves on the RSYC operational range 1-150 and
+# holds them at that bound, so the two axes are named explicitly.
+SCHEDULE_MAX_AGE = LAST_AGE
+ESTATE_MAX_AGE = OPERATIONAL_MAX_AGE
 
 # The schedule is reconciled against an independent replay of its own ledger.
 RECONCILIATION_TOLERANCE_M3_PER_HA = 1e-6
@@ -111,15 +127,16 @@ class AnnualizationError(ValueError):
 class ComposedCurves:
     """Composed yield curves keyed by ``(composition curve row, control cell)``.
 
-    ``operational`` is the curve the scheduler reads, indexed by absolute age
-    ``0..CURVE_AGE_MAX`` with every age above the RSYC operational bound
-    evaluated at the bound.  ``published`` keeps the published 1-200 age axis
-    for the diagnostic that reports where the un-bounded MAI peak would fall.
+    ``published`` is the composed curve on the published 1-200 age axis, which
+    is the axis the annualization rotates and schedules on.
+    ``scheduled`` is the matrix the scheduler reads, indexed by absolute age
+    ``0..CURVE_AGE_MAX`` with every age above :data:`SCHEDULE_MAX_AGE` evaluated
+    at that bound and age zero left at zero.
     """
 
     keys: np.ndarray
-    operational: np.ndarray
     published: np.ndarray
+    scheduled: np.ndarray
 
     def __len__(self) -> int:
         return int(self.keys.shape[0])
@@ -185,12 +202,12 @@ def compose_curves(
     if (published < 0.0).any():
         raise AnnualizationError("a composed curve holds a negative value")
 
-    operational = np.zeros((pair_keys.shape[0], CURVE_AGE_MAX + 1), dtype=np.float64)
+    scheduled = np.zeros((pair_keys.shape[0], CURVE_AGE_MAX + 1), dtype=np.float64)
     ages = np.arange(1, CURVE_AGE_MAX + 1, dtype=np.int64)
-    evaluated = np.minimum(ages, OPERATIONAL_MAX_AGE) - FIRST_AGE
-    operational[:, 1:] = published[:, evaluated]
+    evaluated = np.minimum(ages, SCHEDULE_MAX_AGE) - FIRST_AGE
+    scheduled[:, 1:] = published[:, evaluated]
     return ComposedCurves(
-        keys=pair_keys, operational=operational, published=published
+        keys=pair_keys, published=published, scheduled=scheduled
     )
 
 
@@ -300,9 +317,11 @@ def block_rotation_table(
     The rotation columns come from the WS4 rotation rule
     (:func:`base.compute_rotation_table`) applied to the block's own composed
     curve, which is the eligible-area-weighted mean of its contributions.  The
-    ``published_peak_age_years`` column is a diagnostic only: it reports where
-    the MAI peak would fall on the published 1-200 age axis and never changes a
-    rotation.
+    ``rsyc_axis_peak_age_years`` column is a diagnostic only: it reports where
+    the MAI peak would fall on the RSYC operational 1-150 axis the published
+    estate uses, and ``mai_peak_moved`` reports whether the maintainer's
+    2026-12-09 move to the published axis changed this block's peak.  Neither
+    column changes a rotation.
     """
     if chunk_blocks <= 0:
         raise AnnualizationError("chunk_blocks must be positive")
@@ -318,16 +337,27 @@ def block_rotation_table(
     if positions.size == 0:
         raise AnnualizationError("no block carries a positive eligible area")
 
-    published_ages = np.arange(FIRST_AGE, FIRST_AGE + CURVE_LENGTH, dtype=np.float64)
+    rsyc_ages = np.arange(FIRST_AGE, ESTATE_MAX_AGE + 1, dtype=np.float64)
+    rsyc_columns = ESTATE_MAX_AGE - FIRST_AGE + 1
     frames: list[pd.DataFrame] = []
     for start in range(0, positions.size, chunk_blocks):
         rows = positions[start : start + chunk_blocks]
-        block_curve = np.asarray(area_matrix[rows] @ curves.operational)
+        block_curve = np.asarray(area_matrix[rows] @ curves.scheduled)
         table = base.compute_rotation_table(
             np.arange(rows.size, dtype=np.int64), block_curve
         )
         area = block_area[rows]
         raw = table["rotation_raw_years"].to_numpy(dtype=np.int64)
+        rsyc_peak = (
+            np.argmax(
+                np.asarray(
+                    area_matrix[rows] @ curves.published[:, :rsyc_columns]
+                )
+                / rsyc_ages,
+                axis=1,
+            )
+            + FIRST_AGE
+        ).astype(np.int64)
         frames.append(
             pd.DataFrame(
                 {
@@ -343,14 +373,8 @@ def block_rotation_table(
                     "max_mai_m3_per_ha_year": (
                         block_curve[np.arange(rows.size), raw] / raw / area
                     ),
-                    "published_peak_age_years": (
-                        np.argmax(
-                            np.asarray(area_matrix[rows] @ curves.published)
-                            / published_ages,
-                            axis=1,
-                        )
-                        + FIRST_AGE
-                    ).astype(np.int64),
+                    "rsyc_axis_peak_age_years": rsyc_peak,
+                    "mai_peak_moved": raw != rsyc_peak,
                 }
             )
         )
@@ -437,7 +461,7 @@ def scheduler_estate(
         block_start=block_start,
         block_end=block_end,
         curve_ids=np.arange(len(curves), dtype=np.int64),
-        curve_matrix=curves.operational,
+        curve_matrix=curves.scheduled,
     )
 
 
@@ -553,7 +577,7 @@ def replay_harvest(
         np.clip(age, 0, CURVE_AGE_MAX, out=age)
         values = (
             estate.frag_area[fragment_index]
-            * curves.operational[estate.frag_curve_row[fragment_index], age]
+            * curves.scheduled[estate.frag_curve_row[fragment_index], age]
         )
         volume = np.bincount(local, weights=values, minlength=positions.size)
         block_age = np.where(

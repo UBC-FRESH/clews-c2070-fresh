@@ -1,7 +1,7 @@
 # ADR 0012: P10 backbone G1 — national AAC basis and annualization rule
 
 - Status: proposed — **requires maintainer approval**; not accepted
-- Date: 2026-12-08
+- Date: 2026-12-08; amended 2026-12-09 (curve axis decided — see §Amendment)
 - Phase: P10 (task P10.2, issue #45)
 - Related: `planning/p10-national-estate-supply-grade.md`,
   `planning/national-rsyc-backbone.md` (§6 G1),
@@ -150,6 +150,76 @@ share sets (`docs/ws4-operable-cases.md`).
 
 ## Amendment
 
-None yet. This record is **not accepted**. When the maintainer decides, the
-decision, the date, and any change to the recommended default are recorded here
-and in `planning/p10-national-estate-supply-grade.md`.
+### 2026-12-09 — maintainer decision: the annualization curve axis is the published 1-200 years
+
+**Decided by the maintainer on 2026-12-09. This is a decision on one parameter
+of the annualization; the record itself remains `proposed — requires maintainer
+approval`.**
+
+**Decision.** The annualization evaluates the composed curve
+`composed(a) = control_factor x composition_scale(a) x raw_ecodistrict(a)` (and
+the tile control curve itself for a `tile_fallback` composition) on the
+**published 1-200 age axis** for rotation determination — the age of maximum MAI
+— and for scheduling volumes. An age above that axis is evaluated at its
+200-year bound; nothing is extrapolated. The curve is no longer held at the
+150-year RSYC operational bound.
+
+**Why it was open.** The P10.1 estate evaluates the same composed curves on the
+RSYC operational range 1-150 years and holds them at that bound (backbone 2.2
+rule 7). The annualization originally inherited that bound, which made the
+MAI peak of 65,570 eligible blocks fall at 150 years. On the published axis the
+same blocks peak later, so their rotation rises and their eligibility is
+delayed.
+
+**What changed on the re-run of 2026-12-09** (`notes/reports/p10.2-annualization.md`):
+
+| quantity | before | after |
+| --- | --- | --- |
+| rotation raw peak range (years) | 46-150 | 46-164 |
+| rotation raw peak range on the RSYC 1-150 axis (years) | 46-150 | 46-150 (diagnostic) |
+| rotation floor applied (eligible blocks) | 0 | 0 |
+| rotation cap applied (eligible blocks) | 0 | 0 |
+| eligible blocks | 734,008 | 734,008 |
+| eligible area, `v3_core30` (ha) | 72,169,507.26 | 72,169,507.26 |
+| eligible area, `v2_core30` (ha) | 73,200,962.75 | 73,200,962.75 |
+| blocks whose MAI peak moved | — | 65,570 |
+
+The 65,570 blocks whose MAI peak moved are exactly the blocks whose peak fell
+above the RSYC bound, which is the count the pre-decision run reported as
+"blocks whose published-axis MAI peak exceeds the bound". Every other block
+keeps its peak: on the published axis held at 200, mean annual increment is
+decreasing above the hold, so no peak can move above 200 and the 200-year cap
+stays unapplied.
+
+**Consequences.**
+
+1. The annualization and the published estate now evaluate the same composed
+   curves on **two different axes**. A block carrying a cell older than 150
+   years has a different volume in the schedule than in
+   `national_rsyc_block_estate_v2`. On the re-run, 206,408 of 1,984,017 blocks
+   (67,130 of them eligible) differ; the worst block differs by 152,381.5 m3
+   (37.2330 m3/ha) and the signed national difference is +8,639,745.9 m3. The
+   affected cells are the 359,298 cells above age 150, carrying 29,377,947.78 ha
+   — the same area the published estate flags as `age_above_operational_range`.
+2. The estate-reconstruction check still **passes**, because it compares on the
+   estate's own axis (`rsyc_operational_1_150_held_at_bound`), which is now
+   named explicitly in the emitted detail. The check was neither weakened nor
+   deleted: it still fails when the rebuilt yield layer differs from the
+   published `diagnostic_volume_m3` by more than 1e-6 m3/ha, and it still closes
+   at 1.064e-12 m3/ha over 1,984,017 blocks.
+3. **Open — maintainer decision.** Whether the published estate
+   `national_rsyc_block_estate_v2` should also move to the 1-200 axis, or
+   whether only the rotation/scheduling layer moves and the estate keeps the
+   1-150 bound, is **not decided here**. Moving the estate would change
+   `diagnostic_volume_m3` for the 206,408 blocks above and would require the
+   estate artifact to be rebuilt and re-published; leaving it means the schedule
+   and the estate disagree for those blocks and the disagreement must stay
+   reported.
+4. The 40-year floor is still never applied (raw peak minimum 46 years) and the
+   200-year cap is still never applied (raw peak maximum 164 years).
+
+Nothing else in this record changes: the WS4 whole-block scheduler is still
+called unchanged, the harvest level is still the 119 Mm3/yr base with 100 and
+150 Mm3/yr as bounds, 200 Mm3/yr is still rejected, yield and harvest level
+stay separate, provincial shortfalls are still recorded and never filled across
+provinces, and no supply total is published.
