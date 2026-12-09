@@ -49,6 +49,15 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_CELL_GRAIN,
         help="control-cell grain used for the diagnostic volumes",
     )
+    parser.add_argument(
+        "--no-tile-group-fallback",
+        action="store_true",
+        help=(
+            "keep the published composition ladder instead of substituting the "
+            "tile's broader species-group curve for a key resolved above the "
+            "ecodistrict level"
+        ),
+    )
     return parser
 
 
@@ -64,6 +73,7 @@ def _config(args: argparse.Namespace) -> BuildConfig:
             None if args.no_durable_report else args.durable_report
         ),
         primary_grain=args.primary_grain,
+        tile_group_fallback=not args.no_tile_group_fallback,
     )
 
 

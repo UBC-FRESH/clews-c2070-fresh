@@ -27,7 +27,9 @@ import numpy as np
 
 from .contributions import (
     COMPOSITION_SOURCE_ECODISTRICT,
+    COMPOSITION_SOURCE_HIERARCHY_FALLBACK,
     COMPOSITION_SOURCE_TILE_FALLBACK,
+    COMPOSITION_SOURCE_TILE_GROUP,
     ContributionSet,
     build_contributions,
     check_no_unassigned_ecodistrict_fill,
@@ -74,6 +76,7 @@ from .reconcile import (
     select_control,
 )
 from .species import build_species_plan
+from .tile_group import tile_group_composition
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_DATA_ROOT = ROOT / "data"
@@ -105,6 +108,8 @@ VALUE_RECOMPUTE_RELATIVE_TOLERANCE = 1e-12
 COMPOSITION_SOURCES: tuple[str, ...] = (
     COMPOSITION_SOURCE_ECODISTRICT,
     COMPOSITION_SOURCE_TILE_FALLBACK,
+    COMPOSITION_SOURCE_TILE_GROUP,
+    COMPOSITION_SOURCE_HIERARCHY_FALLBACK,
     COMPOSITION_SOURCE_MIXED,
 )
 
@@ -121,6 +126,7 @@ class BuildConfig:
     output_dir: Path = DEFAULT_OUTPUT_DIR
     durable_report_path: Path | None = DEFAULT_DURABLE_REPORT
     primary_grain: str = DEFAULT_CELL_GRAIN
+    tile_group_fallback: bool = True
 
 
 def _git_commit(root: Path) -> str | None:
@@ -141,27 +147,40 @@ def _check(name: str, passed: bool, detail: Any) -> dict[str, Any]:
 
 
 def _reconciled_cells(cells: tuple[ControlCell, ...]) -> list[ControlCell]:
-    return [cell for cell in cells if cell.composition_key_count > 0]
+    return [cell for cell in cells if cell.carries_composition]
 
 
 def _composition_level_strata(
     cells: tuple[ControlCell, ...],
 ) -> dict[str, list[ControlCell]]:
-    """Split the reconciled cells by whether a composition key is a fallback.
+    """Split the reconciled cells by where their composition pattern comes from.
 
     The backbone 3.4 test covered tiles with published models and ecodistrict
-    curves; nationally many control cells carry a composition key resolved at
-    ecoregion, ecoprovince, or ecozone level.  The split is a diagnostic: it
-    reports where the factor spread comes from and never changes a factor.
+    curves.  Nationally a control cell can carry an ecodistrict-level key, a key
+    the published ladder resolved above the ecodistrict, or a tile-group
+    substitution.  The split is a diagnostic: it reports where the factor spread
+    comes from and never changes a factor.
     """
     reconciled = _reconciled_cells(cells)
+    substituted = [
+        cell for cell in reconciled if cell.composition_tile_group_area_ha > 0.0
+    ]
+    hierarchy = [
+        cell
+        for cell in reconciled
+        if cell.composition_tile_group_area_ha <= 0.0
+        and cell.composition_fallback_key_count > 0
+    ]
+    ecodistrict = [
+        cell
+        for cell in reconciled
+        if cell.composition_tile_group_area_ha <= 0.0
+        and cell.composition_fallback_key_count == 0
+    ]
     return {
-        "ecodistrict_level_only": [
-            cell for cell in reconciled if cell.composition_fallback_key_count == 0
-        ],
-        "has_hierarchy_fallback_key": [
-            cell for cell in reconciled if cell.composition_fallback_key_count > 0
-        ],
+        "ecodistrict_level_only": ecodistrict,
+        "has_hierarchy_fallback_key": hierarchy,
+        "has_tile_group_substitution": substituted,
     }
 
 
@@ -405,8 +424,7 @@ def _factor_summary(
     factors = [
         cell.control_factor
         for cell in cells
-        if cell.control_factor is not None
-        and cell.composition_key_count > 0
+        if cell.control_factor is not None and cell.carries_composition
     ]
     missing = [cell for cell in cells if cell.control_total_missing]
     flagged_low = [
@@ -464,14 +482,13 @@ def _residual_summary(cells: tuple[ControlCell, ...]) -> dict[str, Any]:
         values = [
             cell.residuals[age_position]
             for cell in cells
-            if cell.residuals is not None and cell.composition_key_count > 0
+            if cell.residuals is not None and cell.carries_composition
         ]
         by_age[str(age)] = distribution(values)
     rmse = [
         cell.residual_rmse_50_150
         for cell in cells
-        if cell.residual_rmse_50_150 is not None
-        and cell.composition_key_count > 0
+        if cell.residual_rmse_50_150 is not None and cell.carries_composition
     ]
     return {
         "ages": list(RECONCILIATION_AGES),
@@ -529,7 +546,9 @@ def build_dataset(config: BuildConfig) -> dict[str, Any]:
     cells = load_block_frame_cells(block_frame / "cells.parquet")
     blocks = load_block_frame_blocks(block_frame / "blocks.parquet")
     control = load_control_curves(tile_front_end / "curves.json")
-    composition = load_composition_curves(ecodistrict_front_end / "curves.json")
+    published_composition = load_composition_curves(
+        ecodistrict_front_end / "curves.json"
+    )
     metadata = load_composition_metadata(
         ecodistrict_front_end / "curve_metadata.csv"
     )
@@ -539,8 +558,19 @@ def build_dataset(config: BuildConfig) -> dict[str, Any]:
     raw_control = raw_control_matrix(library, control)
     check_no_unassigned_ecodistrict_fill(cells)
 
+    tile_group = (
+        tile_group_composition(
+            published_composition, control, raw_control, cells.tiles, cells.provinces
+        )
+        if config.tile_group_fallback
+        else None
+    )
+    composition = published_composition if tile_group is None else tile_group.curves
+
     plan = build_species_plan(metadata)
-    contribution_set = build_contributions(cells, plan, composition, control)
+    contribution_set = build_contributions(
+        cells, plan, composition, control, tile_group=tile_group
+    )
     unresolved = unresolved_fallback_area(cells, plan, control)
 
     reconciliations: dict[str, Reconciliation] = {}
@@ -571,6 +601,20 @@ def build_dataset(config: BuildConfig) -> dict[str, Any]:
             item.total_area_ha
             for item in contribution_set.contributions
             if item.composition_source == COMPOSITION_SOURCE_ECODISTRICT
+        )
+    )
+    tile_group_area_ha = float(
+        sum(
+            item.total_area_ha
+            for item in contribution_set.contributions
+            if item.composition_source == COMPOSITION_SOURCE_TILE_GROUP
+        )
+    )
+    hierarchy_area_ha = float(
+        sum(
+            item.total_area_ha
+            for item in contribution_set.contributions
+            if item.composition_source == COMPOSITION_SOURCE_HIERARCHY_FALLBACK
         )
     )
     fallback_area_ha = float(
@@ -631,12 +675,18 @@ def build_dataset(config: BuildConfig) -> dict[str, Any]:
         _check(
             "area.no_uncovered_area",
             abs(
-                composition_area_ha + fallback_area_ha + unresolved_area_ha
+                composition_area_ha
+                + tile_group_area_ha
+                + hierarchy_area_ha
+                + fallback_area_ha
+                + unresolved_area_ha
                 - cell_area_ha
             )
             <= AREA_TOLERANCE_HA + AREA_RELATIVE_TOLERANCE * cell_area_ha,
             {
                 "composition_area_ha": composition_area_ha,
+                "tile_group_area_ha": tile_group_area_ha,
+                "hierarchy_fallback_area_ha": hierarchy_area_ha,
                 "tile_fallback_area_ha": fallback_area_ha,
                 "unresolved_area_ha": unresolved_area_ha,
             },
@@ -737,6 +787,12 @@ def build_dataset(config: BuildConfig) -> dict[str, Any]:
                 "composed_d(a) = tile_front_control(a) * pattern_d(a)"
             ),
             "composition_front_ended": False,
+            "tile_group_fallback": config.tile_group_fallback,
+            "tile_group_substitution": (
+                "a composition key whose published model sits above the "
+                "ecodistrict level takes the raw curve of the tile's broader "
+                "species-group model instead of the coarser-geography curve"
+            ),
             "pattern_denominator_floor_m3ha": PATTERN_DENOMINATOR_FLOOR_M3HA,
             "unassigned_ecodistrict_rule": (
                 "tile control curve as composition; never nearest-filled"
@@ -798,6 +854,8 @@ def build_dataset(config: BuildConfig) -> dict[str, Any]:
             "block_frame_block_area_ha": block_area_ha,
             "contribution_area_ha": contribution_area_ha,
             "ecodistrict_composition_area_ha": composition_area_ha,
+            "tile_group_substitution_area_ha": tile_group_area_ha,
+            "hierarchy_fallback_area_ha": hierarchy_area_ha,
             "tile_fallback_area_ha": fallback_area_ha,
             "unresolved_tile_fallback_area_ha": unresolved_area_ha,
             "unresolved_tile_fallback_area_by_class_ha": unresolved,

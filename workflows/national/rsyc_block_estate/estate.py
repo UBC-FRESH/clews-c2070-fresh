@@ -21,7 +21,9 @@ import pandas as pd
 
 from .contributions import (
     COMPOSITION_SOURCE_ECODISTRICT,
+    COMPOSITION_SOURCE_HIERARCHY_FALLBACK,
     COMPOSITION_SOURCE_TILE_FALLBACK,
+    COMPOSITION_SOURCE_TILE_GROUP,
     ContributionSet,
 )
 from .inputs import (
@@ -102,6 +104,9 @@ class EstateVolumes:
     uncovered_area_ha: np.ndarray
     composition_area_ha: np.ndarray
     fallback_area_ha: np.ndarray
+    ecodistrict_area_ha: np.ndarray
+    tile_group_area_ha: np.ndarray
+    hierarchy_area_ha: np.ndarray
     factor_area_sum: np.ndarray
     factor_min: np.ndarray
     factor_max: np.ndarray
@@ -171,6 +176,9 @@ def build_estate_volumes(
     missing_area = np.zeros(n_cells, dtype=np.float64)
     composition_area = np.zeros(n_cells, dtype=np.float64)
     fallback_area = np.zeros(n_cells, dtype=np.float64)
+    ecodistrict_area = np.zeros(n_cells, dtype=np.float64)
+    tile_group_area = np.zeros(n_cells, dtype=np.float64)
+    hierarchy_area = np.zeros(n_cells, dtype=np.float64)
     factor_area_sum = np.zeros(n_cells, dtype=np.float64)
     factor_min = np.full(n_cells, np.inf, dtype=np.float64)
     factor_max = np.full(n_cells, -np.inf, dtype=np.float64)
@@ -190,9 +198,8 @@ def build_estate_volumes(
         control_cell = reconciliation.lookup[key]
         factor = reconciliation.factor_of_cell[control_cell]
         has_control = np.isfinite(factor)
-        is_fallback = (
-            contribution.composition_source == COMPOSITION_SOURCE_TILE_FALLBACK
-        )
+        source = contribution.composition_source
+        is_fallback = source == COMPOSITION_SOURCE_TILE_FALLBACK
         if is_fallback:
             curve_row = np.where(
                 has_control,
@@ -205,6 +212,12 @@ def build_estate_volumes(
             curve_row = contribution.curve_index
             applied_factor = factor
             composition_area += np.bincount(cell, weights=area, minlength=n_cells)
+            if source == COMPOSITION_SOURCE_TILE_GROUP:
+                tile_group_area += np.bincount(cell, weights=area, minlength=n_cells)
+            elif source == COMPOSITION_SOURCE_HIERARCHY_FALLBACK:
+                hierarchy_area += np.bincount(cell, weights=area, minlength=n_cells)
+            else:
+                ecodistrict_area += np.bincount(cell, weights=area, minlength=n_cells)
 
         controlled = has_control & (curve_row >= 0)
         missing = ~controlled
@@ -271,6 +284,9 @@ def build_estate_volumes(
         uncovered_area_ha=contribution_set.uncovered_area_ha,
         composition_area_ha=composition_area,
         fallback_area_ha=fallback_area,
+        ecodistrict_area_ha=ecodistrict_area,
+        tile_group_area_ha=tile_group_area,
+        hierarchy_area_ha=hierarchy_area,
         factor_area_sum=factor_area_sum,
         factor_min=np.where(np.isfinite(factor_min), factor_min, np.nan),
         factor_max=np.where(np.isfinite(factor_max), factor_max, np.nan),
@@ -333,14 +349,28 @@ def _control_attributes(
     )
 
 
-def _composition_source(composition_area: float, fallback_area: float) -> str:
-    if composition_area > 0.0 and fallback_area > 0.0:
+def _composition_source(
+    ecodistrict_area: float,
+    tile_group_area: float,
+    hierarchy_area: float,
+    fallback_area: float,
+) -> str:
+    """Return the composition source label of one aggregated unit."""
+    present = [
+        label
+        for label, area in (
+            (COMPOSITION_SOURCE_ECODISTRICT, ecodistrict_area),
+            (COMPOSITION_SOURCE_TILE_GROUP, tile_group_area),
+            (COMPOSITION_SOURCE_HIERARCHY_FALLBACK, hierarchy_area),
+            (COMPOSITION_SOURCE_TILE_FALLBACK, fallback_area),
+        )
+        if area > 0.0
+    ]
+    if not present:
+        return COMPOSITION_SOURCE_NONE
+    if len(present) > 1:
         return COMPOSITION_SOURCE_MIXED
-    if composition_area > 0.0:
-        return COMPOSITION_SOURCE_ECODISTRICT
-    if fallback_area > 0.0:
-        return COMPOSITION_SOURCE_TILE_FALLBACK
-    return COMPOSITION_SOURCE_NONE
+    return present[0]
 
 
 def build_block_frame(
@@ -370,6 +400,15 @@ def build_block_frame(
     )
     fallback_area = np.bincount(
         block_index, weights=volumes.fallback_area_ha, minlength=n_blocks
+    )
+    ecodistrict_area = np.bincount(
+        block_index, weights=volumes.ecodistrict_area_ha, minlength=n_blocks
+    )
+    tile_group_area = np.bincount(
+        block_index, weights=volumes.tile_group_area_ha, minlength=n_blocks
+    )
+    hierarchy_area = np.bincount(
+        block_index, weights=volumes.hierarchy_area_ha, minlength=n_blocks
     )
     factor_area_sum = np.bincount(
         block_index, weights=volumes.factor_area_sum, minlength=n_blocks
@@ -429,6 +468,9 @@ def build_block_frame(
             "uncovered_area_ha": uncovered_area,
             "composition_area_ha": composition_area,
             "tile_fallback_area_ha": fallback_area,
+            "ecodistrict_composition_area_ha": ecodistrict_area,
+            "tile_group_substitution_area_ha": tile_group_area,
+            "hierarchy_fallback_area_ha": hierarchy_area,
             "diagnostic_volume_m3": np.where(row_emitted, volume, np.nan),
             "volume_m3_per_ha": np.where(
                 row_emitted & (blocks.area_ha > 0.0),
@@ -445,8 +487,12 @@ def build_block_frame(
             "control_factor_min": np.where(np.isfinite(factor_min), factor_min, np.nan),
             "control_factor_max": np.where(np.isfinite(factor_max), factor_max, np.nan),
             "composition_source": [
-                _composition_source(float(composition_area[position]),
-                                    float(fallback_area[position]))
+                _composition_source(
+                    float(ecodistrict_area[position]),
+                    float(tile_group_area[position]),
+                    float(hierarchy_area[position]),
+                    float(fallback_area[position]),
+                )
                 for position in range(n_blocks)
             ],
             "curve_evidence_tier": [item[0] for item in curve_attributes],
@@ -509,6 +555,15 @@ def build_summary_frame(
         fallback_area = np.bincount(
             spec.codes, weights=volumes.fallback_area_ha, minlength=n_groups
         )
+        ecodistrict_area = np.bincount(
+            spec.codes, weights=volumes.ecodistrict_area_ha, minlength=n_groups
+        )
+        tile_group_area = np.bincount(
+            spec.codes, weights=volumes.tile_group_area_ha, minlength=n_groups
+        )
+        hierarchy_area = np.bincount(
+            spec.codes, weights=volumes.hierarchy_area_ha, minlength=n_groups
+        )
         factor_area_sum = np.bincount(
             spec.codes, weights=volumes.factor_area_sum, minlength=n_groups
         )
@@ -544,6 +599,11 @@ def build_summary_frame(
                     "uncovered_area_ha": float(uncovered_area[group]),
                     "composition_area_ha": float(composition_area[group]),
                     "tile_fallback_area_ha": float(fallback_area[group]),
+                    "ecodistrict_composition_area_ha": float(
+                        ecodistrict_area[group]
+                    ),
+                    "tile_group_substitution_area_ha": float(tile_group_area[group]),
+                    "hierarchy_fallback_area_ha": float(hierarchy_area[group]),
                     "age_above_operational_range_area_ha": float(
                         above_range_area[group]
                     ),
@@ -568,6 +628,12 @@ def build_summary_frame(
                     "curve_evidence_tier": curve_attributes[0],
                     "selected_level": curve_attributes[1],
                     "selected_model_id": curve_attributes[2],
+                    "composition_source": _composition_source(
+                        float(ecodistrict_area[group]),
+                        float(tile_group_area[group]),
+                        float(hierarchy_area[group]),
+                        float(fallback_area[group]),
+                    ),
                     "control_total_source": control_attributes[0],
                     "control_evidence_tier": control_attributes[1],
                     "control_model_id": control_attributes[2],

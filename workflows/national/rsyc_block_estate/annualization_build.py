@@ -436,6 +436,10 @@ def assemble_estate(
     )
     raw_control = raw_control_matrix(library, control)
     plan = build_species_plan(metadata)
+    # The annualization reproduces the published `national_rsyc_block_estate_v2`
+    # estate, so it keeps the published composition and does not apply the
+    # tile-group substitution; re-running it under the new composition is a
+    # maintainer decision and is not done here.
     contribution_set = build_contributions(cells, plan, composition, control)
     reconciliation = reconcile(
         contribution_set,

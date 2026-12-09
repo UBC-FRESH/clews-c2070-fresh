@@ -33,7 +33,9 @@ import numpy as np
 
 from .contributions import (
     COMPOSITION_SOURCE_ECODISTRICT,
+    COMPOSITION_SOURCE_HIERARCHY_FALLBACK,
     COMPOSITION_SOURCE_TILE_FALLBACK,
+    COMPOSITION_SOURCE_TILE_GROUP,
     Contribution,
     ContributionSet,
 )
@@ -46,6 +48,7 @@ from .inputs import (
     CurveSet,
 )
 from .species import MODEL_GROUP_BY_LABEL, SpeciesPlan, group_label
+from .tile_group import is_tile_group_key
 
 CELL_GRAINS: tuple[str, ...] = ("tile_species", "tile_province_species")
 DEFAULT_CELL_GRAIN = "tile_species"
@@ -126,6 +129,9 @@ class ControlCell:
     composition_ecodistrict_count: int
     composition_fallback_key_count: int
     composition_unreachable_key_count: int
+    composition_tile_group_source_count: int
+    composition_tile_group_area_ha: float
+    composition_hierarchy_fallback_area_ha: float
     composition_level_mix: str
     control_total_source: str
     selected_level: str
@@ -149,6 +155,11 @@ class ControlCell:
     absolute_residuals: tuple[float, ...] | None
     residual_rmse_50_150: float | None
     factor_flag: str
+
+    @property
+    def carries_composition(self) -> bool:
+        """Return whether any of this cell's area enters the composition pattern."""
+        return self.composition_area_ha > 0.0
 
 
 @dataclass(frozen=True)
@@ -345,9 +356,13 @@ class _CellAccumulator:
     area_ha: np.ndarray
     composition_area_ha: np.ndarray
     fallback_area_ha: np.ndarray
+    ecodistrict_area_ha: np.ndarray
+    tile_group_area_ha: np.ndarray
+    hierarchy_area_ha: np.ndarray
     raw_composition_sum: np.ndarray  # (n_cells, n_reconciliation_ages)
     area_by_province: np.ndarray  # (n_cells, n_provinces)
     key_seen: np.ndarray  # (n_cells, n_composition_curves) bool
+    tile_group_seen: np.ndarray  # (n_cells, n_composition_curves) bool
     weight_source_seen: np.ndarray
     composition_weight_source_seen: np.ndarray
     level_area: np.ndarray  # (n_cells, n_levels)
@@ -373,7 +388,7 @@ def _accumulate(
     composition_weight_vocabulary = tuple(
         sorted(
             set(plan.unit_weight_source.values())
-            | {COMPOSITION_SOURCE_TILE_FALLBACK}
+            | {COMPOSITION_SOURCE_TILE_FALLBACK, COMPOSITION_SOURCE_TILE_GROUP}
         )
     )
     composition_weight_code_of = {
@@ -384,11 +399,15 @@ def _accumulate(
     area_ha = np.zeros(n_cells, dtype=np.float64)
     composition_area_ha = np.zeros(n_cells, dtype=np.float64)
     fallback_area_ha = np.zeros(n_cells, dtype=np.float64)
+    ecodistrict_area_ha = np.zeros(n_cells, dtype=np.float64)
+    tile_group_area_ha = np.zeros(n_cells, dtype=np.float64)
+    hierarchy_area_ha = np.zeros(n_cells, dtype=np.float64)
     raw_composition_sum = np.zeros(
         (n_cells, len(RECONCILIATION_AGES)), dtype=np.float64
     )
     area_by_province = np.zeros((n_cells, n_provinces), dtype=np.float64)
     key_seen = np.zeros((n_cells, len(composition)), dtype=bool)
+    tile_group_seen = np.zeros((n_cells, len(composition)), dtype=bool)
     weight_source_seen = np.zeros((n_cells, len(weight_vocabulary)), dtype=bool)
     composition_weight_seen = np.zeros(
         (n_cells, len(composition_weight_vocabulary)), dtype=bool
@@ -428,7 +447,8 @@ def _accumulate(
         weight_source_seen[cell, cells.weight_source_codes[contribution.cell_index]] = (
             True
         )
-        if contribution.composition_source == COMPOSITION_SOURCE_TILE_FALLBACK:
+        source = contribution.composition_source
+        if source == COMPOSITION_SOURCE_TILE_FALLBACK:
             fallback_area_ha += np.bincount(cell, weights=area, minlength=n_cells)
             composition_weight_seen[
                 cell,
@@ -436,10 +456,26 @@ def _accumulate(
             ] = True
             continue
         composition_area_ha += np.bincount(cell, weights=area, minlength=n_cells)
-        key_seen[cell, contribution.curve_index] = True
-        unit_codes = unit_code[contribution.cell_index]
-        weight_codes = unit_weight_by_class[contribution.scanfi_class][unit_codes]
-        composition_weight_seen[cell, weight_codes] = True
+        if source == COMPOSITION_SOURCE_TILE_GROUP:
+            tile_group_area_ha += np.bincount(cell, weights=area, minlength=n_cells)
+            tile_group_seen[cell, contribution.curve_index] = True
+            composition_weight_seen[
+                cell,
+                composition_weight_code_of[COMPOSITION_SOURCE_TILE_GROUP],
+            ] = True
+        else:
+            if source == COMPOSITION_SOURCE_HIERARCHY_FALLBACK:
+                hierarchy_area_ha += np.bincount(
+                    cell, weights=area, minlength=n_cells
+                )
+            else:
+                ecodistrict_area_ha += np.bincount(
+                    cell, weights=area, minlength=n_cells
+                )
+            key_seen[cell, contribution.curve_index] = True
+            unit_codes = unit_code[contribution.cell_index]
+            weight_codes = unit_weight_by_class[contribution.scanfi_class][unit_codes]
+            composition_weight_seen[cell, weight_codes] = True
         level_area += np.bincount(
             cell * len(levels) + level_code[contribution.curve_index],
             weights=area,
@@ -456,9 +492,13 @@ def _accumulate(
         area_ha=area_ha,
         composition_area_ha=composition_area_ha,
         fallback_area_ha=fallback_area_ha,
+        ecodistrict_area_ha=ecodistrict_area_ha,
+        tile_group_area_ha=tile_group_area_ha,
+        hierarchy_area_ha=hierarchy_area_ha,
         raw_composition_sum=raw_composition_sum,
         area_by_province=area_by_province,
         key_seen=key_seen,
+        tile_group_seen=tile_group_seen,
         weight_source_seen=weight_source_seen,
         composition_weight_source_seen=composition_weight_seen,
         level_area=level_area,
@@ -491,15 +531,32 @@ def composition_scale(
 
 
 def _composition_source_label(
-    composition_area_ha: float, fallback_area_ha: float
+    ecodistrict_area_ha: float,
+    tile_group_area_ha: float,
+    hierarchy_area_ha: float,
+    fallback_area_ha: float,
 ) -> str:
-    if composition_area_ha > 0.0 and fallback_area_ha > 0.0:
+    """Return the composition source label of one control cell.
+
+    A cell carrying more than one source is ``mixed``; a cell carrying none is
+    ``none``.  The three pattern sources are distinguished so a substituted
+    cell is never reported as an ecodistrict composition.
+    """
+    present = [
+        label
+        for label, area in (
+            (COMPOSITION_SOURCE_ECODISTRICT, ecodistrict_area_ha),
+            (COMPOSITION_SOURCE_TILE_GROUP, tile_group_area_ha),
+            (COMPOSITION_SOURCE_HIERARCHY_FALLBACK, hierarchy_area_ha),
+            (COMPOSITION_SOURCE_TILE_FALLBACK, fallback_area_ha),
+        )
+        if area > 0.0
+    ]
+    if not present:
+        return COMPOSITION_SOURCE_NONE
+    if len(present) > 1:
         return COMPOSITION_SOURCE_MIXED
-    if composition_area_ha > 0.0:
-        return COMPOSITION_SOURCE_ECODISTRICT
-    if fallback_area_ha > 0.0:
-        return COMPOSITION_SOURCE_TILE_FALLBACK
-    return COMPOSITION_SOURCE_NONE
+    return present[0]
 
 
 def reconcile(
@@ -556,6 +613,9 @@ def reconcile(
         species_group_of.setdefault(species, group)
 
     levels = tuple(sorted(set(composition.selected_level)))
+    key_is_composition = np.asarray(
+        [not is_tile_group_key(key) for key in composition.keys], dtype=bool
+    )
     key_ecodistrict = np.asarray(
         [key[0] for key in composition.keys], dtype=np.int32
     )
@@ -568,7 +628,8 @@ def reconcile(
     weight_vocabulary = cells.weight_sources
     composition_weight_vocabulary = tuple(
         sorted(
-            set(plan.unit_weight_source.values()) | {COMPOSITION_SOURCE_TILE_FALLBACK}
+            set(plan.unit_weight_source.values())
+            | {COMPOSITION_SOURCE_TILE_FALLBACK, COMPOSITION_SOURCE_TILE_GROUP}
         )
     )
 
@@ -584,6 +645,8 @@ def reconcile(
         COMPOSITION_SOURCE_TILE_FALLBACK,
         COMPOSITION_SOURCE_MIXED,
         COMPOSITION_SOURCE_NONE,
+        COMPOSITION_SOURCE_TILE_GROUP,
+        COMPOSITION_SOURCE_HIERARCHY_FALLBACK,
     )
     composition_source_code_of_cell = np.zeros(n_cells, dtype=np.int8)
 
@@ -604,14 +667,22 @@ def reconcile(
 
         composition_area = float(accumulator.composition_area_ha[position])
         fallback_area = float(accumulator.fallback_area_ha[position])
+        ecodistrict_area = float(accumulator.ecodistrict_area_ha[position])
+        tile_group_area = float(accumulator.tile_group_area_ha[position])
+        hierarchy_area = float(accumulator.hierarchy_area_ha[position])
         composition_source = _composition_source_label(
-            composition_area, fallback_area
+            ecodistrict_area, tile_group_area, hierarchy_area, fallback_area
         )
         composition_source_code_of_cell[position] = source_vocabulary.index(
             composition_source
         )
 
         seen_columns = np.flatnonzero(accumulator.key_seen[position])
+        tile_group_columns = np.flatnonzero(accumulator.tile_group_seen[position])
+        if seen_columns.size and not np.all(key_is_composition[seen_columns]):
+            raise ReconcileError(
+                "a tile-group substitution row was recorded as a composition key"
+            )
         weight_source = _joined(
             {
                 weight_vocabulary[code]
@@ -678,6 +749,9 @@ def reconcile(
             "composition_unreachable_key_count": int(
                 np.count_nonzero(~key_status_ok[seen_columns])
             ),
+            "composition_tile_group_source_count": int(tile_group_columns.size),
+            "composition_tile_group_area_ha": tile_group_area,
+            "composition_hierarchy_fallback_area_ha": hierarchy_area,
             "composition_level_mix": level_mix,
         }
 

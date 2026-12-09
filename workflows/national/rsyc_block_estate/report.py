@@ -110,6 +110,12 @@ def render_report(summary: dict[str, Any]) -> str:
         f"that control cell."),
         ("- `control_factor = control_100 / area_weighted_composed_100`; the "
         "scalar is recorded, never clipped and never tuned."),
+        ("- A composition key whose published model sits above the ecodistrict "
+        "level takes the **raw curve of the tile's broader species-group model** "
+        "instead of the coarser-geography curve (maintainer decision), and is "
+        "flagged `composition_source = tile_group_within_tile`. A key whose "
+        "tile publishes no model for that group keeps its geographic fallback "
+        "and is flagged `hierarchy_geographic_fallback`."),
         ("- A cell with no ecodistrict uses the tile control curve as its "
         "composition, carries `composition_source = tile_fallback`, and is "
         "never nearest-filled. Its factor is exactly 1 by construction."),
@@ -136,6 +142,10 @@ def render_report(summary: dict[str, Any]) -> str:
         f"| contribution area (ha) | {_ha(area['contribution_area_ha'])} |",
         (f"| ecodistrict-composition area (ha) | "
         f"{_ha(area['ecodistrict_composition_area_ha'])} |"),
+        (f"| tile-group substitution area (ha) | "
+        f"{_ha(area['tile_group_substitution_area_ha'])} |"),
+        (f"| hierarchy-fallback area kept (ha) | "
+        f"{_ha(area['hierarchy_fallback_area_ha'])} |"),
         f"| tile-fallback area (ha) | {_ha(area['tile_fallback_area_ha'])} |",
         (f"| tile-fallback share of area | "
         f"{_share(area['tile_fallback_share_of_area'])} |"),

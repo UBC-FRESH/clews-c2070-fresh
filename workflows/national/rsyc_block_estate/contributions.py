@@ -33,11 +33,24 @@ from .species import (
     SpeciesError,
     SpeciesPlan,
 )
+from .tile_group import (
+    TileGroupComposition,
+    group_label_index,
+    is_tile_group_key,
+)
 
 COMPOSITION_SOURCE_ECODISTRICT = "ecodistrict_composition"
 COMPOSITION_SOURCE_TILE_FALLBACK = "tile_fallback"
+# A composition key whose published model sits above the ecodistrict level and
+# was replaced by the tile's broader species-group curve (maintainer decision).
+COMPOSITION_SOURCE_TILE_GROUP = "tile_group_within_tile"
+# A composition key whose published model sits above the ecodistrict level and
+# was kept, because its tile publishes no model for that species group.
+COMPOSITION_SOURCE_HIERARCHY_FALLBACK = "hierarchy_geographic_fallback"
 
 RESOLUTION_ECODISTRICT = "ecodistrict_metadata"
+RESOLUTION_TILE_GROUP = "tile_group_substitution"
+RESOLUTION_HIERARCHY_FALLBACK = "hierarchy_geographic_fallback"
 RESOLUTION_LABELS: tuple[str, ...] = (
     RESOLUTION_ECODISTRICT,
     RESOLUTION_EXACT,
@@ -45,6 +58,8 @@ RESOLUTION_LABELS: tuple[str, ...] = (
     RESOLUTION_GROUP,
     RESOLUTION_GROUP_SUBSTITUTION,
     RESOLUTION_UNRESOLVED,
+    RESOLUTION_TILE_GROUP,
+    RESOLUTION_HIERARCHY_FALLBACK,
 )
 
 
@@ -136,8 +151,29 @@ def build_contributions(
     plan: SpeciesPlan,
     composition: CurveSet,
     control: CurveSet,
+    *,
+    tile_group: TileGroupComposition | None = None,
 ) -> ContributionSet:
-    """Materialise every block-frame species contribution exactly once."""
+    """Materialise every block-frame species contribution exactly once.
+
+    ``tile_group`` carries the maintainer's broader-species-group-within-the-tile
+    substitution.  When it is supplied, ``composition`` must be its curve set,
+    and a composition key whose published model sits above the ecodistrict level
+    is replaced by the tile's group curve; a key whose tile publishes no such
+    model keeps its geographic fallback and is flagged.  When it is absent the
+    published composition is used exactly as published.
+    """
+    if tile_group is None and any(
+        is_tile_group_key(key) for key in composition.keys
+    ):
+        raise SpeciesError(
+            "the composition curve set carries tile-group rows but no "
+            "tile-group substitution was supplied"
+        )
+    if tile_group is not None and tile_group.curves is not composition:
+        raise SpeciesError(
+            "the tile-group substitution does not match the composition curve set"
+        )
     vocabulary, species_code_of = _species_vocabulary(composition, control)
     unit_code, unit_ecodistrict_id, unit_province = _unit_codes(cells)
     n_units = int(unit_code.max()) + 1
@@ -150,6 +186,7 @@ def build_contributions(
             cells=cells,
             plan=plan,
             composition=composition,
+            tile_group=tile_group,
             unit_code=unit_code,
             unit_ecodistrict_id=unit_ecodistrict_id,
             unit_province=unit_province,
@@ -242,6 +279,7 @@ def _ecodistrict_contributions(
     cells: BlockFrameCells,
     plan: SpeciesPlan,
     composition: CurveSet,
+    tile_group: TileGroupComposition | None,
     unit_code: np.ndarray,
     unit_ecodistrict_id: np.ndarray,
     unit_province: tuple[str, ...],
@@ -251,9 +289,18 @@ def _ecodistrict_contributions(
 ) -> list[Contribution]:
     """Build one contribution per SCANFI class component on assigned cells."""
     assigned = ~cells.status_mask("unassigned")
+    component_species = _class_component_species(plan)
+    level_is_ecodistrict = np.asarray(
+        [level == "ecodistrict" for level in composition.selected_level], dtype=bool
+    )
+    label_index = group_label_index(composition)
+    pair_code = cells.tile_codes.astype(np.int64) * len(cells.provinces) + (
+        cells.province_codes
+    )
+
     contributions: list[Contribution] = []
     for class_position, scanfi_class in enumerate(SCANFI_CLASSES):
-        for species in _class_component_species(plan)[scanfi_class]:
+        for species in component_species[scanfi_class]:
             curve_of_unit = np.full(n_units, -1, dtype=np.int32)
             fraction_of_unit = np.zeros(n_units, dtype=np.float64)
             for unit in range(n_units):
@@ -282,28 +329,96 @@ def _ecodistrict_contributions(
             curve_index = curve_of_unit[unit_code]
             fraction = fraction_of_unit[unit_code]
             area = species_area[:, class_position] * fraction
-            keep = assigned & (curve_index >= 0) & (area > 0.0)
-            if not np.any(keep):
+            resolved = assigned & (curve_index >= 0) & (area > 0.0)
+            if not np.any(resolved):
                 continue
-            positions = np.flatnonzero(keep).astype(np.int32)
-            contributions.append(
-                Contribution(
-                    scanfi_class=scanfi_class,
-                    composition_source=COMPOSITION_SOURCE_ECODISTRICT,
-                    cell_index=positions,
-                    area_ha=area[positions],
-                    species_code=np.full(
-                        positions.size, species_code_of[species], dtype=np.int32
-                    ),
-                    curve_index=curve_index[positions],
-                    resolution_code=np.full(
-                        positions.size,
-                        RESOLUTION_LABELS.index(RESOLUTION_ECODISTRICT),
-                        dtype=np.int8,
-                    ),
+            for source, rows, mask, resolution in _composition_sources(
+                composition=composition,
+                tile_group=tile_group,
+                curve_index=curve_index,
+                label_index=label_index,
+                pair_code=pair_code,
+                level_is_ecodistrict=level_is_ecodistrict,
+            ):
+                keep = resolved & mask
+                if not np.any(keep):
+                    continue
+                positions = np.flatnonzero(keep).astype(np.int32)
+                contributions.append(
+                    Contribution(
+                        scanfi_class=scanfi_class,
+                        composition_source=source,
+                        cell_index=positions,
+                        area_ha=area[positions],
+                        species_code=np.full(
+                            positions.size, species_code_of[species], dtype=np.int32
+                        ),
+                        curve_index=rows[positions],
+                        resolution_code=np.full(
+                            positions.size,
+                            RESOLUTION_LABELS.index(resolution),
+                            dtype=np.int8,
+                        ),
+                    )
                 )
-            )
     return contributions
+
+
+def _composition_sources(
+    *,
+    composition: CurveSet,
+    tile_group: TileGroupComposition | None,
+    curve_index: np.ndarray,
+    label_index: np.ndarray,
+    pair_code: np.ndarray,
+    level_is_ecodistrict: np.ndarray,
+) -> tuple[tuple[str, np.ndarray, np.ndarray, str], ...]:
+    """Return the composition sources one class component resolves into.
+
+    Without the tile-group substitution every assigned cell keeps the published
+    composition key and carries ``ecodistrict_composition``.  With it, a key
+    whose model sits above the ecodistrict level is split three ways: the
+    ecodistrict-level keys stay as they are, the keys whose tile publishes a
+    group model take that tile group curve, and the keys whose tile publishes
+    none keep their geographic fallback under their own source label.
+    """
+    if tile_group is None:
+        return (
+            (
+                COMPOSITION_SOURCE_ECODISTRICT,
+                curve_index,
+                np.ones(curve_index.size, dtype=bool),
+                RESOLUTION_ECODISTRICT,
+            ),
+        )
+    safe_curve = np.maximum(curve_index, 0)
+    above_ecodistrict = ~level_is_ecodistrict[safe_curve]
+    substituted = np.where(
+        curve_index >= 0,
+        tile_group.row_of_pair_label[pair_code, label_index[safe_curve]],
+        -1,
+    ).astype(np.int32)
+    has_tile_group = substituted >= 0
+    return (
+        (
+            COMPOSITION_SOURCE_ECODISTRICT,
+            curve_index,
+            ~above_ecodistrict,
+            RESOLUTION_ECODISTRICT,
+        ),
+        (
+            COMPOSITION_SOURCE_HIERARCHY_FALLBACK,
+            curve_index,
+            above_ecodistrict & ~has_tile_group,
+            RESOLUTION_HIERARCHY_FALLBACK,
+        ),
+        (
+            COMPOSITION_SOURCE_TILE_GROUP,
+            substituted,
+            above_ecodistrict & has_tile_group,
+            RESOLUTION_TILE_GROUP,
+        ),
+    )
 
 
 def _tile_fallback_contributions(

@@ -2,6 +2,161 @@
 
 ## 2026-12-09
 
+- **P10.1 composition fallback: a broader species group inside the tile replaces
+  the geographic escalation (2026-12-09; maintainer decision; no supply total,
+  no issue close, no tag, no merge, no `data` submodule pointer change, no
+  artifact written).** The published ecodistrict composition ladder
+  (`rsyc_backbone.select_curve` driven from `rsyc_ecodistrict_front_end/resolve.py`
+  with `search_levels = ECOLOGICAL_LEVELS`) exhausts exact-species curves
+  across ecodistrict/ecoregion/ecoprovince/ecozone before it looks at any
+  model-group curve, and structurally excludes tile levels — so exact species
+  at ecozone beats a group at ecodistrict. The maintainer decision of 2026-12-09
+  replaces that escalation with a **broader species group within the tile**.
+
+  New module `workflows/national/rsyc_block_estate/tile_group.py`; changes in
+  `contributions.py`, `reconcile.py`, `build.py`, `estate.py`, `artifacts.py`,
+  `report.py`, `cli.py`. **The factor formula is unchanged**
+  (`control_factor = control_100 / area_weighted_composed_100`). The only change
+  is which published curve supplies `R_i` for a composition key whose
+  `selected_level` is not `ecodistrict`:
+
+  ```
+  R_i(a) = raw_ecodistrict_d(a)        if selected_level(d) == "ecodistrict"
+  R_i(a) = raw_tile_group(t, p, g)(a)  otherwise
+  ```
+
+  `raw_tile_group` is the raw curve of the model the tile front end already
+  publishes for that tile, province and RSYC group label, under two rungs: the
+  group **label** itself, then the group **model** published under another
+  species label. No weight is invented. All 555 tile x province pairs resolve, so
+  `hierarchy_fallback_area_ha` is 0.00 ha; no key is dropped and no area is left
+  uncovered. Every substituted cell is flagged with the new composition source
+  `tile_group_within_tile`; a key whose tile publishes no group model would keep
+  its geographic fallback under the new source
+  `hierarchy_geographic_fallback`.
+
+  **For a substituted cell the composition carries no ecodistrict-level pattern
+  at all** — only a tile-level species-versus-group shape. Where the control
+  model *is* the tile group model, the pattern is identically 1, so
+  `composed(a) == control(a)`, the factor is exactly 1 and the residual is
+  exactly 0; 455 of 2,629 reconciled cells are in that state.
+
+  | quantity, grain `tile_species` | before | after |
+  | --- | ---: | ---: |
+  | factor min | 0.179724059366075 | 0.224512604049499 |
+  | factor p10 | 0.595558641820981 | 0.828326614601610 |
+  | factor median | 0.963577201789956 | 0.999999999999998 |
+  | factor p90 | 1.237232172204558 | 1.145328416727119 |
+  | factor max | 4.169697031969159 | 2.640082370260302 |
+  | cells outside 0.68-1.23 | 646 | 239 |
+  | relative RMSE 50/150 median | 0.008378 | 0.005742 |
+  | relative RMSE 50/150 p90 | 0.047378 | 0.009639 |
+  | national diagnostic volume (m3) | 29,416,808,441.449642 | 29,427,270,806.457344 |
+  | national m3/ha | 71.5301236587108 | 71.55556402095313 |
+
+  Grain `tile_province_species` (3,496 reconciled cells): factor p10/median/p90
+  0.597866/0.965411/1.265627 -> 0.814997/1.000000/1.174688, outside 0.68-1.23
+  915 -> 396.
+
+  The 1,615 ecodistrict-level cells (87.3% of national area) are bit-identical
+  before and after; the 1,014 cells that carried a hierarchy-fallback key are
+  exactly the substituted stratum (p10 0.8524 / median 1.0000 / p90 1.1326, 117
+  outside 0.68-1.23, RMSE 50/150 median 0.000380).
+
+  **The national factor p10/p90 criterion (roughly 0.84-1.08) is still NOT met**
+  (0.8283 / 1.1453). Nothing was clipped, tuned or refitted to close it. The
+  remaining 239 outside cells (23,243,966.23 ha, 5.65% of the frame) are 122 in
+  the untouched ecodistrict-level stratum, 116 partly substituted, and 1 fully
+  substituted; 139 have a tile group control model, 79 an exact tile model and
+  21 a generic tile model. The ecodistrict-level stratum is itself p10 0.8206 /
+  p90 1.1529 nationally, so the residual spread is an input property of the
+  national tile-versus-ecodistrict raw-curve level relation, not only a
+  composition-fallback problem.
+
+  A **level-first** alternative (prefer an ecodistrict-level group/generic model
+  over a coarser-geography exact species, using the
+  `ecodistrict_substitute_model_id` the ecodistrict front end already records)
+  was computed as a **diagnostic only** and is **not** implemented: p10 0.773386
+  / median 0.977075 / p90 1.180947, max 2.965765, 344 cells outside 0.68-1.23,
+  RMSE 50/150 median 0.005742 / p90 0.017976. 1,296 of the 1,486 keys have a
+  published ecodistrict substitute; the other 190 record a substitute model that
+  is not published under any composition key, leaving 163 control cells still
+  carrying a hierarchy-fallback key (p10 0.3965 / median 0.7401 / p90 1.3400).
+  On every reported statistic the tile-group variant is better. **This is a
+  maintainer choice, not a recommendation.**
+
+  **Not re-run:** the P10.2 annualization. `assemble_estate` calls
+  `build_contributions` without the substitution, so it keeps reproducing the
+  published `national_rsyc_block_estate_v2` estate. **No artifact was written**,
+  so the `data` submodule pointer is unchanged. `--no-tile-group-fallback`
+  reproduces the before numbers exactly.
+
+  Both runs pass all 11 in-scope validations;
+  `reconciliation.factors_not_clipped_or_tuned` passes on both (2,629 cells
+  recomputed, 11 fallback cells checked, `max_abs_factor_delta` 0.0, 0 offending
+  cells); `pattern_floor_applied` cells 0 on both; the before run reproduces the
+  published v2 numbers bit-for-bit. 82 tests pass across the four P10 modules;
+  `ruff check --no-cache` with the project venv binary reports
+  `All checks passed!`. Report `notes/reports/p10.1-tile-group-fallback.md`.
+
+- **P10.2 evidence: an NFI/NFD-derived national land-base proxy (2026-12-09;
+  evidence and calculation only; the existing land-base filter and its
+  artifacts are NOT modified; no supply total, no issue close, no tag, no merge,
+  no `data` submodule pointer change).** The maintainer rejected the per-block
+  land-base screen as an arbitrary net-down of current-condition and economic
+  attributes (age >= 30, height >= 5 m, biomass >= 20 Mg/ha, closure >= 10%, not
+  burned in NBAC 2020, road distance <= 10 km, slope <= 30%) and ruled that
+  accessibility belongs to the scheduler's road construction / maintenance /
+  haul cost logic.
+
+  New `scripts/national/build_nfi_landbase_proxy.py` computes
+  `implied_land_base(jurisdiction, rotation) = annual_harvest_area x rotation`
+  from published national harvest statistics, with the rotation presented as a
+  **sensitivity range** rather than an answer.
+
+  Primary source is the **local** NRCan FSD statistical profiles
+  (`data/raw/nrcan_fsd/StatProfile_Management_harvest_EN.csv`,
+  `StatProfile_Management_volume_EN.csv`; 2000-2024, 344 data rows each, 14
+  jurisdictions). The State of Canada's Forests 2025 2023 snapshot is a
+  **cross-check only**; the vintage difference is reported and not reconciled
+  (SoF 2023 national volume 116,809,112 m3 vs FSD 2023 110,830,798 m3, a
+  5,978,314 m3 difference; the SoF per-jurisdiction volume sum exceeds its own
+  national total by 14,340 m3).
+
+  | quantity | value |
+  | --- | ---: |
+  | 2024 Canada harvested area | 668,060 ha |
+  | 2024 Canada harvested volume | 118,977,339 m3 |
+  | 2024 implied national yield | 178.09 m3/ha |
+  | implied land base at 60/80/100/120/150/200 yr (Mha) | 40.08 / 53.44 / 66.81 / 80.17 / 100.21 / 133.61 |
+  | BC THLB 18,653,774 ha / BC 2024 harvest area | 202.76 years |
+  | BC THLB / BC AAC-implied harvest area | 174.30 years |
+  | BC-calibrated national land base | 116,444,557 - 135,456,258 ha |
+  | screen `v3_core30` 72,169,507.25 ha implied rotation | 108.03 years |
+  | block-frame gross 411,250,630.32 ha | 615.59 years |
+  | NFI forest land 368,770,601 ha (researched) / 369,019,352 ha (local) | 552.00 / 552.37 years |
+
+  Flagged implied yields (outside 0.5x-2x national, a reporting rule only): BC
+  422.58 m3/ha (2.373x) and PE 614.81 m3/ha (3.452x).
+
+  **Gaps recorded, not fixed:** no licence is recorded anywhere in the
+  repository for the NRCan FSD `StatProfile_*` CSVs (no
+  `metadata/source-inventory.csv` row, no `PROVENANCE.csv`, only URL + sha256 +
+  bytes in `data/derived/national/harvest_basis/manifest.json`) — no licence is
+  invented and a source review must close it before the basis is used for
+  anything publishable; **no NFI harvest table exists at all** (the local NFI
+  tables are seven CSVs under `data/raw/nfi/standard_reports/t1/`, report period
+  2007-2017 remeasurement, no year column);
+  `ca_t12_forown_area_en.csv` (forest area by ownership, the only NFI route to a
+  private-land screen) is **not downloaded**; the Open Canada NFD CSVs end at
+  2019 despite 2024 metadata; Nunavut is absent from the FSD tables for
+  2019-2024 and is reported as absent, never as zero; and **no area-by-product
+  split is published**, so the product mix is reported as volume only and is not
+  converted to area.
+
+  Report `notes/reports/p10.2-nfi-landbase-proxy.md`, with
+  `p10.2-nfi-landbase-proxy.json` and `p10.2-nfi-landbase-proxy-series.csv`.
+
 - **P10 maintainer decision: the annualization curve axis moves to the published
   1-200 years, and the blank-eligible-area check stops overclaiming
   (2026-12-09; the axis change is deliberately NOT numerically inert; no supply

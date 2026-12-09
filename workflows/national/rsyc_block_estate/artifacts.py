@@ -104,6 +104,11 @@ def _factor_row(cell: ControlCell) -> dict[str, Any]:
         "composition_ecodistrict_count": cell.composition_ecodistrict_count,
         "composition_fallback_key_count": cell.composition_fallback_key_count,
         "composition_unreachable_key_count": cell.composition_unreachable_key_count,
+        "composition_tile_group_source_count": cell.composition_tile_group_source_count,
+        "composition_tile_group_area_ha": cell.composition_tile_group_area_ha,
+        "composition_hierarchy_fallback_area_ha": (
+            cell.composition_hierarchy_fallback_area_ha
+        ),
         "composition_level_mix": cell.composition_level_mix,
         "control_total_source": cell.control_total_source,
         "selected_level": cell.selected_level,

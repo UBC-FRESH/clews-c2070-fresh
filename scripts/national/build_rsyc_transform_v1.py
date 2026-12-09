@@ -752,7 +752,7 @@ def fit_qc_target(
         params = fit.x
         predicted = apply_decline(
             age,
-            lambda a: shape_curve(a, qc_reference_at, *params[:5]),
+            lambda a, params=params: shape_curve(a, qc_reference_at, *params[:5]),
             peak_age,
             flat_age,
             kind,
@@ -1076,7 +1076,7 @@ def build_qc_classes(fits: list[dict]) -> list[DonorClass]:
 def _group_by(records: list[dict], keys: list[str]) -> dict[tuple, list[dict]]:
     grouped: dict[tuple, list[dict]] = {}
     for record in records:
-        key = tuple(record.get(k, "all") for k in keys) if keys else tuple()
+        key = tuple(record.get(k, "all") for k in keys) if keys else ()
         grouped.setdefault(key, []).append(record)
     return grouped
 
@@ -1318,10 +1318,9 @@ def qc_gate(row_out: dict) -> tuple[str, str]:
     if peak_age < 200:
         post = transformed[peak_age - 1:]
         scale = max(float(np.max(post)), 1.0)
-        if np.any(np.diff(post) > 0.005 * scale):
-            if row_out["decline_kind"] != "none":
-                hard_fail = True
-                reasons.append("postpeak_rebound")
+        if np.any(np.diff(post) > 0.005 * scale) and row_out["decline_kind"] != "none":
+            hard_fail = True
+            reasons.append("postpeak_rebound")
     if transformed[-1] < 0.15 * float(np.max(transformed)):
         hard_fail = True
         reasons.append("implausible_decline")
