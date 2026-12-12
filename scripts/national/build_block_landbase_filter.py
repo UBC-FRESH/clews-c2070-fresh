@@ -1,10 +1,18 @@
 #!/usr/bin/env python3
-"""Build the per-block national land-base filter on the 990 m block frame.
+"""Build the per-block national land base on the 990 m block frame.
 
-The national operable proxy v2 and v3 screens reduce every 990 m block to a
-province/ecoprovince aggregate and then discard the block.  This build runs the
-same screens, keeps the block, and joins the result to the national block frame
-so the estate can be filtered per block instead of per province share.
+Three labelled cases are emitted on the same grid, joined to
+``national_block_frame_v1`` on ``(cell_row, cell_col)``:
+
+* ``permanent_exclusions`` — the land base of record (maintainer decision of
+  2026-12-12): forested (SCANFI treed, land-cover classes 5/6/7) minus
+  protected areas (CPCAD) minus private and non-tenured land.  **No**
+  current-condition and **no** economic attribute is applied: age, height,
+  biomass, crown closure, 2020 burn status, road distance and slope are all
+  excluded from the land base, and access is left unpriced.
+* ``v3_core30`` — the current-condition screen, kept as a labelled alternative.
+* ``v2_core30`` — the same screen without the slope overlay, kept as a labelled
+  alternative.
 
 Nothing here is a legal timber harvesting landbase (THLB), an AAC landbase, or
 an operability model.  ``legal_thlb`` is emitted as ``False`` on every row and
@@ -21,12 +29,14 @@ Method
    decomposition is provably the published screen.
 3. Reduce the same counts to the ``screen_core30`` block area (SCANFI median age
    >= 30 years, NBAC 2020 burned pixels excluded, block centre within 10 km of a
-   public NRN road).
-4. Join that block area to ``national_block_frame_v1`` cells on
+   public NRN road) and to the plain treed block area (land-cover classes
+   5/6/7, no screen at all).
+4. Join those block areas to ``national_block_frame_v1`` cells on
    ``(cell_row, cell_col)``, and resolve the managed share and the >30 % slope
    share on the *frame's own* province/ecoprovince attribution.
-5. Emit two labelled cases: ``v3_core30`` (default, slope-adjusted) and
-   ``v2_core30`` (alternative, no slope screen).
+5. Emit the three labelled cases.  The ``permanent_exclusions`` case applies the
+   managed share — the existing ``build_managed_landbase`` construction, tenure
+   union minus CPCAD — to the block frame's own SCANFI treed area.
 
 Coverage policy
 ---------------
@@ -84,10 +94,16 @@ REPRODUCED_V2_NAME = "reproduced_v2_by_ecoprovince.csv"
 
 DEFAULT_CASE = "v3_core30"
 ALTERNATIVE_CASE = "v2_core30"
+PERMANENT_EXCLUSION_CASE = "permanent_exclusions"
 ROAD_MAX_M = 10_000.0
 SLOPE_THRESHOLD_PCT = 30.0
 
-SCREEN_CASES: tuple[dict[str, Any], ...] = (
+SCREENED_BASE_COLUMN = "screened_merchantable_ha"
+FRAME_TREED_BASE_COLUMN = "area_ha"
+
+# ``screen_case`` is the artifact's case key and is kept for the annualization
+# contract; ``permanent_exclusions`` is not a screen and applies no screen.
+LAND_BASE_CASES: tuple[dict[str, Any], ...] = (
     {
         "screen_case": ALTERNATIVE_CASE,
         "label": (
@@ -96,6 +112,8 @@ SCREEN_CASES: tuple[dict[str, Any], ...] = (
             "tenure managed share applied"
         ),
         "v2_screen_case": "screen_core30",
+        "cells_base_column": SCREENED_BASE_COLUMN,
+        "base_area_basis": "v2_screen_core30_scanfi_block_area",
         "slope_threshold_pct": None,
         "weight_source": "tenure_2016_ecoprovince_managed_share",
     },
@@ -106,13 +124,31 @@ SCREEN_CASES: tuple[dict[str, Any], ...] = (
             "the published 960 m forest-weighted ecoprovince overlay"
         ),
         "v2_screen_case": "screen_core30",
+        "cells_base_column": SCREENED_BASE_COLUMN,
+        "base_area_basis": "v2_screen_core30_scanfi_block_area",
         "slope_threshold_pct": SLOPE_THRESHOLD_PCT,
         "weight_source": (
             "tenure_2016_ecoprovince_managed_share+slope_gt30_ecoprovince_overlay"
         ),
     },
+    {
+        "screen_case": PERMANENT_EXCLUSION_CASE,
+        "label": (
+            "permanent exclusions only: the block frame's own SCANFI treed area "
+            "(land-cover classes 5/6/7) times the managed share (2016 tenure "
+            "union minus CPCAD); no age, height, biomass, closure, burn, road "
+            "distance or slope screen, and no netdown of any kind"
+        ),
+        "v2_screen_case": None,
+        "cells_base_column": FRAME_TREED_BASE_COLUMN,
+        "base_area_basis": "block_frame_scanfi_treed_area",
+        "slope_threshold_pct": None,
+        "weight_source": "tenure_2016_ecoprovince_managed_share",
+    },
 )
-CASE_ORDER = {definition["screen_case"]: index for index, definition in enumerate(SCREEN_CASES)}
+CASE_ORDER = {
+    definition["screen_case"]: index for index, definition in enumerate(LAND_BASE_CASES)
+}
 
 STATUS_TENURE_COVERED = "tenure_covered"
 STATUS_TENURE_ZERO_SHARE = "tenure_zero_share"
@@ -146,6 +182,7 @@ CELL_ARTIFACT_COLUMNS: tuple[str, ...] = (
     "province",
     "ecoprovince",
     "screen_case",
+    "base_area_basis",
     "frame_area_ha",
     "screened_merchantable_ha",
     "managed_share",
@@ -254,6 +291,78 @@ GAPS: tuple[dict[str, str], ...] = (
             "is not re-intersected with the age, burn, road, or slope rasters."
         ),
         "effect": "Spatial tenure pattern inside an ecoprovince is not represented.",
+    },
+    {
+        "gap_id": "no_ownership_layer_private_land_is_tenure_derived",
+        "scope": "all",
+        "status": "open",
+        "detail": (
+            "There is no ownership or private-land layer anywhere in the "
+            "repository. Private land falls out of the land base only as a side "
+            "effect of the 2016 tenure union, so the private-land exclusion is "
+            "tenure-derived and not ownership-derived. ca_t12_forown_area_en.csv "
+            "(forest area by ownership, the only NFI route to an ownership "
+            "screen) is not downloaded."
+        ),
+        "effect": (
+            "The permanent-exclusion land base cannot state how much private "
+            "forest it removes; it states only that non-tenured land is removed."
+        ),
+    },
+    {
+        "gap_id": "tenure_2016_vintage_and_fragmentary_coverage",
+        "scope": "all",
+        "status": "open",
+        "detail": (
+            "The tenure compilation is GFW Canada Forest Tenures 2016 with "
+            "licence recorded as unknown_public. NL (4.7 % of SCANFI forest) and "
+            "NT (1.9 %) coverage is fragmentary, so their proxies are lower "
+            "bounds; BC volume-based tenures cover almost the whole province, so "
+            "the BC proxy is an upper bound."
+        ),
+        "effect": (
+            "The permanent-exclusion land base inherits the 2016 vintage and the "
+            "per-jurisdiction direction of the tenure compilation."
+        ),
+    },
+    {
+        "gap_id": "cpcad_exclusion_is_conservative",
+        "scope": "all",
+        "status": "documented",
+        "detail": (
+            "Every CPCAD polygon is excluded, including IUCN category VI areas "
+            "that may permit forestry."
+        ),
+        "effect": "The protected-area exclusion is conservative by construction.",
+    },
+    {
+        "gap_id": "access_is_unpriced",
+        "scope": "all",
+        "status": "open",
+        "detail": (
+            "No road construction, road maintenance or haul economics exist "
+            "anywhere in the WS4 scheduler, and none is built here."
+        ),
+        "effect": (
+            "Every supply figure computed on this land base is an upper bound "
+            "until road economics are wired into the scheduler."
+        ),
+    },
+    {
+        "gap_id": "frame_treed_area_excludes_age_nodata_pixels",
+        "scope": "all",
+        "status": "documented",
+        "detail": (
+            "The permanent-exclusion case applies the managed share to the block "
+            "frame's own SCANFI treed area, which is the WS4 estate cell area and "
+            "therefore excludes treed pixels whose SCANFI median age is "
+            "non-positive and blocks outside the WS4 node grid."
+        ),
+        "effect": (
+            "The per-block permanent-exclusion total is below the published "
+            "managed-landbase proxy; the difference is decomposed exactly and "
+            "never netted down further."
+        ),
     },
 )
 
@@ -442,6 +551,16 @@ def screened_core30_block_ha(
     return (age30 - burn30) * (road_distance_m <= ROAD_MAX_M)
 
 
+def treed_block_ha(counts: np.ndarray) -> np.ndarray:
+    """Return the SCANFI treed area of every 990 m block in hectares.
+
+    This is the ``treed`` case of the v2 strip worker — land-cover classes 5/6/7
+    with no screen of any kind — so a province sum reproduces the published v2
+    national treed area.
+    """
+    return counts[v2.V2_CASE_INDEX["treed"]].astype(np.float64) * v1.PIXEL_HA
+
+
 def build_key_tables(
     unit_frame: pd.DataFrame,
     slope_shares: pd.DataFrame,
@@ -592,10 +711,11 @@ def resolve_weights(
 
 
 def build_cell_artifact(cells: pd.DataFrame) -> pd.DataFrame:
-    """Emit the long per-cell eligible-area frame for both screen cases."""
+    """Emit the long per-cell eligible-area frame for every land-base case."""
     frames: list[pd.DataFrame] = []
-    for definition in SCREEN_CASES:
-        eligible = cells["screened_merchantable_ha"] * cells["managed_share"]
+    for definition in LAND_BASE_CASES:
+        base = cells[definition["cells_base_column"]]
+        eligible = base * cells["managed_share"]
         slope_share = cells["slope_share_gt30"]
         if definition["slope_threshold_pct"] is not None:
             eligible = eligible * (1.0 - slope_share)
@@ -619,10 +739,9 @@ def build_cell_artifact(cells: pd.DataFrame) -> pd.DataFrame:
                 "province": cells["province"].to_numpy(),
                 "ecoprovince": cells["ecoprovince"].to_numpy(),
                 "screen_case": definition["screen_case"],
+                "base_area_basis": definition["base_area_basis"],
                 "frame_area_ha": cells["area_ha"].to_numpy(dtype=np.float64),
-                "screened_merchantable_ha": cells["screened_merchantable_ha"].to_numpy(
-                    dtype=np.float64
-                ),
+                "screened_merchantable_ha": base.to_numpy(dtype=np.float64),
                 "managed_share": cells["managed_share"].to_numpy(dtype=np.float64),
                 "slope_share_gt30": slope_share.to_numpy(dtype=np.float64),
                 "eligible_area_ha": eligible.to_numpy(dtype=np.float64),
@@ -648,7 +767,7 @@ def build_cell_artifact(cells: pd.DataFrame) -> pd.DataFrame:
     artifact = pd.concat(frames, ignore_index=True)
     artifact["screen_case"] = pd.Categorical(
         artifact["screen_case"],
-        categories=[definition["screen_case"] for definition in SCREEN_CASES],
+        categories=[definition["screen_case"] for definition in LAND_BASE_CASES],
         ordered=True,
     )
     artifact["_order"] = artifact["screen_case"].map(CASE_ORDER)
@@ -667,7 +786,7 @@ def build_province_table(
 ) -> pd.DataFrame:
     """Roll the per-cell eligible area up to province with coverage and deltas."""
     rows: list[dict[str, Any]] = []
-    for definition in SCREEN_CASES:
+    for definition in LAND_BASE_CASES:
         case = definition["screen_case"]
         subset = artifact[artifact["screen_case"] == case]
         for province, group in subset.groupby("province", observed=True):
@@ -683,6 +802,7 @@ def build_province_table(
                     "province": province,
                     "screen_case": case,
                     "screen_label": definition["label"],
+                    "base_area_basis": definition["base_area_basis"],
                     "frame_gross_treed_ha": frame_area,
                     "screened_merchantable_ha": screened,
                     "eligible_area_ha": float(eligible.sum(min_count=1)),
@@ -724,10 +844,12 @@ def build_province_table(
                     "delta_vs_published_ha": delta,
                     "delta_cause_outside_block_frame_ha": parts["outside_block_frame_ha"],
                     "delta_cause_outside_ecoprovince_ha": parts["outside_ecoprovince_ha"],
+                    "delta_cause_base_area_basis_ha": parts["base_area_basis_ha"],
                     "delta_cause_residual_ha": (
                         delta
                         - parts["outside_block_frame_ha"]
                         - parts["outside_ecoprovince_ha"]
+                        - parts["base_area_basis_ha"]
                     ),
                     "legal_thlb": False,
                     "model_estimate": True,
@@ -830,7 +952,7 @@ def validate(
         "rows_per_case": {str(key): int(value) for key, value in per_case.items()},
     }
     checks["every_frame_cell_once_per_case"]["pass"] = bool(
-        (per_case == len(cells)).all() and len(per_case) == len(SCREEN_CASES)
+        (per_case == len(cells)).all() and len(per_case) == len(LAND_BASE_CASES)
     )
 
     screened_le_frame = bool(
@@ -855,6 +977,40 @@ def validate(
             (artifact.loc[defined, "eligible_area_ha"] >= 0).all()
             and (artifact["screened_merchantable_ha"] >= 0).all()
         )
+    }
+
+    permanent = artifact[artifact["screen_case"] == PERMANENT_EXCLUSION_CASE]
+    permanent_defined = permanent["eligible_area_ha"].notna()
+    recomputed = (
+        permanent.loc[permanent_defined, "frame_area_ha"]
+        * permanent.loc[permanent_defined, "managed_share"]
+    )
+    recompute_gap = float(
+        (
+            permanent.loc[permanent_defined, "eligible_area_ha"] - recomputed
+        ).abs().max()
+    )
+    checks["permanent_exclusions_applies_no_screen_beyond_the_managed_share"] = {
+        "rows": int(permanent_defined.sum()),
+        "max_abs_gap_ha": recompute_gap,
+        "pass": recompute_gap <= 1e-9,
+    }
+    checks["permanent_exclusions_eligible_le_frame_area"] = {
+        "rows_over_frame_area": int(
+            (
+                permanent.loc[permanent_defined, "eligible_area_ha"]
+                > permanent.loc[permanent_defined, "frame_area_ha"] + 1e-9
+            ).sum()
+        ),
+        "pass": bool(
+            (
+                permanent.loc[permanent_defined, "eligible_area_ha"]
+                <= permanent.loc[permanent_defined, "frame_area_ha"] + 1e-9
+            ).all()
+        ),
+    }
+    checks["permanent_exclusions_carries_no_slope_share"] = {
+        "pass": bool(permanent["slope_share_gt30"].isna().all()),
     }
 
     blank_status = artifact["coverage_status"].isin(
@@ -976,7 +1132,7 @@ def render_report(
     checks: dict[str, Any],
 ) -> str:
     lines: list[str] = []
-    lines.append("# National block-frame land-base filter (P10.2)")
+    lines.append("# National block-frame land base (P10.2)")
     lines.append("")
     lines.append(
         f"Generated {summary['generated_at_utc']} by `{summary['command']}` "
@@ -995,20 +1151,39 @@ def render_report(
     lines.append(
         "The v2/v3 operable screens reduce every 990 m block to a "
         "province/ecoprovince aggregate and discard the block. This build runs "
-        "the same screens with the same raster work, keeps the block, and joins "
-        "it to `national_block_frame_v1`."
+        "the same raster work, keeps the block, and joins the result to "
+        "`national_block_frame_v1`. The land base of record is "
+        f"`{PERMANENT_EXCLUSION_CASE}`; the two screen cases are kept as "
+        "labelled alternatives and are not deleted."
     )
     lines.append("")
-    lines.append("| screen case | role | slope screen |")
-    lines.append("| --- | --- | --- |")
-    for definition in SCREEN_CASES:
-        role = "default" if definition["screen_case"] == DEFAULT_CASE else "alternative"
+    lines.append("| case | role | base area | slope screen |")
+    lines.append("| --- | --- | --- | --- |")
+    for definition in LAND_BASE_CASES:
+        role = {
+            PERMANENT_EXCLUSION_CASE: "land base of record",
+            DEFAULT_CASE: "alternative",
+            ALTERNATIVE_CASE: "alternative",
+        }[definition["screen_case"]]
         slope = (
             "none"
             if definition["slope_threshold_pct"] is None
             else f"> {definition['slope_threshold_pct']:.0f} % removed"
         )
-        lines.append(f"| `{definition['screen_case']}` | {role} | {slope} |")
+        lines.append(
+            f"| `{definition['screen_case']}` | {role} | "
+            f"`{definition['base_area_basis']}` | {slope} |"
+        )
+    lines.append("")
+    lines.append(
+        "`permanent_exclusions` applies **only permanent exclusions**: the block "
+        "frame's own SCANFI treed area (land-cover classes 5/6/7) times the "
+        "managed share, which is the existing `build_managed_landbase` "
+        "construction — 2016 tenure union minus CPCAD — expressed per province "
+        "and ecoprovince. Age, height, biomass, crown closure, 2020 burn status, "
+        "road distance and slope are **not** applied and are not part of the "
+        "land base. No netdown is invented."
+    )
     lines.append("")
     lines.append("## 2. National totals")
     lines.append("")
@@ -1019,13 +1194,15 @@ def render_report(
     lines.append("")
     lines.append("## 3. Per-province eligible area and coverage")
     lines.append("")
-    for definition in SCREEN_CASES:
+    for definition in LAND_BASE_CASES:
         case = definition["screen_case"]
         subset = province_table[province_table["screen_case"] == case]
-        lines.append(f"### 3.{SCREEN_CASES.index(definition) + 1} `{case}`")
+        lines.append(f"### 3.{LAND_BASE_CASES.index(definition) + 1} `{case}`")
+        lines.append("")
+        lines.append(f"Base area: `{definition['base_area_basis']}`.")
         lines.append("")
         lines.append(
-            "| province | frame treed ha | screened ha | eligible ha | coverage | "
+            "| province | frame treed ha | base area ha | eligible ha | coverage | "
             "no-tenure ha | outside-ecoprovince ha | zero-share ha |"
         )
         lines.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
@@ -1039,27 +1216,35 @@ def render_report(
                 f"{row.tenure_zero_share_area_ha:,.2f} |"
             )
         lines.append("")
-    lines.append("## 4. Deltas against the published v2/v3 province tables")
+    lines.append("## 4. Deltas against the published province tables")
     lines.append("")
     lines.append(
         "| province | case | published ha | eligible ha | delta ha | "
-        "outside block frame ha | outside ecoprovince ha | residual ha |"
+        "outside block frame ha | outside ecoprovince ha | base-area basis ha | "
+        "residual ha |"
     )
-    lines.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
+    lines.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
     for row in province_table.itertuples():
         lines.append(
             f"| {row.province} | {row.screen_case} | {row.published_area_ha:,.2f} | "
             f"{row.eligible_area_ha:,.2f} | {row.delta_vs_published_ha:,.2f} | "
             f"{row.delta_cause_outside_block_frame_ha:,.2f} | "
             f"{row.delta_cause_outside_ecoprovince_ha:,.2f} | "
+            f"{row.delta_cause_base_area_basis_ha:,.2f} | "
             f"{row.delta_cause_residual_ha:,.6f} |"
         )
     lines.append("")
     lines.append(
-        "The two delta causes are exact decompositions, not estimates: the "
+        "The published figure of `v2_core30` and `v3_core30` is the published "
+        "v2/v3 province table; the published figure of "
+        f"`{PERMANENT_EXCLUSION_CASE}` is the published managed-landbase proxy "
+        "(`managed_landbase_province_summary.csv`, tenure union minus CPCAD). "
+        "The three delta causes are exact decompositions, not estimates: the "
         "published figure sums every block on the screen grid, this build sums "
-        "only blocks that exist in the block frame and only cells whose frame "
-        "ecoprovince is assigned. The residual is floating-point summation order."
+        "only blocks that exist in the block frame, only cells whose frame "
+        "ecoprovince is assigned, and — for the permanent-exclusion case — the "
+        "block frame's own treed area instead of the screen grid's. The "
+        "residual is floating-point summation order."
     )
     lines.append("")
     lines.append("## 5. Validation")
@@ -1132,6 +1317,7 @@ def write_outputs(
         "git_commit": summary["git_commit"],
         "evidence_label": EVIDENCE_LABEL,
         "legal_thlb": False,
+        "land_base_case": PERMANENT_EXCLUSION_CASE,
         "default_screen_case": DEFAULT_CASE,
         "validation": summary["validation"],
         "outputs": [
@@ -1242,6 +1428,7 @@ def main() -> int:
     )
 
     screened_ha = screened_core30_block_ha(counts, road_distance_m)
+    treed_ha = treed_block_ha(counts)
     cells = load_frame_cells(args.frame_dir / "cells.parquet")
     cells = attach_block_screen(cells, screened_ha, grid)
     print(f"joined {len(cells):,} frame cells", flush=True)
@@ -1269,6 +1456,9 @@ def main() -> int:
             encoding="utf-8"
         )
     )
+    published_managed_province = pd.read_csv(
+        args.managed_dir / "managed_landbase_province_summary.csv"
+    ).set_index("province")["managed_proxy_ha"]
     published = {
         ALTERNATIVE_CASE: published_v2_province[
             published_v2_province["screen_case"] == "screen_core30"
@@ -1277,11 +1467,12 @@ def main() -> int:
             (published_v3_province["v2_case"] == "core30")
             & (published_v3_province["slope_case"] == "gt30")
         ].set_index("province")["remaining_operable_ha"],
+        PERMANENT_EXCLUSION_CASE: published_managed_province,
     }
 
     decomposition = build_decomposition(
         cells,
-        screened_ha,
+        {SCREENED_BASE_COLUMN: screened_ha, FRAME_TREED_BASE_COLUMN: treed_ha},
         attribution,
         share_flat,
         slope_flat,
@@ -1343,13 +1534,21 @@ def main() -> int:
 
 def build_decomposition(
     cells: pd.DataFrame,
-    screened_ha: np.ndarray,
+    block_base_ha: dict[str, np.ndarray],
     attribution: dict[str, Any],
     share_flat: np.ndarray,
     slope_flat: np.ndarray,
     grid: dict[str, Any],
 ) -> dict[str, dict[str, dict[str, float]]]:
-    """Decompose the published-minus-eligible delta into its two exact causes."""
+    """Decompose the published-minus-eligible delta into its exact causes.
+
+    ``block_base_ha`` maps a land-base case's ``cells_base_column`` to the
+    per-block base area on the screen grid.  The published figure sums every
+    block on the screen grid; the emitted eligible area sums only the block-frame
+    cells, only the cells whose frame ecoprovince is assigned, and — for the
+    ``permanent_exclusions`` case — the frame's own treed area rather than the
+    screen grid's.  Each of those is one named cause, and they are exact.
+    """
     province_ids = attribution["province_ids"]
     ecoprovince_ids = attribution["ecoprovince_ids"]
     province_names = attribution["province_names"]
@@ -1367,32 +1566,52 @@ def build_decomposition(
 
     block_share = share_flat[key]
     block_slope = slope_flat[key]
-    # A block with no screened area contributes nothing whatever its share, so
-    # the empty blocks must not poison a province sum with 0 x NaN.  A block
-    # that does carry screened area keeps its NaN share, which is how an
-    # uncovered jurisdiction stays blank instead of becoming a silent zero.
-    weight_share = np.where(screened_ha > 0, block_share, 0.0)
-    weight_slope = np.where(screened_ha > 0, block_slope, 0.0)
 
     decomposition: dict[str, dict[str, dict[str, float]]] = {}
-    for definition in SCREEN_CASES:
+    for definition in LAND_BASE_CASES:
         case = definition["screen_case"]
-        weight = screened_ha * weight_share
-        if definition["slope_threshold_pct"] is not None:
-            weight = weight * (1.0 - weight_slope)
+        base_column = definition["cells_base_column"]
+        base_ha = block_base_ha[base_column]
+        # A block with no base area contributes nothing whatever its share, so
+        # the empty blocks must not poison a province sum with 0 x NaN.  A block
+        # that does carry base area keeps its NaN share, which is how an
+        # uncovered jurisdiction stays blank instead of becoming a silent zero.
+        weight_share = np.where(base_ha > 0, block_share, 0.0)
+        weight_slope = np.where(base_ha > 0, block_slope, 0.0)
+        slope_factor = (
+            1.0 - weight_slope
+            if definition["slope_threshold_pct"] is not None
+            else np.ones_like(weight_share)
+        )
+        weight = base_ha * weight_share * slope_factor
+
+        # The emitted eligible area of an assigned cell is the frame's own base
+        # area, which differs from the screen grid's block area only when the
+        # case reads the frame treed area instead of the screen block area.
+        # Both sides are summed the same way, so an uncovered jurisdiction is
+        # blank on every cause instead of being blank on some of them.
+        cell_base_ha = cells[base_column].to_numpy(dtype=np.float64)
+        cell_weight = np.zeros(grid["shape"], dtype=np.float64)
+        cell_weight[rows, cols] = np.where(
+            cells["outside_ecoprovince"].to_numpy(),
+            0.0,
+            cell_base_ha * weight_share[rows, cols] * slope_factor[rows, cols],
+        )
 
         full = province_totals(province_ids, weight, province_names)
         in_frame = province_totals(province_ids, weight * frame_mask, province_names)
         in_assigned = province_totals(
             province_ids, weight * assigned_mask, province_names
         )
+        on_frame_base = province_totals(province_ids, cell_weight, province_names)
         screened_outside = province_totals(
-            province_ids, screened_ha * (~frame_mask), province_names
+            province_ids, base_ha * (~frame_mask), province_names
         )
         decomposition[case] = {
             province: {
                 "outside_block_frame_ha": full[province] - in_frame[province],
                 "outside_ecoprovince_ha": in_frame[province] - in_assigned[province],
+                "base_area_basis_ha": in_assigned[province] - on_frame_base[province],
                 "screened_outside_frame_ha": screened_outside[province],
             }
             for province in province_names.values()
@@ -1427,7 +1646,7 @@ def build_summary(
             ].sum()
         ),
     }
-    for definition in SCREEN_CASES:
+    for definition in LAND_BASE_CASES:
         case = definition["screen_case"]
         subset = artifact[artifact["screen_case"] == case]
         national[f"eligible_{case}_ha"] = float(
@@ -1444,6 +1663,7 @@ def build_summary(
         "command": " ".join(sys.argv),
         "default_screen_case": DEFAULT_CASE,
         "alternative_screen_case": ALTERNATIVE_CASE,
+        "land_base_case": PERMANENT_EXCLUSION_CASE,
         "grid": {
             "block_rows": grid["block_rows"],
             "block_cols": grid["block_cols"],
@@ -1451,7 +1671,7 @@ def build_summary(
             "pixel_ha": v1.PIXEL_HA,
             "block_transform": str(grid["block_transform"]),
         },
-        "screen_cases": [dict(definition) for definition in SCREEN_CASES],
+        "screen_cases": [dict(definition) for definition in LAND_BASE_CASES],
         "national": national,
         "coverage": {
             "no_tenure_coverage_provinces": sorted(
@@ -1478,6 +1698,16 @@ def build_summary(
             (
                 "The slope adjustment is the published 960 m ecoprovince overlay, "
                 "not a per-block slope classification."
+            ),
+            (
+                "The private-land exclusion is tenure-derived, not "
+                "ownership-derived: no ownership or private-land layer exists "
+                "anywhere in the repository."
+            ),
+            (
+                "Access is unpriced: no road construction, maintenance or haul "
+                "economics exist in the scheduler, so every supply figure "
+                "computed on this land base is an upper bound."
             ),
             "No supply total, no AAC, no annualization, and no national claim.",
         ],

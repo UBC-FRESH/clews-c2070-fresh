@@ -49,6 +49,10 @@ NFI_AREA_RELATIVE = "raw/nfi/standard_reports/t1/ca_t4_for_area_en.csv"
 BC_AAC_RELATIVE = "derived/national/clews/audit/bc_aac_trajectory_2011_2028.csv"
 SCREEN_RELATIVE = "../notes/reports/p10.2-block-landbase-by-province.csv"
 
+# The two land-base cases read from the published per-province land-base table.
+SCREEN_CASE = "v3_core30"
+PERMANENT_EXCLUSION_CASE = "permanent_exclusions"
+
 FSD_AREA_COLUMN = "Area (hectares)"
 FSD_VOLUME_COLUMN = "Volume (cubic metres)"
 FSD_URL = (
@@ -66,6 +70,16 @@ HEADLINE_YEAR = 2024
 # around the national value.  It is a reporting rule only: it flags, it never
 # excludes, and it changes no number.
 ANOMALY_BAND: tuple[float, float] = (0.5, 2.0)
+
+# The band an implied rotation must fall inside to be called plausible.  It is
+# the WS4 scheduler's own rotation window, which is also the published curve
+# axis: no block of the estate has a raw MAI peak below 40 years (the lowest is
+# 46) and the scheduler caps rotation at the 200-year end of the published
+# curve.  A land base whose implied rotation is below the band would be
+# harvested faster than any block in the estate grows; above the band it would
+# not be a working forest at all.  The band flags, it never excludes, and it
+# changes no number.
+PLAUSIBLE_ROTATION_BAND: tuple[float, float] = (40.0, 200.0)
 
 JURISDICTION_CODES: dict[str, str] = {
     "Alberta": "AB",
@@ -261,10 +275,12 @@ def load_bc_aac(data_root: Path) -> dict[int, float]:
     return totals
 
 
-def load_screen_eligible_area(report_dir: Path) -> dict[str, float | None]:
-    """Load the published per-province ``v3_core30`` eligible area.
+def load_screen_eligible_area(
+    report_dir: Path, screen_case: str = SCREEN_CASE
+) -> dict[str, float | None]:
+    """Load the published per-province eligible area of one land-base case.
 
-    A province the screen reports as blank keeps a ``None`` so the report can
+    A province the land base reports as blank keeps a ``None`` so the report can
     name it; a blank is never turned into zero.
     """
     path = report_dir / "p10.2-block-landbase-by-province.csv"
@@ -273,13 +289,25 @@ def load_screen_eligible_area(report_dir: Path) -> dict[str, float | None]:
     eligible: dict[str, float | None] = {}
     with path.open(newline="", encoding="utf-8") as handle:
         for row in csv.DictReader(handle):
-            if row["screen_case"] != "v3_core30":
+            if row["screen_case"] != screen_case:
                 continue
             raw = row["eligible_area_ha"].strip()
             eligible[row["province"]] = None if raw in ("", "blank") else float(raw)
     if not eligible:
-        raise LandbaseProxyError(f"{path}: no v3_core30 eligible rows")
+        raise LandbaseProxyError(f"{path}: no {screen_case} eligible rows")
     return eligible
+
+
+def rotation_flag(implied_rotation_years: float | None) -> str:
+    """Return the reporting flag of one jurisdiction's implied rotation."""
+    if implied_rotation_years is None:
+        return "not_computable"
+    low, high = PLAUSIBLE_ROTATION_BAND
+    if implied_rotation_years < low:
+        return "below_plausible_band"
+    if implied_rotation_years > high:
+        return "above_plausible_band"
+    return "within_plausible_band"
 
 
 def implied_land_base(area_ha: float, rotation_years: float) -> float:
@@ -711,6 +739,96 @@ def render_report(payload: Mapping[str, Any]) -> str:
     lines.extend(
         [
             "",
+            "### 8.2 Per-jurisdiction implied rotation of the `permanent_exclusions` land base",
+            "",
+            "The land base of record (maintainer decision of 2026-12-12, issue #45)",
+            "applies **only permanent exclusions**: forested (SCANFI treed, land-cover",
+            "classes 5/6/7) minus CPCAD protected areas minus private and non-tenured",
+            "land. No age, height, biomass, crown closure, burn, road distance or",
+            "slope screen is applied to it, and access is left unpriced.",
+            "",
+            (
+                f"**Plausible band: {PLAUSIBLE_ROTATION_BAND[0]:.0f}-"
+                f"{PLAUSIBLE_ROTATION_BAND[1]:.0f} years.** It is the WS4 "
+                "scheduler's own"
+            ),
+            "rotation window and the published curve axis: no block of the estate has",
+            "a raw MAI peak below 40 years (the lowest is 46) and the scheduler caps",
+            "rotation at the 200-year end of the published 1-200 curve. A land base",
+            "whose implied rotation is below the band would be harvested faster than",
+            "any block in the estate grows; above the band it would not be a working",
+            "forest. The band flags, it never excludes, and it changes no number.",
+            "",
+            "**No rotation is adopted.** The implied rotation is a sensitivity",
+            "diagnostic on the land base and the published harvest area; the report",
+            "presents a range across rotations and adopts none of them.",
+            "",
+            "| jurisdiction | eligible area (ha) | harvest area (ha) | implied rotation (years) | flag |",
+            "| --- | ---: | ---: | ---: | --- |",
+        ]
+    )
+    for row in payload["permanent_exclusion_by_jurisdiction"]:
+        lines.append(
+            f"| {row['code']} | {_fmt(row['eligible_area_ha'], 2)} | "
+            f"{_fmt(row['harvest_area_ha'], 0)} | "
+            f"{_fmt(row['implied_rotation_years'], 2)} | `{row['rotation_flag']}` |"
+        )
+    flagged = [
+        row
+        for row in payload["permanent_exclusion_by_jurisdiction"]
+        if row["rotation_flag"]
+        in ("below_plausible_band", "above_plausible_band", "not_computable")
+    ]
+    lines.extend(
+        [
+            "",
+            "Flagged jurisdictions:",
+            "",
+        ]
+    )
+    for row in flagged:
+        if row["implied_rotation_years"] is None:
+            reason = (
+                "no accepted 2016 tenure source, so the eligible area is blank"
+                if row["eligible_area_ha"] is None
+                else f"no FSD harvest-area row for {year}"
+            )
+            lines.append(
+                f"- **{row['code']}** — implied rotation not computable "
+                f"(`not_computable`): {reason}."
+            )
+            continue
+        lines.append(
+            f"- **{row['code']}** — implied rotation "
+            f"{_fmt(row['implied_rotation_years'], 2)} years "
+            f"(`{row['rotation_flag']}`)."
+        )
+    if not flagged:
+        lines.append("- none")
+    lines.extend(
+        [
+            "",
+            "A jurisdiction with no accepted 2016 tenure source (NU, PE) carries a",
+            "blank eligible area, so its implied rotation is not computable and is",
+            "never zero-filled. Nunavut also has no FSD row for the headline year.",
+            "",
+            "### 8.3 The private-land exclusion is tenure-derived, not ownership-derived",
+            "",
+            "**There is no ownership or private-land layer anywhere in the",
+            "repository.** Private land falls out of the land base only as a side",
+            "effect of the 2016 tenure union, so the exclusion is tenure-derived and",
+            "not ownership-derived. `ca_t12_forown_area_en.csv` — the only NFI route",
+            "to an ownership screen — is **not downloaded**. The 2016 tenure",
+            "compilation carries licence `unknown_public`; NL (4.7 % of SCANFI forest)",
+            "and NT (1.9 %) coverage is fragmentary and BC is an upper bound. The",
+            "CPCAD exclusion is conservative because it removes IUCN VI areas that may",
+            "permit forestry.",
+            "",
+        ]
+    )
+    lines.extend(
+        [
+            "",
             "## 9. Product mix cannot be converted to area",
             "",
             "NFD Table 5.1 publishes net merchantable volume of roundwood harvested by",
@@ -887,11 +1005,42 @@ def build_payload(data_root: Path, report_dir: Path) -> dict[str, Any]:
         }
     )
 
+    permanent_eligible = load_screen_eligible_area(
+        report_dir, PERMANENT_EXCLUSION_CASE
+    )
+    permanent_by_jurisdiction: list[dict[str, Any]] = []
+    for code, eligible in sorted(permanent_eligible.items()):
+        jurisdiction = next(
+            (name for name, value in JURISDICTION_CODES.items() if value == code), None
+        )
+        area = None if jurisdiction is None else series.area(year, jurisdiction)
+        implied = None if not area or eligible is None else eligible / area
+        permanent_by_jurisdiction.append(
+            {
+                "code": code,
+                "eligible_area_ha": eligible,
+                "harvest_area_ha": area,
+                "implied_rotation_years": implied,
+                "rotation_flag": rotation_flag(implied),
+            }
+        )
+    permanent_national_ha = sum(
+        value for value in permanent_eligible.values() if value is not None
+    )
+    permanent_covered = sorted(
+        code for code, value in permanent_eligible.items() if value is not None
+    )
+
     comparison = [
         {
             "label": "screen `v3_core30` eligible area",
             "area_ha": SCREEN_V3_CORE30_ELIGIBLE_HA,
             "implied_rotation_years": SCREEN_V3_CORE30_ELIGIBLE_HA / national_area,
+        },
+        {
+            "label": "`permanent_exclusions` eligible area",
+            "area_ha": permanent_national_ha,
+            "implied_rotation_years": permanent_national_ha / national_area,
         },
         {
             "label": "block-frame gross treed area",
@@ -926,7 +1075,7 @@ def build_payload(data_root: Path, report_dir: Path) -> dict[str, Any]:
             }
         )
 
-    screen_eligible = load_screen_eligible_area(report_dir)
+    screen_eligible = load_screen_eligible_area(report_dir, SCREEN_CASE)
     screen_by_jurisdiction: list[dict[str, Any]] = []
     for code, eligible in sorted(screen_eligible.items()):
         jurisdiction = next(
@@ -943,6 +1092,7 @@ def build_payload(data_root: Path, report_dir: Path) -> dict[str, Any]:
                 ),
             }
         )
+
 
     ownership_area = [
         {
@@ -975,6 +1125,14 @@ def build_payload(data_root: Path, report_dir: Path) -> dict[str, Any]:
         "comparison": comparison,
         "screen_implied_rotation_years": SCREEN_V3_CORE30_ELIGIBLE_HA / national_area,
         "screen_by_jurisdiction": screen_by_jurisdiction,
+        "permanent_exclusion_case": PERMANENT_EXCLUSION_CASE,
+        "permanent_exclusion_national_ha": permanent_national_ha,
+        "permanent_exclusion_covered_jurisdictions": permanent_covered,
+        "permanent_exclusion_implied_rotation_years": (
+            permanent_national_ha / national_area
+        ),
+        "plausible_rotation_band": list(PLAUSIBLE_ROTATION_BAND),
+        "permanent_exclusion_by_jurisdiction": permanent_by_jurisdiction,
         "product_volume_2019_m3": NFD_PRODUCT_VOLUME_2019_M3,
         "product_volume_2019_total_m3": sum(NFD_PRODUCT_VOLUME_2019_M3.values()),
         "ownership_area": ownership_area,

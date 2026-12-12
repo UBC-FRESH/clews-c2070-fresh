@@ -60,6 +60,7 @@ from workflows.national.rsyc_block_estate.inputs import (
 )
 from workflows.national.rsyc_block_estate.reconcile import composite_key, reconcile
 from workflows.national.rsyc_block_estate.species import build_species_plan
+from workflows.national.rsyc_block_estate.tile_group import tile_group_composition
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_DATA_ROOT = REPO_ROOT / "data"
@@ -77,7 +78,14 @@ ARTIFACT = "p10_block_estate_annualization"
 ARTIFACT_VERSION = "1.0.0"
 DEFAULT_SCREEN_CASE = "v3_core30"
 ALTERNATIVE_SCREEN_CASE = "v2_core30"
-SCREEN_CASES: tuple[str, ...] = (DEFAULT_SCREEN_CASE, ALTERNATIVE_SCREEN_CASE)
+# The land base of record (maintainer decision of 2026-12-12, issue #45):
+# permanent exclusions only, no current-condition and no economic attribute.
+PERMANENT_EXCLUSION_SCREEN_CASE = "permanent_exclusions"
+SCREEN_CASES: tuple[str, ...] = (
+    PERMANENT_EXCLUSION_SCREEN_CASE,
+    DEFAULT_SCREEN_CASE,
+    ALTERNATIVE_SCREEN_CASE,
+)
 
 # The nominal control total of every level; the exact total is read from the
 # frozen allocation file and must agree with the nominal value.
@@ -107,9 +115,17 @@ CAVEATS: tuple[str, ...] = (
         "determination, an investment case, or a national supply claim."
     ),
     (
-        "The land base is the per-block screening proxy of "
+        "The land base is the per-block land base of "
         "national_block_landbase_v1, not a legal THLB: legal_thlb is false on "
-        "every row and no jurisdiction without an open source is estimated."
+        "every row and no jurisdiction without an open source is estimated. "
+        "The `permanent_exclusions` case applies only permanent exclusions; "
+        "the two `core30` cases are current-condition screens kept as "
+        "labelled alternatives."
+    ),
+    (
+        "Access is unpriced: no road construction, road maintenance or haul "
+        "economics exist anywhere in the WS4 scheduler, so every supply figure "
+        "on the `permanent_exclusions` land base is an **upper bound**."
     ),
     (
         "The harvest unit is a whole block and the harvested area of a block is "
@@ -175,6 +191,7 @@ class AssembledEstate:
     coverage: dict[str, Any]
     reconstruction: dict[str, Any]
     axis_interaction: dict[str, Any]
+    composition_area_by_source: dict[str, float]
 
 
 @dataclass(frozen=True)
@@ -419,13 +436,21 @@ def assemble_estate(
     data_root: Path,
     screen_case: str,
     estate_dir: Path,
+    tile_group_fallback: bool = True,
 ) -> AssembledEstate:
-    """Build the eligible P10 estate, its composed curves and its rotations."""
+    """Build the eligible P10 estate, its composed curves and its rotations.
+
+    ``tile_group_fallback`` is the maintainer decision of 2026-12-09 (issue #44):
+    a composition key whose published model sits above the ecodistrict level
+    takes the tile's broader species-group curve.  It is applied here exactly as
+    the estate build applies it, so the annualization and the published estate
+    cannot drift apart.
+    """
     block_frame = data_root / BLOCK_FRAME_DIR
     cells = load_block_frame_cells(block_frame / "cells.parquet")
     blocks = load_block_frame_blocks(block_frame / "blocks.parquet")
     control = load_control_curves(data_root / TILE_FRONT_END_DIR / "curves.json")
-    composition = load_composition_curves(
+    published_composition = load_composition_curves(
         data_root / ECODISTRICT_FRONT_END_DIR / "curves.json"
     )
     metadata = load_composition_metadata(
@@ -436,11 +461,17 @@ def assemble_estate(
     )
     raw_control = raw_control_matrix(library, control)
     plan = build_species_plan(metadata)
-    # The annualization reproduces the published `national_rsyc_block_estate_v2`
-    # estate, so it keeps the published composition and does not apply the
-    # tile-group substitution; re-running it under the new composition is a
-    # maintainer decision and is not done here.
-    contribution_set = build_contributions(cells, plan, composition, control)
+    tile_group = (
+        tile_group_composition(
+            published_composition, control, raw_control, cells.tiles, cells.provinces
+        )
+        if tile_group_fallback
+        else None
+    )
+    composition = published_composition if tile_group is None else tile_group.curves
+    contribution_set = build_contributions(
+        cells, plan, composition, control, tile_group=tile_group
+    )
     reconciliation = reconcile(
         contribution_set,
         cells,
@@ -638,6 +669,21 @@ def assemble_estate(
         blank_cell_exclusion=harvest_unit.exclusion,
     )
     landbase_weight_source = str(case_rows["weight_source"].mode().iloc[0])
+    composition_area_by_source = {
+        source: float(
+            sum(
+                contribution.total_area_ha
+                for contribution in contribution_set.contributions
+                if contribution.composition_source == source
+            )
+        )
+        for source in sorted(
+            {
+                contribution.composition_source
+                for contribution in contribution_set.contributions
+            }
+        )
+    }
     return AssembledEstate(
         screen_case=screen_case,
         landbase_weight_source=landbase_weight_source,
@@ -649,6 +695,7 @@ def assemble_estate(
         coverage=coverage,
         reconstruction=reconstruction,
         axis_interaction=axis_interaction,
+        composition_area_by_source=composition_area_by_source,
     )
 
 
@@ -1389,6 +1436,71 @@ def render_report(summary: dict[str, Any]) -> str:
         "claim the two axes agree."
     )
     lines.append("")
+    lines.append(f"### 3.{len(summary['cases']) + 2} Composition, the land base of record, and unpriced access")
+    lines.append("")
+    lines.append(
+        "The yield layer applies the maintainer's tile-group substitution "
+        "(issue #44): a composition key whose published model sits above the "
+        "ecodistrict level takes the tile's broader species-group curve. It is "
+        "applied in the annualization exactly as in the estate build, so the "
+        "two cannot drift apart."
+    )
+    lines.append("")
+    lines.append("| screen case | tile-group fallback | composition area by source (ha) |")
+    lines.append("| --- | --- | --- |")
+    for case in summary["cases"]:
+        sources = ", ".join(
+            f"`{source}` {area:,.2f}"
+            for source, area in sorted(case["composition_area_by_source"].items())
+        )
+        lines.append(
+            f"| `{case['screen_case']}` | "
+            f"{'applied' if case['tile_group_fallback'] else 'not applied'} | "
+            f"{sources} |"
+        )
+    lines.append("")
+    lines.append(
+        f"The land base of record is `{PERMANENT_EXCLUSION_SCREEN_CASE}` "
+        "(maintainer decision of 2026-12-12, issue #45): permanent exclusions "
+        "only — forested minus CPCAD protected areas minus private and "
+        "non-tenured land. No age, height, biomass, closure, burn, road "
+        "distance or slope screen is applied to it. The two `core30` cases are "
+        "current-condition screens kept as labelled alternatives."
+    )
+    lines.append("")
+    lines.append(
+        "**The `permanent_exclusions` supply figure is an upper bound, because "
+        "access is unpriced.** No road construction, road maintenance or haul "
+        "economics exist anywhere in the WS4 scheduler, and none is built here. "
+        "The supply figures below are what the land base could deliver if every "
+        "eligible block were reachable at no cost, which is not the case."
+    )
+    lines.append("")
+    lines.append(
+        "**The rotation floor now binds.** Before the tile-group substitution "
+        "was applied, the raw MAI peak of every eligible block lay between 46 "
+        "and 164 years and the 40-year floor and the 200-year cap were both "
+        "applied zero times. With the substitution applied the raw peak range "
+        "widens and the floor is applied:"
+    )
+    lines.append("")
+    lines.append("| screen case | raw MAI peak range (years) | floor applied (blocks) | cap applied (blocks) |")
+    lines.append("| --- | --- | ---: | ---: |")
+    for case in summary["cases"]:
+        rotation = case["rotation"]
+        lines.append(
+            f"| `{case['screen_case']}` | "
+            f"{rotation['raw_min_years']}-{rotation['raw_max_years']} | "
+            f"{rotation['floor_applied_blocks']:,} | "
+            f"{rotation['cap_applied_blocks']:,} |"
+        )
+    lines.append("")
+    lines.append(
+        "The floor is the WS4 rule of record: rotation is the clipped raw peak, "
+        "it is never relaxed to meet a volume target, and every floored block is "
+        "flagged in the emitted ledger. Nothing was tuned to remove these blocks."
+    )
+    lines.append("")
     lines.append("## 4. Results")
     lines.append("")
     for index, level in enumerate(summary["levels"], start=1):
@@ -1586,13 +1698,22 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--screen-cases",
         nargs="+",
         choices=SCREEN_CASES,
-        default=[DEFAULT_SCREEN_CASE],
+        default=[PERMANENT_EXCLUSION_SCREEN_CASE, DEFAULT_SCREEN_CASE],
     )
     parser.add_argument(
         "--levels",
         nargs="+",
         choices=sorted(LEVEL_NOMINAL_M3),
         default=list(DEFAULT_LEVELS),
+    )
+    parser.add_argument(
+        "--no-tile-group-fallback",
+        action="store_true",
+        help=(
+            "keep the published composition ladder instead of substituting the "
+            "tile's broader species-group curve for a key resolved above the "
+            "ecodistrict level"
+        ),
     )
     parser.add_argument("--durable-report", type=Path, default=DEFAULT_DURABLE_REPORT)
     parser.add_argument("--no-durable-report", action="store_true")
@@ -1614,7 +1735,10 @@ def main(argv: list[str] | None = None) -> int:
 
     for screen_case in args.screen_cases:
         assembled = assemble_estate(
-            data_root=data_root, screen_case=screen_case, estate_dir=estate_dir
+            data_root=data_root,
+            screen_case=screen_case,
+            estate_dir=estate_dir,
+            tile_group_fallback=not args.no_tile_group_fallback,
         )
         print(
             f"screen case {screen_case}: {assembled.estate.n_blocks:,} eligible blocks, "
@@ -1628,6 +1752,8 @@ def main(argv: list[str] | None = None) -> int:
                 "screen_case": screen_case,
                 "coverage": assembled.coverage,
                 "reconstruction": assembled.reconstruction,
+                "composition_area_by_source": assembled.composition_area_by_source,
+                "tile_group_fallback": not args.no_tile_group_fallback,
                 "rotation": {
                     "raw_min_years": int(assembled.rotations["rotation_raw_years"].min()),
                     "raw_max_years": int(assembled.rotations["rotation_raw_years"].max()),
@@ -1811,9 +1937,18 @@ def main(argv: list[str] | None = None) -> int:
                 "maintainer decision."
             ),
             (
-                "ADR 0011 is proposed, not accepted: the screen case of record is "
-                f"`{DEFAULT_SCREEN_CASE}` and `{ALTERNATIVE_SCREEN_CASE}` is the "
-                "labelled alternative."
+                "ADR 0011 is proposed, not accepted. The land base of record is "
+                f"`{PERMANENT_EXCLUSION_SCREEN_CASE}` (maintainer decision of "
+                "2026-12-12: permanent exclusions only, no current-condition and "
+                "no economic attribute); the two screen cases are kept as "
+                "labelled alternatives."
+            ),
+            (
+                "Access is unpriced. No road construction, road maintenance or "
+                "haul economics exist anywhere in the WS4 scheduler, so every "
+                f"supply figure computed on `{PERMANENT_EXCLUSION_SCREEN_CASE}` "
+                "is an **upper bound** until those economics are wired into the "
+                "scheduler."
             ),
         ],
     }

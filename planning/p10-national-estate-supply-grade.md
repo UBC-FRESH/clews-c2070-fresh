@@ -6,7 +6,7 @@
 | Parent issue | #43 (open) |
 | Branch | `feature/p10-national-estate-supply-grade` |
 | Base | `feature/national-block-estate-v1` at `8cec5e1` |
-| Status | activated 2026-12-08; P10.1 implemented and re-run (exit criteria partly met — maintainer decision open); P10.2 **second half implemented 2026-12-08** (the annualization rule is implemented on the block frame and the estate is re-run under both backbone decisions at 100/119/150 Mm³/yr on both screen cases; both decision records remain **proposed**); P10.2 **13-jurisdiction THLB/operability source inventory written 2026-12-08** (`metadata/source-reviews/thlb-operability-13-jurisdictions.md`; `usable_open` = **0** jurisdictions, so under open-data-only no legal THLB is usable anywhere), with the evidence and a BC `misc.thlb.tif` provenance governance finding recorded in `notes/adr/0011-p10-g2-land-base.md` — **not closed**; a **code review of P10.1/P10.2 was fixed and re-run 2026-12-08** (§2.3): evidence labels on every emitted table, computed validations in place of vacuous ones, a new estate-volume test module, and a retracted lint claim; a **second review round of `d5ae3fa` was fixed and re-run 2026-12-08** (§2.4): the factor-integrity and blank-eligible-area checks are now independently falsifiable, the evidence labels ride on the emitted v2 reproduction, `pattern_floor_applied` is part of the aggregate provenance contract, tamper tests prove each check can fail, and a failed build renames its own output directory instead of deleting it — all numerically inert; a **maintainer decision of 2026-12-09 moved the annualization curve axis to the published 1-200 years and the annualization was re-run** (§2.5) — **not numerically inert**: the rotation raw-peak range moves from 46-150 to 46-164 years, 65,570 eligible blocks change their MAI peak, and the estate-interaction with the published 1-150 estate is reported rather than resolved; an **NFI/NFD-derived national land-base proxy was built 2026-12-09** (§2.6) as evidence only — the existing land-base filter and its artifacts are untouched; a **maintainer decision of 2026-12-09 replaced the composition layer's geographic escalation with a broader species group inside the tile, and the reconciliation and estate were re-run** (§2.7) — factor p10/p90 move from 0.5956/1.2372 to 0.8283/1.1453 and cells outside 0.68-1.23 from 646 to 239, but the national p10/p90 criterion is **still not met** and nothing was tuned to close it |
+| Status | activated 2026-12-08; P10.1 implemented and re-run (exit criteria partly met — maintainer decision open); P10.2 **second half implemented 2026-12-08** (the annualization rule is implemented on the block frame and the estate is re-run under both backbone decisions at 100/119/150 Mm³/yr on both screen cases; both decision records remain **proposed**); P10.2 **13-jurisdiction THLB/operability source inventory written 2026-12-08** (`metadata/source-reviews/thlb-operability-13-jurisdictions.md`; `usable_open` = **0** jurisdictions, so under open-data-only no legal THLB is usable anywhere), with the evidence and a BC `misc.thlb.tif` provenance governance finding recorded in `notes/adr/0011-p10-g2-land-base.md` — **not closed**; a **code review of P10.1/P10.2 was fixed and re-run 2026-12-08** (§2.3): evidence labels on every emitted table, computed validations in place of vacuous ones, a new estate-volume test module, and a retracted lint claim; a **second review round of `d5ae3fa` was fixed and re-run 2026-12-08** (§2.4): the factor-integrity and blank-eligible-area checks are now independently falsifiable, the evidence labels ride on the emitted v2 reproduction, `pattern_floor_applied` is part of the aggregate provenance contract, tamper tests prove each check can fail, and a failed build renames its own output directory instead of deleting it — all numerically inert; a **maintainer decision of 2026-12-09 moved the annualization curve axis to the published 1-200 years and the annualization was re-run** (§2.5) — **not numerically inert**: the rotation raw-peak range moves from 46-150 to 46-164 years, 65,570 eligible blocks change their MAI peak, and the estate-interaction with the published 1-150 estate is reported rather than resolved; an **NFI/NFD-derived national land-base proxy was built 2026-12-09** (§2.6) as evidence only — the existing land-base filter and its artifacts are untouched; a **maintainer decision of 2026-12-09 replaced the composition layer's geographic escalation with a broader species group inside the tile, and the reconciliation and estate were re-run** (§2.7) — factor p10/p90 move from 0.5956/1.2372 to 0.8283/1.1453 and cells outside 0.68-1.23 from 646 to 239, but the national p10/p90 criterion is **still not met** and nothing was tuned to close it; **three maintainer decisions of 2026-12-12 were implemented and the land base, the estate and the annualization were re-run** (§2.8): a new `permanent_exclusions` land base carrying **only permanent exclusions** (159,154,706.20 ha, `legal_thlb = false` everywhere, NU/PE and outside-ecoprovince blank never zero), the tile-group composition wired into the production `assemble_estate` path with the estate rebuilt, and the annualization re-run on `permanent_exclusions`, `v3_core30` and `v2_core30` at 100/119/150 Mm³/yr — the implied rotation on the 2024 FSD harvest area is **still outside the plausible 40-200 year band for eight jurisdictions** and the supply figure on the new land base is an **upper bound because access is unpriced** |
 | Child issues | P10.1 #44, P10.2 #45 (native sub-issues of #43) |
 | Predecessor | four unmerged national estate branches (see §9) |
 | Governing decisions | G1 (national AAC and annualization) and G2 (THLB and operability) in `planning/national-rsyc-backbone.md`; decision records `notes/adr/0011-p10-g2-land-base.md` (backbone G2) and `notes/adr/0012-p10-g1-aac-annualization.md` (backbone G1), both **proposed — requires maintainer approval** |
@@ -105,6 +105,11 @@ eligible area at all. The rotation floor is **never applied**: the raw MAI peak
 of every eligible block lies between 46 and 164 years, so the 40-year floor and
 the 200-year cap are both flagged and both applied zero times. See
 `notes/reports/p10.2-annualization.md`.
+
+**Superseded on 2026-12-12 by §2.8**, which re-runs the annualization on the
+`permanent_exclusions` land base of record and on both screen cases, with the
+tile-group composition applied. The figures above are kept as the record of the
+2026-12-09 run.
 
 The annualization now evaluates the composed curve on the **published 1-200 age
 axis** (maintainer decision of 2026-12-09, `notes/adr/0012-p10-g1-aac-annualization.md`
@@ -421,6 +426,152 @@ so the `data` submodule pointer is unchanged. The CLI flag
 
 Report: `notes/reports/p10.1-tile-group-fallback.md`.
 
+### 2.8 Maintainer decisions of 2026-12-12: permanent-exclusion land base, composition applied in production, estate and schedule re-run
+
+Three maintainer decisions, implemented and re-run on 2026-12-12.
+
+**A. The land base carries permanent exclusions only (issue #45).** The
+per-block screen was rejected as a land base: age >= 30, height >= 5 m, biomass
+>= 20 Mg/ha, closure >= 10 %, NBAC-2020 burn, road distance <= 10 km and slope
+<= 30 % are current-condition or economic attributes, not permanent exclusions,
+and the screen's per-province allocation implies rotations from 22 years (NB) to
+4,485 years (YT).
+
+`scripts/national/build_block_landbase_filter.py` now emits a third case,
+`permanent_exclusions`, which is the **land base of record**: the block frame's
+own SCANFI treed area (land-cover classes 5/6/7) times the managed share — the
+existing `build_managed_landbase` construction, 2016 tenure union minus CPCAD,
+166,275,934.77 ha nationally — resolved on the frame's own province/ecoprovince
+attribution. **No** age, height, biomass, closure, burn, road distance or slope
+attribute is applied to it. `v3_core30` and `v2_core30` are kept as labelled
+alternatives and are not deleted.
+
+| quantity | value |
+| --- | --- |
+| eligible area, `permanent_exclusions` | **159,154,706.20 ha** |
+| eligible area, `v3_core30` / `v2_core30` | 72,169,507.25 / 73,200,962.75 ha (unchanged) |
+| rows in the per-cell artifact | 20,421,576 (3 cases x 6,807,192 cells) |
+| `legal_thlb` true rows | 0 |
+| blank rows never zero-filled | 1,881,483 rows, 0 zeroed |
+| delta against the published managed-landbase proxy | closes to 1.0e-05 ha over three exact named causes |
+
+The three named causes of the difference against the published 166.28 Mha proxy
+are exact: blocks outside the block frame, cells whose frame ecoprovince is
+`UNASSIGNED`, and the base-area basis (the frame's own treed area excludes treed
+pixels with a non-positive SCANFI median age and blocks outside the WS4 node
+grid). The managed share is applied to the **frame's** treed area deliberately:
+applying it to the screen grid's block treed area would put 62,648 cells above
+their own block-frame area, the largest by a factor of 937, and the
+annualization refuses to build a harvest unit whose eligible area exceeds the
+frame area. No netdown is invented anywhere.
+
+**Implied rotation on the 2024 FSD harvest area.** Plausible band **40-200
+years**: the WS4 scheduler's own rotation window and the published curve axis,
+and no block of the estate has a raw MAI peak below 46 years. **No rotation is
+adopted** — the report presents a range and adopts none (§2.6 report §4 and
+§8.2).
+
+| province | eligible ha | 2024 harvest ha | implied rotation (years) | flag |
+| --- | ---: | ---: | ---: | --- |
+| AB | 20,824,411.29 | 96,016 | 216.88 | above band |
+| BC | 53,612,823.28 | 91,999 | 582.75 | above band |
+| MB | 6,143,669.04 | 7,885 | 779.16 | above band |
+| NB | 2,526,987.82 | 79,925 | 31.62 | **below band** |
+| NL | 1,087,639.85 | 7,869 | 138.22 | within band |
+| NS | 1,083,846.78 | 21,042 | 51.51 | within band |
+| NT | 810,273.97 | 339 | 2,390.19 | above band |
+| NU | blank | blank | blank | not computable |
+| ON | 31,127,780.07 | 112,131 | 277.60 | above band |
+| PE | blank | 478 | blank | not computable |
+| QC | 27,571,704.03 | 226,671 | 121.64 | within band |
+| SK | 6,325,403.77 | 23,377 | 270.58 | above band |
+| YT | 8,040,166.30 | 328 | 24,512.70 | above band |
+
+**The new land base does not fix the implausible provinces.** It is 2.2x the
+screen's area, so every implied rotation rises: the old screen's NB 22 years
+becomes 31.62 years (still below the band) and YT 4,485 years becomes 24,513
+years. The cause is structural and is reported, not tuned: a tenure union is a
+**rights footprint, not a harvest landbase**.
+
+**B. The tile-group composition is now applied in production (issue #44).**
+`annualization_build.assemble_estate` built `build_contributions(...)` without
+the substitution, so the published estate and the published schedule still
+carried the old composition. It now builds the tile-group composition from the
+same published inputs and passes it through, exactly as `build.build_dataset`
+does. The estate was rebuilt and the annualization re-run against it.
+
+| quantity, grain `tile_species` | before | after |
+| --- | ---: | ---: |
+| factor p10 | 0.595558641820981 | 0.828326614601610 |
+| factor median | 0.963577201789956 | 0.999999999999998 |
+| factor p90 | 1.237232172204558 | 1.145328416727119 |
+| factor min / max | 0.179724 / 4.169697 | 0.224513 / 2.640082 |
+| cells outside 0.68-1.23 | 646 | 239 |
+| relative RMSE 50/150 median | 0.008378 | 0.005742 |
+| relative RMSE 50/150 p90 | 0.047378 | 0.009639 |
+| national diagnostic volume (m3) | 29,416,808,441.44 | 29,427,270,806.46 |
+| national diagnostic m3/ha | 71.5301236585425 | 71.5555640208002 |
+| tile-group substitution area (ha) | 0.00 | 21,951,374.41 |
+| hierarchy-fallback area kept (ha) | 0.00 | 0.00 |
+
+The national factor p10/p90 criterion (roughly 0.84-1.08) is **still not met**
+(0.8283 / 1.1453). Nothing was tuned to close it.
+
+**A new consequence of the composition change is reported, not tuned away.** With
+the substitution applied the raw MAI peak range of the eligible blocks widens
+from 46-164 to **1-164** years and the 40-year rotation floor now binds: 3,072
+eligible blocks on `permanent_exclusions` and 182 on each `core30` case, against
+**zero** before. Of the floored blocks actually selected at 119m, 876 of 879
+carry `curve_evidence_tier = rsyc_tile_group_substitution` and 875 are in BC. The
+floor is the WS4 rule of record, rotation is never relaxed, and every floored
+block is flagged in the emitted ledger.
+
+**C. The estate and the schedule were re-run.** The annualization ran at
+100 / 119 / 150 Mm3/yr on `permanent_exclusions`, `v3_core30` and `v2_core30`,
+so the effect of the land-base change and of the composition change can be
+separated. **66 validation keys, all pass**; the estate-reconstruction check
+closes at 9.49e-13 m3/ha over 1,984,017 blocks on the estate's own axis.
+
+| case | level | target (Mm3/yr) | annual mean (Mm3/yr) | shortfall (Mm3/yr) | harvested area (ha) | eligible blocks |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `permanent_exclusions` | 100m | 100.00 | 91.68 | 8.32 | 52,611,384.34 | 1,452,149 |
+| `permanent_exclusions` | 119m | 118.98 | 107.58 | 11.40 | 61,776,371.90 | 1,452,149 |
+| `permanent_exclusions` | 150m | 150.00 | 130.66 | 19.34 | 76,738,192.81 | 1,452,149 |
+| `v3_core30` | 100m | 100.00 | 87.25 | 12.75 | 47,242,554.63 | 734,008 |
+| `v3_core30` | 119m | 118.98 | 98.89 | 20.09 | 53,339,212.84 | 734,008 |
+| `v3_core30` | 150m | 150.00 | 109.25 | 40.75 | 59,343,955.30 | 734,008 |
+| `v2_core30` | 100m | 100.00 | 87.28 | 12.72 | 47,092,185.45 | 734,008 |
+| `v2_core30` | 119m | 118.98 | 98.91 | 20.07 | 53,170,751.55 | 734,008 |
+| `v2_core30` | 150m | 150.00 | 109.27 | 40.73 | 59,168,403.36 | 734,008 |
+
+**The `permanent_exclusions` supply figure is an upper bound, because access is
+unpriced.** No road construction, road maintenance or haul economics exist
+anywhere in the WS4 scheduler, and none is built in this task. The figures above
+are what the land base could deliver if every eligible block were reachable at no
+cost.
+
+**Gaps recorded, not hidden:**
+
+- **There is no ownership or private-land layer anywhere in the repository.**
+  Private land falls out of the land base only as a side effect of the 2016
+  tenure union, so the private-land exclusion is **tenure-derived, not
+  ownership-derived**. `ca_t12_forown_area_en.csv` (the only NFI route to an
+  ownership screen) is **not downloaded**.
+- The tenure compilation is **GFW Canada Forest Tenures 2016** with licence
+  recorded as `unknown_public`; NL (4.7 %) and NT (1.9 %) coverage is
+  fragmentary and BC is an upper bound.
+- The CPCAD exclusion is conservative: it removes IUCN VI areas that may permit
+  forestry.
+- **No licence is recorded anywhere in the repository for the NRCan FSD
+  `StatProfile_*` CSVs** used for the implied-rotation check — no
+  `metadata/source-inventory.csv` row, no `PROVENANCE.csv`, only URL + sha256.
+
+Reports: `notes/reports/p10.2-block-landbase-filter.md`,
+`notes/reports/p10.2-nfi-landbase-proxy.md`,
+`notes/reports/national-block-estate-v2.md`,
+`notes/reports/p10.2-annualization.md`,
+`notes/reports/p10.1-tile-group-fallback.md`.
+
 ### 3.1 P10.1
 
 - [x] The composition layer is derived from the raw ecodistrict relative pattern and
@@ -590,6 +741,10 @@ aggregate remains a diagnostic standing-stock figure only, carrying
   diagnostic and not implemented
   (`workflows/national/rsyc_block_estate/tile_group.py`;
   `notes/reports/p10.1-tile-group-fallback.md`).
+- [x] Permanent-exclusion land base (§2.8 A), the tile-group substitution wired
+  into the production `assemble_estate` path with the estate rebuilt (§2.8 B),
+  and the annualization re-run on `permanent_exclusions`, `v3_core30` and
+  `v2_core30` at 100/119/150 Mm³/yr (§2.8 C).
 
 ## 7. Verification
 
@@ -664,6 +819,15 @@ aggregate remains a diagnostic standing-stock figure only, carrying
   the report, the JSON payload and the 2000-2024 series CSV are emitted under
   `notes/reports/`.
 - Documentation and issue checklist reconciliation at each task boundary.
+- **2026-12-12 decisions (§2.8).** Land-base filter 316.7 s, **18 checks, all
+  pass** (was 15); estate 84.5 s, **11 checks, all pass**; annualization 572.4 s,
+  **66 validation keys, all pass**; tests across the four P10 modules: **83
+  passed** (was 82). `ruff check --no-cache` with the project venv binary over
+  `workflows/national/rsyc_block_estate/`, `scripts/national/` and the four P10
+  test modules reports `All checks passed!`; `python -m py_compile` and
+  `git diff --check` are clean. The estate and annualization artifacts are
+  rewritten under `data/derived/`; nothing is committed inside the `data`
+  repository, so the submodule pointer is unchanged.
 
 ## 8. Issue surface
 

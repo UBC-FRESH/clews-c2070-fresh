@@ -181,12 +181,22 @@ def test_cell_artifact_applies_the_case_arithmetic() -> None:
     v2 = artifact[artifact["screen_case"] == landbase.ALTERNATIVE_CASE].set_index(
         ["cell_row", "cell_col"]
     )
+    permanent = artifact[
+        artifact["screen_case"] == landbase.PERMANENT_EXCLUSION_CASE
+    ].set_index(["cell_row", "cell_col"])
 
     assert v3.loc[(0, 0), "eligible_area_ha"] == pytest.approx(80.0 * 0.5 * (1.0 - 0.1))
     assert v2.loc[(0, 0), "eligible_area_ha"] == pytest.approx(80.0 * 0.5)
     assert v3.loc[(1, 0), "eligible_area_ha"] == 0.0
     assert v2["slope_share_gt30"].isna().all()
     assert v3.loc[(0, 0), "slope_share_gt30"] == pytest.approx(0.1)
+
+    # The permanent-exclusion case applies the managed share to the frame's own
+    # treed area and nothing else.
+    assert permanent.loc[(0, 0), "eligible_area_ha"] == pytest.approx(100.0 * 0.5)
+    assert permanent.loc[(0, 0), "screened_merchantable_ha"] == pytest.approx(100.0)
+    assert permanent.loc[(0, 0), "base_area_basis"] == "block_frame_scanfi_treed_area"
+    assert permanent["slope_share_gt30"].isna().all()
 
 
 def test_cell_artifact_keeps_blank_rows_blank() -> None:
@@ -222,7 +232,7 @@ def test_cell_artifact_has_one_row_per_cell_and_case() -> None:
     resolved = _resolved()
     artifact = landbase.build_cell_artifact(resolved)
 
-    assert len(artifact) == len(resolved) * len(landbase.SCREEN_CASES)
+    assert len(artifact) == len(resolved) * len(landbase.LAND_BASE_CASES)
     assert artifact.duplicated(["cell_row", "cell_col", "screen_case"]).sum() == 0
 
 
@@ -252,37 +262,46 @@ def _decomposition_fixture():
         "province_names": {1: "AA", 2: "BB"},
     }
     screened = np.ones((2, 3), dtype=np.float64)
+    treed = np.full((2, 3), 2.0, dtype=np.float64)
     share, slope, _available = _weight_tables()
     cells = pd.DataFrame(
         {
             "cell_row": [0, 0, 1],
             "cell_col": [0, 1, 0],
             "outside_ecoprovince": [False, False, True],
+            "screened_merchantable_ha": [1.0, 1.0, 1.0],
+            "area_ha": [1.0, 1.0, 1.0],
         }
     )
-    return cells, screened, attribution, share, slope, grid
+    block_base_ha = {
+        landbase.SCREENED_BASE_COLUMN: screened,
+        landbase.FRAME_TREED_BASE_COLUMN: treed,
+    }
+    return cells, block_base_ha, attribution, share, slope, grid
 
 
 def test_decomposition_separates_the_two_delta_causes() -> None:
-    cells, screened, attribution, share, slope, grid = _decomposition_fixture()
+    cells, block_base_ha, attribution, share, slope, grid = _decomposition_fixture()
 
     decomposition = landbase.build_decomposition(
-        cells, screened, attribution, share, slope, grid
+        cells, block_base_ha, attribution, share, slope, grid
     )
     parts = decomposition[landbase.ALTERNATIVE_CASE]
 
     assert parts["AA"]["outside_block_frame_ha"] == pytest.approx(0.5)
     assert parts["AA"]["outside_ecoprovince_ha"] == pytest.approx(0.5)
+    assert parts["AA"]["base_area_basis_ha"] == pytest.approx(0.0)
     assert parts["AA"]["screened_outside_frame_ha"] == pytest.approx(1.0)
     assert np.isnan(parts["BB"]["outside_block_frame_ha"])
+    assert np.isnan(parts["BB"]["base_area_basis_ha"])
     assert parts["BB"]["screened_outside_frame_ha"] == pytest.approx(2.0)
 
 
 def test_decomposition_applies_the_slope_share_to_the_default_case() -> None:
-    cells, screened, attribution, share, slope, grid = _decomposition_fixture()
+    cells, block_base_ha, attribution, share, slope, grid = _decomposition_fixture()
 
     decomposition = landbase.build_decomposition(
-        cells, screened, attribution, share, slope, grid
+        cells, block_base_ha, attribution, share, slope, grid
     )
     parts = decomposition[landbase.DEFAULT_CASE]
 
@@ -290,15 +309,35 @@ def test_decomposition_applies_the_slope_share_to_the_default_case() -> None:
     assert parts["AA"]["outside_ecoprovince_ha"] == pytest.approx(0.5 * 0.9)
 
 
+def test_decomposition_names_the_frame_treed_basis_of_the_permanent_case() -> None:
+    cells, block_base_ha, attribution, share, slope, grid = _decomposition_fixture()
+
+    decomposition = landbase.build_decomposition(
+        cells, block_base_ha, attribution, share, slope, grid
+    )
+    parts = decomposition[landbase.PERMANENT_EXCLUSION_CASE]
+
+    # The screen grid's treed area is 2.0 per block and the frame's own treed
+    # area is 1.0 per cell, so the basis cause is exactly the difference on the
+    # two assigned cells, weighted by the managed share.
+    assert parts["AA"]["outside_block_frame_ha"] == pytest.approx(1.0)
+    assert parts["AA"]["outside_ecoprovince_ha"] == pytest.approx(1.0)
+    assert parts["AA"]["base_area_basis_ha"] == pytest.approx(0.5)
+    assert parts["AA"]["screened_outside_frame_ha"] == pytest.approx(2.0)
+
+
 def test_decomposition_ignores_empty_blocks_with_no_share_of_record() -> None:
-    cells, screened, attribution, share, slope, grid = _decomposition_fixture()
-    screened = screened.copy()
-    screened[1, 2] = 0.0
+    cells, block_base_ha, attribution, share, slope, grid = _decomposition_fixture()
+    block_base_ha = {
+        key: value.copy() for key, value in block_base_ha.items()
+    }
+    for value in block_base_ha.values():
+        value[1, 2] = 0.0
     share = share.copy()
     share[2 * 1000 + 1] = np.nan
 
     decomposition = landbase.build_decomposition(
-        cells, screened, attribution, share, slope, grid
+        cells, block_base_ha, attribution, share, slope, grid
     )
     parts = decomposition[landbase.ALTERNATIVE_CASE]
 
@@ -310,20 +349,19 @@ def test_decomposition_ignores_empty_blocks_with_no_share_of_record() -> None:
 def test_province_table_flags_uncovered_jurisdictions() -> None:
     resolved = _resolved()
     artifact = landbase.build_cell_artifact(resolved)
-    published = {
-        case: pd.Series({"AA": 200.0, "BB": np.nan})
-        for case in (landbase.ALTERNATIVE_CASE, landbase.DEFAULT_CASE)
-    }
+    cases = [definition["screen_case"] for definition in landbase.LAND_BASE_CASES]
+    published = {case: pd.Series({"AA": 200.0, "BB": np.nan}) for case in cases}
     decomposition = {
         case: {
             province: {
                 "outside_block_frame_ha": 0.0,
                 "outside_ecoprovince_ha": 0.0,
+                "base_area_basis_ha": 0.0,
                 "screened_outside_frame_ha": 0.0,
             }
             for province in ("AA", "BB")
         }
-        for case in (landbase.ALTERNATIVE_CASE, landbase.DEFAULT_CASE)
+        for case in cases
     }
 
     table = landbase.build_province_table(artifact, published, decomposition)
@@ -333,6 +371,7 @@ def test_province_table_flags_uncovered_jurisdictions() -> None:
     assert uncovered["eligible_area_ha"].isna().all()
     assert uncovered["delta_vs_published_ha"].isna().all()
     assert (table["legal_thlb"] == False).all()
+    assert set(table["screen_case"]) == set(cases)
 
 
 def test_ecoprovince_table_carries_the_evidence_labels() -> None:

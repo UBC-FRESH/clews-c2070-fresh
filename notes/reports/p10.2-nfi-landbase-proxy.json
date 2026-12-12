@@ -3322,6 +3322,11 @@
       "implied_rotation_years": 108.02848134898063
     },
     {
+      "label": "`permanent_exclusions` eligible area",
+      "area_ha": 159154706.2029953,
+      "implied_rotation_years": 238.23414993113687
+    },
+    {
       "label": "block-frame gross treed area",
       "area_ha": 411250630.32,
       "implied_rotation_years": 615.5893637098465
@@ -3456,6 +3461,119 @@
       "eligible_area_ha": 1471128.237925849,
       "harvest_area_ha": 328.0,
       "implied_rotation_years": 4485.1470668471
+    }
+  ],
+  "permanent_exclusion_case": "permanent_exclusions",
+  "permanent_exclusion_national_ha": 159154706.2029953,
+  "permanent_exclusion_covered_jurisdictions": [
+    "AB",
+    "BC",
+    "MB",
+    "NB",
+    "NL",
+    "NS",
+    "NT",
+    "ON",
+    "QC",
+    "SK",
+    "YT"
+  ],
+  "permanent_exclusion_implied_rotation_years": 238.23414993113687,
+  "plausible_rotation_band": [
+    40.0,
+    200.0
+  ],
+  "permanent_exclusion_by_jurisdiction": [
+    {
+      "code": "AB",
+      "eligible_area_ha": 20824411.288486406,
+      "harvest_area_ha": 96016.0,
+      "implied_rotation_years": 216.884803454491,
+      "rotation_flag": "above_plausible_band"
+    },
+    {
+      "code": "BC",
+      "eligible_area_ha": 53612823.283706136,
+      "harvest_area_ha": 91999.0,
+      "implied_rotation_years": 582.7544134578217,
+      "rotation_flag": "above_plausible_band"
+    },
+    {
+      "code": "MB",
+      "eligible_area_ha": 6143669.0381560065,
+      "harvest_area_ha": 7885.0,
+      "implied_rotation_years": 779.1590409836407,
+      "rotation_flag": "above_plausible_band"
+    },
+    {
+      "code": "NB",
+      "eligible_area_ha": 2526987.822374169,
+      "harvest_area_ha": 79925.0,
+      "implied_rotation_years": 31.616988706589538,
+      "rotation_flag": "below_plausible_band"
+    },
+    {
+      "code": "NL",
+      "eligible_area_ha": 1087639.846530333,
+      "harvest_area_ha": 7869.0,
+      "implied_rotation_years": 138.21830557000038,
+      "rotation_flag": "within_plausible_band"
+    },
+    {
+      "code": "NS",
+      "eligible_area_ha": 1083846.7838919978,
+      "harvest_area_ha": 21042.0,
+      "implied_rotation_years": 51.50873414561343,
+      "rotation_flag": "within_plausible_band"
+    },
+    {
+      "code": "NT",
+      "eligible_area_ha": 810273.965774703,
+      "harvest_area_ha": 339.0,
+      "implied_rotation_years": 2390.1886896008937,
+      "rotation_flag": "above_plausible_band"
+    },
+    {
+      "code": "NU",
+      "eligible_area_ha": null,
+      "harvest_area_ha": null,
+      "implied_rotation_years": null,
+      "rotation_flag": "not_computable"
+    },
+    {
+      "code": "ON",
+      "eligible_area_ha": 31127780.06612403,
+      "harvest_area_ha": 112131.0,
+      "implied_rotation_years": 277.6019126390029,
+      "rotation_flag": "above_plausible_band"
+    },
+    {
+      "code": "PE",
+      "eligible_area_ha": null,
+      "harvest_area_ha": 478.0,
+      "implied_rotation_years": null,
+      "rotation_flag": "not_computable"
+    },
+    {
+      "code": "QC",
+      "eligible_area_ha": 27571704.033142775,
+      "harvest_area_ha": 226671.0,
+      "implied_rotation_years": 121.63754531079307,
+      "rotation_flag": "within_plausible_band"
+    },
+    {
+      "code": "SK",
+      "eligible_area_ha": 6325403.774834415,
+      "harvest_area_ha": 23377.0,
+      "implied_rotation_years": 270.5823576521545,
+      "rotation_flag": "above_plausible_band"
+    },
+    {
+      "code": "YT",
+      "eligible_area_ha": 8040166.299974338,
+      "harvest_area_ha": 328.0,
+      "implied_rotation_years": 24512.702134068106,
+      "rotation_flag": "above_plausible_band"
     }
   ],
   "product_volume_2019_m3": {
