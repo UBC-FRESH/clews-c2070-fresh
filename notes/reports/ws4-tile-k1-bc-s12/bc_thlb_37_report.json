@@ -1,0 +1,189 @@
+{
+  "thlb_root": "/srv/shared-data/gep/ws4/spatial-thlb",
+  "licence": "Access Only -- NOT the Open Government Licence; a licence/redistribution review is required before publishing raw or derived extracts (spatial-thlb/SOURCE_METADATA.md:41-43)",
+  "denominator_field": "thlb_area_ha (summed per FAIB feature, geometry not read)",
+  "aggregation_semantics": "every published feature row of every (project_name, tsr_report_year, thlb_version_id, is_active) group is summed; rows with a null thlb_area_ha contribute nothing; no geometry is read and no overlap between groups is resolved",
+  "is_validated_non_overlapping_provincial_area": false,
+  "not_validated_because": "is_active is not a single-current-version flag: 3 TSAs carry multiple project/version groups with is_active=1 (spatial-thlb/SOURCE_METADATA.md:102-103)",
+  "tsa_count_present": 37,
+  "tsa_codes_present": [
+    "01",
+    "02",
+    "03",
+    "04",
+    "05",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "20",
+    "22",
+    "23",
+    "24",
+    "25",
+    "26",
+    "27",
+    "29",
+    "30",
+    "31",
+    "38",
+    "39",
+    "40",
+    "41",
+    "43",
+    "44",
+    "45",
+    "46",
+    "47",
+    "48"
+  ],
+  "tsas_with_multiple_identity_groups": [
+    {
+      "tsa_code": "12",
+      "identity_group_count": 2,
+      "identity_groups": [
+        {
+          "project_name": "tsa_12_2007",
+          "tsr_report_year": 2007,
+          "thlb_version_id": 10,
+          "is_active": 1,
+          "rows": 141529,
+          "rows_null_thlb_area_ha": 0,
+          "thlb_area_ha": 327836.9743929332
+        },
+        {
+          "project_name": "tsa_12_2009",
+          "tsr_report_year": 2009,
+          "thlb_version_id": 41,
+          "is_active": 1,
+          "rows": 563,
+          "rows_null_thlb_area_ha": 0,
+          "thlb_area_ha": 33004.86649150904
+        }
+      ]
+    },
+    {
+      "tsa_code": "46",
+      "identity_group_count": 3,
+      "identity_groups": [
+        {
+          "project_name": "tsa_46_2020",
+          "tsr_report_year": 2006,
+          "thlb_version_id": 3,
+          "is_active": 1,
+          "rows": 4536,
+          "rows_null_thlb_area_ha": 0,
+          "thlb_area_ha": 94326.44934456181
+        },
+        {
+          "project_name": "tsa_46_2020",
+          "tsr_report_year": 2008,
+          "thlb_version_id": 43,
+          "is_active": 1,
+          "rows": 24,
+          "rows_null_thlb_area_ha": 0,
+          "thlb_area_ha": 2.0021279066430298
+        },
+        {
+          "project_name": "tsa_46_2020",
+          "tsr_report_year": 2010,
+          "thlb_version_id": 24,
+          "is_active": 1,
+          "rows": 19280,
+          "rows_null_thlb_area_ha": 0,
+          "thlb_area_ha": 113293.80199302436
+        }
+      ]
+    },
+    {
+      "tsa_code": "47",
+      "identity_group_count": 4,
+      "identity_groups": [
+        {
+          "project_name": "tsa_47_2020",
+          "tsr_report_year": 2008,
+          "thlb_version_id": 45,
+          "is_active": 1,
+          "rows": 313369,
+          "rows_null_thlb_area_ha": 0,
+          "thlb_area_ha": 150491.31640181
+        },
+        {
+          "project_name": "tsa_47_2020",
+          "tsr_report_year": 2010,
+          "thlb_version_id": 8,
+          "is_active": 1,
+          "rows": 45,
+          "rows_null_thlb_area_ha": 0,
+          "thlb_area_ha": 9.532049145966207
+        },
+        {
+          "project_name": "tsa_47_2020",
+          "tsr_report_year": 2011,
+          "thlb_version_id": 18,
+          "is_active": 1,
+          "rows": 10,
+          "rows_null_thlb_area_ha": 0,
+          "thlb_area_ha": 1.553156776177285
+        },
+        {
+          "project_name": "tsa_47_2020",
+          "tsr_report_year": 2015,
+          "thlb_version_id": 2,
+          "is_active": 1,
+          "rows": 7469,
+          "rows_null_thlb_area_ha": 0,
+          "thlb_area_ha": 30074.232922478226
+        }
+      ]
+    }
+  ],
+  "tsas_with_null_thlb_area_ha_rows": [
+    {
+      "tsa_code": "16",
+      "rows_null_thlb_area_ha": 47655,
+      "rows": 283892
+    },
+    {
+      "tsa_code": "18",
+      "rows_null_thlb_area_ha": 50016,
+      "rows": 55492
+    },
+    {
+      "tsa_code": "23",
+      "rows_null_thlb_area_ha": 15901,
+      "rows": 158278
+    }
+  ],
+  "bc_thlb_ha_37_gdb": 17398935.321584098,
+  "tsa25": {
+    "tsa_code": "25",
+    "gdb": "/srv/shared-data/gep/ws4/spatial-thlb/tsa25/tsa25_thlb.gdb",
+    "layer": "tsa25_thlb",
+    "rows": 212857,
+    "rows_with_thlb_area_ha": 212857,
+    "rows_null_thlb_area_ha": 0,
+    "thlb_area_ha": 88098.70019256174,
+    "identity_group_count": 1,
+    "identity_groups": [
+      {
+        "project_name": "tsa_25_2020",
+        "tsr_report_year": 2020,
+        "thlb_version_id": 57,
+        "is_active": 1,
+        "rows": 212857,
+        "rows_null_thlb_area_ha": 0,
+        "thlb_area_ha": 88098.70019256174
+      }
+    ],
+    "has_multiple_identity_groups": false
+  }
+}

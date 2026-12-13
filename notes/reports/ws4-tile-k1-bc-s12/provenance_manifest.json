@@ -1,0 +1,241 @@
+{
+  "schema_version": "ws4.tile-k1-bc-s12.provenance.v1",
+  "node_id": "K1|BC|S12",
+  "tsa_code": "25",
+  "target_label": "TSA 25 adjusted-AAC allocation scenario using the 2020 FAIB contributing-area share; post-2021 tenure alignment unverified.",
+  "why_a_manifest": "the profile writer emits exactly two columns because the scheduler requires them, so the profile CSV cannot carry a caveat; this manifest carries the caveat and binds it to each file by sha256",
+  "restrictions": {
+    "faib": "FAIB THLB is Access Only -- NOT the Open Government Licence. A licence/redistribution review is required before publishing raw OR DERIVED extracts (spatial-thlb/SOURCE_METADATA.md:41-43).",
+    "hectaresbc_constraint_layers": "No licence is recorded anywhere for the HectaresBC constraint layers; the land-base report records the catalogue's rights/license_or_use_constraints fields as empty for every layer used.",
+    "nrcan_fsd": "No licence is recorded anywhere for the NRCan FSD CSVs: no PROVENANCE.csv in data/raw/nrcan_fsd/, no metadata/source-inventory.csv row, and data/derived/national/harvest_basis/manifest.json records only a URL, a sha256 and a byte count.",
+    "fadm_tsa_layer": "Open Government Licence - British Columbia (metadata/source-inventory.csv:40)."
+  },
+  "excluded_from_this_commit": [
+    "fragments parquet",
+    "pixel geometry",
+    "land-base masks",
+    "compiled dataset",
+    "seed schedules",
+    "run directories",
+    "simulator outputs"
+  ],
+  "excluded_because": "AGENTS.md:7-16 keeps downloaded GIS layers, rasters, database dumps and model outputs out of the parent repository",
+  "file_count": 23,
+  "total_bytes": 315124,
+  "files": [
+    {
+      "path": "REPORT.md",
+      "role": "report",
+      "bytes": 23656,
+      "sha256": "5d11a23b107ca7fc761e3876cf9277612f5d86d006ecacf94aa148162a69c81a",
+      "redistribution_restrictions": [
+        "FAIB THLB is Access Only -- NOT the Open Government Licence. A licence/redistribution review is required before publishing raw OR DERIVED extracts (spatial-thlb/SOURCE_METADATA.md:41-43).",
+        "No licence is recorded anywhere for the HectaresBC constraint layers; the land-base report records the catalogue's rights/license_or_use_constraints fields as empty for every layer used.",
+        "No licence is recorded anywhere for the NRCan FSD CSVs: no PROVENANCE.csv in data/raw/nrcan_fsd/, no metadata/source-inventory.csv row, and data/derived/national/harvest_basis/manifest.json records only a URL, a sha256 and a byte count."
+      ],
+      "publishable_without_review": false
+    },
+    {
+      "path": "bc_landbase_report.json",
+      "role": "derived report",
+      "bytes": 36009,
+      "sha256": "1ec54ced153b77a62c0adb738346219b6de2e55b70ffc471c6044eb2f21edd17",
+      "redistribution_restrictions": [
+        "FAIB THLB is Access Only -- NOT the Open Government Licence. A licence/redistribution review is required before publishing raw OR DERIVED extracts (spatial-thlb/SOURCE_METADATA.md:41-43).",
+        "No licence is recorded anywhere for the HectaresBC constraint layers; the land-base report records the catalogue's rights/license_or_use_constraints fields as empty for every layer used."
+      ],
+      "publishable_without_review": false
+    },
+    {
+      "path": "bc_thlb_37_report.json",
+      "role": "derived report",
+      "bytes": 4973,
+      "sha256": "8daeacf888a1b8e8ca6b1761604fc36e218be09ba6ef9c9420ff74f0b83923cc",
+      "redistribution_restrictions": [
+        "FAIB THLB is Access Only -- NOT the Open Government Licence. A licence/redistribution review is required before publishing raw OR DERIVED extracts (spatial-thlb/SOURCE_METADATA.md:41-43)."
+      ],
+      "publishable_without_review": false
+    },
+    {
+      "path": "bc_thlb_37_summary.csv",
+      "role": "derived report",
+      "bytes": 4350,
+      "sha256": "c67e4cb3651182fcd64a616eb8db4af1cd674bff3d723f496e937487f61e531e",
+      "redistribution_restrictions": [
+        "FAIB THLB is Access Only -- NOT the Open Government Licence. A licence/redistribution review is required before publishing raw OR DERIVED extracts (spatial-thlb/SOURCE_METADATA.md:41-43)."
+      ],
+      "publishable_without_review": false
+    },
+    {
+      "path": "bc_tile_tsa_report.json",
+      "role": "derived report",
+      "bytes": 813,
+      "sha256": "6efd2ea16cd15e930fa20eea7030ce606469e6e2d2c1a7f2b2094630ed65349a",
+      "redistribution_restrictions": [
+        "Open Government Licence - British Columbia (metadata/source-inventory.csv:40)."
+      ],
+      "publishable_without_review": false
+    },
+    {
+      "path": "build_profile_schedule.py",
+      "role": "script",
+      "bytes": 16096,
+      "sha256": "219c3744b55beed9c2469a96068cd683e375e8b7f813cf468428b2d38c312393",
+      "redistribution_restrictions": [],
+      "publishable_without_review": true
+    },
+    {
+      "path": "build_provenance_manifest.py",
+      "role": "script",
+      "bytes": 6104,
+      "sha256": "903d178a4acd1449a4f5af48afc6f74626a66bbad1d1056e7885d58b628f2401",
+      "redistribution_restrictions": [],
+      "publishable_without_review": true
+    },
+    {
+      "path": "derivation_report.json",
+      "role": "derived report",
+      "bytes": 17666,
+      "sha256": "386aa5157a902f38773d64a7cf4da55bdcd9068d8d71166feb5f83e4642a6d0f",
+      "redistribution_restrictions": [
+        "FAIB THLB is Access Only -- NOT the Open Government Licence. A licence/redistribution review is required before publishing raw OR DERIVED extracts (spatial-thlb/SOURCE_METADATA.md:41-43).",
+        "No licence is recorded anywhere for the NRCan FSD CSVs: no PROVENANCE.csv in data/raw/nrcan_fsd/, no metadata/source-inventory.csv row, and data/derived/national/harvest_basis/manifest.json records only a URL, a sha256 and a byte count."
+      ],
+      "publishable_without_review": false
+    },
+    {
+      "path": "derive_targets.py",
+      "role": "script",
+      "bytes": 32699,
+      "sha256": "863c915ad4f4a86616621e28673e23825481094f8bc6d5b1ad96d4d665159eb6",
+      "redistribution_restrictions": [],
+      "publishable_without_review": true
+    },
+    {
+      "path": "fadm_tsa_list.json",
+      "role": "derived report",
+      "bytes": 17444,
+      "sha256": "ac49c54a3e4bef66ee13cdf08b08e5f05b1d445850a4fa958d4b35670a4211cd",
+      "redistribution_restrictions": [
+        "Open Government Licence - British Columbia (metadata/source-inventory.csv:40)."
+      ],
+      "publishable_without_review": false
+    },
+    {
+      "path": "forestmodel.xml",
+      "role": "recipe",
+      "bytes": 61680,
+      "sha256": "dad5c62c026026e733212f058d36481073cbeea27bcd8c328bada99daa712c55",
+      "redistribution_restrictions": [],
+      "publishable_without_review": true
+    },
+    {
+      "path": "fragments_report.json",
+      "role": "derived report",
+      "bytes": 4225,
+      "sha256": "f25e3f3202d1a3f3b915198a6dcd82ad8250fcc5544935c240bb1d8b8bcbb08b",
+      "redistribution_restrictions": [
+        "FAIB THLB is Access Only -- NOT the Open Government Licence. A licence/redistribution review is required before publishing raw OR DERIVED extracts (spatial-thlb/SOURCE_METADATA.md:41-43)."
+      ],
+      "publishable_without_review": false
+    },
+    {
+      "path": "fsd_harvest_series.json",
+      "role": "derived report",
+      "bytes": 3712,
+      "sha256": "27b098680738e0feddbf829102327e3d58640d9cd9a19d8200c4040095c4970d",
+      "redistribution_restrictions": [
+        "No licence is recorded anywhere for the NRCan FSD CSVs: no PROVENANCE.csv in data/raw/nrcan_fsd/, no metadata/source-inventory.csv row, and data/derived/national/harvest_basis/manifest.json records only a URL, a sha256 and a byte count."
+      ],
+      "publishable_without_review": false
+    },
+    {
+      "path": "lane_results.md",
+      "role": "derived report",
+      "bytes": 2606,
+      "sha256": "92998ded643dc6bff240fad5f34bedf70bea36d7a49f483ccf11035f8485a0e2",
+      "redistribution_restrictions": [
+        "FAIB THLB is Access Only -- NOT the Open Government Licence. A licence/redistribution review is required before publishing raw OR DERIVED extracts (spatial-thlb/SOURCE_METADATA.md:41-43)."
+      ],
+      "publishable_without_review": false
+    },
+    {
+      "path": "list_fadm_tsas.py",
+      "role": "script",
+      "bytes": 7290,
+      "sha256": "539b9963b02bb4cd786b2828ded12dd3257cfc3daf3ac562183c36c500094d1a",
+      "redistribution_restrictions": [],
+      "publishable_without_review": true
+    },
+    {
+      "path": "profile_primary_tsa25_aac.csv",
+      "role": "derived input",
+      "bytes": 4507,
+      "sha256": "5cc00a05031218f2fe90390dec4dea4415f2aa3e712b13daf197d1e58c9e0fcd",
+      "redistribution_restrictions": [
+        "FAIB THLB is Access Only -- NOT the Open Government Licence. A licence/redistribution review is required before publishing raw OR DERIVED extracts (spatial-thlb/SOURCE_METADATA.md:41-43)."
+      ],
+      "publishable_without_review": false
+    },
+    {
+      "path": "render_lane_results.py",
+      "role": "script",
+      "bytes": 5452,
+      "sha256": "295c5ca03ca898b92055f9c0954e0c125a1b829b2f527dadd81e4ee41a0b16eb",
+      "redistribution_restrictions": [],
+      "publishable_without_review": true
+    },
+    {
+      "path": "report_fsd_series.py",
+      "role": "script",
+      "bytes": 5365,
+      "sha256": "56f5f5a89dd00d7f84a7b1831a0e7c2b84176395f13a93f4f20c1a0171359873",
+      "redistribution_restrictions": [],
+      "publishable_without_review": true
+    },
+    {
+      "path": "run_lane_derived.sh",
+      "role": "script",
+      "bytes": 5135,
+      "sha256": "52d9bcf11efe7465c92984a8eaee7fa354ca62fa75407f3b85fbd5263a3c715f",
+      "redistribution_restrictions": [],
+      "publishable_without_review": true
+    },
+    {
+      "path": "sum_thlb_37.py",
+      "role": "script",
+      "bytes": 7066,
+      "sha256": "091711c76f9a3d0f9c02a9b28dbcfab3c4e9cad1f7ef683e4783a4c4ceff9353",
+      "redistribution_restrictions": [],
+      "publishable_without_review": true
+    },
+    {
+      "path": "targets_primary_tsa25_aac.yaml",
+      "role": "derived input",
+      "bytes": 24704,
+      "sha256": "31ae92bebf5ec3d8bbbdb8614db741b903ee4a121cf099fe0ae75e5c52d39212",
+      "redistribution_restrictions": [
+        "FAIB THLB is Access Only -- NOT the Open Government Licence. A licence/redistribution review is required before publishing raw OR DERIVED extracts (spatial-thlb/SOURCE_METADATA.md:41-43)."
+      ],
+      "publishable_without_review": false
+    },
+    {
+      "path": "verdict_derived.py",
+      "role": "script",
+      "bytes": 16198,
+      "sha256": "bd07bb833a9e1cfac27a2e736c4da3e17ee172620f99763c5c51d04c569db54a",
+      "redistribution_restrictions": [],
+      "publishable_without_review": true
+    },
+    {
+      "path": "verdict_primary_tsa25_aac.json",
+      "role": "derived report",
+      "bytes": 7374,
+      "sha256": "5858d138e2087440a0881790032faf1017e7bf48af3d1cbff49160fdc321074f",
+      "redistribution_restrictions": [
+        "FAIB THLB is Access Only -- NOT the Open Government Licence. A licence/redistribution review is required before publishing raw OR DERIVED extracts (spatial-thlb/SOURCE_METADATA.md:41-43)."
+      ],
+      "publishable_without_review": false
+    }
+  ]
+}

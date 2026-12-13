@@ -1,0 +1,123 @@
+{
+  "land_base": {
+    "definition": "FAIB Timber Harvesting Land Base for the tile's TSA, intersected directly with the tile window and burned onto the tile's 30 m grid",
+    "is_thlb": true,
+    "thlb_source": {
+      "gdb": "/srv/shared-data/gep/ws4/spatial-thlb/tsa25/tsa25_thlb.gdb",
+      "layer": "tsa25_thlb",
+      "source_crs": "EPSG:3005",
+      "licence": "Access Only",
+      "licence_note": "Access Only -- NOT the Open Government Licence. A licence/redistribution review is required before publishing raw or derived extracts (SOURCE_METADATA.md:41-42).",
+      "dataset_id": "8a87abbd-7623-426a-94c4-12e9dfea7cb0",
+      "project_name": [
+        "tsa_25_2020"
+      ],
+      "tsr_report_year": [
+        2020
+      ],
+      "thlb_version_id": [
+        57
+      ],
+      "tsa_number_description": [
+        "Haida Gwaii TSA"
+      ],
+      "polygons_in_window": 13229,
+      "polygon_area_ha_in_window": 15077.555288,
+      "published_thlb_area_ha_in_window": 8111.86238,
+      "thlb_fact_min": 0.0001,
+      "thlb_fact_max": 0.93,
+      "thlb_fact_area_weighted_mean": 0.517279,
+      "rasterization": "polygons reprojected to the tile raster CRS, clipped to the window box, burned onto the tile's own 30 m grid with all_touched=False so each 30 m pixel takes the thlb_fact of the 1-ha cell containing its centre",
+      "pixels_claimed_by_more_than_one_polygon": 0
+    },
+    "additional_exclusions": "an exclusion on top of the THLB footprint; a fragment is unmanaged if it is outside the THLB footprint OR inside any hard-constraint layer",
+    "licence_caveat": {
+      "faib_thlb": "Access Only -- NOT the Open Government Licence. A licence/redistribution review is required before publishing raw or derived extracts (SOURCE_METADATA.md:41-42).",
+      "hectaresbc": "no licence recorded in the recovered HectaresBC catalogue or anywhere in the HectaresBC mirror; the catalogue's rights/license_or_use_constraints fields are empty for every layer used here",
+      "publishable_without_review": false
+    }
+  },
+  "tile": {
+    "node_id": "K1|BC|S12",
+    "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/K1-BC-S12/dataset",
+    "fragments": 669477,
+    "blocks": 279336,
+    "physical_aflb_ha": 60252.93,
+    "analysis_unit_id": 1,
+    "analysis_unit_note": "build-local identifier, not a published unit and not a TSA"
+  },
+  "split": {
+    "physical_aflb_ha": 60252.93,
+    "managed_rows": 158719,
+    "unmanaged_rows": 510758,
+    "managed_footprint_ha": 14284.71,
+    "managed_contributing_ha": 7584.018218,
+    "unmanaged_ha": 45968.22,
+    "managed_footprint_share_of_aflb": 0.237079093083,
+    "managed_contributing_share_of_aflb": 0.125869699913,
+    "unmanaged_share_of_aflb": 0.762920906917,
+    "fragments_table_area_ha_total": 53552.238218,
+    "area_closing_note": "the fragments table's AREA_HA total is below the physical AFLB because managed fragments carry 0.09 ha x thlb_fact",
+    "retention_managed_values": [
+      0.0
+    ],
+    "retention_unmanaged_values": [
+      1.0
+    ]
+  },
+  "fragments_table": {
+    "path": "/tmp/opencode/scanfi-tile-bc/fragments_proxy.parquet",
+    "rows": 669477,
+    "columns": [
+      "BLOCK",
+      "AREA_HA",
+      "F_AGE",
+      "AU",
+      "IFM",
+      "ORIGIN",
+      "SILV_STATE",
+      "RETENTION",
+      "CURVE",
+      "THLB_FACT",
+      "LANDBASE_SOURCE"
+    ]
+  },
+  "recipe": {
+    "path": "/tmp/opencode/scanfi-tile-bc/forestmodel.xml",
+    "defines": [
+      "AU",
+      "CURVE",
+      "IFM",
+      "ORIGIN",
+      "RETENTION",
+      "SILV_STATE",
+      "treatment"
+    ],
+    "define_columns": {
+      "AU": "AU",
+      "IFM": "IFM",
+      "ORIGIN": "ORIGIN",
+      "SILV_STATE": "SILV_STATE",
+      "CURVE": "CURVE",
+      "RETENTION": "Number(column('RETENTION'))",
+      "treatment": null
+    },
+    "input_columns": {
+      "block": "BLOCK",
+      "area": "AREA_HA",
+      "age": "F_AGE"
+    },
+    "has_output_element": true,
+    "transition_assigns": [
+      "ORIGIN",
+      "SILV_STATE"
+    ],
+    "curves": [
+      "unity",
+      "rsyc_volume_national_tile_coniferous_k1",
+      "rsyc_volume_national_tile_generic_k1"
+    ],
+    "curve_count": 3,
+    "select_count": 12
+  }
+}
