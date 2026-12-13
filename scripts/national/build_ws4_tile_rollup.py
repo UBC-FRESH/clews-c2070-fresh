@@ -13,17 +13,65 @@ tile this driver
    follows the dataset's own ``new_track`` transitions, allows repeated harvests, uses
    minimum age 40, bisects 24 steps for the maximum sustainable flat total, and takes
    the seed target at 0.98 of it.  Stable ``argsort`` throughout, no RNG;
-4. writes the **62-row corrected targets form**: per-period minimum-only level rows per
+4. writes the **61-row corrected targets form**: per-period minimum-only level rows per
    CC account (pull = 1.10 x that account's own bisected max sustainable flat level
-   over its **writable window**), band rows only on accounts whose
-   ``flow_reference_period`` balance is non-zero, and one NDY row on the growing-stock
-   account over periods 16-20.  Every row is ``priority: 1`` and **no target constrains
-   rotations or harvest entries per block**;
+   over its **writable window**) and one NDY row on the growing-stock account over
+   periods 16-20.  Every row is ``priority: 1`` and **no target constrains rotations or
+   harvest entries per block**.  There are **no band rows** — see "Why no band rows";
 5. runs ``ws4 optimize`` on the **state engine** (no ``--engine``), and
-6. reads ``account_values.csv`` back and records what the run actually realized.
+6. reads ``account_values.csv`` back and records what the run actually realized, then
+   gates the run on the realized **total** profile (``classify_run``).
 
 Nothing here is a national simulation: tiles are solved independently and rolled up
 arithmetically.  Every emitted row carries the model's own labels.
+
+Why no band rows
+----------------
+
+The reference prices a **total** account
+(``product.HarvestedVolume.managed.Total.CC``,
+``fresh-tsa-portal/scripts/build_base_case_targets.py:31``) and puts **one** band on it, so its
+band constrains the shape of the total harvest profile.  Our tiles carry no total harvest account:
+``accounts.parquet`` holds ``product.HarvestedVolume.{unmanaged,managed,thinned}.CC`` and their
+``THIN`` counterparts only.  An earlier revision therefore put the band on each CC account
+separately.
+
+A per-account band cannot constrain the total's shape: the optimizer may move volume between
+accounts inside every band while the sum swings.  The measured consequence, from two real tiles:
+
+* ``N12-NT-S31`` — the seed's per-account split happens to be flat, so the per-account bands were
+  satisfied and the realized total stayed within **2.237%** of period 1 (29,975.95-30,646.48
+  m3/period, ``run_status: "valid"``);
+* ``L11-SK-S22`` — the seed's per-account split is **not** flat, so the optimizer moved volume and
+  spent the total's flatness.  The seed was flat at 741.81-775.73 m3/period
+  (``seed_feasible: true``, bisected max sustainable flat total 756.78 m3/period); the run
+  realized 106.91-612.09 m3/period, a **94.26%** max deviation from period 1 — and it was recorded
+  ``run_status: "valid"``.
+
+The missing total account cannot be declared in the dataset.  ``accounts.parquet`` is
+``group/attribute/account/sum`` (``ws4/model/schema.py:165-174``) and the builder preserves a
+curated copy (``ws4/build/compiler.py:547-550``), but nothing prices it: the simulator loads the
+table (``ws4/sim/engine.py:100``) and then keys every account value by the **label** it reads from
+``features.parquet``/``products.parquet`` (``ws4/sim/engine.py:549``,
+``{"offset", "account": self._labels[index], "value"}``).  No code joins a label onto an account
+row; the only other reader, ``ws4/opt/repro.py:287-300``, reads the ``account`` column to warn
+that a target names an account the matrix does not carry.
+
+So the band rows are dropped, the run starts from the seed's own flat total, and the acceptance
+gate checks the realized **total** against the band (``classify_run``), recording the band limit
+and the realized deviation in every per-tile record.
+
+Memory guard
+------------
+
+``DEFAULT_TILE_PEAK_GIB`` is the assumed peak resident set of one ``ws4 optimize`` process, and
+the guard refuses a tile when ``available x 1 / DEFAULT_MEMORY_GUARD_FACTOR`` is below it.  The
+default is **40.0 GiB**: **35.795 GiB was measured on ``I18-MB-S12``** (520,116 blocks), so the
+previous 35.5 GiB assumption was already under a real measurement of a tile this campaign runs.
+
+That measurement is the largest tile anyone has run through this driver.  **If a larger tile is
+ever run, the guard factor must be re-derived from that tile's own measured peak** — the 40.0 GiB
+default is a floor for the tiles measured so far, not a bound on the engine.
 
 Run::
 
@@ -75,6 +123,9 @@ EXPECTED_ACCOUNTS: tuple[str, ...] = (*CC_ACCOUNTS, STOCK_ACCOUNT)
 NDY_START_PERIOD = 16
 NDY_END_PERIOD = PERIODS
 NDY_TOLERANCE = 1e-9
+# The acceptance band on the realized **total** profile, in percent of period 1.  It is the
+# configured default; ``--band-pct`` overrides it per campaign and every record carries the limit
+# its run was judged against.
 BAND_PCT = 5.0
 
 # The state engine's own lane: these options are refused by ``ws4/cli.py``.
@@ -104,7 +155,9 @@ REQUIRED_TABLES: tuple[str, ...] = (
 )
 
 GIB = 1024**3
-DEFAULT_TILE_PEAK_GIB = 35.5
+# Measured 35.795 GiB on I18-MB-S12 (520,116 blocks); see "Memory guard" in the module docstring
+# for why this is a floor for the measured tiles and not a bound on the engine.
+DEFAULT_TILE_PEAK_GIB = 40.0
 DEFAULT_MEMORY_GUARD_FACTOR = 1.5
 
 DEFAULT_WS4 = Path("/tmp/opencode/venv-ws4-main/bin/ws4")
@@ -113,6 +166,7 @@ DEFAULT_TILES_ROOT = Path(
 )
 
 RUN_STATUS_VALID = "valid"
+RUN_STATUS_OFF_BAND = "valid_off_band"
 RUN_STATUS_INVALID = "invalid"
 RUN_STATUS_FAILED = "failed"
 RUN_STATUS_REFUSED = "refused_memory_guard"
@@ -665,9 +719,12 @@ def build_seed(model: RotationModel, min_age: int = MIN_AGE) -> SeedResult:
         target_total=target,
         per_account_level=levels,
         per_account_window=windows,
-        reference_balance={
-            account: float(final.per_account[0, code]) for code, account in enumerate(CC_ACCOUNTS)
-        },
+        # Each account's **own** period-1 value, read off the simulation that runs at that
+        # account's own level.  The flat-total seed above is the wrong source: in period 1 every
+        # eligible entry writes ``unmanaged``, so its period-1 column is the estate *total*, not
+        # what the account delivers at its own level (N12-NT-S31: 31,242.01 total against
+        # 12,045.67 own; L11-SK-S22: 775.73 against 245.80).
+        reference_balance={account: float(realized[account][0]) for account in CC_ACCOUNTS},
         per_account_realized=realized,
         totals=final.totals,
         standing_after=final.standing_after,
@@ -752,8 +809,9 @@ def build_target_rows(seed: SeedResult) -> list[dict[str, object]]:
     """Build the corrected targets rows for one tile.
 
     Every pull is ``1.10 x`` that account's own bisected max sustainable flat level over
-    that account's writable window, written as one number on all 20 rows.  A band row is
-    written only where the ``flow_reference_period`` balance is non-zero.
+    that account's writable window, written as one number on all 20 rows.  No band row is
+    written: our tiles carry no total harvest account, and a per-account band cannot
+    constrain the total's shape (see "Why no band rows" in the module docstring).
     """
     rows: list[dict[str, object]] = []
     for account in CC_ACCOUNTS:
@@ -772,11 +830,6 @@ def build_target_rows(seed: SeedResult) -> list[dict[str, object]]:
             f"m3/period, rounded to {pull} m3/period; {span}. Over-performance is free."
         )
         rows.extend(level_row(account, period, pull, notes) for period in range(1, PERIODS + 1))
-    for account in CC_ACCOUNTS:
-        if seed.reference_balance[account] > 0.0:
-            rows.append(
-                band_row(account, "Dominant +/-5% even-flow band referenced to period 1.")
-            )
     rows.append(
         ndy_row(
             f"Ending-inventory NDY: managed growing stock must not decline over periods "
@@ -959,7 +1012,9 @@ def ndy_result(values: pd.DataFrame) -> dict[str, object]:
     }
 
 
-def read_run_metrics(run_dir: Path, *, seed: SeedResult, target_rows: int) -> dict[str, object]:
+def read_run_metrics(
+    run_dir: Path, *, seed: SeedResult, target_rows: int, band_pct: float = BAND_PCT
+) -> dict[str, object]:
     """Read what the run realized, straight from its own outputs."""
     values = pd.read_csv(run_dir / "account_values.csv")
     state_watch = json.loads((run_dir / "state-watch.json").read_text(encoding="utf-8"))
@@ -993,6 +1048,7 @@ def read_run_metrics(run_dir: Path, *, seed: SeedResult, target_rows: int) -> di
         "per_period_account_values": per_account,
         "per_period_total_m3": totals,
         "max_abs_deviation_from_period1_pct": deviation,
+        "band_limit_pct": band_pct,
         "schedule_rows": len(schedule),
         "blocks_scheduled": blocks,
         "entries_per_block": (len(schedule) / blocks) if blocks else 0.0,
@@ -1013,13 +1069,26 @@ def read_run_metrics(run_dir: Path, *, seed: SeedResult, target_rows: int) -> di
     }
 
 
-def valid_run(metrics: dict[str, object]) -> bool:
-    """The acceptance gate: exact replay, finite target accounts, finite objective."""
-    return bool(
+def classify_run(metrics: dict[str, object]) -> str:
+    """Return the run's status from its own replay, finiteness and band evidence.
+
+    ``invalid`` when the replay does not match, the objective is not finite, or a target
+    account is not finite.  ``valid_off_band`` when those pass but the realized **total**
+    leaves the band — the replay is trustworthy, the profile this driver exists to measure is
+    not usable, and a missing deviation or band limit counts as off band so a run is never
+    reported ``valid`` on evidence that was not read.
+    """
+    if not (
         metrics.get("exact_match")
         and metrics.get("target_account_non_finite") == 0
         and metrics.get("objective_finite")
-    )
+    ):
+        return RUN_STATUS_INVALID
+    deviation = metrics.get("max_abs_deviation_from_period1_pct")
+    band = metrics.get("band_limit_pct")
+    if deviation is None or band is None or float(deviation) > float(band):
+        return RUN_STATUS_OFF_BAND
+    return RUN_STATUS_VALID
 
 
 # -------------------------------------------------------------------------- tile record
@@ -1041,14 +1110,23 @@ def load_record(path: Path) -> dict[str, object] | None:
 
 
 def record_is_valid(record: dict[str, object] | None) -> bool:
-    """Return whether a record reports a usable run that a resumed campaign may keep."""
+    """Return whether a record reports a usable run that a resumed campaign may keep.
+
+    A record only qualifies when it reports ``valid`` **and** carries the band evidence that
+    status was judged on: a record written before the gate existed can say ``valid`` for a run
+    whose realized total left the band, and a resumed campaign must not keep it.
+    """
     if not record:
         return False
     if record.get("run_status") != RUN_STATUS_VALID:
         return False
     if not all(column in record for column in LABEL_COLUMNS):
         return False
-    return bool(record.get("exact_match")) and record.get("target_account_non_finite") == 0
+    if not (record.get("exact_match") and record.get("target_account_non_finite") == 0):
+        return False
+    deviation = record.get("max_abs_deviation_from_period1_pct")
+    band = record.get("band_limit_pct")
+    return deviation is not None and band is not None and float(deviation) <= float(band)
 
 
 def should_skip(path: Path, *, force: bool) -> bool:
@@ -1107,6 +1185,7 @@ def process_tile(
     out: Path,
     ws4: Path,
     force: bool,
+    band_pct: float = BAND_PCT,
     tile_peak_gib: float = DEFAULT_TILE_PEAK_GIB,
     memory_guard_factor: float = DEFAULT_MEMORY_GUARD_FACTOR,
 ) -> TileOutcome:
@@ -1123,7 +1202,14 @@ def process_tile(
     run_dir = tile_dir / "run"
     log_path = tile_dir / "optimize.log"
 
-    base = {"tile": tile, "dataset": str(dataset)}
+    # Every record carries the band limit it was judged against and the realized deviation; a
+    # tile that never ran has no deviation to record.
+    base = {
+        "tile": tile,
+        "dataset": str(dataset),
+        "band_limit_pct": band_pct,
+        "max_abs_deviation_from_period1_pct": None,
+    }
 
     if not memory_guard_allows(
         available_memory_bytes(), tile_peak_gib=tile_peak_gib, factor=memory_guard_factor
@@ -1149,7 +1235,7 @@ def process_tile(
         exit_code, wall_seconds, peak_rss = run_with_rusage(command, log_path)
         if exit_code != 0:
             raise TileError(f"ws4 optimize exited {exit_code}; see {log_path}")
-        metrics = read_run_metrics(run_dir, seed=seed, target_rows=len(rows))
+        metrics = read_run_metrics(run_dir, seed=seed, target_rows=len(rows), band_pct=band_pct)
     except (TileError, TargetsError, OSError, ValueError, KeyError) as error:
         record = labelled(
             {**base, "reason": f"{type(error).__name__}: {error}"},
@@ -1159,7 +1245,7 @@ def process_tile(
         write_record(path, record)
         return TileOutcome(tile=tile, record=record, skipped=False)
 
-    status = RUN_STATUS_VALID if valid_run(metrics) else RUN_STATUS_INVALID
+    status = classify_run(metrics)
     record = labelled(
         {
             **base,
@@ -1294,7 +1380,13 @@ def resolve_tiles(tiles_root: Path, tiles: list[str] | None, tile_glob: str | No
 
 
 def dry_run_plan(
-    tile: str, *, tiles_root: Path, out: Path, ws4: Path, force: bool
+    tile: str,
+    *,
+    tiles_root: Path,
+    out: Path,
+    ws4: Path,
+    force: bool,
+    band_pct: float = BAND_PCT,
 ) -> dict[str, object]:
     """Return the plan for one tile without building anything."""
     dataset = tiles_root / tile / "dataset"
@@ -1311,6 +1403,7 @@ def dry_run_plan(
         "record_path": str(record_path(out, tile)),
         "would_skip": should_skip(record_path(out, tile), force=force),
         "memory_guard_gib": DEFAULT_MEMORY_GUARD_FACTOR * DEFAULT_TILE_PEAK_GIB,
+        "band_limit_pct": band_pct,
         "command": optimize_command(
             ws4=ws4, dataset=dataset, targets=targets_path, seed=seed_path, out=run_dir
         ),
@@ -1327,6 +1420,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--ws4", type=Path, default=DEFAULT_WS4)
     parser.add_argument("--tiles-root", type=Path, default=DEFAULT_TILES_ROOT)
+    parser.add_argument(
+        "--band-pct",
+        type=float,
+        default=BAND_PCT,
+        help="acceptance band on the realized total profile, percent of period 1",
+    )
     parser.add_argument("--tile-peak-gib", type=float, default=DEFAULT_TILE_PEAK_GIB)
     parser.add_argument("--memory-guard-factor", type=float, default=DEFAULT_MEMORY_GUARD_FACTOR)
     parser.add_argument("--dry-run", action="store_true", help="print the plan and run nothing")
@@ -1343,7 +1442,14 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.dry_run:
         plans = [
-            dry_run_plan(tile, tiles_root=args.tiles_root, out=args.out, ws4=args.ws4, force=args.force)
+            dry_run_plan(
+                tile,
+                tiles_root=args.tiles_root,
+                out=args.out,
+                ws4=args.ws4,
+                force=args.force,
+                band_pct=args.band_pct,
+            )
             for tile in tiles
         ]
         print(json.dumps({"dry_run": True, "jobs": args.jobs, "tiles": plans}, indent=2))
@@ -1358,6 +1464,7 @@ def main(argv: list[str] | None = None) -> int:
                 out=args.out,
                 ws4=args.ws4,
                 force=args.force,
+                band_pct=args.band_pct,
                 tile_peak_gib=args.tile_peak_gib,
                 memory_guard_factor=args.memory_guard_factor,
             )
@@ -1373,6 +1480,7 @@ def main(argv: list[str] | None = None) -> int:
                     out=args.out,
                     ws4=args.ws4,
                     force=args.force,
+                    band_pct=args.band_pct,
                     tile_peak_gib=args.tile_peak_gib,
                     memory_guard_factor=args.memory_guard_factor,
                 )

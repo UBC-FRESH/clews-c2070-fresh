@@ -209,15 +209,26 @@ def test_seed_allows_repeated_harvests(seed) -> None:
 # ------------------------------------------------------------------------ target writing
 
 
-def test_targets_are_the_corrected_62_row_form(seed) -> None:
+def test_targets_are_the_corrected_61_row_form(seed) -> None:
     rows = rollup.build_target_rows(seed)
     rollup.validate_target_rows(rows, seed.reference_balance)
-    assert len(rows) == 62
+    assert len(rows) == 61
     assert all(row["priority"] == 1 for row in rows)
-    assert [row for row in rows if row["flow"] == "even"] == [
-        row for row in rows if row["flow"] == "even" and row["account"] == rollup.UNMANAGED_CC
-    ]
+    assert [row for row in rows if row["flow"] == "even"] == [], (
+        "a per-account band cannot constrain the total's shape, so no band row is written"
+    )
+    assert sum(1 for row in rows if row["flow"] == "") == rollup.PERIODS * len(rollup.CC_ACCOUNTS)
     assert sum(1 for row in rows if row["flow"] == "ndy") == 1
+
+
+def test_reference_balance_is_each_accounts_own_period1(seed) -> None:
+    """The reference balance is the account's own period-1 value, never the estate total."""
+    for account in rollup.CC_ACCOUNTS:
+        assert seed.reference_balance[account] == seed.per_account_realized[account][0]
+    assert seed.reference_balance[rollup.UNMANAGED_CC] != seed.totals[0], (
+        "period 1 of the flat-total seed is entirely unmanaged, so its total is not the "
+        "account's own value"
+    )
 
 
 def test_written_targets_round_trip_as_yaml(seed, tmp_path: Path) -> None:
@@ -337,7 +348,196 @@ def test_forbidden_flag_is_refused() -> None:
         rollup.validate_optimize_command(["ws4", "optimize", "--warm-cache", "true"])
 
 
+# --------------------------------------------------------------------- acceptance gate
+
+
+def write_run_dir(
+    run_dir: Path,
+    per_period_total: list[float],
+    *,
+    exact_match: bool = True,
+    objective: float | None = 1.0,
+) -> Path:
+    """Write the three files ``read_run_metrics`` reads, with the total on the unmanaged account."""
+    run_dir.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for index, value in enumerate(per_period_total):
+        offset = index * rollup.PERIOD_YEARS
+        rows.append({"offset": offset, "account": rollup.UNMANAGED_CC, "value": value})
+        for account in (rollup.MANAGED_CC, rollup.THINNED_CC):
+            rows.append({"offset": offset, "account": account, "value": 0.0})
+    for period in range(rollup.NDY_START_PERIOD - 1, rollup.NDY_END_PERIOD + 1):
+        rows.append(
+            {
+                "offset": period * rollup.PERIOD_YEARS - 1,
+                "account": rollup.STOCK_ACCOUNT,
+                "value": 1000.0,
+            }
+        )
+    pd.DataFrame(rows).to_csv(run_dir / "account_values.csv", index=False)
+    pd.DataFrame([{"block_id": 1, "treatment": "CC", "offset": 0}]).to_csv(
+        run_dir / "schedule.csv", index=False
+    )
+    (run_dir / "state-watch.json").write_text(
+        json.dumps(
+            {
+                "exact_match": exact_match,
+                "objective": objective,
+                "verified_objective": objective,
+                "seed_blocks": 1,
+                "seed_dropped": 0,
+                "elapsed": 1.0,
+            }
+        ),
+        encoding="utf-8",
+    )
+    return run_dir
+
+
+def _metrics(**overrides) -> dict:
+    metrics = {
+        "exact_match": True,
+        "target_account_non_finite": 0,
+        "objective_finite": True,
+        "max_abs_deviation_from_period1_pct": 0.0,
+        "band_limit_pct": rollup.BAND_PCT,
+    }
+    metrics.update(overrides)
+    return metrics
+
+
+def test_off_band_run_is_never_reported_valid(seed, tmp_path: Path) -> None:
+    """A 94.26% deviation from period 1 is ``valid_off_band``, exactly as L11-SK-S22 realized."""
+    per_period = [1000.0] * rollup.PERIODS
+    per_period[5] = 1942.6
+    metrics = rollup.read_run_metrics(
+        write_run_dir(tmp_path / "run", per_period), seed=seed, target_rows=61
+    )
+    assert metrics["max_abs_deviation_from_period1_pct"] == pytest.approx(94.26)
+    assert rollup.classify_run(metrics) == rollup.RUN_STATUS_OFF_BAND
+    assert rollup.classify_run(metrics) != rollup.RUN_STATUS_VALID
+
+
+def test_in_band_run_is_valid(seed, tmp_path: Path) -> None:
+    per_period = [1000.0] * rollup.PERIODS
+    per_period[5] = 1022.37
+    metrics = rollup.read_run_metrics(
+        write_run_dir(tmp_path / "run", per_period), seed=seed, target_rows=61
+    )
+    assert metrics["max_abs_deviation_from_period1_pct"] == pytest.approx(2.237)
+    assert rollup.classify_run(metrics) == rollup.RUN_STATUS_VALID
+
+
+def test_configured_band_limit_is_recorded_and_honoured(seed, tmp_path: Path) -> None:
+    per_period = [1000.0] * rollup.PERIODS
+    per_period[5] = 1075.0
+    run_dir = write_run_dir(tmp_path / "run", per_period)
+    metrics = rollup.read_run_metrics(run_dir, seed=seed, target_rows=61)
+    assert metrics["band_limit_pct"] == rollup.BAND_PCT == 5.0
+    assert rollup.classify_run(metrics) == rollup.RUN_STATUS_OFF_BAND
+
+    wider = rollup.read_run_metrics(run_dir, seed=seed, target_rows=61, band_pct=7.5)
+    assert wider["band_limit_pct"] == 7.5
+    assert rollup.classify_run(wider) == rollup.RUN_STATUS_VALID
+
+
+@pytest.mark.parametrize(
+    ("overrides", "reason"),
+    [
+        ({"exact_match": False}, "the replay does not match"),
+        ({"objective_finite": False}, "the objective is not finite"),
+        ({"target_account_non_finite": 1}, "a target account is not finite"),
+    ],
+)
+def test_broken_replay_or_finiteness_is_invalid(overrides, reason) -> None:
+    assert rollup.classify_run(_metrics(**overrides)) == rollup.RUN_STATUS_INVALID, reason
+
+
+def test_broken_run_is_invalid_whatever_the_band_says(seed, tmp_path: Path) -> None:
+    per_period = [1000.0] * rollup.PERIODS
+    mismatch = rollup.read_run_metrics(
+        write_run_dir(tmp_path / "mismatch", per_period, exact_match=False),
+        seed=seed,
+        target_rows=61,
+    )
+    assert rollup.classify_run(mismatch) == rollup.RUN_STATUS_INVALID
+
+    no_objective = rollup.read_run_metrics(
+        write_run_dir(tmp_path / "no-objective", per_period, objective=None),
+        seed=seed,
+        target_rows=61,
+    )
+    assert rollup.classify_run(no_objective) == rollup.RUN_STATUS_INVALID
+
+
+def test_run_without_band_evidence_is_never_valid() -> None:
+    assert rollup.classify_run(_metrics(band_limit_pct=None)) == rollup.RUN_STATUS_OFF_BAND
+    assert (
+        rollup.classify_run(_metrics(max_abs_deviation_from_period1_pct=None))
+        == rollup.RUN_STATUS_OFF_BAND
+    )
+
+
+def test_off_band_record_carries_the_band_limit_and_the_deviation(
+    tile_dataset: Path, seed, tmp_path: Path, monkeypatch
+) -> None:
+    """The per-tile record for an off-band run reports it, and says so in its own status."""
+    per_period = [1000.0] * rollup.PERIODS
+    per_period[5] = 1942.6
+
+    def fake_run(command: list[str], log_path: Path) -> tuple[int, float, int]:
+        write_run_dir(Path(command[command.index("--out") + 1]), per_period)
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        log_path.write_text("", encoding="utf-8")
+        return 0, 1.0, 1024
+
+    monkeypatch.setattr(rollup, "run_with_rusage", fake_run)
+    outcome = rollup.process_tile(
+        tile_dataset.parent.name,
+        tiles_root=tile_dataset.parent.parent,
+        out=tmp_path / "out",
+        ws4=Path("/nonexistent/ws4"),
+        force=False,
+        tile_peak_gib=0.0,
+    )
+    record = outcome.record
+    assert record["run_status"] == rollup.RUN_STATUS_OFF_BAND
+    assert record["band_limit_pct"] == rollup.BAND_PCT
+    assert record["max_abs_deviation_from_period1_pct"] == pytest.approx(94.26)
+    assert record["seed_reference_balance"] == {
+        account: seed.per_account_realized[account][0] for account in rollup.CC_ACCOUNTS
+    }
+    assert not rollup.record_is_valid(record)
+
+
+def test_every_record_carries_the_band_limit_even_without_a_run(tmp_path: Path) -> None:
+    """A tile the memory guard refuses still records the band limit its run would be judged on."""
+    outcome = rollup.process_tile(
+        "T1",
+        tiles_root=tmp_path / "tiles",
+        out=tmp_path / "out",
+        ws4=Path("/nonexistent/ws4"),
+        force=False,
+        tile_peak_gib=1e9,
+    )
+    assert outcome.record["run_status"] == rollup.RUN_STATUS_REFUSED
+    assert outcome.record["band_limit_pct"] == rollup.BAND_PCT
+    assert "max_abs_deviation_from_period1_pct" in outcome.record
+
+
 # ------------------------------------------------------------------------- memory guard
+
+
+def test_default_tile_peak_covers_the_measured_i18_peak() -> None:
+    """The assumed peak must stay above the largest tile peak anyone has measured.
+
+    ``I18-MB-S12`` (520,116 blocks) peaked at 35.795 GiB, which the previous 35.5 GiB default was
+    already under.  Raise this deliberately, with a new measurement — never to make a refusal go
+    away.
+    """
+    measured_i18_mb_s12_peak_gib = 35.795
+    assert rollup.DEFAULT_TILE_PEAK_GIB == 40.0
+    assert rollup.DEFAULT_TILE_PEAK_GIB > measured_i18_mb_s12_peak_gib
 
 
 def test_memory_guard_refuses_below_the_multiple() -> None:
@@ -355,6 +555,8 @@ def _record(**overrides) -> dict:
         "run_status": rollup.RUN_STATUS_VALID,
         "exact_match": True,
         "target_account_non_finite": 0,
+        "band_limit_pct": rollup.BAND_PCT,
+        "max_abs_deviation_from_period1_pct": 2.237,
         **rollup.LABELS,
         "source_tile": "T1",
     }
@@ -373,6 +575,9 @@ def test_resumability_skips_only_a_valid_record(tmp_path: Path) -> None:
     path.write_text(json.dumps(_record(run_status=rollup.RUN_STATUS_INVALID)), encoding="utf-8")
     assert not rollup.should_skip(path, force=False)
 
+    path.write_text(json.dumps(_record(run_status=rollup.RUN_STATUS_OFF_BAND)), encoding="utf-8")
+    assert not rollup.should_skip(path, force=False)
+
     path.write_text("{not json", encoding="utf-8")
     assert not rollup.should_skip(path, force=False)
 
@@ -380,6 +585,21 @@ def test_resumability_skips_only_a_valid_record(tmp_path: Path) -> None:
     assert not rollup.should_skip(path, force=False)
 
     path.write_text(json.dumps({k: v for k, v in _record().items() if k != "policy_grade"}), "utf-8")
+    assert not rollup.should_skip(path, force=False)
+
+
+def test_a_record_outside_the_band_is_not_kept_even_when_it_says_valid(tmp_path: Path) -> None:
+    """L11-SK-S22's record says ``valid`` with a 94.26% deviation; a resumed campaign re-runs it."""
+    path = tmp_path / "T1.json"
+    path.write_text(json.dumps(_record(max_abs_deviation_from_period1_pct=94.26)), encoding="utf-8")
+    assert not rollup.should_skip(path, force=False)
+
+    path.write_text(json.dumps(_record(band_limit_pct=None)), encoding="utf-8")
+    assert not rollup.should_skip(path, force=False)
+
+    path.write_text(
+        json.dumps({k: v for k, v in _record().items() if k != "band_limit_pct"}), encoding="utf-8"
+    )
     assert not rollup.should_skip(path, force=False)
 
 
@@ -429,6 +649,18 @@ def test_rollup_sums_per_period_per_account() -> None:
     assert summary["total_fragments"] == 40
     assert summary["total_area_ha"] == 200.0
     assert summary["per_period_total_m3"] == [400.0] * rollup.PERIODS
+
+
+def test_off_band_tile_does_not_reach_the_rollup() -> None:
+    records = [
+        _tile_record("A", 100.0, 10.0, rollup.RUN_STATUS_VALID),
+        _tile_record("B", 250.0, 40.0, rollup.RUN_STATUS_OFF_BAND),
+    ]
+    frame = rollup.rollup_frame(records)
+    unmanaged = frame[frame["account"] == rollup.UNMANAGED_CC]
+    assert unmanaged["value_m3"].tolist() == [100.0] * rollup.PERIODS
+    assert (unmanaged["tile_count"] == 1).all()
+    assert rollup.rollup_summary(records)["tiles_valid"] == 1
 
 
 def test_every_emitted_row_carries_the_labels() -> None:
