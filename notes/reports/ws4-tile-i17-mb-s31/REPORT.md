@@ -1,5 +1,28 @@
 # P10 — first working SCANFI tile instance through `ws4 build` (I17-MB-S31)
 
+> **SUPERSEDED — read `notes/reports/ws4-tile-i17-mb-s31-mf/` first.**
+>
+> This record describes the **CPCAD-only** split: managed 33,836.22 ha / unmanaged 31,639.68 ha.
+> It is superseded by `notes/reports/ws4-tile-i17-mb-s31-mf/`, which rebuilds the same tile with
+> the **Map of Forest Management in Canada (2020)** exclusion set applied on top of the CPCAD
+> split. That evidence is carried by commit **`9be4215`**
+> (`P10: apply Map of Forest Management exclusions to the I17-MB-S31 tile instance`).
+>
+> The numbers below are **retained unchanged as the before-state** — they are not corrected here.
+> The revised figures are:
+>
+> | measure | before — CPCAD only (this file) | after — CPCAD + MF (`…-mf/`) |
+> | --- | ---: | ---: |
+> | AFLB (treed) | 65,475.90 ha | 65,475.90 ha (unchanged) |
+> | managed | 33,836.22 ha = 51.677366 % | **9,551.61 ha = 14.5879781721 %** |
+> | unmanaged | 31,639.68 ha = 48.322635 % | **55,924.29 ha = 85.4120218279 %** |
+> | delta | — | **−24,284.61 ha managed** = −71.77 % of the managed area, −37.09 pp of AFLB |
+>
+> The superseding report also records that MF classes 11 and 12 (tenured Crown timber
+> dispositions) are **0.00 ha** on this tile, that MF class 13 is a per-fragment flag rather than
+> a gate, that all five lane exit codes are captured, and the CRS trap in the MF sampling. The
+> two caveats in §9 below are restated there and still stand.
+
 | field | value |
 | --- | --- |
 | Task | P10, national estate supply grade — first end-to-end SCANFI tile instance |
