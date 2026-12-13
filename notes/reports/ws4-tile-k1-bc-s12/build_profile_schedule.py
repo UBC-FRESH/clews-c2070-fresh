@@ -113,6 +113,32 @@ class EstateModel:
         if not (self.stock_row >= 0).any():
             raise SeedError(f"no track carries {STOCK_ACCOUNT!r}")
 
+        # A track that offers the treatment must be able to value it. Without this
+        # check an unmapped track silently borrowed an unrelated curve row: row
+        # zero when a block was valued and the last row when a treatment was
+        # applied, so two different curves influenced block ranking and scheduled
+        # volume. Refusing at construction keeps both paths on one mapping.
+        offering = np.flatnonzero(self.new_track >= 0)
+        unmapped = [int(track) for track in offering if self.harvest_row[track] < 0]
+        if unmapped:
+            raise SeedError(
+                f"{self.dataset}: tracks {unmapped} offer the {treatment!r} treatment "
+                f"but carry no {TARGET_ACCOUNT!r} product mapping, so the seed "
+                "cannot value or apply a treatment for them"
+            )
+        self.track_mapping = {
+            "tracks_offering_treatment": [int(track) for track in offering],
+            "tracks_without_harvest_mapping": unmapped,
+            "tracks_without_stock_account": [
+                int(track) for track in np.flatnonzero(self.stock_row < 0)
+            ],
+            "stock_account_note": (
+                "a track that does not carry the managed yield account contributes "
+                "zero to it, which is the simulator's own account semantics; a "
+                "track that offers the treatment must carry the harvest account"
+            ),
+        }
+
         self.track = self.initial_track.copy()
         self.age = self.initial_age.copy()
 
@@ -141,12 +167,15 @@ class EstateModel:
     def block_volumes(self) -> tuple[np.ndarray, np.ndarray]:
         """Return the per-block harvest volume and the per-block eligibility mask."""
         treatable = self.treatable()
-        rows = self.harvest_row[self.track]
-        values = np.where(
-            treatable,
-            self.area * self._gather(np.where(rows >= 0, rows, 0), self.age),
-            0.0,
-        )
+        # Only treatable fragments are valued, and they are valued through exactly
+        # the mapping ``apply`` uses, so candidate valuation and treatment
+        # application can never disagree about a fragment's curve.
+        values = np.zeros(self.area.size, dtype=float)
+        if treatable.any():
+            rows = self.harvest_row[self.track[treatable]]
+            values[treatable] = self.area[treatable] * self._gather(
+                rows, self.age[treatable]
+            )
         volume = np.bincount(self.block_pos, weights=values, minlength=self.n_blocks)
         young = treatable & (self.age < self.begin_age[self.track])
         young_count = np.bincount(
@@ -225,6 +254,19 @@ def read_profile(path: Path, period_years: int) -> tuple[np.ndarray, float]:
     profile = pd.read_csv(path)
     if list(profile.columns) != ["offset", "annual_m3"]:
         raise SeedError(f"{path}: expected columns offset,annual_m3")
+    raw_offsets = profile["offset"].to_numpy(float)
+    if not np.isfinite(raw_offsets).all():
+        raise SeedError(f"{path}: the profile carries a non-finite offset")
+    if not np.all(raw_offsets == np.floor(raw_offsets)):
+        raise SeedError(f"{path}: the profile carries a fractional offset")
+    offsets = raw_offsets.astype(np.int64)
+    expected = np.arange(offsets.size, dtype=np.int64)
+    if not np.array_equal(offsets, expected):
+        raise SeedError(
+            f"{path}: the profile offsets are not exactly 0..{offsets.size - 1} in "
+            "ascending order; a duplicated, missing or reordered offset would "
+            "otherwise be paced as if it were a distinct year"
+        )
     annual = profile["annual_m3"].to_numpy(float)
     if not np.isfinite(annual).all() or (annual < 0).any():
         raise SeedError(f"{path}: the profile carries non-finite or negative values")
@@ -325,6 +367,7 @@ def main() -> int:
         "standing_floor_ok": standing_floor_ok,
         "min_age": int(model.begin_age[model.begin_age >= 0].max()),
         "max_overshoot": args.max_overshoot,
+        "track_mapping": model.track_mapping,
         "feasibility_rule": (
             f"every period >= {SEED_RULE:.0%} of its target and the managed standing stock "
             f"never below {args.inventory_floor:.0%} of the initial managed standing stock"

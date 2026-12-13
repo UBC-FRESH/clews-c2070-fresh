@@ -330,6 +330,113 @@ cannot distinguish close tracking from overharvest.
 The secondary and sensitivity lanes were **not** re-run under the corrected scripts. Their pre-correction
 verdicts are preserved in `superseded/`.
 
+**Re-run under the run-isolation fixes (TASK 5).** Lane run `20261213T210000Z` re-ran the same five steps
+with the isolated driver and the evidence-binding verdict. **Every reported number is unchanged**:
+target 23,420.499688388205 m³/yr, `profile_total_m3` 4,684,099.937678, `scheduled_total_m3`
+4,694,434.477008, `scheduled_blocks` 2,134, 20/20 decadal minima by simulator and by report status,
+maximum shortfall 0.0, maximum overshoot 3,863.334057 m³ at period 5, smallest overshoot 10.231948 m³
+at period 7, standing minimum 1,847,794.515165 against floor 1,747,589.057718 (margin 100,205.457447 m³,
+5.733926%), seed-vs-simulator 3.92e-07 m³ against a 0.001 m³ tolerance, and no non-finite value except
+the optional `report_targets.csv:maximum`. The compiled manifest, the five compiled tables, the seed
+schedule and both report CSVs hash **identically** to run `20261213T203347Z`, so the lane is
+bit-for-bit reproducible.
+
+---
+
+## TASK 5 — run isolation and evidence binding (second review)
+
+The second review found that the lane's numbers were correct but its **evidence was not bound to a
+single run**. Every fix below is a refusal, not a tolerance.
+
+### C1 — the renderer could publish the previous successful run after a failed replacement
+
+The verdict was written twice — into the run directory and into a shared, basis-keyed
+`verdict_<key>.json` — and the renderer read the shared path with no expected run id and no check of
+`lane_status.json`. A successful run A followed by a run B that failed at the seed therefore still
+rendered 20/20 from A. Demonstrated against the pre-fix renderer: run B's driver exited 1 with
+`seed=failed, simulate=skipped, report=skipped`, and the renderer still published
+`run: 20260101T000000Z … 20/20`.
+
+Fixed by **explicit run selection**: `render_lane_results.py --run <key>=<run-id>` resolves
+`lanes/<key>/<run-id>/`, requires that run's own manifest and verdict to match the selection, and
+renders a failed, absent or malformed selection as an explicit failure with a nonzero exit. The
+verdict is written **only** into its run directory, atomically; the shared path is gone.
+
+### C2 — hash verification did not bind the evidence that supplies the reported numbers
+
+The driver recorded five hashes and the verdict recomputed three. The compiled manifest, the compiled
+tables, the seed summary, the simulator's product and account values, the report targets, the report
+accounts and the simulator's schedule copy were unverified, and `load_lane_status()` never checked that
+`key`, `run_id` and `lane_dir` matched the requested run. Profile and targets were hashed **after** all
+five steps, so a mid-run replacement was recorded as the input.
+
+Demonstrated against the pre-fix verdict: replacing `report_accounts.csv` with another run's report was
+**accepted**, and the verdict reported `min_managed_standing_m3 = 700.0` (the simulator's own account
+values say 900.0) with `margin_above_floor_m3 = 0.0` — a plausible margin computed from mixed evidence.
+
+Fixed by:
+
+- snapshotting the profile, targets, recipe, fragments and scheduler into `<run>/inputs/` **before**
+  the first step, and consuming the snapshot in every step;
+- `publish_lane_status.py` recording the sha256 of **every** input and output, and failing publication
+  when a step that succeeded did not leave its artifact behind;
+- the verdict recomputing all of them, checking `run/dataset.json`'s compiled-manifest identity and
+  source hashes, checking `run/schedule.csv` against the seed schedule, checking
+  `run/report_provenance.json` against the report files, and checking the manifest's `key`, `run_id`,
+  `lane_dir`, `all_steps_ok`, `failed_step` and `first_incomplete_step` **before** accepting its
+  statuses;
+- recomputing the standing-stock minimum, maximum and final value from the simulator's account values
+  and reconciling them with `report_accounts.csv`.
+
+### Major findings
+
+| Finding | Fix |
+|---|---|
+| **M1** — `mkdir -p` accepted an existing run directory; the status writer's exit status was unchecked; `sha256sum … \| cut` had no failure propagation | The parent is created separately and the run directory with an **exclusive** `mkdir`; unsafe key/run-id path components are refused before anything is created; all hashing moved into the checked publisher; the status document is written to a temporary file and `os.replace`d into place; the driver reports success only when the **published** manifest says `ALL_STEPS_OK=1`. |
+| **M2** — report values were never compared with realized, and report status was never checked under the reporting rule | Report values are reconciled period-by-period with the simulator's aggregation (observed gap 5.03e-09 m³ against a 1e-6 m³ tolerance); `status` is re-derived under ws4's own rule from both the report value and the realized value; `year == period x 10` and `kind == level` are validated; the status histogram is computed from the harvest account's rows only. |
+| **M3** — a `NaN` seed value made `worst_seed_gap > 0.001` false, so the verdict proceeded | Seed vectors must be one-dimensional, finite and exactly 20 long; seed scalars must be finite and seed counts integral; JSON is parsed with a `parse_constant` hook that rejects `NaN`/`Infinity`, and written with `allow_nan=False`. Demonstrated: the pre-fix verdict accepted a `NaN` seed and emitted a non-standard `NaN` token. |
+| **M4** — the horizon came from unverified seed metadata; fractional periods truncated; product offsets converted before checking; harvest rows outside the horizon were silently dropped; the scheduler never validated profile offsets | The 200-year / 10-year / 20-period contract is a module constant; `periods` and `period_years` must be integral and equal to it; offsets are checked for finiteness and integrality **before** conversion and must lie inside the horizon; the scheduler requires profile offsets to be exactly `0..n-1` in ascending order. |
+| **M5** — `min_overshoot_m3 = -np.max(realized_shortfall)` reported the largest shortfall as the smallest overshoot | Extrema are taken over their own subsets. Demonstrated on a mixed fixture: the pre-fix verdict reported `min_overshoot_m3 = -200.0` where the correct smallest overshoot is `10.0`. Absence of a subset is represented symmetrically (maximum 0.0, period `null`). |
+| **M6** — the renderer checked eight top-level fields, could raise `KeyError` on a missing nested field, rendered a missing run id as `unknown`, and never raised `RenderError` | A complete versioned schema (`ws4.lane.verdict.v2`) is enforced before any numeric line: key and run identity, all five statuses successful, every artifact hash, the evidence-binding flags, and complete per-period coverage of all five period maps. A malformed selected verdict is an explicit failed render with a nonzero exit. |
+| **M7** — an unmapped harvest track used curve row **zero** when a block was valued and the **last** curve row when a treatment was applied | A track that offers the treatment must carry the harvest account's product mapping, or construction fails. Candidate valuation and treatment application now gather through the identical mapping. **The current compiled dataset does not exercise this path**: all four CC-offering tracks (3, 4, 5, 6) carry `product.HarvestedVolume.managed.Total.CC`, recorded as `tracks_without_harvest_mapping: []` in the seed summary and the verdict. Tracks 0, 1 and 2 do not carry the *managed* yield account and contribute zero to it, which is the simulator's own account semantics. |
+
+### Minor findings
+
+- **N1** — the secondary scenario inherited the primary's TSA/AAC turnover explanation. Its note now
+  reads *BC contributing area x observed harvest-event yield / BC observed annual harvest volume, which
+  simplifies to provincial contributing area / mean annual harvested area*. The primary's note and
+  number (122.26880323966768 years) are unchanged.
+- **N2** — the driver executed the scratch copy of the scheduler without recording its identity. The
+  manifest now records the scheduler digest, the ws4 version (`0.2.0`) and the ws4 source revision
+  (`1066b8fbf811cc311eddeceadaf3c2e0ce7af374`).
+
+### Regression tests
+
+`tests/test_ws4_tile_lane_isolation.py` builds its own synthetic scratch root under `tmp_path` and
+drives the real scripts as subprocesses. `21 passed in 12.55s`.
+
+| Required behaviour | Test |
+|---|---|
+| Seed exits nonzero with an existing schedule | `test_seed_failure_with_a_stale_schedule_stops_the_lane` |
+| Reuse an existing run ID | `test_reusing_a_run_id_is_refused_before_touching_anything` |
+| Successful A followed by failed B | `test_rendering_a_failed_run_never_renders_an_older_successful_run` |
+| Replace `report_accounts.csv` with another run's report | `test_another_runs_report_accounts_is_rejected` |
+| Replace report values while retaining minima | `test_report_values_that_disagree_with_the_simulator_are_rejected` |
+| Seed differs by 0.01 m³ | `test_seed_that_differs_by_one_hundredth_is_rejected` |
+| Seed contains `NaN` | `test_seed_carrying_nan_is_rejected` |
+| Required numeric column entirely null | `test_required_numeric_column_entirely_null_is_rejected` |
+| Optional maximum entirely null | `test_baseline_run_is_accepted_with_an_optional_all_null_maximum` |
+| Duplicate, missing or fractional period | `test_period_defects_are_rejected[duplicate\|missing\|fractional]` |
+| Mixed shortfalls and overshoots | `test_mixed_shortfalls_and_overshoots_take_extrema_from_their_subsets` |
+| Complete top-level verdict with missing nested period | `test_missing_nested_period_is_an_explicit_incomplete_verdict` |
+| Equal-volume fallback candidates | `test_equal_volume_fallback_candidates_pick_the_lowest_block_id` |
+| Status-file publication fails | `test_status_publication_failure_fails_the_driver` |
+| (extra) absent selected run | `test_rendering_an_absent_run_is_reported_not_substituted` |
+| (extra) failed manifest status | `test_a_failed_manifest_status_is_refused` |
+| (extra) manifest describing another run | `test_a_manifest_for_another_run_is_refused` |
+| (extra) unmapped harvest track | `test_a_track_without_a_harvest_mapping_is_refused_at_construction` |
+| (extra) duplicated profile offset | `test_a_profile_with_a_duplicate_offset_is_refused` |
+
 ---
 
 ## Standing caveats
@@ -368,8 +475,9 @@ verdicts are preserved in `superseded/`.
 - `REPORT.md` — this corrected report
 - `forestmodel.xml` — the recipe the lane compiles
 - the corrected scripts (`derive_targets.py`, `verdict_derived.py`, `run_lane_derived.sh`,
-  `report_fsd_series.py`, `sum_thlb_37.py`, `list_fadm_tsas.py`, `render_lane_results.py`,
-  `build_profile_schedule.py`)
+  `publish_lane_status.py`, `report_fsd_series.py`, `sum_thlb_37.py`, `list_fadm_tsas.py`,
+  `render_lane_results.py`, `build_profile_schedule.py`)
+- `tests/test_ws4_tile_lane_isolation.py` — the run-isolation and evidence-binding regression suite
 - `provenance_manifest.json` — hash-linked provenance and redistribution restrictions
 - `derivation_report.json`, `bc_thlb_37_report.json`, `bc_thlb_37_summary.csv`, `fadm_tsa_list.json`,
   `fsd_harvest_series.json`, `bc_landbase_report.json`, `bc_tile_tsa_report.json`,

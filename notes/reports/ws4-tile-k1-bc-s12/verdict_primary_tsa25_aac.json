@@ -1,7 +1,8 @@
 {
+  "schema_version": "ws4.lane.verdict.v2",
   "key": "primary_tsa25_aac",
-  "run_id": "20261213T203347Z",
-  "lane_dir": "/tmp/opencode/scanfi-tile-bc/lanes/primary_tsa25_aac/20261213T203347Z",
+  "run_id": "20261213T210000Z",
+  "lane_dir": "/tmp/opencode/scanfi-tile-bc/lanes/primary_tsa25_aac/20261213T210000Z",
   "label": "TSA 25 adjusted-AAC allocation scenario using the 2020 FAIB contributing-area share; post-2021 tenure alignment unverified.",
   "basis": "TSA 25 adjusted AAC (effective 2021-09-28) x (tile post-constraint modelled managed contributing area / TSA 25 FAIB spatial contributing area); both areas measured on the same tsa_25_2020 FAIB surface",
   "target_m3_per_year": 23420.499688388205,
@@ -22,8 +23,20 @@
   "artifact_hashes": {
     "profile_sha256": "5cc00a05031218f2fe90390dec4dea4415f2aa3e712b13daf197d1e58c9e0fcd",
     "targets_sha256": "31ae92bebf5ec3d8bbbdb8614db741b903ee4a121cf099fe0ae75e5c52d39212",
-    "schedule_sha256": "a12abb0806f855f8d59696842a94f934676cadecd7060e3282ee3eb2386f49de",
+    "forestmodel_sha256": "dad5c62c026026e733212f058d36481073cbeea27bcd8c328bada99daa712c55",
+    "fragments_sha256": "79c9a1974d8bacae9a546d87a459fcb1b08fc6a9dcfe560854e654db80ad9399",
+    "scheduler_sha256": "90c7367f8fd5dded299099e2e442f7f73d92db9df3c63464571fa0cf2fbc6903",
     "compiled_manifest_sha256": "8f3fdf0955372945156eb014011180eda8d629c2cf490056547078f986271ac0",
+    "schedule_sha256": "a12abb0806f855f8d59696842a94f934676cadecd7060e3282ee3eb2386f49de",
+    "seed_summary_sha256": "04416f70517bdfb60352d23664c1e42448a3089323e04c88f7d45e38c051288d",
+    "dataset_json_sha256": "de042ab9f39585536ea3ab1464bed77e2958bcd112b1beefbae407ebb50483b5",
+    "simulator_schedule_sha256": "a12abb0806f855f8d59696842a94f934676cadecd7060e3282ee3eb2386f49de",
+    "product_values_sha256": "198b1ff3cc862fa4c753a83a9ac4a176d2ed1ce0adcbbc96a0c4ddb870b97411",
+    "account_values_sha256": "fc9bb029ff38034eaa5938a1ac7f2ba79e67f74445d5a801fa23b7a142fc5701",
+    "report_provenance_sha256": "4be5ed23c340d210d38b19a7d03d730320e5952e1d1f81b334eb4093f2cb96ba",
+    "report_targets_sha256": "e60c1da2df44537b3a3ac856ce63a9035f7bb8bdc84b63f845ae760e96e3649c",
+    "report_accounts_sha256": "342e068854bcd3673b551a80fdff46a693c76c258c44493d79ef5f449eab1ef4",
+    "ending_inventory_sha256": "5348ecf93de2a7f2df63f02386751f04e92c534b97063d92ee36aa67d110f27c",
     "compiled_tables_sha256": {
       "curves": "9934d5bfd223413c64624d8ed84c41af6b088fbe167d5c13446816ca3dfbe93e",
       "features": "fdc24cc5aa427d51fdf6a7e8119e1bddfc1716dc4b60ae08e5517841dc54fd0d",
@@ -31,6 +44,22 @@
       "products": "ef832a3676b0b1583a8bfb3441676c3ed1f02999cbca54ab5f0490963d33a331",
       "treatments": "ff1b036b67df3db4feb8f4f0110a3b72a4e6a6879ebd4a826f8c9820dc6d4881"
     }
+  },
+  "tools": {
+    "ws4_path": "/tmp/opencode/venv-ws4-main/bin/ws4",
+    "ws4_version": "0.2.0",
+    "ws4_source_revision": "1066b8fbf811cc311eddeceadaf3c2e0ce7af374",
+    "scheduler_sha256": "90c7367f8fd5dded299099e2e442f7f73d92db9df3c63464571fa0cf2fbc6903"
+  },
+  "evidence_binding": {
+    "note": "every figure below is bound to artifacts whose sha256 the run manifest recorded and this verdict recomputed",
+    "report_value_vs_simulator_max_abs_difference_m3": 5.034962669014931e-09,
+    "account_values_vs_product_values_max_abs_difference_m3": 5.034962669014931e-09,
+    "report_stock_vs_simulator_max_abs_difference_m3": 0.0,
+    "simulator_dataset_manifest_matches_compiled_manifest": true,
+    "simulator_schedule_matches_seed_schedule": true,
+    "report_provenance_matches_report_files": true,
+    "tolerance_m3": 1e-06
   },
   "seed_summary": {
     "feasible": true,
@@ -40,6 +69,7 @@
     "scheduled_blocks": 2134,
     "schedule_rows": 8277,
     "periods": 20,
+    "period_years": 10,
     "periods_met_by_seed_rule": 20,
     "periods_short": [],
     "min_age": 40,
@@ -47,7 +77,22 @@
     "min_managed_standing_m3": 1847794.515165,
     "final_managed_standing_m3": 2053718.740319,
     "inventory_floor_m3": 1747589.057718,
-    "standing_floor_ok": true
+    "standing_floor_ok": true,
+    "track_mapping": {
+      "tracks_offering_treatment": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "tracks_without_harvest_mapping": [],
+      "tracks_without_stock_account": [
+        0,
+        1,
+        2
+      ],
+      "stock_account_note": "a track that does not carry the managed yield account contributes zero to it, which is the simulator's own account semantics; a track that offers the treatment must carry the harvest account"
+    }
   },
   "realized_harvest": {
     "source": "simulator product_values.csv summed by period",
@@ -163,12 +208,35 @@
       "20": -0.042607
     },
     "periods_with_shortfall": [],
+    "periods_with_overshoot": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+    ],
     "max_shortfall_m3": 0.0,
     "max_shortfall_period": null,
     "max_overshoot_m3": 3863.334057,
     "max_overshoot_period": 5,
     "min_overshoot_m3": 10.231948,
-    "note": "shortfall is signed: a negative value means the period exceeded its minimum. max_shortfall_m3 is 0.0 when no period fell short, so it can never be read as the smallest overshoot."
+    "min_overshoot_period": 7,
+    "note": "shortfall is signed: a negative value means the period exceeded its minimum. Shortfall extrema are taken over the periods that actually fell short and overshoot extrema over the periods that actually overshot; when a subset is empty its maximum is 0.0 and its period is null, so neither figure can be read as the other's extremum."
   },
   "seed_vs_simulator": {
     "tolerance_m3": 0.001,
@@ -186,7 +254,7 @@
     "periods_short_by_simulator": []
   },
   "standing_stock": {
-    "source": "simulator account_values.csv and report_accounts.csv",
+    "source": "simulator account_values.csv reconciled with report_accounts.csv",
     "initial_managed_standing_m3": 2496555.796741,
     "min_managed_standing_m3": 1847794.515165,
     "inventory_floor_m3": 1747589.057718,

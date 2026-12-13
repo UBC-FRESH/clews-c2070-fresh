@@ -2,7 +2,7 @@
 
 **TSA 25 adjusted-AAC allocation scenario using the 2020 FAIB contributing-area share; post-2021 tenure alignment unverified.**
 
-- run: `20261213T203347Z`
+- run: `20261213T210000Z`
 - target: `23420.499688` m3/yr
 - lane statuses: build=ok, validate=ok, seed=ok, simulate=ok, report=ok
 - seed feasible: `True`
@@ -14,7 +14,7 @@
 - periods short by simulator: `[]`
 - maximum shortfall: `0.000000` m3 (period `None`; 0.0 means no period fell short)
 - maximum overshoot: `3863.334057` m3 (period `5`)
-- smallest overshoot: `10.231948` m3
+- smallest overshoot: `10.231948` m3 (period `7`)
 - standing: initial `2496555.796741` -> min `1847794.515165` vs floor `1747589.057718` (margin `100205.457447` m3, `5.7339`% of the floor) -> standing_floor_ok=`True`
 - seed vs simulator: max abs difference `0.000000392` m3 against tolerance `0.001` -> within=`True`
 - non-finite values: any=`False`, columns=`[]`, all-null=`{"account_values.csv": [], "product_values.csv": [], "report_targets.csv": ["maximum"], "report_accounts.csv": []}`
@@ -44,9 +44,9 @@
 
 ### secondary_bc_observed
 
-NOT RUN under the corrected scripts.
+NOT RUN: no run was selected for this basis.
 
 ### sensitivity_placeholder_intensity
 
-NOT RUN under the corrected scripts.
+NOT RUN: no run was selected for this basis.
 

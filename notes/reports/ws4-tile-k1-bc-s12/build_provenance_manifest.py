@@ -41,6 +41,7 @@ FILE_POLICY: dict[str, tuple[str, tuple[str, ...]]] = {
     "derive_targets.py": ("script", ()),
     "verdict_derived.py": ("script", ()),
     "run_lane_derived.sh": ("script", ()),
+    "publish_lane_status.py": ("script", ()),
     "report_fsd_series.py": ("script", ()),
     "sum_thlb_37.py": ("script", ()),
     "list_fadm_tsas.py": ("script", ()),

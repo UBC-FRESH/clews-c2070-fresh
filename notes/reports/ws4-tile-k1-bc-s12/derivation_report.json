@@ -112,7 +112,7 @@
       "spatial_allocation_density_m3_per_ha_per_year": null,
       "spatial_allocation_density_label": null,
       "area_turnover_years_assuming_bc_harvest_yield": 139.03205914485338,
-      "area_turnover_note": "TSA-wide conditional proxy, not this tile's rotation: substituting target = AAC x (tile area / TSA area) gives turnover = TSA area x yield / AAC, so the tile area cancels and every tile in the TSA would receive the same number regardless of age structure, yield curves or species",
+      "area_turnover_note": "BC-wide conditional proxy, not this tile's rotation: substituting target = BC observed harvest volume x (tile area / BC contributing area) gives turnover = BC contributing area x observed harvest-event yield / BC observed annual harvest volume, which simplifies to provincial contributing area / mean annual harvested area, so the tile area cancels and every tile in BC would receive the same number regardless of age structure, yield curves or species",
       "area_turnover_undefined_reason": null,
       "ratio_to_placeholder": 0.3758076064761889,
       "citations": [

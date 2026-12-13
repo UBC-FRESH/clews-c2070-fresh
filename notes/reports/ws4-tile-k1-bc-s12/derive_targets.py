@@ -205,6 +205,7 @@ def derive(
     harvest_event_yield_label: str | None,
     spatial_allocation_density_m3_per_ha_per_year: float | None,
     spatial_allocation_density_label: str | None,
+    turnover_note: str | None,
     citations: tuple[str, ...],
     caveats: tuple[str, ...],
 ) -> Derivation:
@@ -227,15 +228,12 @@ def derive(
         yield_m3_per_ha = require_finite(
             f"{key}.harvest_event_yield_m3_per_ha", harvest_event_yield_m3_per_ha
         )
+        if not turnover_note:
+            raise DerivationError(
+                f"{key}: a computed turnover must carry the algebra that produced it"
+            )
         harvest_area_ha_per_yr = target / yield_m3_per_ha
         turnover = tile / harvest_area_ha_per_yr
-        turnover_note = (
-            "TSA-wide conditional proxy, not this tile's rotation: substituting "
-            "target = AAC x (tile area / TSA area) gives turnover = "
-            "TSA area x yield / AAC, so the tile area cancels and every tile in "
-            "the TSA would receive the same number regardless of age structure, "
-            "yield curves or species"
-        )
     else:
         require_finite(
             f"{key}.spatial_allocation_density_m3_per_ha_per_year",
@@ -293,6 +291,8 @@ def validate_result_set(derivations: list[Derivation]) -> None:
     for item in derivations:
         if not item.label or not item.basis or not item.note:
             raise DerivationError(f"{item.key}: label, basis and note must be set")
+        if not item.area_turnover_note:
+            raise DerivationError(f"{item.key}: area_turnover_note must be set")
         if not item.citations:
             raise DerivationError(f"{item.key}: no citations")
         if not item.caveats:
@@ -508,6 +508,13 @@ def main() -> int:
             ),
             spatial_allocation_density_m3_per_ha_per_year=None,
             spatial_allocation_density_label=None,
+            turnover_note=(
+                "TSA-wide conditional proxy, not this tile's rotation: substituting "
+                "target = AAC x (tile area / TSA area) gives turnover = "
+                "TSA area x yield / AAC, so the tile area cancels and every tile in "
+                "the TSA would receive the same number regardless of age structure, "
+                "yield curves or species"
+            ),
             citations=[aac_citation, faib_citation, tile_citation, fsd_citation],
             caveats=[
                 FAIB_LICENCE,
@@ -562,6 +569,15 @@ def main() -> int:
             ),
             spatial_allocation_density_m3_per_ha_per_year=None,
             spatial_allocation_density_label=None,
+            turnover_note=(
+                "BC-wide conditional proxy, not this tile's rotation: substituting "
+                "target = BC observed harvest volume x (tile area / BC contributing "
+                "area) gives turnover = BC contributing area x observed "
+                "harvest-event yield / BC observed annual harvest volume, which "
+                "simplifies to provincial contributing area / mean annual harvested "
+                "area, so the tile area cancels and every tile in BC would receive "
+                "the same number regardless of age structure, yield curves or species"
+            ),
             citations=[fsd_citation, tile_citation, faib_citation],
             caveats=[
                 FAIB_LICENCE,
@@ -626,6 +642,7 @@ def main() -> int:
                 f"({placeholder_m3} m3/yr over {placeholder_area_ha} ha of geometric "
                 "subcell area)"
             ),
+            turnover_note=None,
             citations=[
                 f"{placeholder['file']} -- harvest_m3={placeholder_m3}, "
                 f"area_basis={placeholder['area_basis']}, "

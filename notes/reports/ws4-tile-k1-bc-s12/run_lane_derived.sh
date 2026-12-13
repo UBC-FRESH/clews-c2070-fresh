@@ -1,44 +1,83 @@
 #!/usr/bin/env bash
-# Run the five lane steps for one derived target in a fresh, run-specific directory.
+# Run the five lane steps for one derived target in a fresh, exclusively created
+# run directory.
 #
 # Usage: run_lane_derived.sh <basis-key> [run-id]
 #
-# Every step writes into lanes/<key>/<run-id>/ so a failed seed can never leave a
-# stale schedule for a later run to consume. The first failing step stops the
-# lane: the remaining steps are recorded as "skipped" and the script returns
-# nonzero. lane_status.json binds the run to the hashes of the profile, the
-# targets, the compiled dataset and the seed schedule, so a verdict can refuse to
-# describe artifacts it did not produce.
-set -u
-cd /tmp/opencode/scanfi-tile-bc || exit 99
+# Isolation rules:
+#
+# * the run directory is created with an exclusive mkdir, so a reused run id or a
+#   second start in the same UTC second can never share outputs;
+# * the profile, the targets, the recipe, the fragments and the scheduler are
+#   snapshotted into <run>/inputs/ BEFORE the first step and every step consumes
+#   the snapshot, so replacing a scratch input mid-run cannot be recorded as this
+#   run's input;
+# * a failed step stops the lane, the remaining steps are recorded as "skipped"
+#   and the script returns nonzero;
+# * lane_status.json is published by publish_lane_status.py, whose exit status is
+#   checked; the script reports success only when the published manifest says
+#   every step was ok.
+#
+# Environment overrides (all optional, used by the regression suite):
+#   LANE_SCRATCH           working root            (default /tmp/opencode/scanfi-tile-bc)
+#   LANE_WS4               ws4 executable          (default the venv console script)
+#   LANE_WS4_PYTHON        interpreter for ws4 metadata
+#   LANE_STATUS_PUBLISHER  status publisher script (default the sibling of this file)
+set -uo pipefail
 
-KEY="${1:?usage: run_lane_derived.sh <basis-key> [run-id]}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRATCH="${LANE_SCRATCH:-/tmp/opencode/scanfi-tile-bc}"
+WS4="${LANE_WS4:-/tmp/opencode/venv-ws4-main/bin/ws4}"
+WS4_PYTHON="${LANE_WS4_PYTHON:-$(dirname "${WS4}")/python}"
+STATUS_PUBLISHER="${LANE_STATUS_PUBLISHER:-${SCRIPT_DIR}/publish_lane_status.py}"
+
+die() {
+  local code="$1"
+  shift
+  echo "LANE REFUSED: $*" >&2
+  exit "${code}"
+}
+
+if [ "$#" -lt 1 ]; then
+  die 2 "usage: run_lane_derived.sh <basis-key> [run-id]"
+fi
+KEY="$1"
 RUN_ID="${2:-$(date -u +%Y%m%dT%H%M%SZ)}"
-WS4=/tmp/opencode/venv-ws4-main/bin/ws4
-LANE_DIR="/tmp/opencode/scanfi-tile-bc/lanes/${KEY}/${RUN_ID}"
 
-PROFILE="profile_${KEY}.csv"
-TARGETS="targets_${KEY}.yaml"
+# A key or run id becomes a path component, so it must be a single safe segment.
+for component in "${KEY}" "${RUN_ID}"; do
+  case "${component}" in
+    ""|.|..|-*|*/*|*\\*) die 2 "unsafe path component: ${component@Q}" ;;
+  esac
+  [[ "${component}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] \
+    || die 2 "unsafe path component: ${component@Q}"
+done
 
-mkdir -p "${LANE_DIR}" || exit 98
-cd "${LANE_DIR}" || exit 98
+[ -d "${SCRATCH}" ] || die 99 "no scratch root: ${SCRATCH}"
+
+PARENT="${SCRATCH}/lanes/${KEY}"
+LANE_DIR="${PARENT}/${RUN_ID}"
+if [ -e "${LANE_DIR}" ] || [ -L "${LANE_DIR}" ]; then
+  die 98 "run directory already exists: ${LANE_DIR}"
+fi
+mkdir -p "${PARENT}" || die 98 "cannot create ${PARENT}"
+mkdir "${LANE_DIR}" || die 98 "cannot create ${LANE_DIR} exclusively"
+
+cd "${LANE_DIR}" || die 98 "cannot enter ${LANE_DIR}"
 
 STATUS_FILE="lane_status.json"
-STEPS=(build validate seed simulate report)
-
-declare -A STATUS
 FAILED=""
 
+# The exit-code files are the single source of truth for step status:
+# publish_lane_status.py derives the published statuses from them.
 record() {
   local name="$1" code="$2"
-  echo "EXIT=${code}" > "${name}.exit.txt"
-  if [ "${code}" -eq 0 ]; then STATUS["${name}"]="ok"; else STATUS["${name}"]="failed"; fi
+  echo "EXIT=${code}" > "${name}.exit.txt" || die 97 "cannot record ${name}"
 }
 
 skip() {
   local name="$1"
-  echo "SKIPPED" > "${name}.exit.txt"
-  STATUS["${name}"]="skipped"
+  echo "SKIPPED" > "${name}.exit.txt" || die 97 "cannot record ${name}"
 }
 
 run_step() {
@@ -52,98 +91,73 @@ run_step() {
   return "${code}"
 }
 
-hash_file() {
-  sha256sum "$1" | cut -d' ' -f1
+# --- input snapshot ----------------------------------------------------------
+# Taken before any step runs and consumed by every step, so the run is bound to
+# the inputs it actually read rather than to whatever the scratch holds later.
+mkdir inputs || die 97 "cannot create the input snapshot directory"
+snapshot() {
+  local source="$1" name="$2"
+  [ -f "${source}" ] || die 97 "missing lane input: ${source}"
+  cp -- "${source}" "inputs/${name}" || die 97 "cannot snapshot ${source}"
 }
+snapshot "${SCRATCH}/profile_${KEY}.csv" profile.csv
+snapshot "${SCRATCH}/targets_${KEY}.yaml" targets.yaml
+snapshot "${SCRATCH}/forestmodel.xml" forestmodel.xml
+snapshot "${SCRATCH}/fragments_proxy.parquet" fragments_proxy.parquet
+snapshot "${SCRATCH}/build_profile_schedule.py" build_profile_schedule.py
 
 # --- steps -------------------------------------------------------------------
 if [ -z "${FAILED}" ]; then
-  run_step build "$WS4" build --xml /tmp/opencode/scanfi-tile-bc/forestmodel.xml \
-      --fragments /tmp/opencode/scanfi-tile-bc/fragments_proxy.parquet --out compiled
+  run_step build "${WS4}" build --xml inputs/forestmodel.xml \
+      --fragments inputs/fragments_proxy.parquet --out compiled
 else skip build; fi
 
 if [ -z "${FAILED}" ]; then
-  run_step validate "$WS4" validate --dataset compiled
+  run_step validate "${WS4}" validate --dataset compiled
 else skip validate; fi
 
 if [ -z "${FAILED}" ]; then
-  run_step seed python3 /tmp/opencode/scanfi-tile-bc/build_profile_schedule.py \
-      --dataset compiled --profile "/tmp/opencode/scanfi-tile-bc/${PROFILE}" \
+  run_step seed python3 inputs/build_profile_schedule.py \
+      --dataset compiled --profile inputs/profile.csv \
       --out seed.csv --summary seed.summary.json
 else skip seed; fi
 
 if [ -z "${FAILED}" ]; then
-  run_step simulate "$WS4" simulate --dataset compiled --schedule seed.csv \
+  run_step simulate "${WS4}" simulate --dataset compiled --schedule seed.csv \
       --years 200 --out run
 else skip simulate; fi
 
 if [ -z "${FAILED}" ]; then
-  run_step report "$WS4" report --run run \
-      --targets "/tmp/opencode/scanfi-tile-bc/${TARGETS}"
+  run_step report "${WS4}" report --run run --targets inputs/targets.yaml
 else skip report; fi
 
-# --- hashes ------------------------------------------------------------------
-PROFILE_SHA=""; TARGETS_SHA=""; SCHEDULE_SHA=""; COMPILED_SHA=""
-if [ -f "/tmp/opencode/scanfi-tile-bc/${PROFILE}" ]; then
-  PROFILE_SHA="$(hash_file "/tmp/opencode/scanfi-tile-bc/${PROFILE}")"
+# --- tool identity -----------------------------------------------------------
+WS4_VERSION=""
+WS4_ORIGIN=""
+if [ -x "${WS4_PYTHON}" ]; then
+  WS4_VERSION="$("${WS4_PYTHON}" -c 'import importlib.metadata as m; print(m.version("ws4"))' 2>/dev/null || true)"
+  WS4_ORIGIN="$("${WS4_PYTHON}" -c 'import importlib.util as u; s = u.find_spec("ws4"); print(s.origin if s else "")' 2>/dev/null || true)"
 fi
-if [ -f "/tmp/opencode/scanfi-tile-bc/${TARGETS}" ]; then
-  TARGETS_SHA="$(hash_file "/tmp/opencode/scanfi-tile-bc/${TARGETS}")"
-fi
-if [ -f seed.csv ]; then SCHEDULE_SHA="$(hash_file seed.csv)"; fi
-if [ -f compiled/manifest.json ]; then
-  COMPILED_SHA="$(hash_file compiled/manifest.json)"
-fi
-
-TABLE_HASHES="{}"
-if [ -d compiled ]; then
-  TABLE_HASHES="$(python3 - <<'PY'
-import hashlib, json, pathlib
-root = pathlib.Path("compiled")
-out = {}
-for name in ("fragments", "treatments", "products", "features", "curves"):
-    path = root / f"{name}.parquet"
-    if path.is_file():
-        out[name] = hashlib.sha256(path.read_bytes()).hexdigest()
-print(json.dumps(out, sort_keys=True))
-PY
-)"
+WS4_SOURCE_REVISION=""
+if [ -n "${WS4_ORIGIN}" ] && command -v git >/dev/null 2>&1; then
+  WS4_SOURCE_REVISION="$(git -C "$(dirname "${WS4_ORIGIN}")" rev-parse HEAD 2>/dev/null || true)"
 fi
 
 # --- status ------------------------------------------------------------------
-python3 - "$STATUS_FILE" "$KEY" "$RUN_ID" "$LANE_DIR" "$PROFILE_SHA" "$TARGETS_SHA" \
-  "$SCHEDULE_SHA" "$COMPILED_SHA" "$TABLE_HASHES" \
-  "${STATUS[build]:-not run}" "${STATUS[validate]:-not run}" "${STATUS[seed]:-not run}" \
-  "${STATUS[simulate]:-not run}" "${STATUS[report]:-not run}" <<'PY'
-import json, sys
-(out, key, run_id, lane_dir, profile_sha, targets_sha, schedule_sha, compiled_sha,
- table_hashes, build, validate, seed, simulate, report) = sys.argv[1:15]
-statuses = {"build": build, "validate": validate, "seed": seed,
-            "simulate": simulate, "report": report}
-all_ok = all(value == "ok" for value in statuses.values())
-document = {
-    "key": key,
-    "run_id": run_id,
-    "lane_dir": lane_dir,
-    "statuses": statuses,
-    "all_steps_ok": all_ok,
-    "failed_step": None if all_ok else next(
-        (name for name, value in statuses.items() if value != "ok"), None),
-    "hashes": {
-        "profile_sha256": profile_sha or None,
-        "targets_sha256": targets_sha or None,
-        "schedule_sha256": schedule_sha or None,
-        "compiled_manifest_sha256": compiled_sha or None,
-        "compiled_tables_sha256": json.loads(table_hashes),
-    },
-}
-open(out, "w", encoding="utf-8").write(json.dumps(document, indent=2) + "\n")
-PY
+PUBLISHED="$(
+  python3 "${STATUS_PUBLISHER}" "${LANE_DIR}" "${KEY}" "${RUN_ID}" \
+    --ws4-path "${WS4}" \
+    --ws4-version "${WS4_VERSION}" \
+    --ws4-source-revision "${WS4_SOURCE_REVISION}"
+)" || die 97 "lane_status.json could not be published"
 
-if [ -n "${FAILED}" ]; then
-  echo "LANE FAILED at step ${FAILED}; downstream steps recorded as skipped"
-  exit 1
-fi
+[ -s "${STATUS_FILE}" ] || die 97 "lane_status.json was not written"
+
+case "${PUBLISHED}" in
+  *ALL_STEPS_OK=1*) ;;
+  *) echo "LANE FAILED at step ${FAILED:-unknown}; downstream steps recorded as skipped"
+     exit 1 ;;
+esac
 
 echo "LANE OK: all five steps succeeded in ${LANE_DIR}"
 exit 0
