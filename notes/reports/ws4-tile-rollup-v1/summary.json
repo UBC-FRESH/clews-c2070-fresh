@@ -1,0 +1,50 @@
+{
+  "tile_count": 3,
+  "tiles_requested": 3,
+  "tiles_valid": 3,
+  "total_blocks": 574348,
+  "total_fragments": 1566642,
+  "total_area_ha": 140997.77999999997,
+  "per_period_total_m3": [
+    524436.3477433771,
+    525611.1509280092,
+    519479.3145761281,
+    523070.038462734,
+    526155.3984338407,
+    523158.60383575916,
+    523181.99785604957,
+    520222.0969164317,
+    527106.4648306238,
+    525963.5320712121,
+    520945.2069036846,
+    522873.01125134144,
+    524480.6083599436,
+    524083.63709788554,
+    520789.7822581145,
+    520978.8298943522,
+    524912.4372171853,
+    526856.1159810841,
+    523169.59254260996,
+    523814.3476263264
+  ],
+  "per_tile_spread": {
+    "mean_per_period_total_m3": {
+      "min": 345.87189666696224,
+      "median": 30324.848322429712,
+      "max": 492893.7055202379
+    },
+    "entries_per_block": {
+      "min": 1.6308724832214765,
+      "median": 2.722483868575243,
+      "max": 3.236929821680733
+    }
+  },
+  "evidence_label": "model_estimate",
+  "model_estimate": true,
+  "sensitivity_only": true,
+  "national_claim": false,
+  "policy_grade": false,
+  "supply_total_published": false,
+  "source_tile": "all_tiles",
+  "run_status": "complete"
+}
