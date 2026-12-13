@@ -1494,3 +1494,146 @@ must be `I18-MB-S12`, not the 300-block fixture.
 `ws4/opt/engine.py:204` documents `initial_schedule_path` as a
 ``block_id,treatment,period`` CSV — which the loader rejects. This is a live trap that fails
 loudly rather than silently, but it will stop a seed that follows the docstring.
+
+## 11. The Map of Forest Management in Canada — classes, CPCAD cross-tab, and the exclusion-only rule
+
+The national management-constraint layer is now on disk and inspected. This section records what
+it contains, what it adds to CPCAD, and how it may be used. **It is a constraint overlay, not a
+land base.**
+
+| field | value |
+| --- | --- |
+| Dataset | Map of Forest Management in Canada (Managed Forest Map of Canada) |
+| Publisher | Natural Resources Canada |
+| Licence | Open Government Licence - Canada |
+| Payloads | **4**, all sha256-verified |
+| Raw payloads | `data/raw/nrcan/forest_management_canada/` |
+| Extracted members | `data/interim/nrcan/forest_management_canada/` (`2020_raster/`, `2017_raster/`, `2017_vector_fgdb/`) |
+| Acquisition manifest | `data/manifests/forest-management-canada-acquisition.csv` |
+| Provenance | `data/raw/nrcan/forest_management_canada/provenance.json` |
+| Raster grid | 21,638 × 18,061, 250 m, `uint8`, LZW, palette, 7 overview levels |
+| Raster CRS | **ESRI:102001** — NAD83 / Albers Conic Equal Area, `central_meridian -96`, `standard_parallel_1 50`, `standard_parallel_2 70`, `latitude_of_origin 40` |
+
+### 11.1 The class table
+
+| code | class | 2020 XLSX legend | 2017 FGDB `.lyr` label |
+| ---: | --- | --- | --- |
+| 11 | Long-Term Tenure | Lands with long term volume- or area-based Crown timber dispositions | Long-term commerical tenures |
+| 12 | Short-Term Tenure | Lands with short term volume- or area-based Crown timber dispositions | Other commercial tenures |
+| 13 | Other | Lands with no current Crown timber dispositions | No current commercial tenures |
+| 20 | Protected Areas | Lands legal protection status (IUCN IA, IB, II, III, IV, V or VI equivalent) | Protected forests |
+| 31 | Federal Reserves | Lands held in reserve by the Federal government for military or other purposes | Federal government: military |
+| 32 | Indian Reserves | Lands held in reserve by the Federal government under the Indian Act | Federal government: Indian Act |
+| 33 | Restricted Areas | Lands reserved or designated restricted use by provincial or territorial government | Provincial or Territorial government |
+| 40 | Treaty and Settlement Lands | Aboriginal Lands / Terres autochtones | First Nation forests |
+| 50 | Private Forests | Privately-owned lands | Private forests |
+| 100 | Water | — | — |
+| **0** | **background / unclassified** | **absent from every legend**; the `.lyr` renderer labels it `<all other values>`, colormap entry white | — |
+
+**Code 0 is background, not nodata.** The GeoTIFF declares **no** nodata value. Code 0 covers
+**59.60 % of the grid** (232,934,151 of 390,803,918 pixels = 1,455.84 Mha) and is the largest
+single value in the raster. It is not a missing-data marker and must not be treated as one: it
+means "not classified by this layer", which includes the whole non-forest land mass.
+
+Class totals over the full grid (250 m pixel = 6.25 ha):
+
+| code | pixels | share of grid | area |
+| ---: | ---: | ---: | ---: |
+| 0 | 232,934,151 | 59.6038 % | 1,455.84 Mha |
+| 11 | 30,636,524 | 7.8394 % | 191.48 Mha |
+| 12 | 3,905,914 | 0.9995 % | 24.41 Mha |
+| 13 | 69,968,450 | 17.9037 % | 437.30 Mha |
+| 20 | 17,150,276 | 4.3885 % | 107.19 Mha |
+| 31 | 334,568 | 0.0856 % | 2.09 Mha |
+| 32 | 572,798 | 0.1466 % | 3.58 Mha |
+| 33 | 2,595,010 | 0.6640 % | 16.22 Mha |
+| 40 | 9,222,442 | 2.3599 % | 57.64 Mha |
+| 50 | 14,350,828 | 3.6721 % | 89.69 Mha |
+| 100 | 9,132,957 | 2.3370 % | 57.08 Mha |
+
+### 11.2 Cross-tab against CPCAD
+
+CPCAD (`data/raw/cpcad/cpcad_rest_current.gpkg`, 22,438 features) was rasterized onto the MF grid
+with the pixel-centre rule and cross-tabulated against the MF classes.
+
+| MF class | MF total | share inside CPCAD | MF-only — **invisible to CPCAD** |
+| --- | ---: | ---: | ---: |
+| 20 Protected Areas | 107.19 Mha | **99.56 %** | 0.47 Mha |
+| 40 Treaty and Settlement Lands | 57.64 Mha | **5.26 %** | **54.61 Mha** |
+| 32 Indian Reserves | 3.58 Mha | **0.12 %** | 3.58 Mha |
+| 33 Restricted Areas | 16.22 Mha | **9.58 %** | 14.66 Mha |
+
+What this means:
+
+1. **Class 20 is a 2017 subset of CPCAD and replaces nothing.** 99.56 % of MF class 20 is already
+   inside CPCAD; the MF-only remainder is 0.47 Mha. Class 20 must **not** be used as a substitute
+   for CPCAD — it is a 2017 snapshot, CPCAD is current, and the two disagree on 0.47 Mha.
+2. **54.61 Mha of Treaty and Settlement Lands are invisible to CPCAD.** Class 40 is only 5.26 %
+   inside CPCAD, so 94.74 % of the class — 54.61 Mha — is land that a CPCAD-only exclusion mask
+   cannot see at all.
+3. **Indian Reserves are effectively invisible too**: class 32 is 0.12 % inside CPCAD, so 3.58 Mha
+   of Indian Reserves carry no CPCAD protection signal.
+4. **Restricted Areas are mostly invisible**: class 33 is 9.58 % inside CPCAD, leaving 14.66 Mha
+   outside any CPCAD polygon.
+
+### 11.3 This closes a hard-coded gap
+
+`scripts/national/build_managed_landbase.py:616` writes into its own "Gaps and caveats" section:
+
+> `- **Treaty/Settlement Lands**: the national forest management constraint layer was not used;
+> Treaty/Settlement and Indigenous tenure signals are not represented.`
+
+**That gap is now closable.** The layer that line says was not used is on disk, verified, and its
+class 40 / 32 / 33 signals are exactly the unrepresented signals. The caveat is no longer a
+statement about what is available — it is a statement about what has been wired in.
+
+### 11.4 Recommended use: **exclusion-only**
+
+**Keep the existing land base and subtract; do not gate on tenure.**
+
+| rule | value |
+| --- | --- |
+| Keep | the existing land base (treed area outside CPCAD, per 30 m pixel) |
+| Subtract | MF classes **20, 31, 32, 33, 40, 50** |
+| Treat as a **flag**, not a gate | MF class **13** (no current Crown timber dispositions) |
+| Do **not** gate on | MF classes **11 + 12** |
+
+The reason for the last row is measured, not stylistic: **an 11+12 gate would zero `I18-MB-S12`
+entirely.** A gate that requires long- or short-term Crown timber disposition would remove every
+fragment of that tile and produce an empty instance. Gating on 11+12 turns a national screening
+proxy into a tenure filter, and the tenure filter has no coverage guarantee across the corpus.
+
+Class 13 is a flag rather than a gate for the same family of reasons: "no current Crown timber
+dispositions" is a status, not a harvestability determination, and it is the largest non-background
+class (437.30 Mha, 17.90 % of the grid).
+
+### 11.5 The CRS trap — the tile raster is **not** EPSG:3978
+
+| CRS | `latitude_of_origin` | `central_meridian` | standard parallels |
+| --- | ---: | ---: | --- |
+| Tile raster (SCANFI `tiled-30m`) — **NAD83 Canada Lambert** | **0** | -95 | 49, 77 |
+| EPSG:3978 — NAD83 / Canada Atlas Lambert | **49** | -95 | 49, 77 |
+
+The two differ **only** in `latitude_of_origin`, which is exactly why the trap is silent: the
+projection names and the standard parallels match, so nothing errors.
+
+**A naive `to_crs("EPSG:3978")` on SCANFI pixel coordinates lands 6,585 km south.** The
+`lat_0 = 0` vs `lat_0 = 49` difference shifts the false origin by that distance in northing.
+
+**Correct transform:** take the tile raster's **own WKT** as the source CRS and transform to
+**ESRI:102001** (the MF raster CRS). Never assume EPSG:3978 from the projection name, and never
+take the CRS from a `*_epsg3978` bounds field in a summary JSON and apply it to pixel
+coordinates.
+
+### 11.6 The sampling rule
+
+| rule | value |
+| --- | --- |
+| Method | **nearest-cell** — transform the pixel centre into the MF CRS, apply the inverse affine, `floor` to cell indices |
+| Interpolation | **none** — a 30 m pixel takes the class of the 250 m cell it falls in; no resampling, no blending |
+| Density | **~69.4 SCANFI pixels per MF cell** — (250 m / 30 m)² = 69.44 |
+| Coverage check | every sampled fragment was confirmed inside the MF grid before the class was read |
+
+The 69.4:1 ratio means MF classes are a **coarse overlay on a fine land base**: one MF cell
+classifies ~69 fragments identically. The overlay is therefore a constraint flag at 250 m
+resolution, and it cannot resolve anything a 30 m pixel-level decision would need.
