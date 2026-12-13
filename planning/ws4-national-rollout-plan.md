@@ -1637,3 +1637,23 @@ coordinates.
 The 69.4:1 ratio means MF classes are a **coarse overlay on a fine land base**: one MF cell
 classifies ~69 fragments identically. The overlay is therefore a constraint flag at 250 m
 resolution, and it cannot resolve anything a 30 m pixel-level decision would need.
+
+## 12. P10 tile instance — the BC tile supersedes the Manitoba reference instance
+
+Recorded 2026-12-13, from `notes/reports/ws4-tile-k1-bc-s12/REPORT.md`.
+
+- **The placeholder profile is retired from default use and preserved as stress-test evidence.**
+  Its numerator is a model-derived allocation (`evidence_label = model_estimate`,
+  `sensitivity_only = true`) spread over 62,347.15324117 ha of geometric subcell area against the
+  tile's 7,584.018218 ha post-constraint modelled managed contributing area. Its failed lane run
+  (`feasible: false`, 11 periods below the strict minimum, standing-floor breach of 776,125.42 m³)
+  is kept as a stress test. It is **not** established as a false negative, and the new result does
+  not prove the old finding wrong.
+- **The derived target is a conditional scenario pending N1G tenure reconciliation.** The 272,061
+  m³/yr AAC effective 2021-09-28 is post-transfer; the FAIB denominator `tsa_25_2020` v57 is a 2020
+  pre-transfer surface. First Nations Woodland Licence N1G is **not on disk as a footprint**, so the
+  figure is labelled: *TSA 25 adjusted-AAC allocation scenario using the 2020 FAIB contributing-area
+  share; post-2021 tenure alignment unverified.* The reconciled form is `272061 x (T-r)/(D-R)`.
+- **The BC tile `K1|BC|S12` supersedes the Manitoba tile as the reference instance, because it uses
+  a published land base.** The FAIB `tsa_25_2020` layer is the published TSA 25 surface, the tile
+  contributes 7,584.018218 ha of it, and the 272,061 m³/yr AAC is a published determination.
