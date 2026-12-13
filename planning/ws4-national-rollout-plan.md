@@ -655,6 +655,11 @@ manifest says they are. This note does not design that check; it records that it
 
 ## 3. The plan
 
+> **Steps 1–7 are a diagnostic of what the tiles can produce, not a supply figure.** No tile in this
+> corpus can carry a defensible THLB — 0 of 3,345 (§3.8) — and every tile carries an inverted land
+> base, THLB = 0 ha and 100% CC-harvestable at the same time (§3.7). Nothing these steps produce may
+> be read as a land-base number or as harvestable-area supply.
+
 ### Step 1 — Candidate-set verification (a gate)
 
 For each tile, build the candidate chains and record, per block, whether at least one chain
@@ -778,6 +783,12 @@ figure a **model estimate** — the input manifest already carries
 `evidence_label: model_estimate`, `national_claim: false`, `policy_grade: false`,
 `sensitivity_only: true`. A rollup of 3,345 independent solves is not a national simulation; see
 §8.
+
+> **This rollup is a diagnostic, not a supply figure.** It aggregates tiles whose land base is
+> inverted (THLB = 0 ha under the FEMIC reading, 100% CC-harvestable under their own consumer —
+> §3.7) and whose THLB cannot be established at all (§3.8). The arithmetic is correct and the run is
+> band-gated; the result is still **blocked from being read as a land-base number**. The committed
+> artifact at `notes/reports/ws4-tile-rollup-v1/` says the same in its own `README.md`.
 
 ---
 
@@ -965,6 +976,124 @@ declare no THLB at all, and every hectare they offer is harvestable. Per-tile so
 corpus remain arithmetic demonstrations and `sensitivity_only`; the **working reference for a
 supply-grade instance is the FEMIC lane**, where THLB is a real subset of AFLB (TSA 29: AFLB
 3,098,163.75 ha, THLB 1,660,052.09 ha, NTHLB 1,438,111.67 ha, THLB/AFLB 0.535818 — §1.10 and
+`notes/reports/ws4-tsa29-curve-fix/REPORT.md`).
+
+---
+
+## 3.8 No SCANFI tile can carry a defensible THLB — 0 of 3,345
+
+**Determination.** No tile in the 3,345-tile corpus can be given a defensible THLB. This is not a
+"not yet" — there is no input on disk from which one could be derived, and the one derivation that
+exists is keyed to a legal unit the tiles do not have. **A THLB-based national supply number from
+the SCANFI tiles is blocked.** The working reference remains the BC-only FEMIC/TSA lane (§3.7,
+§1.10). This section records the gap; it does not propose an invented THLB and does not propose a
+substitute land base.
+
+### 3.8.1 There is no national or multi-jurisdiction THLB layer on disk
+
+Every THLB-bearing layer under `/srv/shared-data/gep/ws4/` is BC and TSA-keyed. `spatial-thlb/`
+holds exactly **37** per-TSA geodatabases (`tsa01_thlb.gdb` … `tsa48_thlb.gdb`) plus
+`SOURCE_METADATA.md`, `SOURCE_REGISTRY.json` and `download_tsa_thlb.py`. The provincial archive named
+in the registry (`prov_THLB_tsas.gdb.zip`, `SOURCE_REGISTRY.json` → `provincial_archive`) is **not
+present on disk**. This repo's `data/` contains no THLB layer at any depth. There is no national or
+multi-jurisdiction THLB anywhere.
+
+### 3.8.2 2,891 of 3,345 tiles sit in jurisdictions with no THLB layer of any kind
+
+`data/derived/national/facilities/ws4_tiled_chain_119m/summary.json:453-466`
+(`coverage.built_tiles_by_province`):
+
+| Province | Tiles | Province | Tiles |
+| --- | ---: | --- | ---: |
+| QC | 656 | YT | 229 |
+| NT | 464 | SK | 210 |
+| **BC** | **454** | NB | 50 |
+| ON | 444 | NS | 46 |
+| MB | 284 | PE | 13 |
+| AB | 255 | NU | 0 |
+| NL | 240 | **Total** | **3,345** |
+
+**2,891 tiles (86.4%) are in jurisdictions with no THLB layer of any kind.** Only the 454 BC tiles
+have a THLB source anywhere on disk — and those fail on four independent counts.
+
+### 3.8.3 The 454 BC tiles fail on four independent counts
+
+1. **The THLB preparation step is TSA-keyed and fails closed.**
+   `fresh-tsa-portal/scripts/prepare_thlb_fast.py` resolves `man_unit` from
+   `data/catalog/tsa_catalog.json` (`_tsa_man_unit`, line 28; `raise SystemExit(f"unknown slug in
+   catalog: {slug}")`, line 33) and exits with
+   `raise SystemExit(f"No THLB candidates for {man_unit} in {slug}")` (line 84) when the layer yields
+   none. A 50 km tile is not in the catalog and has no `man_unit`. There is **no arbitrary-polygon
+   path**.
+
+2. **The overlay is calibrated against a published TSR benchmark a tile does not have.**
+   `fresh-tsa-portal/scripts/apply_faib_thlb.py` declares `--target-aflb-ha` and `--target-thlb-ha`
+   as `required=True` (lines 177–178) and computes `aflb_scale`, `thlb_scale` and `nthlb_scale`
+   from them (lines 126–128). A tile has no published TSR benchmark to supply those values.
+   `HANDOFF-faib-thlb-spatial-input.md:176-183`: "Use `aflb_ha` and `thlb_ha` for the TSA. **Do not
+   use the layer's own totals as the target unless you are explicitly testing the uncalibrated
+   source.**"
+
+3. **The overlay requires a VRI stand universe the tiles do not carry.** The stand-level overlay
+   joins on `FEATURE_ID` and reads `FEMIC_EFFECTIVE_AREA_SQM` for effective area (e.g.
+   `tsa31-tsr-instance/runbooks/build_tsa31_stand_thlb_overlay.py:56,66,71,76`). A tile's fragments
+   are **0.09 ha pixels** (30 m × 30 m) whose entire schema is
+   `fragment_id, block_id, area_ha, age, track_id` — verified on `I18-MB-S12` (1,499,094 fragments)
+   and `N12-NT-S31` (65,216 fragments), `area_ha` min = max = 0.09. Neither field is present, and
+   there is no stand to join to.
+
+4. **A tile is not a management unit, and the FAIB layer excludes most area-based tenures.** A 50 km
+   tile straddles TSAs, TFLs, woodlots and private land. `spatial-thlb/SOURCE_METADATA.md:60-62`:
+   "THLB data for most area-based tenures (i.e. Tree Farm Licenses, Woodlots, Community Forests
+   Agreements and First Nation Woodland Licenses) are NOT included in this dataset." Overlaying it
+   on a tile would understate the land base by construction.
+
+### 3.8.4 No THLB has ever been derived from the substitutes
+
+No reference project has ever derived a THLB proxy from harvest statistics, NFI, tenure or protected
+areas. The one documented derivation is the TSR netdown ladder —
+`tsaNN-tsr-instance/config/tsr/thlb_netdown.recipe.yaml` — which reads legal TSR Data Package
+documents and is TSA-keyed in its own header (`tsa17`: `tsa_id: tsa_17`, `tsa_code: '17'`,
+`tsa_name: Robson Valley`, `source_table: TSR_2012/Rationale_2014/17tsra14.pdf`). It cannot be
+pointed at a tile.
+
+The tenure input any tenure-based proxy would need is itself unprovenanced:
+`data/derived/national/managed_landbase/manifest.json:11` records
+`"licence": "unknown_public (GFW Canada compilation)"`, and line 77 of the same file adds "Tenure
+polygons are a 2016 national compilation, not a legal tenure registry."
+
+### 3.8.5 Licence: the FAIB TSR compilation is Access Only
+
+The FAIB TSR compilation records `"licence": "Access Only"` in `spatial-thlb/SOURCE_REGISTRY.json:11`
+and in **all 37** per-TSA `metadata.json` files. `spatial-thlb/SOURCE_METADATA.md:41-42`: "This is
+**not** the Open Government Licence. A licence/redistribution review is required before publishing
+raw or derived extracts."
+
+**Two provenance defects (recorded here, not fixed here).**
+
+1. `fresh-community-forests` records the BC Provincial Proxy THLB as "Open Government Licence – BC"
+   in `docs/reports/provenance.md:14` and `portal/app.py:265-267`. The BC Data Catalogue record for
+   that layer says **Access Only**. Any national work that inherited those records would publish a
+   licence claim the source does not support.
+2. `fresh-community-forests/scripts/fetch_thlb.py` records **no licence field at all**.
+
+### 3.8.6 The repo's own policy forbids the substitute
+
+`planning/forest-sector-evidence-v2.md:37-39`: "The operable proxy is a screening landbase assembled
+from SCANFI, tenure-share, fire, road, and coarse-slope layers. It is not a legal harvest-landbase
+determination and **must never be labelled `THLB`**." Same file, line 97:
+
+| Source | What it provides | What it does not provide | v2 use |
+|---|---|---|---|
+| Legal THLB sources | None usable as a national legal layer | A legal THLB boundary | Explicit gap; screening proxy only |
+
+### 3.8.7 Consequence
+
+A THLB-based national supply number from the SCANFI tiles is **blocked**. Per-tile solves on this
+corpus remain arithmetic demonstrations labelled `model_estimate` / `sensitivity_only` (§3.7), and
+must not be read as harvestable-area supply. The working reference for a supply-grade instance is
+the **BC-only FEMIC/TSA lane**, where THLB is a real subset of AFLB (TSA 29: AFLB 3,098,163.75 ha,
+THLB 1,660,052.09 ha, NTHLB 1,438,111.67 ha, THLB/AFLB 0.535818 — §1.10 and
 `notes/reports/ws4-tsa29-curve-fix/REPORT.md`).
 
 ---
