@@ -1,0 +1,91 @@
+{
+  "node_id": "I17|MB|S31",
+  "layer": "Map of Forest Management in Canada, 2020 raster",
+  "legend_source": "data/raw/nrcan/forest_management_canada/forest_management_canada_2020_legend.xlsx",
+  "vat_note": "the shipped .vat.dbf is stale by 0.2-2%; the raster band was read",
+  "background_note": "value 0 is background, is NOT nodata and is NOT an exclusion; the GeoTIFF declares no nodata value",
+  "exclusion_classes": [
+    20,
+    31,
+    32,
+    33,
+    40,
+    50
+  ],
+  "sampling": {
+    "mf_raster": "data/interim/nrcan/forest_management_canada/2020_raster/Canada_MFv2020.tif",
+    "mf_band": 1,
+    "mf_dtype": "uint8",
+    "mf_nodata": null,
+    "mf_crs": "ESRI:102001",
+    "mf_resolution_m": [
+      250.0,
+      250.0
+    ],
+    "mf_shape": [
+      18061,
+      21638
+    ],
+    "source_crs_wkt": "PROJCRS[\"NAD_1983_Canada_Lambert\",BASEGEOGCRS[\"NAD83\",DATUM[\"North American Datum 1983\",ELLIPSOID[\"GRS 1980\",6378137,298.257222101004,LENGTHUNIT[\"metre\",1]]],PRIMEM[\"Greenwich\",0,ANGLEUNIT[\"degree\",0.0174532925199433]],ID[\"EPSG\",4269]],CONVERSION[\"unnamed\",METHOD[\"Lambert Conic Conformal (2SP)\",ID[\"EPSG\",9802]],PARAMETER[\"Latitude of false origin\",0,ANGLEUNIT[\"degree\",0.0174532925199433],ID[\"EPSG\",8821]],PARAMETER[\"Longitude of false origin\",-95,ANGLEUNIT[\"degree\",0.0174532925199433],ID[\"EPSG\",8822]],PARAMETER[\"Latitude of 1st standard parallel\",49,ANGLEUNIT[\"degree\",0.0174532925199433],ID[\"EPSG\",8823]],PARAMETER[\"Latitude of 2nd standard parallel\",77,ANGLEUNIT[\"degree\",0.0174532925199433],ID[\"EPSG\",8824]],PARAMETER[\"Easting at false origin\",0,LENGTHUNIT[\"metre\",1],ID[\"EPSG\",8826]],PARAMETER[\"Northing at false origin\",0,LENGTHUNIT[\"metre\",1],ID[\"EPSG\",8827]]],CS[Cartesian,2],AXIS[\"easting\",east,ORDER[1],LENGTHUNIT[\"metre\",1,ID[\"EPSG\",9001]]],AXIS[\"northing\",north,ORDER[2],LENGTHUNIT[\"metre\",1,ID[\"EPSG\",9001]]]]",
+    "source_crs_epsg": null,
+    "transform": "pyproj.Transformer.from_crs(<tile window CRS WKT>, ESRI:102001, always_xy=True)",
+    "sampling_rule": "nearest cell: floor the inverse MF transform of the 30 m pixel centre; no interpolation, no resampling, no up-rasterising of MF to 30 m",
+    "mf_row_range": [
+      11418,
+      11628
+    ],
+    "mf_col_range": [
+      9658,
+      9864
+    ],
+    "mf_window_read": [
+      211,
+      207
+    ],
+    "fragments": 727510,
+    "fragments_inside_mf_grid": 727510,
+    "all_fragments_inside_mf_grid": true,
+    "distinct_mf_cells_touched": 33913,
+    "crs_crosscheck": {
+      "method": "rasterio.warp.transform (GDAL) against pyproj",
+      "cell_disagreements": 0
+    },
+    "naive_epsg3978_miss_m": 6597886.46983804
+  },
+  "per_class": [
+    {
+      "mf_class": 13,
+      "name": "Other (no current Crown timber dispositions)",
+      "pixels": 105577,
+      "area_ha": 9501.93,
+      "share_of_fragments": 0.145121029264,
+      "is_exclusion": false
+    },
+    {
+      "mf_class": 20,
+      "name": "Protected Areas",
+      "pixels": 352025,
+      "area_ha": 31682.25,
+      "share_of_fragments": 0.483876510289,
+      "is_exclusion": true
+    },
+    {
+      "mf_class": 33,
+      "name": "Restricted Areas",
+      "pixels": 269356,
+      "area_ha": 24242.04,
+      "share_of_fragments": 0.37024370799,
+      "is_exclusion": true
+    },
+    {
+      "mf_class": 100,
+      "name": "Water",
+      "pixels": 552,
+      "area_ha": 49.68,
+      "share_of_fragments": 0.000758752457,
+      "is_exclusion": false
+    }
+  ],
+  "total_pixels": 727510,
+  "total_area_ha": 65475.9
+}
