@@ -769,13 +769,22 @@ Which account each entry writes is fixed by the track the block is on at the tim
 - `product.HarvestedVolume.thinned.CC` is reachable only via THIN (tracks 7/8/9, which no fragment
   starts on), so a CC-only schedule writes exactly **0** there.
 
-Measured on `I18-MB-S12`:
+Measured on `I18-MB-S12`. The rotation-priced result is **three** measurements, not one — the
+offline seed, and what the search realized from it under each targets form. The 62-row form
+(per-account band rows) is superseded by the 61-row band-gated form; both runs start from the same
+seed:
 
-| | single-entry | rotation-priced |
-| --- | ---: | ---: |
-| bisected max sustainable flat level | 238,118.58 m³/period | **507,403.42 m³/period (2.1309×)** |
-| realized | 233,375 m³/period = 23,337 m³/yr = 0.1730 m³/ha/yr | **497,265 m³/period = 49,727 m³/yr = 0.3686 m³/ha/yr** |
-| entries per block | 1.000 | 3.275 |
+| | single-entry | rotation-priced — **seed** | optimize run — superseded 62-row | optimize run — band-gated 61-row |
+| --- | ---: | ---: | ---: | ---: |
+| bisected max sustainable flat level | 238,118.58 m³/period | **507,403.42 m³/period (2.1309×)** | — | — |
+| realized | 233,375 m³/period = 23,337 m³/yr = 0.1730 m³/ha/yr | 497,265.22 m³/period mean | 492,893.71 m³/period mean | **494,657.49 m³/period mean** |
+| entries per block | 1.000 | 3.27520 (398,553 rows / 121,688 seed blocks) | 3.23693 (394,271 rows / 121,804 scheduled blocks) | 3.25699 (396,522 rows / 121,745 scheduled blocks) |
+
+The bisection is the seed builder's, so it is the same number for both runs. Against that seed the
+superseded 62-row search shed **1.17% of entries per block** and **0.879% of realized harvest**;
+the band-gated 61-row search sheds **0.56% of entries per block** and **0.5244% of realized
+harvest**. An earlier revision of this note quoted the seed pair as the rotation-priced result;
+the realized figures are the lower pairs, and §3.6 records where the loss lands.
 
 **The binding constraint is the standing-stock floor, not supply.** At a 700,000 m³/period target
 the standing stock collapses to 1,400,873 m³ against the 0.7 × 3,532,222 = 2,472,556 m³ floor.
@@ -829,10 +838,26 @@ all 20 rows.
 ## 3.6 The rotation-capped search (`_MAX_ROTATIONS = 3`)
 
 `_MAX_ROTATIONS = 3` (`ws4/opt/engine.py:171-175`) limits what the search can **propose**, not what
-the seed carries. The seed's 5-entry chains survive (`seed_dropped 0`, 398,553 rows, mean 3.275
+the seed carries. The seed's 5-entry chains survive (`seed_dropped 0`, 398,553 rows, mean 3.27520
 entries/block). The optimizer can only propose ≤3-entry replacements, which is why mean
-entries/block fell 3.275 → 3.237. Recorded as an observation with no design consequence, consistent
-with §10.3.
+entries/block fell 3.27520 → 3.23693. That much is an observation, consistent with §10.3.
+
+**The drop has a supply consequence, and it is not free.** The same 200-iteration search sheds
+realized harvest against the seed's 497,265.22 m³/period — **0.879%** under the superseded 62-row
+form (492,893.71 m³/period) and **0.5244%** under the band-gated 61-row form (494,657.49 m³/period,
+§3.3) — and the loss is concentrated rather than spread. In **both** runs it lands on
+`product.HarvestedVolume.unmanaged.CC` periods 5–20, where the run sits **below** that account's
+261,930.4 m³/period level minimum in **16 of 20 periods** (`report_targets.csv`, `status: below` on
+every one of those rows):
+
+- superseded 62-row run: periods 1–4 clear it at 489,593.31–495,172.13 m³/period; periods 5–20 fall
+  to 1,347.87–212,785.34 m³/period;
+- band-gated 61-row run: periods 1–4 clear it at 494,014.50–496,752.10 m³/period; periods 5–20 fall
+  to 455.43–222,162.92 m³/period.
+
+What the cap stops the search proposing is harvest the unmanaged account does not deliver, so the
+realized supply of a rotation-priced tile is **below its own seed's** — by 0.879% or 0.5244%
+depending on the targets form — and the shortfall is unevenly distributed across the horizon.
 
 ---
 
