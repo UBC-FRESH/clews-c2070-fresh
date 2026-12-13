@@ -849,7 +849,7 @@ datasets:
       url: "https://open.canada.ca/data/en/dataset/d8fa9a38-c4df-442a-8319-9bbcbdc29060"
       access_mode: "direct_download"
       license: "Open Government Licence - Canada"
-      provenance_notes: "Official Open Canada metadata. Generalized classification: protected areas, Treaty/Settlement Lands, and general forest management zones. 2017 and 2020 versions. FGDB vector has forest management unit classifications. WMS/WFS also available."
+      provenance_notes: "Official Open Canada metadata. Generalized classification: protected areas, Treaty/Settlement Lands, and general forest management zones. 2017 and 2020 versions. The 2017 FGDB vector carries no forest management unit classifications: layer ManagedForest_StatsCanWater, 346,736 MultiPolygon features, fields gridcode/Shape_Length/Shape_Area only, CRS ESRI:102001. Its geometry is raster-derived but is not a clean cell polygonization - a minority of features are exact 250 m cell unions (Shape_Area a multiple of 62,500 m2, every vertex on the lattice) while most carry off-grid vertices, including the largest features and the water class. The class meanings live in the 2020 legend XLSX and the raster value table, not in the vector attributes. WMS/WFS also available."
       metadata_created: "2017-01-01"
       metadata_modified: "2020-12-31"
       date_published: "2017-01-01"
