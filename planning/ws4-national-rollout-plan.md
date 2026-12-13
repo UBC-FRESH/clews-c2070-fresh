@@ -460,6 +460,47 @@ Stated limits (lines 70–79):
 > - The live TUI path and the `--plain` benchmark share the same state projection, but only
 >   the plain path is recorded here.
 
+### 1.10 The reference TSA 29 curves table was patched post-hoc, not built
+
+**The reference `compiled-tsr` curves table was patched after the fact; it is not the output of
+its declared recipe.** Any lane that rebuilds TSA 29 from the recipe alone does not reproduce the
+reference instance.
+
+Evidence, all measured against
+`/srv/shared-data/gep/ws4/tsa-instances-consistent/tsa-29/ws4/build/compiled-tsr/`:
+
+- **Row order.** The 138 replaced `curve_id`s occupy the **contiguous tail** of the distinct-id
+  order — positions 5215–5352 of 5,353 — and that tail is exactly the **first-use order of
+  `features` then `products`**. No XML build produces that order: in a faithful rebuild the same
+  ids sit at their natural build positions. The 138 curves were appended, not generated.
+- **The manifest still claims the recipe that cannot generate them.** `manifest.json` → `sources`
+  declares `forestmodel.xml` sha256 `2692af0d9a8d1c81df753f5444ce259959de95fe0cc199779104dd18e9ea087f`.
+  That recipe does not contain the treated curve bodies.
+- **No `forestmodel.xml` on disk contains the treated curve bodies.** All three were checked, and
+  in every one of them all 138 total-family bodies differ from the reference:
+
+  | file | curves | points |
+  | --- | ---: | ---: |
+  | `fresh-tsa-portal/full-builds/tsa-29/output/patchworks_btc/forestmodel.xml` (the declared recipe) | 5,353 | 24,935 |
+  | `tsa-instances-consistent/tsa-29/provenance/forestmodel.xml` | 5,359 | 24,364 |
+  | `fresh-tsa-portal/full-builds/tsa-29/output/patchworks/forestmodel.xml` | 5,359 | 24,364 |
+
+**Reproducing the reference requires the 138-curve body-substitution rule**, not the declared
+recipe: for every `managed_total_<BEC>_<SI>_<292xxxx>` and `unmanaged_total_<BEC>_<SI>_<290xxxx>`
+curve (69 AUs × 2), substitute the body of `au_table.treated_curve_id` for that AU from
+`…/tsa-29/provenance/model_input_bundle_tsr/`. It is a **body** defect, not a wiring defect — the
+reference's `features.curve_id` and `products.curve_id` are already byte-identical to a faithful
+build of the recipe, so no `curve idref` edit reproduces it. With the rule applied, the rebuilt
+instance matches the reference: initial managed standing 170,471,939.805572 m³ against the
+published 170,471,939.806 (ratio 1.000000000; 0.594 without the fix), base case feasible at 20/20
+periods, `curves` 25,705 rows over 5,353 ids with **0** `curve_id`s differing, and a rebuilt
+`account_values.csv` **byte-identical** to the reference run (39,372 rows, max difference 0.0).
+The residual differences are non-content: `curves` and `accounts` row order, and an extra
+`relative` column on `treatments` (a ws4 version difference).
+
+Full report, the 138-edit list, the rule verification and the reproducible diff:
+`notes/reports/ws4-tsa29-curve-fix/REPORT.md`.
+
 ---
 
 ## 2. What the real workflow actually is (the corrected recipe)
@@ -640,6 +681,10 @@ the track and treatment topology is structurally identical (§10.5); age-driven 
 
 The unit is **one tile**: a per-tile compiled WS4 dataset under
 `data/derived/ws4/tiled-30m/<tile-slug>/dataset`. Solve per tile, then roll up arithmetically.
+
+> **These tiles carry an inverted land base and are not a valid basis for a THLB-based supply
+> number. The working reference is the FEMIC lane. See §3.7 before reading any tile result as
+> harvestable-area supply.**
 
 Verified from `data/derived/ws4/tiled-30m/national_tiled_manifest.json`:
 
@@ -858,6 +903,69 @@ every one of those rows):
 What the cap stops the search proposing is harvest the unmanaged account does not deliver, so the
 realized supply of a rotation-priced tile is **below its own seed's** — by 0.879% or 0.5244%
 depending on the targets form — and the shortfall is unevenly distributed across the horizon.
+
+## 3.7 The tiles carry an inverted land base — they are not a THLB basis
+
+**The 3,345 tiles under `data/derived/ws4/tiled-30m/` are not a valid basis for a THLB-based
+supply number. The working reference is the FEMIC lane.** This is a property of the tiles
+themselves, not of any solve run on them.
+
+**Every fragment starts on `IFM(unmanaged)`.** Under the FEMIC convention `IFM(managed)` is the
+managed/THLB token, so the tiles are simultaneously:
+
+| property | measured on `L11-SK-S22` | measured on `I18-MB-S12` |
+| --- | ---: | ---: |
+| fragments on `IFM(managed)` tracks (**THLB**) | **0.0 ha** | **0.0 ha** |
+| area on `IFM(unmanaged)` tracks | 209.88 ha (100.0000%) | 134,918.46 ha (100.0000%) |
+| CC-harvestable area | 209.88 ha (100.0000%) | 134,918.46 ha (100.0000%) |
+
+So **THLB = 0 ha and the tiles are 100% CC-harvestable at the same time** — the two are the
+inverse of each other under FEMIC, and a tile cannot be both a THLB and an unmanaged estate.
+
+The tiles' own consumer treats `IFM(unmanaged)` as the **harvest candidate pool**, which is the
+inverse of FEMIC: `workflows/national/facilities/ws4_tiled_chain_119m.py:99` builds
+`NATURAL_TRACK_RE = r"^AU\(([^)]+)\)\+IFM\(unmanaged\)\+ORIGIN\(natural\)"` and the candidate pool
+at lines 546–551 is `IFM(unmanaged) AND ORIGIN(natural)`, explicitly excluding THIN tracks.
+Meanwhile the FEMIC-side area control would refuse these tiles outright —
+`workflows/ws4_instances/area_control.py:322-324`:
+
+```python
+managed = fragment_tracks[fragment_tracks["managed"]].copy()
+if managed.empty:
+    raise AreaControlError(f"no fragments on tracks containing {config.managed_token!r}")
+```
+
+With the lane's own template (`workflows/ws4_instances/templates/area_control.yaml`:
+`managed_token: IFM(managed)`) **any** of these tiles raises
+`AreaControlError: no fragments on tracks containing 'IFM(managed)'`.
+
+The `IFM` token in these track names is an artifact of a collinear parameter, not a land-base
+statement:
+
+- `_track_name` (`workflows/ws4_instances/build_scanfi_estate_pilot.py:1248-1254`) takes `ifm` as an
+  **undocumented** keyword parameter that is **perfectly collinear with `origin`** across every
+  call site: `ifm="unmanaged", origin="natural"` (twice — baseline and thinned) and
+  `ifm="managed", origin="planted"` (once). No track has `IFM(managed)` with `ORIGIN(natural)` or
+  `IFM(unmanaged)` with `ORIGIN(planted)`, so the token carries no information the origin does not.
+- `workflows/ws4_instances/build_scanfi_tiled_30m.py` contains **zero occurrences of `IFM`** — the
+  tiles get their track names by importing `build_ws4_tables` from
+  `build_scanfi_estate_pilot`, which is where the token is written.
+- **No document in the tiled-30 m lane mentions `IFM`**: zero occurrences in all 3,345 tile
+  `README.md`s, the lane `README.md`, `national_tiled_manifest.json`, `docs/ws4-tiled-30m-national.md`
+  and `docs/ws4-tiled-30m-staged-national.md`. The token appears only in the 990 m / pilot /
+  thin-treatment docs, which show the track-name grammar and never its land-base meaning.
+- The lane's own documents state the consequence: **"Forest area is not THLB."**
+  (`docs/national-forest-estate-ws4-v1.md:284` and `docs/national-facility-chain-ws4-v1.md:159`,
+  both under "No operability or economics" / "No operability, tenure, or cost"). The per-tile
+  `README.md` says the same in its own words: "No operability, tenure, road, mill, or policy claim
+  is made."
+
+**Consequence for this plan.** A THLB-based supply number cannot be built on these tiles: they
+declare no THLB at all, and every hectare they offer is harvestable. Per-tile solves on this
+corpus remain arithmetic demonstrations and `sensitivity_only`; the **working reference for a
+supply-grade instance is the FEMIC lane**, where THLB is a real subset of AFLB (TSA 29: AFLB
+3,098,163.75 ha, THLB 1,660,052.09 ha, NTHLB 1,438,111.67 ha, THLB/AFLB 0.535818 — §1.10 and
+`notes/reports/ws4-tsa29-curve-fix/REPORT.md`).
 
 ---
 
@@ -1081,8 +1189,11 @@ A full national run is therefore **not a single session's work**, and the driver
    §3.3: every CC successor is a fixed point with reset age 0 and a `[40, 1000]` window, so up to 5
    entries per block fit a 200-year horizon (2,599,401 entries available against 520,116
    single-entry); entry 1 prices `unmanaged.CC` and entries 2–5 price `managed.CC`; the bisected max
-   sustainable flat level goes 238,118.58 → 507,403.42 m³/period (2.1309×) and the realized level
-   233,375 → 497,265 m³/period. The binding constraint is the standing-stock floor, not supply.
+   sustainable flat level goes 238,118.58 → 507,403.42 m³/period (2.1309×). The realized level goes
+   233,375 → **497,265.22 m³/period on the seed** — that is the seed figure, not a run. The searches
+   realize less: the band-gated 61-row run realizes **494,657.49 m³/period at 3.25699 entries/block**
+   and the superseded 62-row run realized **492,893.71 m³/period at 3.23693** (§3.3, §3.6). The
+   binding constraint is the standing-stock floor, not supply.
 6. **Which growing-stock account should the NDY row use?** The tile's standing stock at t = 0 is
    entirely `feature.Yield.unmanaged.Total` (6,550.96 m³; the managed and thinned feature accounts
    are 0.0 at t = 0), and harvest moves standing stock from the unmanaged to the managed account.
