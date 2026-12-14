@@ -322,3 +322,17 @@ base, which is the finding of this report.
 | `download_manifest.txt` | size and sha256 of every acquired payload |
 | `tile_footprint_check.py`, `tile_footprint_check.out` | the boundary layers landing on the measured tiles, in the correct CRS |
 | `raster_wkt_trap.py`, `raster_wkt_trap.out` | the CRS trap, measured both ways |
+
+---
+
+## 12. Note added 2026-12-14 — the plan-document route
+
+**This report's result stands and is not retracted.** Neither Ontario's nor Manitoba's FMU layer
+carries a land-base attribute; the failure is the absence of that attribute, not the download and
+not the licence, and no number in this directory is a land base (§10).
+
+The per-unit land-base figures do exist — in the forest management plans, not on the layers (§8).
+`notes/reports/ws4-non-bc-harvestable-share/REPORT.md` demonstrates that route end to end for four
+units: the plan quotations with page and table, the two sanity constraints, the reuse proofs, the
+one footprint defect it quantifies, and the scale limit. Nothing in this report is changed by it;
+this section is a pointer only.
