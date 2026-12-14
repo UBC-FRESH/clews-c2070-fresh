@@ -1,0 +1,505 @@
+{
+  "built_corpus": {
+    "bc_tile_directories": 454,
+    "distinct_tile_ids": 382,
+    "tile_directories": 3348
+  },
+  "layers": {
+    "ecodistricts": {
+      "feature_count_national": 672,
+      "layer": "ecodistricts",
+      "name_column": "ecodistrict",
+      "per_tile": {
+        "E6-BC-S13": [
+          {
+            "area_ha": 26658.230047573205,
+            "name": "McGillivary Range",
+            "share_of_tile": 1.0
+          }
+        ],
+        "E6-BC-S21": [
+          {
+            "area_ha": 73569.32752495122,
+            "name": "Southern Columbia Mountains",
+            "share_of_tile": 0.7333095923889209
+          },
+          {
+            "area_ha": 26755.730661295314,
+            "name": "Selkirk Foothills",
+            "share_of_tile": 0.2666904076110791
+          }
+        ],
+        "E6-BC-S22": [
+          {
+            "area_ha": 189563.2383761634,
+            "name": "Southern Columbia Mountains",
+            "share_of_tile": 0.9999999999999999
+          }
+        ],
+        "E6-BC-S23": [
+          {
+            "area_ha": 146142.094083858,
+            "name": "McGillivary Range",
+            "share_of_tile": 0.5875401240646608
+          },
+          {
+            "area_ha": 95046.8795311093,
+            "name": "Southern Columbia Mountains",
+            "share_of_tile": 0.38212026276031724
+          },
+          {
+            "area_ha": 6840.820079252184,
+            "name": "East Kootenay Trench",
+            "share_of_tile": 0.027502385970749506
+          },
+          {
+            "area_ha": 705.7191637492106,
+            "name": "Central Columbia Mountains",
+            "share_of_tile": 0.0028372272042721356
+          }
+        ],
+        "E6-BC-S31": [
+          {
+            "area_ha": 168542.03200957054,
+            "name": "Southern Columbia Mountains",
+            "share_of_tile": 0.6722052369221487
+          },
+          {
+            "area_ha": 58290.67679358829,
+            "name": "Selkirk Foothills",
+            "share_of_tile": 0.23248383644835502
+          },
+          {
+            "area_ha": 23897.31047083591,
+            "name": "Central Columbia Mountains",
+            "share_of_tile": 0.09531092662949632
+          }
+        ],
+        "E6-BC-S32": [
+          {
+            "area_ha": 162234.49103159746,
+            "name": "Southern Columbia Mountains",
+            "share_of_tile": 0.6463036273349448
+          },
+          {
+            "area_ha": 88784.51020869735,
+            "name": "Central Columbia Mountains",
+            "share_of_tile": 0.3536963726650557
+          }
+        ],
+        "E6-BC-S33": [
+          {
+            "area_ha": 93637.655670753,
+            "name": "East Kootenay Trench",
+            "share_of_tile": 0.3726164853481584
+          },
+          {
+            "area_ha": 87191.54323530072,
+            "name": "Central Columbia Mountains",
+            "share_of_tile": 0.34696518360793865
+          },
+          {
+            "area_ha": 38327.33980574675,
+            "name": "Eastern Purcell Mountains",
+            "share_of_tile": 0.15251768691623285
+          },
+          {
+            "area_ha": 27449.25315962886,
+            "name": "McGillivary Range",
+            "share_of_tile": 0.10923003320092078
+          },
+          {
+            "area_ha": 4691.881078444405,
+            "name": "Southern Columbia Mountains",
+            "share_of_tile": 0.01867061092674857
+          }
+        ],
+        "F6-BC-S11": [
+          {
+            "area_ha": 248538.5289666209,
+            "name": "Central Columbia Mountains",
+            "share_of_tile": 0.9881288622095701
+          },
+          {
+            "area_ha": 2225.706568974634,
+            "name": "Selkirk Foothills",
+            "share_of_tile": 0.008848869061700444
+          },
+          {
+            "area_ha": 760.174358535175,
+            "name": "Southern Columbia Mountains",
+            "share_of_tile": 0.0030222687287295115
+          }
+        ],
+        "F6-BC-S12": [
+          {
+            "area_ha": 251810.26494985615,
+            "name": "Central Columbia Mountains",
+            "share_of_tile": 0.9999999999999999
+          }
+        ],
+        "F6-BC-S13": [
+          {
+            "area_ha": 186785.8452987373,
+            "name": "Eastern Purcell Mountains",
+            "share_of_tile": 0.7409613060429303
+          },
+          {
+            "area_ha": 64220.7370661371,
+            "name": "Central Columbia Mountains",
+            "share_of_tile": 0.25475742626781506
+          },
+          {
+            "area_ha": 1079.2469158184588,
+            "name": "East Kootenay Trench",
+            "share_of_tile": 0.004281267689254908
+          }
+        ],
+        "F6-BC-S22": [
+          {
+            "area_ha": 207002.8359904171,
+            "name": "Central Columbia Mountains",
+            "share_of_tile": 0.8195424374823714
+          },
+          {
+            "area_ha": 45580.58925151203,
+            "name": "Northern Columbia Mountains",
+            "share_of_tile": 0.1804575625176278
+          }
+        ],
+        "F6-BC-S23": [
+          {
+            "area_ha": 160853.26777179455,
+            "name": "Eastern Purcell Mountains",
+            "share_of_tile": 0.6361465305100149
+          },
+          {
+            "area_ha": 50792.085684655685,
+            "name": "Northern Columbia Mountains",
+            "share_of_tile": 0.20087381209750496
+          },
+          {
+            "area_ha": 24190.6646445497,
+            "name": "East Kootenay Trench",
+            "share_of_tile": 0.09566984617430312
+          },
+          {
+            "area_ha": 17019.668532760978,
+            "name": "Central Columbia Mountains",
+            "share_of_tile": 0.06730981121817704
+          }
+        ],
+        "F6-BC-S32": [
+          {
+            "area_ha": 190544.39663545182,
+            "name": "Northern Columbia Mountains",
+            "share_of_tile": 0.752134650669867
+          },
+          {
+            "area_ha": 61604.29114382996,
+            "name": "Central Columbia Mountains",
+            "share_of_tile": 0.24317021553709914
+          },
+          {
+            "area_ha": 1189.4564821870704,
+            "name": "Eastern Purcell Mountains",
+            "share_of_tile": 0.004695133793036084
+          }
+        ],
+        "F6-BC-S33": [
+          {
+            "area_ha": 119760.50037120128,
+            "name": "Eastern Purcell Mountains",
+            "share_of_tile": 0.47222887008776976
+          },
+          {
+            "area_ha": 64475.71577427199,
+            "name": "East Kootenay Trench",
+            "share_of_tile": 0.25423486302923204
+          },
+          {
+            "area_ha": 46893.33696510251,
+            "name": "Southern Park Ranges",
+            "share_of_tile": 0.18490560294118852
+          },
+          {
+            "area_ha": 22477.348028149994,
+            "name": "Northern Columbia Mountains",
+            "share_of_tile": 0.08863066394180899
+          }
+        ]
+      }
+    },
+    "ecoprovinces": {
+      "feature_count_national": 36,
+      "layer": "ecoprovinces",
+      "name_column": "ecoprovince",
+      "per_tile": {
+        "E6-BC-S13": [
+          {
+            "area_ha": 26658.230047573205,
+            "name": "Columbia Montane Cordillera",
+            "share_of_tile": 1.0
+          }
+        ],
+        "E6-BC-S21": [
+          {
+            "area_ha": 100325.05818624653,
+            "name": "Columbia Montane Cordillera",
+            "share_of_tile": 1.0
+          }
+        ],
+        "E6-BC-S22": [
+          {
+            "area_ha": 189563.2383761634,
+            "name": "Columbia Montane Cordillera",
+            "share_of_tile": 0.9999999999999999
+          }
+        ],
+        "E6-BC-S23": [
+          {
+            "area_ha": 248735.51285796877,
+            "name": "Columbia Montane Cordillera",
+            "share_of_tile": 1.0
+          }
+        ],
+        "E6-BC-S31": [
+          {
+            "area_ha": 250730.01927399472,
+            "name": "Columbia Montane Cordillera",
+            "share_of_tile": 1.0
+          }
+        ],
+        "E6-BC-S32": [
+          {
+            "area_ha": 251019.00124029466,
+            "name": "Columbia Montane Cordillera",
+            "share_of_tile": 1.0
+          }
+        ],
+        "E6-BC-S33": [
+          {
+            "area_ha": 251297.67294987393,
+            "name": "Columbia Montane Cordillera",
+            "share_of_tile": 1.0
+          }
+        ],
+        "F6-BC-S11": [
+          {
+            "area_ha": 251524.40989413072,
+            "name": "Columbia Montane Cordillera",
+            "share_of_tile": 1.0
+          }
+        ],
+        "F6-BC-S12": [
+          {
+            "area_ha": 251810.26494985615,
+            "name": "Columbia Montane Cordillera",
+            "share_of_tile": 0.9999999999999999
+          }
+        ],
+        "F6-BC-S13": [
+          {
+            "area_ha": 252085.82928069276,
+            "name": "Columbia Montane Cordillera",
+            "share_of_tile": 1.0
+          }
+        ],
+        "F6-BC-S22": [
+          {
+            "area_ha": 252583.42524192933,
+            "name": "Columbia Montane Cordillera",
+            "share_of_tile": 1.0
+          }
+        ],
+        "F6-BC-S23": [
+          {
+            "area_ha": 252855.68663376092,
+            "name": "Columbia Montane Cordillera",
+            "share_of_tile": 1.0000000000000002
+          }
+        ],
+        "F6-BC-S32": [
+          {
+            "area_ha": 253338.14426146838,
+            "name": "Columbia Montane Cordillera",
+            "share_of_tile": 1.0000000000000002
+          }
+        ],
+        "F6-BC-S33": [
+          {
+            "area_ha": 253606.90113872598,
+            "name": "Columbia Montane Cordillera",
+            "share_of_tile": 1.0000000000000002
+          }
+        ]
+      }
+    },
+    "ecoregions": {
+      "feature_count_national": 138,
+      "layer": "ecoregions",
+      "name_column": "ecoregion",
+      "per_tile": {
+        "E6-BC-S13": [
+          {
+            "area_ha": 26658.230047573205,
+            "name": "Columbia Mountains and Highlands",
+            "share_of_tile": 1.0
+          }
+        ],
+        "E6-BC-S21": [
+          {
+            "area_ha": 73569.32752495122,
+            "name": "Columbia Mountains and Highlands",
+            "share_of_tile": 0.7333095923889209
+          },
+          {
+            "area_ha": 26755.730661295314,
+            "name": "Selkirk-Bitterroot Foothills",
+            "share_of_tile": 0.2666904076110791
+          }
+        ],
+        "E6-BC-S22": [
+          {
+            "area_ha": 189563.2383761634,
+            "name": "Columbia Mountains and Highlands",
+            "share_of_tile": 0.9999999999999999
+          }
+        ],
+        "E6-BC-S23": [
+          {
+            "area_ha": 241894.6927787165,
+            "name": "Columbia Mountains and Highlands",
+            "share_of_tile": 0.9724976140292502
+          },
+          {
+            "area_ha": 6840.820079252184,
+            "name": "Southern Rocky Mountain Trench",
+            "share_of_tile": 0.027502385970749506
+          }
+        ],
+        "E6-BC-S31": [
+          {
+            "area_ha": 192439.34248040622,
+            "name": "Columbia Mountains and Highlands",
+            "share_of_tile": 0.7675161635516441
+          },
+          {
+            "area_ha": 58290.67679358829,
+            "name": "Selkirk-Bitterroot Foothills",
+            "share_of_tile": 0.23248383644835502
+          }
+        ],
+        "E6-BC-S32": [
+          {
+            "area_ha": 251019.00124029466,
+            "name": "Columbia Mountains and Highlands",
+            "share_of_tile": 1.0
+          }
+        ],
+        "E6-BC-S33": [
+          {
+            "area_ha": 157660.01727912086,
+            "name": "Columbia Mountains and Highlands",
+            "share_of_tile": 0.6273835146518413
+          },
+          {
+            "area_ha": 93637.655670753,
+            "name": "Southern Rocky Mountain Trench",
+            "share_of_tile": 0.3726164853481584
+          }
+        ],
+        "F6-BC-S11": [
+          {
+            "area_ha": 249298.7033251563,
+            "name": "Columbia Mountains and Highlands",
+            "share_of_tile": 0.9911511309383004
+          },
+          {
+            "area_ha": 2225.706568974634,
+            "name": "Selkirk-Bitterroot Foothills",
+            "share_of_tile": 0.008848869061700444
+          }
+        ],
+        "F6-BC-S12": [
+          {
+            "area_ha": 251810.26494985615,
+            "name": "Columbia Mountains and Highlands",
+            "share_of_tile": 0.9999999999999999
+          }
+        ],
+        "F6-BC-S13": [
+          {
+            "area_ha": 251006.58236487437,
+            "name": "Columbia Mountains and Highlands",
+            "share_of_tile": 0.9957187323107454
+          },
+          {
+            "area_ha": 1079.2469158184588,
+            "name": "Southern Rocky Mountain Trench",
+            "share_of_tile": 0.004281267689254908
+          }
+        ],
+        "F6-BC-S22": [
+          {
+            "area_ha": 252583.42524192933,
+            "name": "Columbia Mountains and Highlands",
+            "share_of_tile": 1.0
+          }
+        ],
+        "F6-BC-S23": [
+          {
+            "area_ha": 228665.02198921112,
+            "name": "Columbia Mountains and Highlands",
+            "share_of_tile": 0.9043301538256966
+          },
+          {
+            "area_ha": 24190.6646445497,
+            "name": "Southern Rocky Mountain Trench",
+            "share_of_tile": 0.09566984617430312
+          }
+        ],
+        "F6-BC-S32": [
+          {
+            "area_ha": 253338.14426146838,
+            "name": "Columbia Mountains and Highlands",
+            "share_of_tile": 1.0000000000000002
+          }
+        ],
+        "F6-BC-S33": [
+          {
+            "area_ha": 142237.8483993514,
+            "name": "Columbia Mountains and Highlands",
+            "share_of_tile": 0.5608595340295792
+          },
+          {
+            "area_ha": 64475.71577427199,
+            "name": "Southern Rocky Mountain Trench",
+            "share_of_tile": 0.25423486302923204
+          },
+          {
+            "area_ha": 46893.33696510251,
+            "name": "Western Continental Ranges",
+            "share_of_tile": 0.18490560294118852
+          }
+        ]
+      }
+    }
+  },
+  "subcell_area_ha_3005": {
+    "E6-BC-S13": 26658.230047573205,
+    "E6-BC-S21": 100325.05818624653,
+    "E6-BC-S22": 189563.23837616344,
+    "E6-BC-S23": 248735.51285796877,
+    "E6-BC-S31": 250730.01927399472,
+    "E6-BC-S32": 251019.00124029466,
+    "E6-BC-S33": 251297.67294987393,
+    "F6-BC-S11": 251524.40989413072,
+    "F6-BC-S12": 251810.26494985618,
+    "F6-BC-S13": 252085.82928069276,
+    "F6-BC-S22": 252583.42524192933,
+    "F6-BC-S23": 252855.6866337609,
+    "F6-BC-S32": 253338.14426146832,
+    "F6-BC-S33": 253606.90113872595
+  }
+}
