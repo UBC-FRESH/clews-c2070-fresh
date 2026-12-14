@@ -1657,3 +1657,173 @@ Recorded 2026-12-13, from `notes/reports/ws4-tile-k1-bc-s12/REPORT.md`.
 - **The BC tile `K1|BC|S12` supersedes the Manitoba tile as the reference instance, because it uses
   a published land base.** The FAIB `tsa_25_2020` layer is the published TSA 25 surface, the tile
   contributes 7,584.018218 ha of it, and the 272,061 m³/yr AAC is a published determination.
+
+---
+
+## 13. The national model-building logic — forest envelope plus per-jurisdiction harvestable share (settled)
+
+Recorded 2026-12-14. Evidence: `notes/reports/ws4-national-landbase-bias/` (six-TSA measurement
+report, per-TSA `measurement.json`, and the measurement scripts). TSR references below are under
+`/srv/shared-data/gep/ws4/fresh-tsa-portal/data/tsr_reference/`.
+
+**Determination.** The national model **estimates where forest is**. It cannot estimate how much of
+that forest is harvestable, and no national layering changes that. The architecture is therefore two
+independent objects, and they are never merged:
+
+| object | who produces it | what it is |
+| --- | --- | --- |
+| **Forest envelope** | this repo — national, wall-to-wall, openly licensed | an area: where forest is, less what is legally removed |
+| **Harvestable share** | **each jurisdiction, from that jurisdiction's own land-base determination** | an **input**, never a derived quantity |
+
+The forest envelope is **never** harvestable area and is **never** a THLB (§13.7).
+
+### 13.1 The forest envelope, layer by layer
+
+```
+forest envelope = SCANFI treed pixel (landcover classes 5/6/7)
+                  minus CPCAD protected and conserved areas
+                  minus Map of Forest Management in Canada classes 20/31/32/33/40/50
+```
+
+| layer | role | licence |
+| --- | --- | --- |
+| SCANFI v2 landcover, classes **5 / 6 / 7** (treed) | **base** — where forest is | Open Government Licence – Canada (`metadata/source-inventory.csv`, id `scanfi_v2`) |
+| CPCAD (`data/raw/cpcad/cpcad_rest_current.gpkg`) | **subtract** — protected and conserved areas | Open Government Licence – Canada (id `cpcad`) |
+| Map of Forest Management in Canada, classes **20, 31, 32, 33, 40, 50** | **subtract** — protected areas, federal reserves, Indian Reserves, restricted areas, treaty and settlement lands, private forests | Open Government Licence – Canada (id `forest_management_canada`) |
+| Map of Forest Management in Canada, class **13** | **flag, not a gate** — "no current Crown timber dispositions" is a status, not a harvestability determination | same |
+| Map of Forest Management in Canada, classes **11, 12** | **diagnostics only** — an 11+12 gate would zero `I18-MB-S12` entirely (§11.4) | same |
+
+Every layer is national, wall-to-wall and openly licensed. The subtraction rule is the exclusion-only
+rule of §11.4, unchanged.
+
+### 13.2 The harvestable share is an input, never a derived quantity
+
+**Measured.** Across six BC TSAs spanning **1.6 %–54.2 %** harvestable share of the gross land base,
+the forest envelope overstates the **published THLB** by **1.108362×–22.260798×** — max/min
+**20.084407**, mean 6.652382, sd 8.476040, **CV 1.274136**.
+
+**No national correction factor exists.** The six-TSA area-weighted aggregate is **3.372475**
+(**3.587265** on the FAIB-layer basis). Applying it would **overstate 100 Mile House by 3.0×** and
+**understate Cassiar by 6.6×**. A single national scalar is not a correction; it is a different error
+in every jurisdiction. The harvestable share is therefore supplied per jurisdiction, from that
+jurisdiction's own land-base determination, and is never computed from national layers.
+
+### 13.3 The six-TSA measurement
+
+| TSA | forest envelope ÷ published THLB | published THLB ÷ GLB |
+| --- | ---: | ---: |
+| 23 100 Mile House | 1.108362 | 54.24 % |
+| 26 Quesnel | 1.394554 | 49.09 % |
+| 24 Prince George | 1.749231 (1.971067 on the FAIB-layer basis) | 34.21 % |
+| 13 Kootenay Lake | 2.628379 | 13.58 % |
+| 08 Fort Nelson | 10.772966 | 6.39 % |
+| 04 Cassiar | 22.260798 | 1.60 % |
+
+Distribution: min 1.108362, max 22.260798, max/min **20.084407**, mean 6.652382, sd 8.476040,
+**CV 1.274136**. The measurement records both the published and the FAIB-layer THLB basis
+(`tsa6_bias/report.txt`, `tsa6_bias/summary.json`); Prince George is the only TSA where the two differ
+materially, and §13.9 records why.
+
+### 13.4 The relationship is structural, not noise
+
+- **Spearman between forest-envelope ÷ published THLB and published THLB ÷ GLB is exactly −1.000000.**
+- Log-log fit: `log(ratio) = −0.352783 − 0.856688 · log(THLB/GLB)`, **R² 0.956861**.
+- The envelope is a near-constant fraction of the land — **envelope ÷ GLB 0.357–0.689, CV 0.287** —
+  while the published THLB is not — **0.016–0.542, CV 0.839**.
+
+The overstatement is not measurement scatter around a correctable mean. It is a monotone function of
+how much of its land a jurisdiction has determined to be harvestable.
+
+### 13.5 The spread cannot be narrowed with national open data — 0.64 %, measured
+
+| national screen | max/min spread | Spearman vs THLB share |
+| --- | ---: | ---: |
+| baseline (the §13.1 envelope) | 20.0844 | −1.000000 |
+| non-merchantable species at ≥ 50 % crown closure | **19.9566** | −1.000000 |
+| age ≥ 40 | 27.9659 | −1.000000 |
+| age ≥ 60 | 31.2329 | −1.000000 |
+
+The best available national screen narrows the spread by **0.64 %** (20.0844 → 19.9566). Spearman
+stays **−1.000000 under every screen**. Age thresholds make it worse. No national screen reaches the
+published THLB, and none is close.
+
+### 13.6 Three structural reasons
+
+1. **SCANFI treed already exceeds the published AFLB before any netdown.** Forest-envelope treed ÷
+   published AFLB: **1.24×** (100 Mile House), **1.27×** (Fort Nelson), **1.32×** (Kootenay Lake),
+   **1.32×** (Prince George), **1.34×** (Quesnel), **2.54×** (Cassiar). The disagreement is about what
+   counts as productive forest — a BC inventory judgement (site index, stocking, BCLCS level 5), not a
+   remote-sensing observable.
+2. **The dominant deduction is legal and economic, not biophysical.** Cassiar's **62 %-of-CFLB**
+   reduction is a district-drawn **Operable Corridor** coinciding with commercial timber harvest zones
+   under the Dease-Liard SRMP and the Atlin Taku Land Use Plan
+   (`tsa-04/04tsdp13.txt:1429-1443`), qualified by a sawlog-grade test (`:1448-1452`). Prince George's
+   **500,054 ha** comes from "statistical analysis of historic practice"
+   (`tsa-24/prince_george_tsa_rationale_2017.txt:1038-1040`). Fort Nelson's thresholds capture "95 % of
+   all area harvested" (`tsa-08/08tsdp_17.txt:902-903`).
+3. **The two largest quantified levers are not on disk.** Slope needs **MRDEM** — OGL Canada, recorded
+   `accepted` at `metadata/source-inventory.csv:43`, but **streaming-only** (STAC API / WMS / COG VRT)
+   and **never downloaded**. **Site index exists in no national dataset**; the kNN tar members carry no
+   site-index field. And MRDEM would not touch operability: Cassiar's explicit slope deduction is
+   **30,836 ha (1.2 %)** and Quesnel's is **8,071 ha**.
+
+### 13.7 What the forest envelope may and may not be used for
+
+| use | status | measurement |
+| --- | --- | --- |
+| An envelope for **where harvesting is conceivable** | **permitted** | it contains **81.6 %–92.8 %** of the published THLB in every TSA measured |
+| A national screening land base for where forest is | **permitted** | §13.1, wall-to-wall |
+| **Harvestable area** | **forbidden** | it is only **4.1 %–73.4 %** published THLB |
+| A THLB, or any national substitute for one | **forbidden** | §3.8, `planning/forest-sector-evidence-v2.md:37-39` |
+| An input to a supply number | **only with a jurisdiction-supplied harvestable share** | §13.2 |
+
+### 13.8 Data gaps that no national layering closes
+
+- **No national DEM on disk.** MRDEM is `accepted` but streaming-only and never downloaded
+  (`metadata/source-inventory.csv:43`). There is no national slope screen.
+- **No site index in any national dataset**; the kNN tar members carry no site-index field.
+- **`data/raw/nrwn/` is the National Railway Network, not a watershed layer** (`LICENSE.txt`;
+  `metadata/source-inventory.csv:29`, theme `transport`). **Riparian buffers are not derivable
+  nationally from anything on disk.**
+- **The operable mask lacks the roads that matter.** `data/derived/ws4/operable-mask/OPERABLE_MASK.md`
+  is built on a 10 km public-NRN distance, and `:56` concedes resource/industrial roads are absent —
+  exactly the roads Cassiar's Operable Corridor is drawn around.
+- **Western hemlock, western redcedar and subalpine fir are not separable** from the ten SCANFI
+  species-closure layers.
+- **Fort Nelson's published non-merchantable deduction is 3,444,798 ha**, but black spruce + tamarack +
+  broadleaf at ≥ 50 % crown closure removes only **266,600 ha** — because SCANFI classes 5/6/7 already
+  absorb black spruce bog, sparse treed and low-productivity stands that BC classifies as
+  non-productive.
+- **Kootenay Lake's rationale lists "Inoperable and uneconomic areas, and isolated THLB", "Deciduous
+  forest", "Low productivity sites" and "Under-utilized stands" with no hectare figure anywhere**
+  (`tsa-13/13ts_ra_2024.txt:610-614`).
+- **The FAIB geodatabase carries no netdown-reason attribute.** The layer schema is `id`, `tsa_number`,
+  `tsa_number_description`, `thlb_fact`, `aflb_fact`, `area_ha`, `thlb_area_ha`, `aflb_ha`,
+  `project_name`, `tsr_report_year`, `notes`, `is_active`, `retirement_date`, `thlb_version_id` —
+  facts and areas only, no deduction reasons.
+- **Deductions are non-additive**, and three rationales say so: `tsa-13/13ts_ra_2024.txt:440-444`,
+  `tsa-23/100_mile_house_tsa_rationale.txt:652-654`, `tsa-04/04tsdp13.txt:481`.
+
+### 13.9 Vintage caveats
+
+- **Prince George's FAIB layer is 345,550 ha smaller than the TSR-published THLB** — layer
+  `thlb_area_ha` 2,724,750.629 ha against published 3,070,301 ha
+  (`tsa-24/prince_george_tsa_rationale_2017.txt:970`). This is the one TSA where the two bases of
+  §13.3 disagree materially, and it is a vintage difference, not a measurement error.
+- **TSA 08's `aflb_fact` is null in all 266,147 rows** (719,534 ha), so the FAIB layer supplies no
+  AFLB for Fort Nelson; the layer `aflb_ha` sum is 0.000.
+- **TSA 04's layer `aflb_ha` equals its full polygon area** (3,023,269.485 ha = polygon area), so it is
+  **not an AFLB** and must not be read as one.
+
+### 13.10 What the national model can and cannot deliver
+
+**It can deliver**, nationally and wall-to-wall: where forest is; where forest is outside protected
+and conserved areas and outside the Map of Forest Management exclusion classes; and an envelope inside
+which harvesting is conceivable, containing 81.6 %–92.8 % of the published THLB in every TSA measured.
+
+**It cannot deliver**: harvestable area; a THLB of any kind; a national correction factor; a national
+slope, site-index, riparian or operability netdown; or any hectare figure comparable to a jurisdiction's
+own land-base determination. Those come from the jurisdiction, as an input.
+
+**The envelope is not a land base.** Anyone reading a national figure from this model must be able to
+see the jurisdiction-supplied harvestable share beside it, or the number is not a supply number.
