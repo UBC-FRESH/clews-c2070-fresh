@@ -1827,3 +1827,70 @@ own land-base determination. Those come from the jurisdiction, as an input.
 
 **The envelope is not a land base.** Anyone reading a national figure from this model must be able to
 see the jurisdiction-supplied harvestable share beside it, or the number is not a supply number.
+
+### 13.11 The national measurement across all 3,345 built tiles
+
+Recorded 2026-12-14. Evidence: `notes/reports/ws4-national-envelope/` — `REPORT.md`, the aggregate
+`report.json`, the per-tile-derived `low_envelope_summary.json`, the measurement scripts and
+`run_manifest.json`. Every area is **EPSG:6931** equal-area, checked against ESRI:102001 to a maximum
+relative difference of **3.08e-8** over all 3,345 tiles (`report.json:1274`).
+
+**The national forest envelope is 319,834,869 ha out of 428,917,052 ha treed — a share of 0.746** —
+measured over 706,204,316 ha of subcell ground on **all 3,345 built tiles, zero failures**, in 710 s
+on 36 workers (`report.json:1269,1320,1310,1271,1543-1544`; `run_manifest.json:1`). Excluded:
+**109,082,182 ha** (`report.json:1270`) — 10,690,653 ha CPCAD only, 586,344 ha MF class 20 only,
+50,143,332 ha MF classes 31/32/33/40/50 only, 47,661,854 ha both. Flagged but not gated: MF class 13
+on 146,428,995 ha of treed. Diagnostics: class 11 on 157,911,649 ha, class 12 on 19,763,708 ha
+(`report.json:1262,1258,1260`). The measurement is validated: the exclusion partition closes to
+5.8e-11 ha, the pixel-count partition is exact on every tile, the rebuilt window equals the committed
+`raster_window` with 0 mismatches, and `shapely.contains_xy` disagrees on 85 of 278,104,958 sampled
+centres (`notes/reports/ws4-national-envelope/REPORT.md` §7).
+
+| | M ha | env ÷ treed |
+| --- | ---: | ---: |
+| QC | 61.96 | 0.750 |
+| ON | 53.97 | 0.797 |
+| BC | 49.05 | 0.714 |
+| NT | 33.24 | 0.730 |
+| AB | 27.36 | 0.688 |
+| MB | 23.93 | 0.686 |
+| YT | 23.01 | 0.836 |
+| SK | 21.82 | 0.813 |
+| NL | 21.75 | 0.906 |
+| NB | 2.48 | 0.378 |
+| NS | 1.26 | 0.275 |
+| PE | 0.0014 | 0.005 |
+
+**The envelope gets larger as it gets less informative.** Share by latitude band: **< 50 °N 0.649,
+50–55 °N 0.761, 55–60 °N 0.790, 60–65 °N 0.824, 65–70 °N 0.631** (`report.json:319,57,125,191,251`).
+Both territories sit above BC's 0.714 — YT **0.836**, NT **0.730** — and NL is highest at **0.906**.
+Over the same bands the class-11 diagnostic, long-term Crown timber dispositions, falls from
+**61.5 % of treed below 50 °N to 1.9 % above 65 °N** (`report.json:269,329,209,261`).
+
+**Class 13 in the north.** In NT and YT, **69–72 % of treed is MF class 13** — "Lands with no current
+Crown timber dispositions" — NT 72.25 %, YT 68.94 % (`report.json:794,806,1123,1135`). Class 13 is a
+**flag, not a gate** (§13.1), so it is not subtracted, and the northern envelope is therefore mostly
+forest that nobody has allocated. **The envelope is largest exactly where it is least informative as
+a harvest proxy.** A large envelope in the territories says nothing about where harvesting is
+conceivable, which is the same structure §13.4 found from the other direction.
+
+**Where it collapses, it is correct.** PE at 0.005 because 85.7 % of its treed is MF class 50,
+privately owned (`report.json:915,934`). 335 tiles — 10.0 % of the corpus — sit below 0.05, holding
+17.65 M ha treed but 0.19 M ha of envelope, of which 8.81 M ha is MF class 20 (protected) and 6.08 M ha
+is class 50 (private) (`low_envelope_summary.json:3424,3426,69,67,68`).
+
+**Known defect, recorded not corrected — the committed tile areas are conformal, not ground areas.**
+The committed `subcell_geometry_area_ha` and the tile model's "250,000 ha" are EPSG:3978 shoelace
+areas (`workflows/ws4_instances/build_scanfi_tiled_30m.py:97,376-392`), and EPSG:3978 is a Lambert
+**Conformal** Conic. **Nationally the equal-area total is 706,203,672 ha against the committed
+683,627,130 ha — 3.3 % larger** (`report.json:1315,1263`). A nominal "50 km" subcell is 264,513 ha of
+ground at 68.4 °N in YT and 240,436 ha in NS, and the extremes over the 2,111 full subcells run from
+239,766 ha to 266,002 ha (`low_envelope_summary.json:3499-3514,3517-3524`). The native 0.09 ha/pixel
+constant is the same defect at pixel scale: equal-area ÷ native runs from **0.967 in NS — 3.3 % low**
+to **1.062 in YT — 6.2 % high** (`report.json:1371,1419`). Every area in the tile corpus that derives
+from those fields inherits the conformal basis; **the committed tiles are not modified and no
+committed number is silently corrected**.
+
+The total above is a **twelve-jurisdiction** total. Nunavut is entirely unbuilt — 203 candidate nodes,
+24.9 M ha, all zero-harvest skips — and is a coverage gap, not a result
+(`notes/reports/ws4-national-envelope/REPORT.md` §11).
