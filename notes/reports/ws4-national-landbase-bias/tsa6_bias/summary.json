@@ -1,0 +1,128 @@
+{
+  "correlations": {
+    "pearson_proxy_share_vs_thlb_share": 0.5662430926401217,
+    "pearson_ratio_vs_layer_thlb_share": -0.766062708797124,
+    "pearson_ratio_vs_thlb_share": -0.7753692749021227,
+    "pearson_treed_share_vs_thlb_share": 0.8026921188157189,
+    "spearman_proxy_share_vs_thlb_share": 0.14285714285714285,
+    "spearman_ratio_vs_layer_thlb_share": -1.0,
+    "spearman_ratio_vs_thlb_share": -1.0,
+    "spearman_treed_share_vs_thlb_share": 0.7714285714285715
+  },
+  "headline_published_basis": {
+    "cv_population": 1.1631217927964794,
+    "cv_sample": 1.2741360860809632,
+    "max": 22.260797615118793,
+    "max_over_min": 20.084407048979596,
+    "mean": 6.652381803618738,
+    "median": 2.1888052932793856,
+    "min": 1.1083622016239594,
+    "n": 6,
+    "stdev_population": 7.737530249791704,
+    "stdev_sample": 8.476039714378997
+  },
+  "layer_basis": {
+    "cv_population": 1.1532515108631483,
+    "cv_sample": 1.263323733953321,
+    "max": 22.26080152458218,
+    "max_over_min": 20.084411504986136,
+    "mean": 6.689355783602694,
+    "median": 2.2997255848956693,
+    "min": 1.108362150369989,
+    "n": 6,
+    "stdev_population": 7.714509664140946,
+    "stdev_sample": 8.450821926283199
+  },
+  "per_tsa": {
+    "04": {
+      "managed_over_faib_layer_thlb": 22.26080152458218,
+      "managed_over_published_thlb": 22.260797615118793,
+      "name": "Cassiar",
+      "proxy_over_glb": 0.3571406783273648,
+      "thlb_over_glb_layer": 0.016043477946334553,
+      "thlb_over_glb_published": 0.016043480763906087,
+      "treed_over_glb": 0.4839460229714226
+    },
+    "08": {
+      "managed_over_faib_layer_thlb": 10.772966257951516,
+      "managed_over_published_thlb": 10.772966257951516,
+      "name": "Fort Nelson",
+      "proxy_over_glb": 0.6888801654101872,
+      "thlb_over_glb_layer": 0.06394526344141524,
+      "thlb_over_glb_published": 0.06394526344141524,
+      "treed_over_glb": 0.7660472234915077
+    },
+    "13": {
+      "managed_over_faib_layer_thlb": 2.6283838469026,
+      "managed_over_published_thlb": 2.628379182913839,
+      "name": "Kootenay Lake",
+      "proxy_over_glb": 0.35691221917075233,
+      "thlb_over_glb_layer": 0.13579151294486647,
+      "thlb_over_glb_published": 0.1357917539032846,
+      "treed_over_glb": 0.7189338590203289
+    },
+    "23": {
+      "managed_over_faib_layer_thlb": 1.108362150369989,
+      "managed_over_published_thlb": 1.1083622016239594,
+      "name": "100 Mile House",
+      "proxy_over_glb": 0.6003550231063802,
+      "thlb_over_glb_layer": 0.5416596217274039,
+      "thlb_over_glb_published": 0.5416595966794492,
+      "treed_over_glb": 0.8425463588059611
+    },
+    "24": {
+      "managed_over_faib_layer_thlb": 1.971067322888739,
+      "managed_over_published_thlb": 1.749231403644932,
+      "name": "Prince George",
+      "proxy_over_glb": 0.673860342263794,
+      "thlb_over_glb_layer": 0.3418758631116688,
+      "thlb_over_glb_published": 0.3852322459222083,
+      "treed_over_glb": 0.846368643337374
+    },
+    "26": {
+      "managed_over_faib_layer_thlb": 1.3945535989211417,
+      "managed_over_published_thlb": 1.3945541604593905,
+      "name": "Quesnel",
+      "proxy_over_glb": 0.6852283414168051,
+      "thlb_over_glb_layer": 0.4913603478180497,
+      "thlb_over_glb_published": 0.4913601499644008,
+      "treed_over_glb": 0.8879626236980288
+    }
+  },
+  "proxy_over_glb": {
+    "cv_population": 0.26193639343481223,
+    "cv_sample": 0.28693694263158953,
+    "max": 0.6888801654101872,
+    "max_over_min": 1.9301109023690115,
+    "mean": 0.5603961282825473,
+    "median": 0.6371076826850871,
+    "min": 0.35691221917075233,
+    "n": 6,
+    "stdev_population": 0.14678814073716281,
+    "stdev_sample": 0.16079835171197415
+  },
+  "thlb_over_glb": {
+    "cv_population": 0.7658485013680415,
+    "cv_sample": 0.8389449996616049,
+    "max": 0.5416595966794492,
+    "max_over_min": 33.76197501343044,
+    "mean": 0.2723387484457774,
+    "median": 0.26051199991274643,
+    "min": 0.016043480763906087,
+    "n": 6,
+    "stdev_population": 0.20857022236164666,
+    "stdev_sample": 0.2284772312226846
+  },
+  "treed_over_glb": {
+    "cv_population": 0.1775276216590242,
+    "cv_sample": 0.19447176592578047,
+    "max": 0.8879626236980288,
+    "max_over_min": 1.8348381462997656,
+    "mean": 0.7576341218874373,
+    "median": 0.8042967911487344,
+    "min": 0.4839460229714226,
+    "n": 6,
+    "stdev_population": 0.1345009837464,
+    "stdev_sample": 0.14733844560907794
+  }
+}

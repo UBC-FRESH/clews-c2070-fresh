@@ -1,0 +1,114 @@
+====================================================================================================
+HEADLINE - proxy managed / published THLB, six BC TSAs
+====================================================================================================
+ TSA             name   proxy managed ha  published THLB ha      RATIO  layer-THLB basis
+  23   100 Mile House        743,014.986        670,372.000   1.108362          1.108362
+  26          Quesnel      1,423,420.037      1,020,699.000   1.394554          1.394554
+  24    Prince George      5,370,666.928      3,070,301.000   1.749231          1.971067
+  13    Kootenay Lake        442,884.521        168,501.000   2.628379          2.628384
+  08      Fort Nelson      6,793,032.156        630,562.836  10.772966         10.772966
+  04          Cassiar      4,689,927.102        210,681.000  22.260798         22.260802
+
+min 1.108362  max 22.260798  max/min 20.084407  mean 6.652382  sd 8.476040  CV 1.274136
+FAIB-layer basis: min 1.108362  max 22.260802  max/min 20.084412  mean 6.689356  sd 8.450822  CV 1.263324
+
+====================================================================================================
+TASK 1 - tile sets and coverage (EPSG:3005 ha)
+====================================================================================================
+ TSA  tiles  inside  straddle      clipped sum    published GLB     residual  land cov %
+  23     13       0        13    1,235,978.569    1,237,626.000   -1,647.431    100.0000
+  26     20       0        20    2,079,407.761    2,077,293.000    2,114.761    100.0000
+  24     61       9        52    7,965,555.406    7,970,000.000   -4,444.594    100.0000
+  13     14       0        14    1,240,635.211    1,240,878.000     -242.789     99.9837
+  08     60      24        36    9,860,869.019    9,860,978.000     -108.981    100.0000
+  04     77      29        48   13,108,246.986   13,131,876.000  -23,629.014     99.8476
+
+====================================================================================================
+TASK 2 - decomposition inside the TSA (EPSG:3005 ha)
+====================================================================================================
+ TSA            treed     CPCAD only     MF20 only   MF other only            both          MANAGED
+  23    1,042,757.280    112,837.509     1,006.434     123,479.945      62,418.406      743,014.986
+  26    1,844,558.542    155,323.344       737.156     109,961.483     155,116.523    1,423,420.037
+  24    6,745,558.087     62,684.907     5,196.793     866,604.577     440,404.883    5,370,666.928
+  13      892,109.209      1,260.410     1,361.372     240,500.036     206,102.870      442,884.521
+  08    7,553,974.818    115,929.212     3,803.458      83,825.727     557,384.265    6,793,032.156
+  04    6,355,119.164     21,126.660     5,263.889     171,773.506   1,467,028.007    4,689,927.102
+
+MF class 13 (flag) and 11/12 (diagnostic) areas inside the TSA, EPSG:3005 ha
+  TSA 23: class13 all=0.000 treed=0.000 | class11 all=838,962.826 treed=759,355.796 | class12 all=101,514.921 treed=92,997.966
+  TSA 26: class13 all=0.000 treed=0.000 | class11 all=1,644,981.292 treed=1,530,162.695 | class12 all=47,777.255 treed=45,351.252
+  TSA 24: class13 all=0.000 treed=0.000 | class11 all=5,808,330.887 treed=5,186,143.198 | class12 all=236,219.731 treed=226,456.271
+  TSA 13: class13 all=0.000 treed=0.000 | class11 all=478,560.198 treed=375,134.599 | class12 all=72,983.628 treed=66,612.374
+  TSA 08: class13 all=1,085.079 treed=915.616 | class11 all=8,634,525.845 treed=6,883,930.262 | class12 all=1,265.273 treed=999.240
+  TSA 04: class13 all=704.524 treed=547.350 | class11 all=9,354,875.887 treed=4,682,507.824 | class12 all=43.437 treed=42.009
+
+====================================================================================================
+TASK 3 - ratios and published-THLB overlay
+====================================================================================================
+ TSA  proxy/THLB  treed/AFLB  treed/GLB  proxy/treed  recall %   prec %   THLB out: excl    non-treed
+  23    1.108362    1.241690   0.842546     0.712548   81.6152  73.3824       75,773.908   47,048.144
+  26    1.394554    1.340899   0.887963     0.771686   90.7658  65.0586       46,943.419   47,270.136
+  24    1.749231    1.322658   0.846369     0.796178   92.8060  47.0688      125,000.014   70,956.194
+  13    2.628379    1.321596   0.718934     0.496447   86.5883  32.9268       14,062.606    8,524.618
+  08   10.772966    1.273444   0.766047     0.899266   92.3244   8.5684        7,715.093   40,675.869
+  04   22.260798    2.537897   0.483946     0.737976   92.3443   4.1484        8,006.042    8,123.544
+
+rasterised published THLB (thlb_fact x per-pixel EPSG:3005 area)
+  TSA 23: in-TSA 668,064.345 ha subcell-wide 670,369.560 ha (published 670,372.000 ha, FAIB layer 670,372.031 ha)
+  TSA 26: in-TSA 1,020,271.345 ha subcell-wide 1,020,714.373 ha (published 1,020,699.000 ha, FAIB layer 1,020,699.411 ha)
+  TSA 24: in-TSA 2,723,865.774 ha subcell-wide 2,724,709.212 ha (published 3,070,301.000 ha, FAIB layer 2,724,750.629 ha)
+  TSA 13: in-TSA 168,414.740 ha subcell-wide 168,496.740 ha (published 168,501.000 ha, FAIB layer 168,500.701 ha)
+  TSA 08: in-TSA 630,448.351 ha subcell-wide 630,536.081 ha (published 630,562.836 ha, FAIB layer 630,562.836 ha)
+  TSA 04: in-TSA 210,687.679 ha subcell-wide 210,687.679 ha (published 210,681.000 ha, FAIB layer 210,680.963 ha)
+
+====================================================================================================
+TASK 4 - distribution and structure
+====================================================================================================
+proxy/THLB (published basis)     min 1.108362 max 22.260798 max/min 20.0844 mean 6.652382 sd 8.476040 CV 1.274136
+proxy/THLB (FAIB layer basis)    min 1.108362 max 22.260802 max/min 20.0844 mean 6.689356 sd 8.450822 CV 1.263324
+proxy managed / GLB              min 0.356912 max 0.688880 max/min 1.9301 mean 0.560396 sd 0.160798 CV 0.286937
+treed / GLB                      min 0.483946 max 0.887963 max/min 1.8348 mean 0.757634 sd 0.147338 CV 0.194472
+published THLB / GLB             min 0.016043 max 0.541660 max/min 33.7620 mean 0.272339 sd 0.228477 CV 0.838945
+
+pearson_ratio_vs_thlb_share                  -0.775369
+spearman_ratio_vs_thlb_share                 -1.000000
+pearson_ratio_vs_layer_thlb_share            -0.766063
+spearman_ratio_vs_layer_thlb_share           -1.000000
+pearson_proxy_share_vs_thlb_share            +0.566243
+spearman_proxy_share_vs_thlb_share           +0.142857
+pearson_treed_share_vs_thlb_share            +0.802692
+spearman_treed_share_vs_thlb_share           +0.771429
+
+====================================================================================================
+TASK 5 - vintage and null-field audit
+====================================================================================================
+TSA 23 100 Mile House: vintage 2014 (tsa_23_2014)
+    rows 158,278 thlb_fact null 15,901 (149,846.000 ha)  aflb_fact null 0 (0.000 ha)
+    layer sum thlb_area_ha 670,372.031  aflb_ha 839,789.240  polygon area 855,001.000
+    published THLB 670,372.000 (tsr_reference/tsa-23/100_mile_house_tsa_rationale.txt:648)
+    FAIB layer THLB 670,372.031 delta +0.031
+TSA 26 Quesnel: vintage 2016 (tsa_26_2016)
+    rows 383,498 thlb_fact null 0 (0.000 ha)  aflb_fact null 0 (0.000 ha)
+    layer sum thlb_area_ha 1,020,699.411  aflb_ha 1,375,612.980  polygon area 1,390,967.000
+    published THLB 1,020,699.000 (tsr_reference/tsa-26/quesnel_tsa_rationale.txt:639)
+    FAIB layer THLB 1,020,699.411 delta +0.411
+TSA 24 Prince George: vintage 2017 (tsa_24_2017)
+    rows 5,056,469 thlb_fact null 0 (0.000 ha)  aflb_fact null 0 (0.000 ha)
+    layer sum thlb_area_ha 2,724,750.629  aflb_ha 4,988,399.478  polygon area 5,056,469.000
+    published THLB 3,070,301.000 (tsr_reference/tsa-24/prince_george_tsa_rationale_2017.txt:970)
+    FAIB layer THLB 2,724,750.629 delta -345,550.371
+TSA 13 Kootenay Lake: vintage 2024 (tsa_13_2024)
+    rows 126,976 thlb_fact null 0 (0.000 ha)  aflb_fact null 0 (0.000 ha)
+    layer sum thlb_area_ha 168,500.701  aflb_ha 675,023.978  polygon area 684,539.000
+    published THLB 168,501.000 (tsr_reference/tsa-13/13ts_ra_2024.txt:438)
+    FAIB layer THLB 168,500.701 delta -0.299
+TSA 08 Fort Nelson: vintage 2019 (tsa_8_2022)
+    rows 266,147 thlb_fact null 0 (0.000 ha)  aflb_fact null 266,147 (719,534.000 ha)
+    layer sum thlb_area_ha 630,562.836  aflb_ha 0.000  polygon area 719,534.000
+    published THLB 630,562.836 (spatial-thlb/tsa08/metadata.json:projects[0].thlb_ha (FAIB layer; no 2019-vintage rationale is on disk))
+    FAIB layer THLB 630,562.836 delta +0.000
+TSA 04 Cassiar: vintage 2015 (tsa_4_2015)
+    rows 1,421 thlb_fact null 0 (0.000 ha)  aflb_fact null 0 (0.000 ha)
+    layer sum thlb_area_ha 210,680.963  aflb_ha 3,023,269.485  polygon area 3,023,269.485
+    published THLB 210,681.000 (tsr_reference/tsa-04/04tsdp13.txt:476)
+    FAIB layer THLB 210,680.963 delta -0.037
