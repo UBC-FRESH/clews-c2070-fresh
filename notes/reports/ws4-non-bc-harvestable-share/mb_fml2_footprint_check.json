@@ -1,0 +1,49 @@
+{
+ "note": "layer FMU v6 (2022-08-30) AREA_HA summed by the plan's three forest sections vs FML 2 20-Year FMP Part 2 Table 4.1",
+ "sections": {
+  "Highrock": {
+   "diff_ha": 13.03444405645132,
+   "fmus": [
+    60,
+    67,
+    68,
+    69
+   ],
+   "layer_gross_ha": 3671908.0344440565,
+   "plan_table_4_1_ha": 3671895,
+   "rel_diff": 3.549786705897451e-06
+  },
+  "Nelson River": {
+   "diff_ha": 428.43020932469517,
+   "fmus": [
+    800,
+    801,
+    802
+   ],
+   "layer_gross_ha": 2533968.4302093247,
+   "plan_table_4_1_ha": 2533540,
+   "rel_diff": 0.00016910339261456113
+  },
+  "Saskatchewan River": {
+   "diff_ha": 1.684667021036148,
+   "fmus": [
+    50,
+    53,
+    57,
+    58,
+    59
+   ],
+   "layer_gross_ha": 2949712.684667021,
+   "plan_table_4_1_ha": 2949711,
+   "rel_diff": 5.711295177853519e-07
+  }
+ },
+ "total_diff_ha": 443.1493204012513,
+ "total_layer_ha": 9155589.149320401,
+ "total_plan_ha": 9155146.0,
+ "total_rel_diff": 4.840439687157925e-05,
+ "unit_rows": {
+  "67": 1585348.2141405442,
+  "801": 1539584.929768302
+ }
+}

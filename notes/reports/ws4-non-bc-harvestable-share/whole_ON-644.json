@@ -1,0 +1,50 @@
+{
+ "mode": "whole",
+ "result": {
+  "cpcad_features_in_window": 42,
+  "envelope_ha": 543357.0924590332,
+  "excluded_ha": 138964.7774164917,
+  "geometry_area_ha": 1226122.3853025022,
+  "landcover_pixels": {
+   "1": 2986,
+   "2": 845749,
+   "255": 964,
+   "3": 175717,
+   "4": 425560,
+   "5": 1394873,
+   "6": 4409390,
+   "7": 1733022,
+   "8": 4558297
+  },
+  "mf_class_ha": {
+   "0": 251054.23366878662,
+   "100": 116507.92878217774,
+   "11": 702171.1905187622,
+   "12": 1.6255528930664063,
+   "13": 30.891391064453124,
+   "20": 75689.35501651611,
+   "31": 84.37551123046876,
+   "32": 42841.564407214355,
+   "33": 239.49479150390624,
+   "50": 37501.72566235352
+  },
+  "mf_facts": {
+   "centres_outside_mf_raster": 0,
+   "mf_cells_touched": 198501,
+   "mf_crs": "PROJCS[\"unnamed\",GEOGCS[\"NAD83\",DATUM[\"North_American_Datum_1983\",SPHEROID[\"GRS 1980\",6378137,298.257222101004,AUTHORITY[\"EPSG\",\"7019\"]],AUTHORITY[\"EPSG\",\"6269\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4269\"]],PROJECTION[\"Albers_Conic_Equal_Area\"],PARAMETER[\"latitude_of_center\",40],PARAMETER[\"longitude_of_center\",-96],PARAMETER[\"standard_parallel_1\",50],PARAMETER[\"standard_parallel_2\",70],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+   "mf_pixel_size_m": 250.0,
+   "mf_window": [
+    9503,
+    14542,
+    499,
+    820
+   ],
+   "mf_window_pixels": 409180
+  },
+  "pixels": 13546558,
+  "treed_ha": 682321.8698755249
+ },
+ "unit": "ON-644",
+ "unit_area_ha_equal_area": 1226125.7692156842,
+ "wall_seconds": 176.7
+}

@@ -1,0 +1,20 @@
+unit         land base ha    envelope ha    share
+ON-644            503,771        543,357   0.9271
+ON-490            196,134        767,885   0.2554
+MB-801            739,634      1,065,787   0.6940
+MB-67             484,167      1,105,803   0.4378
+
+BC THLB/envelope reciprocals: {
+ "Cassiar": 0.04492202019395897,
+ "Fort Nelson": 0.09282494496461463,
+ "Kootenay Lake": 0.38046260847774377,
+ "100 Mile House": 0.9022321390379532,
+ "Prince George": 0.5716796519409991,
+ "Quesnel": 0.7170750540592719
+}
+
+all land bases within envelope: True
+ON-644 whole-window cross-check rel diff 0.000e+00
+ON-490 whole-window cross-check rel diff -1.516e-16
+MB-801 whole-window cross-check rel diff 0.000e+00
+MB-67 whole-window cross-check rel diff 0.000e+00

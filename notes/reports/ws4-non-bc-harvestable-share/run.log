@@ -1,0 +1,16 @@
+[static] raster CRS 0.1s
+[static] provinces 14.0s
+[static] RSYC tiles 14.0s
+[static] CPCAD 122.3s
+[ON-644] Kenora Forest: 18 bbox candidates, 14 intersect the unit, unit area 1,226,125.8 ha
+[ON-644] envelope 539,855.1 ha over 14 tiles, coverage 0.7919, fully-inside reuse check max rel diff 1.1132588031300834e-08, 140.7s
+[ON-490] Whiskey Jack Forest: 20 bbox candidates, 13 intersect the unit, unit area 1,063,642.8 ha
+[ON-490] envelope 767,723.6 ha over 13 tiles, coverage 0.9997, fully-inside reuse check max rel diff None, 17.9s
+[MB-801] FMU 801 (Nelson River Forest Section, FML 2): 20 bbox candidates, 16 intersect the unit, unit area 1,540,619.1 ha
+[MB-801] envelope 1,065,786.5 ha over 16 tiles, coverage 1.0000, fully-inside reuse check max rel diff None, 14.5s
+[MB-67] FMU 67 (Highrock Truck Haul Zone, FML 2): 20 bbox candidates, 16 intersect the unit, unit area 1,586,222.6 ha
+[MB-67] envelope 1,105,785.5 ha over 16 tiles, coverage 1.0000, fully-inside reuse check max rel diff 1.2492621196540824e-11, 14.4s
+
+real	3m9.175s
+user	9m21.316s
+sys	2m13.616s

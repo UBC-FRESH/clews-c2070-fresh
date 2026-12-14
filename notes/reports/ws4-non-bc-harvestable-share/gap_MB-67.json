@@ -1,0 +1,29 @@
+{
+ "mode": "gap",
+ "parts": 2,
+ "result": {
+  "cpcad_features_in_window": 1,
+  "envelope_ha": 17.57881315917969,
+  "excluded_ha": 0.0,
+  "geometry_area_ha": 26.55457744140625,
+  "landcover_pixels": {
+   "2": 37,
+   "3": 6,
+   "5": 2,
+   "6": 175,
+   "7": 11,
+   "8": 53
+  },
+  "mf_class_ha": {
+   "100": 0.7477105712890626,
+   "11": 15.24279248046875,
+   "12": 10.47067556152344,
+   "50": 0.093398828125
+  },
+  "pixels": 284,
+  "treed_ha": 17.57881315917969
+ },
+ "unit": "MB-67",
+ "unit_area_ha_equal_area": 1586222.5510839499,
+ "wall_seconds": 128.7
+}

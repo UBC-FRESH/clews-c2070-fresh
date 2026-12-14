@@ -1,0 +1,350 @@
+{
+ "all_land_bases_within_envelope": true,
+ "artifact": "nonbc_harvestable_share_probe",
+ "bc_range": [
+  0.04492202019395897,
+  0.9022321390379532
+ ],
+ "bc_reciprocal_shares_thlb_over_envelope": {
+  "100 Mile House": 0.9022321390379532,
+  "Cassiar": 0.04492202019395897,
+  "Fort Nelson": 0.09282494496461463,
+  "Kootenay Lake": 0.38046260847774377,
+  "Prince George": 0.5716796519409991,
+  "Quesnel": 0.7170750540592719
+ },
+ "definition": "share = published land base available for timber production (or the closest published analogue) / national forest envelope inside the unit polygon.  The envelope is not a THLB and not harvestable area.",
+ "units": {
+  "MB-67": {
+   "alternative_shares": {
+    "highrock_section_gross_ha": {
+     "exceeds_envelope": true,
+     "ha": 3671895.0,
+     "share_over_full_envelope": 3.3205685710609596
+    },
+    "model_total_area_ha": {
+     "exceeds_envelope": false,
+     "ha": 769157.0,
+     "share_over_full_envelope": 0.6955641597626115
+    },
+    "unmanaged_inoperable_ha": {
+     "exceeds_envelope": false,
+     "ha": 284990.0,
+     "share_over_full_envelope": 0.2577221944164152
+    }
+   },
+   "coverage_of_unit_polygon": 0.9999829397140251,
+   "envelope_ha_coverage_gap": 17.57881315917969,
+   "envelope_ha_full_unit": 1105803.0940848144,
+   "envelope_ha_full_unit_method": "direct whole-polygon measurement in one window",
+   "envelope_ha_tile_model": 1105785.5152716553,
+   "envelope_ha_tile_plus_gap": 1105803.0940848144,
+   "excluded_ha": 186231.2229564453,
+   "jurisdiction": "Manitoba",
+   "key": "MB-67",
+   "land_base_ha": 484167.0,
+   "land_base_label": "Managed (operable) Area in the FML 2 forest model",
+   "land_base_source": "Manitoba FML 2 20-Year Forest Management Plan (2025-06-30), Part 2 Analysis and Modelling, Table 10.1, printed p.11 (PDF p.26): FMU 67 Managed Area 484,167 ha",
+   "land_base_within_envelope": true,
+   "other_published_figures": {
+    "fmu_67_history": "Part 1 s.6.1.2: 'FMUs 61, 62, portions of 63, 64 and 65 were combined into the new FMU 67.'",
+    "highrock_section_gross_ha": 3671895.0,
+    "model_total_area_ha": 769157.0,
+    "section_gross_source": "Part 2 Table 4.1 (Current Forest Description), Highrock total area 3,671,895 ha",
+    "unmanaged_inoperable_ha": 284990.0
+   },
+   "reuse_check": {
+    "max_rel_diff_unit_vs_national_json": 1.2492621196540824e-11,
+    "max_rel_diff_unit_vs_subcell": 0.0,
+    "n_compared_to_national_json": 1,
+    "tiles_fully_inside": 1
+   },
+   "share_full_unit": 0.43784196534619635,
+   "share_tile_model": 0.437848925775679,
+   "tiles_measured": 16,
+   "treed_ha": 1292016.7382281006,
+   "unit_area_ha_equal_area": 1586222.5510839499,
+   "unit_name": "FMU 67 (Highrock Truck Haul Zone, FML 2)",
+   "whole_unit_crosscheck": {
+    "envelope_ha_whole_window": 1105803.0940848144,
+    "rel_diff_vs_tile_plus_gap": 0.0
+   }
+  },
+  "MB-801": {
+   "alternative_shares": {
+    "model_total_area_ha": {
+     "exceeds_envelope": true,
+     "ha": 1077704.0,
+     "share_over_full_envelope": 1.01118188165802
+    },
+    "nelson_river_section_gross_ha": {
+     "exceeds_envelope": true,
+     "ha": 2533540.0,
+     "share_over_full_envelope": 2.3771552712580264
+    },
+    "unmanaged_inoperable_ha": {
+     "exceeds_envelope": false,
+     "ha": 338070.0,
+     "share_over_full_envelope": 0.31720236607837293
+    }
+   },
+   "coverage_of_unit_polygon": 1.000001249200439,
+   "envelope_ha_coverage_gap": 0.0,
+   "envelope_ha_full_unit": 1065786.501467871,
+   "envelope_ha_full_unit_method": "direct whole-polygon measurement in one window",
+   "envelope_ha_tile_model": 1065786.501467871,
+   "envelope_ha_tile_plus_gap": 1065786.501467871,
+   "excluded_ha": 141167.2158935669,
+   "jurisdiction": "Manitoba",
+   "key": "MB-801",
+   "land_base_ha": 739634.0,
+   "land_base_label": "Managed (operable) Area in the FML 2 forest model",
+   "land_base_source": "Manitoba FML 2 20-Year Forest Management Plan (2025-06-30), Part 2 Analysis and Modelling, Table 10.1, printed p.11 (PDF p.26): FMU 801 Managed Area 739,634 ha",
+   "land_base_within_envelope": true,
+   "other_published_figures": {
+    "managed_definition": "Part 2 s.10.1.2.1.3: 'Managed indicates the productive forest area within the model that is available for harvest (i.e., the area is operable).'",
+    "model_total_area_ha": 1077704.0,
+    "model_total_note": "Table 10.1 Total Area is the productive forest landbase after net down, not the gross FMU polygon.",
+    "nelson_river_section_gross_ha": 2533540.0,
+    "section_gross_source": "Part 2 Table 4.1 (Current Forest Description), Nelson River total area 2,533,540 ha",
+    "unmanaged_inoperable_ha": 338070.0
+   },
+   "reuse_check": {
+    "max_rel_diff_unit_vs_national_json": null,
+    "max_rel_diff_unit_vs_subcell": null,
+    "n_compared_to_national_json": 0,
+    "tiles_fully_inside": 0
+   },
+   "share_full_unit": 0.6939795155796471,
+   "share_tile_model": 0.6939795155796471,
+   "tiles_measured": 16,
+   "treed_ha": 1206953.717361438,
+   "unit_area_ha_equal_area": 1540619.1015539016,
+   "unit_name": "FMU 801 (Nelson River Forest Section, FML 2)",
+   "whole_unit_crosscheck": {
+    "envelope_ha_whole_window": 1065786.501467871,
+    "rel_diff_vs_tile_plus_gap": 0.0
+   }
+  },
+  "ON-490": {
+   "alternative_shares": {
+    "annual_available_harvest_area_ha_per_year": {
+     "exceeds_envelope": false,
+     "ha": 1851.0,
+     "share_over_full_envelope": 0.0024105185976736223
+    },
+    "crown_productive_owner1_and_5_7_ha": {
+     "exceeds_envelope": true,
+     "ha": 782338.0,
+     "share_over_full_envelope": 1.0188224195930775
+    },
+    "crown_total_ha_fmp1": {
+     "exceeds_envelope": true,
+     "ha": 1046708.6,
+     "share_over_full_envelope": 1.3631067242814265
+    },
+    "fmp1_total_ha": {
+     "exceeds_envelope": true,
+     "ha": 1051779.8,
+     "share_over_full_envelope": 1.369710842008343
+    },
+    "inventory_total_ha": {
+     "exceeds_envelope": true,
+     "ha": 1063319.0,
+     "share_over_full_envelope": 1.3847381008966604
+    },
+    "managed_crown_productive_land_base_ha": {
+     "exceeds_envelope": false,
+     "ha": 738249.0,
+     "share_over_full_envelope": 0.9614062367444376
+    },
+    "managed_owner1_total_ha_fmp1": {
+     "exceeds_envelope": true,
+     "ha": 957492.0,
+     "share_over_full_envelope": 1.2469218115201037
+    },
+    "protection_forest_ha": {
+     "exceeds_envelope": false,
+     "ha": 3920.3,
+     "share_over_full_envelope": 0.005105324720939979
+    },
+    "total_production_forest_ha": {
+     "exceeds_envelope": false,
+     "ha": 734328.3,
+     "share_over_full_envelope": 0.9563003911118613
+    },
+    "total_productive_forest_ha": {
+     "exceeds_envelope": false,
+     "ha": 738248.6,
+     "share_over_full_envelope": 0.9614057158328011
+    },
+    "unavailable_ha": {
+     "exceeds_envelope": false,
+     "ha": 538194.5,
+     "share_over_full_envelope": 0.7008794443088365
+    }
+   },
+   "coverage_of_unit_polygon": 0.9996942563642344,
+   "envelope_ha_coverage_gap": 160.96204936523426,
+   "envelope_ha_full_unit": 767884.5547121642,
+   "envelope_ha_full_unit_method": "direct whole-polygon measurement in one window",
+   "envelope_ha_tile_model": 767723.592662799,
+   "envelope_ha_tile_plus_gap": 767884.5547121643,
+   "excluded_ha": 55650.8290645813,
+   "jurisdiction": "Ontario",
+   "key": "ON-490",
+   "land_base_ha": 196134.0,
+   "land_base_label": "Area of managed Crown forest available for timber production",
+   "land_base_source": "Whiskey Jack Forest 2024-2034 FMP, Plan text p.27 (PDF p.36): '738,249 ha of Managed, Crown productive land base ... which includes of 196,134 ha available for timber production'; Table FMP-3 'Page 5 of 20' (Tables PDF p.7) Available 196,133.8 ha",
+   "land_base_within_envelope": true,
+   "ontario_open_data_areas": {
+    "CFHa": {
+     "exceeds_envelope": false,
+     "ha": 734378.125,
+     "share_over_full_envelope": 0.9563652771675765
+    },
+    "GIS_Ha": {
+     "exceeds_envelope": true,
+     "ha": 1058002.0,
+     "share_over_full_envelope": 1.3778138829691453
+    }
+   },
+   "other_published_figures": {
+    "annual_aha_trap": "NOT a land base: LTMD-01 projects 1,851 ha/yr of harvest (Analysis Package, Harvest Area).  Never used as a numerator.",
+    "annual_available_harvest_area_ha_per_year": 1851.0,
+    "crown_productive_owner1_and_5_7_ha": 782338.0,
+    "crown_total_ha_fmp1": 1046708.6,
+    "fmp1_total_ha": 1051779.8,
+    "inventory_total_ha": 1063319.0,
+    "inventory_total_source": "Whiskey Jack 2024-2034 FMP Supplementary Documentation B - Analysis Package: 'Inventory totals 1,063,319 ha. Crown Productive forest (Owner=1 and Owner=5,7) in Table FMP-1 equals 782,338 ha'",
+    "managed_crown_productive_land_base_ha": 738249.0,
+    "managed_owner1_total_ha_fmp1": 957492.0,
+    "protection_forest_ha": 3920.3,
+    "total_production_forest_ha": 734328.3,
+    "total_productive_forest_ha": 738248.6,
+    "unavailable_composition": "SMZA and CAR1 strategic management zones 507,249 ha, estimated reserves 26,416 ha, production-forest islands 4,530 ha (Table FMP-3 note, Tables PDF p.7)",
+    "unavailable_ha": 538194.5
+   },
+   "reuse_check": {
+    "max_rel_diff_unit_vs_national_json": null,
+    "max_rel_diff_unit_vs_subcell": null,
+    "n_compared_to_national_json": 0,
+    "tiles_fully_inside": 0
+   },
+   "share_full_unit": 0.25542120725884293,
+   "share_tile_model": 0.25547475924208873,
+   "tiles_measured": 13,
+   "treed_ha": 823374.4217273804,
+   "unit_area_ha_equal_area": 1063642.8125693465,
+   "unit_name": "Whiskey Jack Forest",
+   "whole_unit_crosscheck": {
+    "envelope_ha_whole_window": 767884.5547121642,
+    "rel_diff_vs_tile_plus_gap": -1.5160523950188348e-16
+   }
+  },
+  "ON-644": {
+   "alternative_shares": {
+    "annual_available_harvest_area_ha_per_year": {
+     "exceeds_envelope": false,
+     "ha": 4859.0,
+     "share_over_full_envelope": 0.008942553741242178
+    },
+    "crown_total_ha_fmp1": {
+     "exceeds_envelope": true,
+     "ha": 1137020.3,
+     "share_over_full_envelope": 2.0925838933182352
+    },
+    "managed_crown_productive_land_base_ha": {
+     "exceeds_envelope": true,
+     "ha": 577234.0,
+     "share_over_full_envelope": 1.0623474102227182
+    },
+    "managed_owner1_total_ha_fmp1": {
+     "exceeds_envelope": true,
+     "ha": 1051672.9,
+     "share_over_full_envelope": 1.9355096576369646
+    },
+    "protection_forest_ha": {
+     "exceeds_envelope": false,
+     "ha": 15570.8,
+     "share_over_full_envelope": 0.0286566609989985
+    },
+    "revised_plan_start_available_ha": {
+     "exceeds_envelope": false,
+     "ha": 469447.0,
+     "share_over_full_envelope": 0.8639751031415758
+    },
+    "total_production_forest_ha": {
+     "exceeds_envelope": true,
+     "ha": 561662.9,
+     "share_over_full_envelope": 1.033690197100624
+    },
+    "total_productive_forest_ha": {
+     "exceeds_envelope": true,
+     "ha": 577233.8,
+     "share_over_full_envelope": 1.0623470421406545
+    },
+    "unavailable_ha": {
+     "exceeds_envelope": false,
+     "ha": 57892.2,
+     "share_over_full_envelope": 0.10654540228416144
+    }
+   },
+   "coverage_of_unit_polygon": 0.7919199720960682,
+   "envelope_ha_coverage_gap": 3501.963641662598,
+   "envelope_ha_full_unit": 543357.0924590332,
+   "envelope_ha_full_unit_method": "direct whole-polygon measurement in one window",
+   "envelope_ha_tile_model": 539855.1288173706,
+   "envelope_ha_tile_plus_gap": 543357.0924590332,
+   "excluded_ha": 134980.7807173584,
+   "jurisdiction": "Ontario",
+   "key": "ON-644",
+   "land_base_ha": 503771.0,
+   "land_base_label": "Area of managed Crown forest available for timber production",
+   "land_base_source": "Kenora Forest 2022-2032 FMP, Plan text p.27 (PDF p.38) Table 3 TOTAL Available 503,771 ha; Table FMP-3 'Page 3 of 3' (Tables PDF p.9) Available 503,770.8 ha",
+   "land_base_within_envelope": true,
+   "ontario_open_data_areas": {
+    "CFHa": {
+     "exceeds_envelope": true,
+     "ha": 573905.375,
+     "share_over_full_envelope": 1.0562213744238003
+    },
+    "GIS_Ha": {
+     "exceeds_envelope": true,
+     "ha": 1218992.0,
+     "share_over_full_envelope": 2.243445455884809
+    }
+   },
+   "other_published_figures": {
+    "annual_aha_trap": "NOT a land base: 'Long-term projected available harvest area (ha)' 4,859 is ha/yr (Plan text p.404-405).  ha/yr divided by ha is dimensionally wrong and is never used as a numerator.",
+    "annual_available_harvest_area_ha_per_year": 4859.0,
+    "crown_total_ha_fmp1": 1137020.3,
+    "managed_crown_productive_land_base_ha": 577234.0,
+    "managed_crown_productive_source": "Plan text p.27: 'There are 577,234 ha of managed, Crown productive land base on the Kenora Forest, which includes of 503,771 ha available for timber production.'",
+    "managed_owner1_total_ha_fmp1": 1051672.9,
+    "protection_forest_ha": 15570.8,
+    "revised_plan_start_available_ha": 469447.0,
+    "revised_plan_start_source": "Plan text p.405 (PDF p.416): plan start available forest revised to 469,447 ha 'due to increased reserve area' (+34,000 ha of reserves and AOCs applied for the final plan)",
+    "total_production_forest_ha": 561662.9,
+    "total_productive_forest_ha": 577233.8,
+    "unavailable_ha": 57892.2
+   },
+   "reuse_check": {
+    "max_rel_diff_unit_vs_national_json": 1.1132588031300834e-08,
+    "max_rel_diff_unit_vs_subcell": 0.0,
+    "n_compared_to_national_json": 3,
+    "tiles_fully_inside": 3
+   },
+   "share_full_unit": 0.9271453469395582,
+   "share_tile_model": 0.933159607288685,
+   "tiles_measured": 14,
+   "treed_ha": 674835.909534729,
+   "unit_area_ha_equal_area": 1226125.7692156842,
+   "unit_name": "Kenora Forest",
+   "whole_unit_crosscheck": {
+    "envelope_ha_whole_window": 543357.0924590332,
+    "rel_diff_vs_tile_plus_gap": 0.0
+   }
+  }
+ }
+}

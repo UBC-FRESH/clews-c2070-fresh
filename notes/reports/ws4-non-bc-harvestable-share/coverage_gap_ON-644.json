@@ -1,0 +1,38 @@
+{
+ "landcover_of_uncovered": {
+  "composition": {
+   "1": 60,
+   "2": 30307,
+   "255": 962,
+   "3": 2094,
+   "4": 2864,
+   "5": 11888,
+   "6": 58030,
+   "7": 12954,
+   "8": 2707592
+  },
+  "pixels": 2826751,
+  "treed_pixels": 82872,
+  "treed_share": 0.029317049856885165
+ },
+ "landcover_of_uncovered_note": "Diagnostic only: SCANFI landcover sampled at pixel centres inside the uncovered part, in the raster's own WKT.  No exclusions applied; this is not the envelope.",
+ "tiles_of_province": 444,
+ "uncovered_bbox_lonlat": [
+  -95.1583437051181,
+  48.839126931917825,
+  -93.79171752814582,
+  50.68681159122927
+ ],
+ "uncovered_centroid_lonlat": [
+  -94.55695701851147,
+  49.37105560553972
+ ],
+ "uncovered_geometry_type": "MultiPolygon",
+ "uncovered_ha_equal_area": 255125.74853352513,
+ "uncovered_inside_province_polygon_ha": 0.0,
+ "uncovered_outside_province_polygon_ha": 255125.74855316273,
+ "uncovered_part_count": 36,
+ "uncovered_share_of_unit": 0.20807469750572277,
+ "unit": "ON-644",
+ "unit_area_ha_equal_area": 1226125.7692156842
+}
