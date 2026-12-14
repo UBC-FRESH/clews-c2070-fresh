@@ -244,6 +244,77 @@ above the tile. The only source of a share at any granularity is BC's FAIB THLB.
 - **No landscape-unit raster was found in this repository** — not under `data/`, not as a git-annex
   symlink, and not by name. The landscape-unit row in §8 is therefore recorded on the strength of
   landscape units being a BC-only product, and no raster path is cited for it.
+- **Correction, recorded 2026-12-14 — the landscape-unit raster does exist, outside this repository.**
+  The bullet above is true of *this* repository and misleading as a statement about the layer.
+  `mgtdes_landscape.zip` is a **regular file of 2,658,987 bytes**, mtime **2022-09-07 01:02:47 UTC**,
+  sha256 `2a1a014e10d22640245d59e68c5fca8f5884146b0c3829695f1ac7117d5b516a`, at
+  `/srv/shared-data/gep/fresh-hectaresbc/hectaresbc/data_layers/mgtdes_landscape.zip` — one of the
+  **418** ZIPs in that directory, which total **15,196,214,435** bytes. **The payload is real bytes,
+  not a pointer stub:** member `landscape.tiff` is **553,814,520 bytes** uncompressed (2,016,529
+  deflated, CRC-32 `0xba43614e`), opens with the TIFF magic `II*\x00`, and decompresses to its
+  declared length. Read with `rasterio` it is a `GTiff`, **17216 × 15744**, one `int16` band,
+  **EPSG:3005** (NAD83 / BC Albers), 100 m cells, bounds
+  `159587.5, 173787.5, 1881187.5, 1748187.5`, nodata **−9999**, tiled 64 × 64, no overviews.
+- **The "dangling git-annex symlink" claim was a misreading, and it is about the ZIP, not the
+  raster.** There is no git-annex pointer inside the ZIP and no symlink in the extracted tree. What
+  is dangling is the *DataLad-tracked copy of the ZIP*, at
+  `/srv/shared-data/gep/ws4/fresh-hectaresbc/external/fresh-hectaresbc-data/raw/hectaresbc_2022_export/data_layers/mgtdes_landscape.zip`
+  — a 207-byte symlink to
+  `../../../.git/annex/objects/8q/Jp/SHA256E-s2658987--2a1a014e…zip/SHA256E-s2658987--2a1a014e…zip`
+  whose object is absent: `annex/objects/8q` does not exist under
+  `/srv/shared-data/gep/ws4/fresh-hectaresbc/.git/modules/external/fresh-hectaresbc-data/`. That is
+  a **tree-wide** condition, not a property of this layer — **all 418** of that tree's
+  `data_layers/*.zip` symlinks are dangling and **0** resolve. The earlier search of *this*
+  repository's `data` submodule stands (40,703 symlinks, **0** dangling, nothing matching the name),
+  because the HectaresBC archive is not in that tree at all.
+- **The recovered catalogue row** is
+  `/srv/shared-data/gep/ws4/fresh-hectaresbc/metadata/recovered_catalog/data_layer_records.csv:263`
+  (`dl_mgtdes_landscape`), corroborated by
+  `/srv/shared-data/gep/ws4/fresh-hectaresbc/metadata/archive_inventory/zip_manifest.csv:263`
+  (`size_bytes 2658987`, `zip_status ok`, `entry_count 1274`, `entry_uncompressed_bytes 554952147`).
+  `title_candidate` = **"Landscape Units of British Columbia"**; `parent_layer_title` = "Management
+  Designations"; `coverage` = **"BC"**; `creator` = "Strategic Land Policy & Legislation Branch
+  (MAL)"; `publisher` = empty; `creation_date` = **empty**; `load_date` = "April 14, 2011";
+  `raster_member_paths` = `["landscape.tiff"]`; `payload_member_count` = 1270;
+  `category_metadata_count` = 1265; `wms_entry_count` = 1314.
+- **`rights` and `license_or_use_constraints` are *not* empty for this layer.** Both carry
+  **"Not all landscape unit boundaries are legal at this time."**
+  (`/srv/shared-data/gep/ws4/fresh-hectaresbc/metadata/recovered_catalog/data_layer_records.csv:263`,
+  sourced from member `landscape.metadata.html` of `mgtdes_landscape.zip`, lines 24-26). That makes it
+  one of only **18 of 418** HectaresBC layers with any rights text at all; the other **400** have
+  both fields empty. The column is spelled `license_or_use_constraints` in the catalogue's 66-column
+  header.
+- **`crs` and `spatial_extent` are empty in the catalogue**
+  (`/srv/shared-data/gep/ws4/fresh-hectaresbc/metadata/recovered_catalog/data_layer_records.csv:263`),
+  with `uncertainty_notes` = "CRS and spatial extent are not populated because data-layer HTML/WMS
+  metadata did not provide authoritative CRS or bounds." That note is accurate about the HTML and WMS
+  metadata and is **not** a statement about the raster, which carries **EPSG:3005** in its own
+  georeferencing as measured above. Member `landscape.wms.xml` of `mgtdes_landscape.zip` is a
+  263,967-byte legend file of 1,314 `<entry>` elements, not a GetCapabilities document, so it
+  declares no bounds.
+- **As a partition the layer is BC-only, and it is not a pure landscape-unit partition.** The
+  landscape-unit dimension is `lu_prov`, "Landscape Unit Name (Provincial Identifier)" (member
+  `category_metadata/lu_prov.metadata.html` of `mgtdes_landscape.zip`, lines 7 and 12), with **1,228**
+  categories — not 1,265: the catalogue's 1,265 is the total across all three dimensions (1,228
+  `lu_prov` + 29 `mofdistrict` + 5 `beo` + 3 dimension roots). Every one of the 1,228 `lu_prov`
+  categories carries pixels, and every one of the raster's **1,313** distinct values (1…1313,
+  contiguous) is referenced by a `lu_prov` category, so the assignment is complete and
+  non-overlapping over the valid footprint. But one category is `lu_prov` **−9999 = "Lake (-9999)"**
+  (member `category_metadata/lu_prov/-9999.metadata.html` of `mgtdes_landscape.zip`, lines 7-9 and
+  13), covering **369,247 ha** — 0.371 % of the valid footprint — so the layer is landscape units
+  *plus a lake catch-all*.
+- **Coverage.** The valid footprint is **99,527,670 px = 99,527,670 ha** (100 m cells are 1 ha each),
+  **36.72 %** of the 271,048,704-cell grid; nodata is 63.28 %. The footprint is 3 connected
+  components (98,141,523 px, 1,386,146 px, 1 px) containing **6** interior single-pixel nodata holes
+  — 6 ha in 99.5 M ha, so wall-to-wall for practical purposes. Whether that footprint is exactly BC's
+  land area was **not** checked against an authoritative BC boundary, and is not asserted here.
+- **§8's verdict is unchanged.** The layer is BC-only (`coverage` = "BC",
+  `/srv/shared-data/gep/ws4/fresh-hectaresbc/metadata/recovered_catalog/data_layer_records.csv:263`;
+  "for the province of BC", member `landscape.metadata.html` of `mgtdes_landscape.zip`, line 8), so
+  it cannot be a national partition whatever its condition. What changes is the *reason*: §8's row
+  now rests on BC-only coverage, which is cited, rather than on the raster being unavailable. The
+  earlier claim that the raster is a dangling git-annex symlink is withdrawn — it is neither
+  dangling nor a symlink, and it is not in this repository.
 - `partitions.json` measures each subcell polygon **clipped to the province**, not clipped to the
   TSA (`partitions.py:61-99`), so the partition shares are whole-tile shares and are not directly
   comparable to the TSA-clipped areas in §3. This does not affect §8's conclusions, which are about
