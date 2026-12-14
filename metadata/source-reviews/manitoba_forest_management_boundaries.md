@@ -29,7 +29,8 @@
 - Authoritative 2021 vintage for MB
 
 ## Notes
-- No direct GIS download package found on Open Canada page — only ArcGIS tile service
+- No direct GIS download package found on Open Canada page — only ArcGIS tile service, and **that service is query-incapable**: the service root reports `capabilities = "Map,TilesOnly,Tilemap"` with `singleFusedMapCache = true` (a fused PNG8 raster tile cache), so it cannot return polygons or attributes
+- The authoritative vector source is `https://services.arcgis.com/mMUesHYPkXjaFGfS/arcgis/rest/services/Manitoba_FMUs_Version_6/FeatureServer/1` (`capabilities: Query,Extract`, `maxRecordCount: 2000`)
 - Original Manitoba source may have downloadable GDB/SHP
 - OGL Canada compatible with commercial use
 - Tiles accessible via ArcGIS REST; consider extracting snapshots for DataLad archive
