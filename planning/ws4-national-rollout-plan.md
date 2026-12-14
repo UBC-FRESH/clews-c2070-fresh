@@ -2038,3 +2038,63 @@ aggregate misallocation. Two rules follow, and both are prohibitions:
    (`notes/reports/ws4-tile-e6-bc-s22-envelope/REPORT.md:247-253,266`).
 
 Nothing under `data/derived/ws4/tiled-30m/` or `/srv/shared-data/gep/ws4/` was modified.
+
+### 13.14 A non-BC harvestable share is obtainable — from the plans, for four units
+
+Recorded 2026-12-14. Evidence: `notes/reports/ws4-non-bc-harvestable-share/` — `REPORT.md`, the four
+per-unit payloads in `results/`, `report.json`, the whole-polygon and coverage-gap payloads, the
+measurement scripts and `download_manifest.txt`. Citations below are `<file>:<line>` relative to that
+directory unless the path is absolute. The companion negative result is unchanged and is not
+retracted: neither provincial FMU layer carries a land-base attribute
+(`notes/reports/ws4-non-bc-landbase-attempt/REPORT.md:29,81`).
+
+**The route exists.** A harvestable share is obtainable for a non-BC jurisdiction, for four units,
+from open publicly-downloadable forest management plan documents — no login, no approval gate
+(`REPORT.md:31`; `download_manifest.txt:6-7,10-17`).
+
+| unit | land base (ha) | envelope (ha) | share |
+| --- | ---: | ---: | ---: |
+| Ontario Kenora (MU 644) | 503,771 | 543,357.09 | **0.927145** |
+| Ontario Whiskey Jack (MU 490) | 196,134 | 767,884.55 | **0.255421** |
+| Manitoba FMU 801 | 739,634 | 1,065,786.50 | **0.693980** |
+| Manitoba FMU 67 | 484,167 | 1,105,803.09 | **0.437842** |
+
+(`report.json:302,295,338`; `:196,189,234`; `:100,93,118`; `:45,38,62`.)
+
+**The numerator is each plan's own available-for-harvest area** — the closest published analogue of
+BC's THLB, in hectares, quoted with page and table: Kenora plan text printed p.27 and Table FMP-3
+"Page 3 of 3"; Whiskey Jack plan text printed p.27 and Table FMP-3 "Page 5 of 20"; Manitoba FML 2
+Part 2 Table 10.1 printed p.11, defined at §10.1.2.1.3 (`REPORT.md:109-204`). Broader published
+figures are recorded alongside every numerator and are not used.
+
+**The sanity constraint that validates the numerator choice.** A land base is drawn from inside the
+forest envelope and cannot exceed it, so every candidate numerator is divided by the unit's own
+envelope and must land at or below 1. All four chosen numerators pass (`report.json:2`), and every
+figure one step broader fails: Kenora managed Crown productive 577,234 ha → **1.0623**, Kenora total
+production forest 561,662.9 ha → **1.0337**, Kenora total Crown 1,137,020.3 ha → **2.0926**, FMU 801
+Table 10.1 "Total Area" 1,077,704 ha → **1.0112**
+(`report.json:257-261,277-281,252-256,75-79`; `REPORT.md:262-296`). Three of the four shares also sit
+inside BC's measured THLB÷envelope span 0.0449–0.9022; Kenora is 0.0249 above the top, which
+decomposes into the plan's inventory and the envelope disagreeing about the same managed Crown
+productive area by 5.87 % — an inventory-agreement question, not a footprint error
+(`REPORT.md:228-261`).
+
+**The scale limit.** The route is reproducible as a *procedure*, not at scale without hand work.
+Ontario holds 39 FMU polygons, 34 of them carrying a licence number, each unit's land base in its own
+FMP tables hosted by the holder or its consultant; the Ontario Data Catalogue offers no
+machine-readable substitute — its FRI summary CSV carries only `GIS_Ha` (≈ polygon area) and `CFHa`,
+a Crown *forest* area that is undefined in the published file and is 3.74× the correct share for
+Whiskey Jack. Manitoba holds 62 distinct FMU codes; FML 2's Table 10.1 yields 12 land-base rows from
+one table (11 non-zero), FML 3 covers FMUs 10, 11 and 13 and its plan reports Crown, private and
+First Nations areas rather than an operable land base (that document is not on disk in this work),
+and the remaining 49 codes carry no licence value. A national table is therefore **of the order of a
+hundred document extractions** (`REPORT.md:447-495`).
+
+**The caveat that matters more than the count.** Ontario's "area of managed Crown forest available
+for timber production", Manitoba's "Managed (operable) Area in the forest model" — a net down plus a
+50 m³/ha minimum harvest yield — and BC's THLB are three different constructs. **A national share
+table assembled this way is a patchwork unless each numerator is audited against its own plan's
+definition**, which is what the exceeds-the-envelope check automates; the check is necessary and not
+sufficient, because it does not catch Ontario's `CFHa` (`REPORT.md:496-513`).
+
+Nothing under `data/derived/ws4/tiled-30m/` or `/srv/shared-data/gep/ws4/` was modified.
