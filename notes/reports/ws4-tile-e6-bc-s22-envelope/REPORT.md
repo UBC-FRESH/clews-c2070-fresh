@@ -331,3 +331,76 @@ reproducibility measurement).
 **Not committed**: fragments parquet, pixel geometry, masks, the compiled dataset, seed schedules,
 run directories and simulator outputs. None of `data/derived/ws4/tiled-30m/` or
 `/srv/shared-data/gep/ws4/` was modified.
+
+---
+
+## 12. CORRECTION — the share's *value* cancels; its *uniformity* does not
+
+Added 2026-12-14. This section corrects two statements above and **changes no number in this
+report**. The measurement is committed at
+`notes/reports/ws4-uniform-share-bound/` — `REPORT.md`, `bound.py`, `bound.json`,
+`partitions.py`, `partitions.json`. Citations in this section are to that directory.
+
+### 12.1 What was incomplete
+
+The HEADLINE row (`:29`) says the harvestable share "cancels in the allocation", and §4 says
+"**The share cancels in the allocation**" (`:160-164`). Both are true of the share's **value** and
+incomplete as written, because they are silent on the share's **uniformity**.
+
+The cancellation holds only because the **same** share appears in the numerator and the denominator:
+`tile_harvestable_ha = tile_envelope_ha × share` and `TSA_harvestable_ha = TSA_envelope_ha × share`
+divide straight back out. Replace the uniform share with each tile's own true local share and the
+cancellation breaks, because numerator and denominator no longer carry the same factor — the
+allocation becomes `AAC × tile_THLB / TSA_THLB` instead of `AAC × tile_envelope / TSA_envelope`
+(`notes/reports/ws4-uniform-share-bound/bound.py:183-190`).
+
+### 12.2 The per-tile share varies 8.06× across the TSA
+
+Measured as FAIB THLB ÷ envelope per tile, EPSG:3005, clipped to TSA 13
+(`notes/reports/ws4-uniform-share-bound/bound.json:364-377`):
+
+| population | count | min | max | max/min | mean | std | CV |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| tiles with THLB > 0 | 12 | 0.099575 | 0.802922 | **8.0635** | 0.42079 | 0.25337 | 0.60214 |
+| all tiles with envelope | 13 | 0.0000 | 0.8029 | — | 0.38842 | 0.26920 | 0.69306 |
+
+The uniform share 0.3804626084798882 is a **TSA average**. It is the area-weighted share to +0.0512 %
+(`notes/reports/ws4-uniform-share-bound/bound.json:25,384,29`) and it is wrong by a factor of **8.06**
+between the least and the most harvestable tile. Per tile it errs from **−15,300.9 ha to +9,219.5 ha**,
+i.e. **−52.6 % to +282.1 %** of true contributing area, and it **invents +1,143.1 ha** in
+`F6|BC|S33`, whose true harvestable area is zero
+(`notes/reports/ws4-uniform-share-bound/bound.json:158,238,111,303,318,327`). Gross misallocation is
+**50,063.65 ha = 29.73 %** of the true THLB
+(`notes/reports/ws4-uniform-share-bound/bound.json:31,27`).
+
+### 12.3 29.7 % of the AAC is allocated to the wrong tile
+
+The sum of absolute per-tile allocation errors is **163,411.5 m³/yr**, **29.7 %** of the 550,000 m³/yr
+TSA 13 AAC (`notes/reports/ws4-uniform-share-bound/bound.json:30,68`). The total is unchanged —
+550,000.0 m³/yr uniform against 549,718.4 m³/yr true, the 0.05 % shortfall being the 86.26 ha
+rasterised-THLB coverage gap (`notes/reports/ws4-uniform-share-bound/bound.json:33,32,29`). What
+changes is **which tile** receives the volume.
+
+### 12.4 The 8.1 % gap in §8 is the share ratio
+
+§8 reports the target as 8.1 % lower on the envelope than on FAIB (`:265`) without identifying the
+cause. It is the tile's share ratio: true share 0.414279 against uniform 0.380463 = **1.0889**, whose
+reciprocal is 0.918373, i.e. −8.1627 %
+(`notes/reports/ws4-uniform-share-bound/bound.json:154,384,144,143`). §8's qualitative reading —
+that the envelope "spreads a uniform share thin over a large footprint" (`:269-275`) — is correct and
+is now quantified.
+
+### 12.5 Scope of the correction
+
+**Nothing above is retracted.** The target 129,183.61330983612 m³/yr (`:155`), the +0.694 % and
++0.080 % validations (`:181,183`), the lane result (`:194-199`) and every figure in §1–§11 stand as
+committed at `0cf4317`. The cancellation in §4 remains true **of the share's value** — the proof is
+that re-deriving the target with the share corrupted to ×0.5, ×0.75, ×1.25 and ×2.0 leaves it at
+129,183.61330983613 m³/yr across a 4× range
+(`notes/reports/ws4-uniform-share-bound/bound.json:77-100`).
+
+What is added is the bound: **the uniform share is fit at TSA aggregate and unfit as a per-tile
+statement**, carrying **−53 % / +282 %** per-tile uncertainty and **29.7 %** aggregate misallocation.
+Any per-tile harvestable-area or per-tile allocated-volume figure from an envelope run is a TSA
+average applied locally and must not be labelled a local harvestable area. See
+`notes/reports/ws4-uniform-share-bound/REPORT.md` §10.
