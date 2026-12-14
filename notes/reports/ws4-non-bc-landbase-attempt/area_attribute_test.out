@@ -1,0 +1,128 @@
+==============================================================================
+ONTARIO  FOREST_MANAGEMENT_UNIT  (shapefile + FGDB)
+==============================================================================
+crs: EPSG:4269   features: 39
+FMU_CODE    FMU_NAME                              SYS_AREA     computed_ha    ratio
+-----------------------------------------------------------------------------------
+535         Dryden Forest                    3070162718.27       307255.549992.2129
+840         Red Lake Forest                  3155283361.91       315746.469993.0918
+421         Pineland Forest                  3937833141.25       393977.579995.0695
+390         Nagagami Forest                  4482187191.29       448256.539999.1565
+060         White River Forest               6158254107.71       616081.019995.8512
+930         Romeo Malette Forest             6300076233.99       630463.319992.7722
+443         Wabadowgang Noopming Forest      6337844747.00       634022.379996.2478
+898         Temagami Forest                  6341189794.71       634521.999993.6486
+175         Caribou Forest                   7179861857.04       718069.889998.8345
+130         Wabigoon Forest                  7324863888.87       733037.199992.4860
+796         Lakehead Forest                  7629824552.12       762938.4610000.5767
+451         Algonquin Park Forest            7635535661.73       763373.4410002.3597
+780         Ottawa Valley Forest             8062191883.37       806223.689999.9442
+140         Mazinaw-Lanark Forest            9739440030.38       974142.859997.9588
+816         Lake Nipigon Forest              9903339313.83       991044.379992.8314
+220         Bancroft-Minden Forest           9915781220.97       991220.8310003.6046
+120         Trout Lake Forest               10305335359.39      1031327.459992.3020
+490         Whiskey Jack Forest             10629089379.05      1063646.639993.0645
+177         Dog River-Matawin Forest        10659336870.29      1065761.8710001.6122
+415         Ogoki Forest                    10905739585.93      1091304.699993.3041
+889         Sudbury Forest                  10983582917.32      1099218.859992.1712
+702         Lac Seul Forest                 11074847868.61      1108174.729993.7741
+754         Nipissing Forest                11469752896.25      1147518.719995.2644
+966         Pic Forest                      11530547801.22      1153808.419993.4683
+994         Whitefeather Forest             11774206978.89      1178249.419992.9666
+230         English River Forest            11933944932.18      1193713.599997.3269
+644         Kenora Forest                   12255371943.93      1226112.729995.3061
+210         Spanish Forest                  12348768924.97      1235651.839993.7285
+680         Northshore Forest               12605773828.40      1260983.149996.7822
+360         French-Severn Forest            12816772189.40      1282301.529995.1314
+035         Black Spruce Forest             13702322147.29      1370250.049999.8699
+601         Hearst Forest                   15217669755.09      1521202.1510003.7130
+280         Timiskaming Forest              15389229872.96      1540040.789992.7418
+615         Algoma Forest                   15736286179.90      1573214.4810002.6324
+574         Missinaibi Forest               16319793800.44      1631642.9210002.0621
+406         Boundary Waters Forest          18948291887.31      1896111.699993.2361
+350         Kenogami Forest                 19764405105.70      1977878.889992.7277
+438         Gordon Cosens Forest            20052870974.54      2006104.329995.9263
+110         Abitibi River Forest            35863723993.11      3589005.229992.6642
+
+ratio stats (SYS_AREA / equal-area polygon hectares): min=9992.1712 max=10003.7130 mean=9996.1134
+
+FGDB SYSTEM_CALCULATED_AREA total : 439,461,334,896.65
+shapefile SYS_AREA total          : 439,461,334,896.65
+
+==============================================================================
+MANITOBA  Manitoba FMUs - Version 6  (Esri JSON, EPSG:26914)
+==============================================================================
+crs: EPSG:26914   features: 67
+   MU  SEC  SEC_NAME                           AREA_HA     computed_ha    ratio
+-------------------------------------------------------------------------------
+   79   10  BOREAL SHIELD                         4.07            4.07   0.9992
+   76   10  TAIGA SHIELD                        295.41          295.65   0.9992
+   79   10  BOREAL SHIELD                       655.04          655.02   1.0000
+   77   10  SOUTHERN ARCTIC                  145457.56       145379.61   1.0005
+   57    5  SASKATCHEWAN RIVER               149641.38       149701.68   0.9996
+   14    1  MOUNTAIN                         207660.48       207692.65   0.9998
+   60    6  HIGHROCK PARK ZONE               228262.32       228361.02   0.9996
+   51    5  SASKATCHEWAN RIVER               245196.37       245392.21   0.9992
+   79   10  BOREAL SHIELD                    270974.73       271116.80   0.9995
+   30    3  LAKE WINNIPEG EAST               272181.54       271957.22   1.0008
+  800    8  NELSON RIVER                     302325.78       302490.66   0.9995
+   15    1  MOUNTAIN                         309459.59       309646.93   0.9994
+   88    8  NELSON RIVER                     323111.62       323233.47   0.9996
+   74    7  CHURCHILL RIVER                  341872.03       341979.09   0.9997
+   13    1  MOUNTAIN                         376634.72       376759.61   0.9997
+   46    4  INTERLAKE                        418386.80       418709.52   0.9992
+   40    4  INTERLAKE                        430668.73       430781.50   0.9997
+   75    7  CHURCHILL RIVER                  474469.71       474829.59   0.9992
+   53    5  SASKATCHEWAN RIVER               474491.43       474815.62   0.9993
+   68    6  HIGHROCK RAIL HAUL ZONE          488536.75       488712.25   0.9996
+   36    3  LAKE WINNIPEG EAST               489265.88       488959.59   1.0006
+   35    3  LAKE WINNIPEG EAST               509749.69       509654.87   1.0002
+   91    9  HAYES RIVER                      513338.80       513084.74   1.0005
+   38    3  LAKE WINNIPEG EAST               540352.05       540417.66   0.9999
+   47    4  INTERLAKE                        549086.92       549507.09   0.9992
+   96    9  HAYES RIVER                      563201.45       562448.96   1.0013
+   12    1  MOUNTAIN                         579006.64       579284.30   0.9995
+   92    9  HAYES RIVER                      589006.84       589078.20   0.9999
+   93    9  HAYES RIVER                      607701.54       607812.71   0.9998
+   94    9  HAYES RIVER                      626833.81       626960.65   0.9998
+   86    8  NELSON RIVER                     627329.43       627218.88   1.0002
+   37    3  LAKE WINNIPEG EAST               646276.23       645964.93   1.0005
+   43    4  INTERLAKE                        667933.35       668450.29   0.9992
+   95    9  HAYES RIVER                      684285.68       683888.59   1.0006
+  802    8  NELSON RIVER                     692057.72       692566.55   0.9993
+   90    9  HAYES RIVER                      718926.05       717939.78   1.0014
+   71    7  CHURCHILL RIVER                  723260.68       723468.01   0.9997
+   97    9  HAYES RIVER                      734853.21       733151.64   1.0023
+   59    5  SASKATCHEWAN RIVER               742828.70       743121.90   0.9996
+   73    7  CHURCHILL RIVER                  759297.92       759852.56   0.9993
+   50    5  SASKATCHEWAN RIVER               765174.20       765412.60   0.9997
+   99    9  HAYES RIVER                      787904.48       787884.80   1.0000
+   72    7  CHURCHILL RIVER                  797170.85       797736.57   0.9993
+   31    3  LAKE WINNIPEG EAST               806279.45       805857.67   1.0005
+   11    1  MOUNTAIN                         813017.08       813398.94   0.9995
+   58    5  SASKATCHEWAN RIVER               817576.98       818189.49   0.9993
+   45    4  INTERLAKE                        829030.88       829662.15   0.9992
+    5    0  ASPEN PARKLAND                   857461.61       858125.99   0.9992
+   39    3  LAKE WINNIPEG EAST               874049.72       874384.14   0.9996
+   79   10  BOREAL SHIELD                    878645.22       879026.42   0.9996
+   41    4  INTERLAKE                        896503.68       897036.63   0.9994
+   98    9  HAYES RIVER                      908500.54       907609.27   1.0010
+   42    4  INTERLAKE                        956672.35       957158.47   0.9995
+    7    0  ASPEN PARKLAND                   985409.30       985799.90   0.9996
+    4    0  ASPEN PARKLAND                  1067665.45      1068491.74   0.9992
+    6    0  ASPEN PARKLAND                  1173964.12      1174461.53   0.9996
+    1    0  ASPEN PARKLAND                  1219701.76      1219988.12   0.9998
+   24    2  PINELAND                        1242833.50      1242318.51   1.0004
+    2    0  ASPEN PARKLAND                  1367795.45      1368697.93   0.9993
+   69    6  HIGHROCK NORTHERN ZONE          1369760.76      1370503.15   0.9995
+   10    1  MOUNTAIN                        1396170.43      1396998.27   0.9994
+   82    8  NELSON RIVER                    1414116.09      1415039.85   0.9993
+  801    8  NELSON RIVER                    1539584.93      1540621.48   0.9993
+   67    6  HIGHROCK TRUCK HAUL ZONE        1585348.21      1586217.64   0.9995
+   79   10  BOREAL SHIELD                   1869908.20      1866121.24   1.0020
+   78   10  HUDSON PLAIN                    7061336.31      7039154.66   1.0032
+   76   10  TAIGA SHIELD                   12698884.32     12703506.63   0.9996
+
+ratio stats (AREA_HA / equal-area polygon hectares): min=0.9992 max=1.0032 mean=0.9999
+AREA_HA total        : 65,005,344.52 ha
+computed area total  : 64,994,749.87 ha

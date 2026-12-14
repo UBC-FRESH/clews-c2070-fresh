@@ -1,0 +1,17 @@
+tiles with committed geometry : 3345
+tiles with measured envelope  : 3345
+
+Ontario tiles in index        : 444
+Manitoba tiles in index       : 284
+
+ON unit 490 (Whiskey Jack Forest): 13 tiles intersect, 13 of them measured
+    ['C17-ON-S31', 'D16-ON-S23', 'D16-ON-S33', 'D17-ON-S11', 'D17-ON-S12', 'D17-ON-S21', 'D17-ON-S22', 'D17-ON-S23', 'D17-ON-S31', 'D17-ON-S32', 'D17-ON-S33', 'E16-ON-S13', 'E17-ON-S11']
+
+ON unit 644 (Kenora Forest): 14 tiles intersect, 14 of them measured
+    ['C16-ON-S23', 'C16-ON-S32', 'C16-ON-S33', 'C17-ON-S21', 'C17-ON-S31', 'C17-ON-S32', 'D16-ON-S12', 'D16-ON-S13', 'D16-ON-S22', 'D16-ON-S23', 'D16-ON-S33', 'D17-ON-S11', 'D17-ON-S12', 'D17-ON-S21']
+
+MB unit 67 (HIGHROCK TRUCK HAUL ZONE): 16 tiles intersect, 16 of them measured
+    ['G13-MB-S33', 'G14-MB-S31', 'G14-MB-S32', 'G14-MB-S33', 'G15-MB-S31', 'H13-MB-S13', 'H13-MB-S23', 'H14-MB-S11', 'H14-MB-S12', 'H14-MB-S13', 'H14-MB-S21', 'H14-MB-S22', 'H14-MB-S23', 'H14-MB-S32', 'H15-MB-S11', 'H15-MB-S21']
+
+MB unit 801 (NELSON RIVER): 16 tiles intersect, 16 of them measured
+    ['G15-MB-S22', 'G15-MB-S23', 'G15-MB-S31', 'G15-MB-S32', 'G15-MB-S33', 'H15-MB-S11', 'H15-MB-S12', 'H15-MB-S13', 'H15-MB-S21', 'H15-MB-S22', 'H15-MB-S23', 'H15-MB-S31', 'H15-MB-S32', 'H15-MB-S33', 'H16-MB-S21', 'H16-MB-S31']

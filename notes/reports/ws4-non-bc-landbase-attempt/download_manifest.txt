@@ -1,0 +1,13 @@
+# Acquired payload manifest — P10 non-BC land-base attempt
+# Measured 2026-12-14 with stat(1) and sha256sum(1) against the payloads on disk.
+# The three data-submodule payloads are NOT committed here (AGENTS.md data boundary);
+# this manifest records their size and digest so the report numbers are checkable.
+#
+# bytes         sha256                                                            path
+49879580        d977b8ccb2c318a58498a4ecedbba468df9f42dabf061d8b822c425c90c529ce  /srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/ontario_forest_management_units/formgmt_shapefile.zip
+14324368        b7fb8d30bf377725f97a0236be04e2d2611e2e4410215d99794fb9a14e9f4384  /srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/ontario_forest_management_units/formgmt_fgdb.zip
+12162211        a39bde7469a978b78d26a51a7c22d5c300d631248d0f42d8702b1d2f14214643  /srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/manitoba_forest_management_boundaries/manitoba_fmu_v6_features.json
+85413           f2f9be33841a78e0929110dd2233e6d117920557ad5b4b44d291395211b7f769  notes/reports/ws4-non-bc-landbase-attempt/ontario_aha_ahv.csv (committed beside this manifest)
+#
+# Ontario shapefile vintage directory: /srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/raw/ontario_forest_management_units/shp/LIO-2025-12-11
+# Manitoba payload written by download_manitoba.py from the Version 6 FeatureServer layer 1.

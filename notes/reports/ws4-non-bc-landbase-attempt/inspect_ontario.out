@@ -1,0 +1,88 @@
+
+==============================================================================
+FOREST_MANAGEMENT_UNIT.shp
+==============================================================================
+layers: [['FOREST_MANAGEMENT_UNIT' 'Polygon']]
+
+-- layer 'FOREST_MANAGEMENT_UNIT' (Polygon) --
+  features : 39
+  geometry : Polygon
+  crs      : EPSG:4269
+  total_bounds : (-95.1536255, 44.3156278, -75.816238, 52.3988062)
+  field count : 14
+  fields (name | dtype | land-base candidate?):
+    OGF_ID                       | int64      |
+    FMU_NAME                     | object     |
+    FMU_CODE                     | object     |
+    LIC_NAME                     | object     |
+    LIC_NUM                      | object     |
+    START_YEAR                   | int32      |
+    END_YEAR                     | int32      |
+    DISTRICT                     | object     |
+    REGION                       | object     |
+    BUS_EFF_DT                   | object     |
+    SYS_AREA                     | float64    |
+    GNL_CMT                      | object     |
+    GEO_UPD_DT                   | object     |
+    EFF_DATE                     | object     |
+
+==============================================================================
+Non_Sensitive.gdb
+==============================================================================
+layers: [['FOREST_MANAGEMENT_UNIT' 'MultiPolygon']]
+
+-- layer 'FOREST_MANAGEMENT_UNIT' (MultiPolygon) --
+  features : 39
+  geometry : MultiPolygon
+  crs      : EPSG:4269
+  total_bounds : (-95.15362549999998, 44.31562780000007, -75.81623799999996, 52.39880620000005)
+  field count : 16
+  fields (name | dtype | land-base candidate?):
+    OGF_ID                       | float64    |
+    FMU_NAME                     | object     |
+    FMU_CODE                     | object     |
+    LICENSEE_NAME                | object     |
+    LICENSEE_NUMBER              | object     |
+    FMP_PERIOD_START_YEAR        | int16      |
+    FMP_PERIOD_END_YEAR          | int16      |
+    LEAD_MNR_DISTRICT_NAME       | object     |
+    LEAD_MNR_REGION_NAME         | object     |
+    BUSINESS_EFFECTIVE_DATE      | datetime64[ms] |
+    SYSTEM_CALCULATED_AREA       | float64    |
+    GENERAL_COMMENTS             | object     |
+    GEOMETRY_UPDATE_DATETIME     | datetime64[ms] |
+    EFFECTIVE_DATETIME           | datetime64[ms] |
+    Shape_Length                 | float64    |
+    Shape_Area                   | float64    |
+
+==============================================================================
+REST layer metadata: on_layer20.json
+==============================================================================
+  name          : Forest Management Unit
+  type          : Feature Layer
+  geometryType  : esriGeometryPolygon
+  description   : This data is subject to terms of use.
+  copyrightText : https://www.ontario.ca/page/open-government-licence-ontario
+  extent sr    : {'wkid': 4269, 'latestWkid': 4269, 'xyTolerance': 2e-07, 'zTolerance': 2, 'mTolerance': 0.001, 'falseX': -400, 'falseY': -400, 'xyUnits': 11258999068426.24, 'falseZ': 0, 'zUnits': 1, 'falseM': -100000, 'mUnits': 10000}
+  extent bbox  : -95.15366999999999, 41.676559999999995, -74.32011, 56.859359999999995
+  maxRecordCount: 2000
+  field count  : 19
+    OGF_ID                       | esriFieldTypeDouble | OGF_ID
+    FMU_NAME                     | esriFieldTypeString | FMU_NAME
+    FMU_CODE                     | esriFieldTypeString | FMU_CODE
+    LICENSEE_NAME                | esriFieldTypeString | LICENSEE_NAME
+    LICENSEE_NUMBER              | esriFieldTypeString | LICENSEE_NUMBER
+    FMP_PERIOD_START_YEAR        | esriFieldTypeSmallInteger | FMP_PERIOD_START_YEAR
+    FMP_PERIOD_END_YEAR          | esriFieldTypeSmallInteger | FMP_PERIOD_END_YEAR
+    LEAD_MNR_DISTRICT_NAME       | esriFieldTypeString | LEAD_MNR_DISTRICT_NAME
+    LEAD_MNR_REGION_NAME         | esriFieldTypeString | LEAD_MNR_REGION_NAME
+    BUSINESS_EFFECTIVE_DATE      | esriFieldTypeDate  | BUSINESS_EFFECTIVE_DATE
+    SYSTEM_CALCULATED_AREA       | esriFieldTypeDouble | SYSTEM_CALCULATED_AREA
+    GENERAL_COMMENTS             | esriFieldTypeString | GENERAL_COMMENTS
+    GEOMETRY_UPDATE_DATETIME     | esriFieldTypeDate  | GEOMETRY_UPDATE_DATETIME
+    EFFECTIVE_DATETIME           | esriFieldTypeDate  | EFFECTIVE_DATETIME
+    SYSTEM_DATETIME              | esriFieldTypeDate  | SYSTEM_DATETIME
+    SHAPE                        | esriFieldTypeGeometry | SHAPE
+    OBJECTID                     | esriFieldTypeOID   | OBJECTID
+    SHAPE.AREA                   | esriFieldTypeDouble | SHAPE.AREA
+    SHAPE.LEN                    | esriFieldTypeDouble | SHAPE.LEN

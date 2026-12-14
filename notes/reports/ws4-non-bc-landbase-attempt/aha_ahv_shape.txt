@@ -1,0 +1,21 @@
+# Shape of ontario_aha_ahv.csv (data.ontario.ca Available Harvest Area / Volume)
+# Computed 2026-12-14 from the committed copy of the file in this directory.
+#
+bytes                : 85413
+sha256               : f2f9be33841a78e0929110dd2233e6d117920557ad5b4b44d291395211b7f769
+header (line 1)      : "Year","MUNO","Stat","Value1","unique_id"
+data rows            : 2766
+distinct MUNO        : 39
+year range           : 1996-2033
+distinct Stat values : 2
+Stat values          : AHV AHA 
+#
+# MUNO 490 (Whiskey Jack Forest) AHA rows — the value is ha/yr, not ha:
+line 17    1998,490,"AHA",7775,16
+line 25    2019,490,"AHA",5483.39990234375,24
+line 27    2020,490,"AHA",5483.39990234375,26
+line 96    1999,490,"AHA",7775,95
+line 132   2001,490,"AHA",6423,131
+line 204   2002,490,"AHA",6423,203
+line 279   2007,490,"AHA",5657,278
+line 357   2021,490,"AHA",5483.39990234375,356

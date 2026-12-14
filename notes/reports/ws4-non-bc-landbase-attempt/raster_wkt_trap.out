@@ -1,0 +1,28 @@
+
+ON: 444 tiles carry rectangle_bounds_epsg3978
+  raster_crs (all tiles identical): NAD_1983_Canada_Lambert
+  raster_crs latitude_of_origin   : 0
+
+  unit 490 (Whiskey Jack Forest)
+    projected to EPSG:3978 ->  13 tiles intersect
+    projected to raster WKT ->   0 tiles intersect
+    EPSG:3978 hits: ['C17-ON-S31', 'D16-ON-S23', 'D16-ON-S33', 'D17-ON-S11', 'D17-ON-S12', 'D17-ON-S21', 'D17-ON-S22', 'D17-ON-S23', 'D17-ON-S31', 'D17-ON-S32', 'D17-ON-S33', 'E16-ON-S13', 'E17-ON-S11']
+
+  unit 644 (Kenora Forest)
+    projected to EPSG:3978 ->  14 tiles intersect
+    projected to raster WKT ->   0 tiles intersect
+    EPSG:3978 hits: ['C16-ON-S23', 'C16-ON-S32', 'C16-ON-S33', 'C17-ON-S21', 'C17-ON-S31', 'C17-ON-S32', 'D16-ON-S12', 'D16-ON-S13', 'D16-ON-S22', 'D16-ON-S23', 'D16-ON-S33', 'D17-ON-S11', 'D17-ON-S12', 'D17-ON-S21']
+
+MB: 284 tiles carry rectangle_bounds_epsg3978
+  raster_crs (all tiles identical): NAD_1983_Canada_Lambert
+  raster_crs latitude_of_origin   : 0
+
+  unit 67 (HIGHROCK TRUCK HAUL ZONE)
+    projected to EPSG:3978 ->  16 tiles intersect
+    projected to raster WKT ->   0 tiles intersect
+    EPSG:3978 hits: ['G13-MB-S33', 'G14-MB-S31', 'G14-MB-S32', 'G14-MB-S33', 'G15-MB-S31', 'H13-MB-S13', 'H13-MB-S23', 'H14-MB-S11', 'H14-MB-S12', 'H14-MB-S13', 'H14-MB-S21', 'H14-MB-S22', 'H14-MB-S23', 'H14-MB-S32', 'H15-MB-S11', 'H15-MB-S21']
+
+  unit 801 (NELSON RIVER)
+    projected to EPSG:3978 ->  16 tiles intersect
+    projected to raster WKT ->   0 tiles intersect
+    EPSG:3978 hits: ['G15-MB-S22', 'G15-MB-S23', 'G15-MB-S31', 'G15-MB-S32', 'G15-MB-S33', 'H15-MB-S11', 'H15-MB-S12', 'H15-MB-S13', 'H15-MB-S21', 'H15-MB-S22', 'H15-MB-S23', 'H15-MB-S31', 'H15-MB-S32', 'H15-MB-S33', 'H16-MB-S21', 'H16-MB-S31']
