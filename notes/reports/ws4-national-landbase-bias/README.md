@@ -89,8 +89,8 @@ committed; the committed per-TSA files are the baseline measurement.
 
 Run logs, `tiles.txt`, per-TSA `discovery.json`, the superseded `measurement_oldpath.json` duplicates,
 `candidates.json`, `__pycache__`, and the screen run directory. No parquet, rasters, masks or compiled
-datasets are here. Total committed size is **1,021,553 bytes** (≈ 0.97 MB) across 15 files, this
-README included — no file is larger than the 243,117-byte TSA 04 measurement.
+datasets are here. Total committed size is **≈ 0.97 MB across 15 files**, this README included — the
+largest file is the 243,117-byte TSA 04 measurement.
 
 ## Licence caveat
 

@@ -486,3 +486,26 @@ drives the real scripts as subprocesses. `21 passed in 12.55s`.
 
 **Not committed** (per `AGENTS.md:7-16`): the fragments parquet, pixel geometry, masks, compiled
 dataset, seed schedules, run directories and simulator outputs.
+
+---
+
+## Note added 2026-12-14 — this report is the jurisdiction-supplied harvestable-share case
+
+`planning/ws4-national-rollout-plan.md` §13 settles the national model-building logic as two separate
+objects: a national **forest envelope** (SCANFI treed pixel, minus CPCAD protected and conserved areas,
+minus Map of Forest Management in Canada classes 20/31/32/33/40/50), and a **harvestable share
+supplied per jurisdiction as an input, never a derived quantity**. **No number in this report changes,
+and nothing above is contradicted by that section.**
+
+This report's land base — the BC **published THLB**, taken here as the FAIB `tsa_25_2020` spatial
+contributing area against the published 272,061 m³/yr AAC — **is** the jurisdiction-supplied
+harvestable-share case. BC is the one jurisdiction in the corpus where that input exists: §3.8 of the
+plan records that 2,891 of the 3,345 tiles sit in jurisdictions with no THLB layer of any kind.
+
+The forest envelope is a different object and is never a THLB. Measured across six BC TSAs spanning
+1.6 %–54.2 % harvestable share it overstates the published THLB by **1.108362×–22.260798×**
+(max/min 20.084407, CV 1.274136), the relationship with THLB share is monotone (Spearman exactly
+−1.000000), and no national correction factor exists — the six-TSA area-weighted aggregate of
+3.372475 would overstate 100 Mile House by 3.0× and understate Cassiar by 6.6×
+(`notes/reports/ws4-national-landbase-bias/`). The BC THLB path used in this report is therefore the
+correct path **for BC**, and it is not transferable to any other jurisdiction.
