@@ -1894,3 +1894,62 @@ committed number is silently corrected**.
 The total above is a **twelve-jurisdiction** total. Nunavut is entirely unbuilt — 203 candidate nodes,
 24.9 M ha, all zero-harvest skips — and is a coverage gap, not a result
 (`notes/reports/ws4-national-envelope/REPORT.md` §11).
+
+### 13.12 The first tile run on the national envelope — `E6|BC|S22`
+
+Recorded 2026-12-14. Evidence: `notes/reports/ws4-tile-e6-bc-s22-envelope/` — `REPORT.md`, the
+`forestmodel.xml` recipe, the build / derive / verdict scripts, and the small JSON reports.
+Citations below are `<file>:<line>` relative to that directory unless the path is absolute.
+
+**The national logic has now driven a real ws4 instance end to end.** Tile `E6|BC|S22`, TSA 13
+(Kootenay Lake), was built and simulated on the **national forest envelope** with a
+jurisdiction-supplied harvestable share — the first tile run on the national logic rather than a
+BC-only layer. All five lane steps exit 0 (`lane_run.log:1-5`), every step status is `ok`
+(`verdict_envelope_tsa13_share.json:16-22`), ws4 0.2.0
+(`verdict_envelope_tsa13_share.json:50`). The seed is feasible
+(`verdict_envelope_tsa13_share.json:65`) and **20/20 periods are met** by the simulator and by report
+status, with `[]` short (`verdict_envelope_tsa13_share.json:255-260`). Realized harvest from the
+simulator is 25,838,042.904863 m³ across 39,486 scheduled blocks
+(`verdict_envelope_tsa13_share.json:127,69`).
+
+**The validation against the published land base is 0.08 %.** The tile envelope is
+104,024.40484130858 ha (`envelope_landbase_report.json:60`) and the TSA 13 harvestable share is
+0.3804626084798882 (`derivation_envelope_tsa13_share.json:14`); the product is 39,577.39641149218 ha
+(`derivation_envelope_tsa13_share.json:27`) against the FAIB-THLB managed contributing area of
+39,304.627045 ha — **+0.694 %** (`derivation_envelope_tsa13_share.json:62,66`). On the fragment
+universe the model's own managed contributing area is **39,336.0025246925 ha, +0.080 %** against
+FAIB (`fragments_report.json:49`; `derivation_envelope_tsa13_share.json:30`).
+
+**The two-land-base comparison exposes the uniformity weakness in the numbers.** Against the same
+tile on FAIB, the managed contributing area agrees (0.08 %) and the periods met agree, but the
+managed **footprint** is 2.27× (103,389.930174 ha against 45,512.55 ha), the target is 8.1 % lower
+(129,183.613310 against 140,559.871005 m³/yr), standing volume per contributing hectare is 314.76
+against 283.65 (`verdict_envelope_tsa13_share.json:11`), and 2.9× more blocks are scheduled (39,486
+against 13,527). The cause is that the envelope discounts every pixel by the same 38 % while FAIB's
+fractional `thlb_fact` concentrates harvestability in a smaller footprint. The caveat is stated in
+the artifact (`derivation_envelope_tsa13_share.json:20`), in `fragments_report.json:32`, and in the
+`LANDBASE_SOURCE` string on all 1,713,225 fragment rows
+(`build_envelope_fragments_and_recipe.py:67-82,137`; `fragments_report.json:37,78`). FAIB-side
+figures are scratch, not committed: `/tmp/opencode/tsa13-tile-bc/fragments_report.json:51,53-54`,
+`/tmp/opencode/tsa13-tile-bc/verdict.stdout.json:8,69`.
+
+**The reproducibility tolerance is recorded, not hidden.** The committed national artifact is
+**not** bit-reproducible across processes: re-running the national code gives 104,024.40484130858 ha
+against the committed 104,024.40485185548 ha
+(`national_reproduce_probe.stdout.txt:10`; `envelope_landbase_report.json:151`). The per-pixel
+four-corner shoelace is evaluated on coordinates of order 1e7 m, so its granularity is ~1.5e-3 m²
+per pixel and a one-ULP corner difference moves a pixel by ~1e-2 m²
+(`build_envelope_landbase.py:72-75,391-394`). The tolerance is the national run's own 1e-4 ha, which
+cannot hide a 0.09 ha pixel (`envelope_landbase_report.json:163`). **The artifact is reproducible to
+a tolerance, not to the bit**, while every pixel count is exact
+(`envelope_landbase_report.json:164`).
+
+**What this proves, and what it does not.** This proves the national logic can drive a ws4 instance.
+It does **not** prove the envelope is a harvestable land base — the envelope is never a THLB and
+never harvestable area (§13.7; `envelope_landbase_report.json:6-8`; `fragments_report.json:5-6`). It
+gives **no supply number**: the target is an allocation of a published AAC, not a supply estimate
+(`derivation_envelope_tsa13_share.json:8-10,71`). And the harvestable share came from BC's published
+THLB (`derivation_envelope_tsa13_share.json:16-17`), which is **exactly the input that does not exist
+for the other twelve jurisdictions** (`derivation_envelope_tsa13_share.json:74`;
+`harvestable_share.py:19-21`). This run is the jurisdiction-supplied-share case, and it is the only
+case for which a share is currently available.
