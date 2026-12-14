@@ -1,0 +1,14 @@
+wrote /tmp/opencode/national_envelope/report.json from 3345 tiles
+AB tiles= 255 treed=   39.78M env=   27.36M env/treed=0.688 c13/treed=0.036
+BC tiles= 454 treed=   68.70M env=   49.05M env/treed=0.714 c13/treed=0.000
+MB tiles= 284 treed=   34.86M env=   23.93M env/treed=0.686 c13/treed=0.228
+NB tiles=  50 treed=    6.56M env=    2.48M env/treed=0.378 c13/treed=0.000
+NL tiles= 240 treed=   24.00M env=   21.75M env/treed=0.906 c13/treed=0.617
+NS tiles=  46 treed=    4.56M env=    1.26M env/treed=0.275 c13/treed=0.033
+NT tiles= 464 treed=   45.55M env=   33.24M env/treed=0.730 c13/treed=0.723
+ON tiles= 444 treed=   67.73M env=   53.97M env/treed=0.797 c13/treed=0.362
+PE tiles=  13 treed=    0.27M env=    0.00M env/treed=0.005 c13/treed=0.000
+QC tiles= 656 treed=   82.56M env=   61.96M env/treed=0.750 c13/treed=0.405
+SK tiles= 210 treed=   26.83M env=   21.82M env/treed=0.813 c13/treed=0.457
+YT tiles= 229 treed=   27.51M env=   23.01M env/treed=0.836 c13/treed=0.689
+TOTAL tiles=3345 treed=428.92M env=319.83M env/treed=0.746

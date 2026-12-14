@@ -1,0 +1,5 @@
+tsa6 tiles 221, measured here 221
+window_area_ha_3005        vs window_area_ha_equal_area  n= 221 max_rel=1.942e-09 median_rel=1.301e-11 missing=0
+subcell_polygon_ha_3005    vs subcell_area_ha_equal_area n= 221 max_rel=2.983e-03 median_rel=2.131e-06 missing=0
+tilemodel_forest_ha_3005   vs tile_forest_ha             n=  62 max_rel=1.097e-06 median_rel=4.635e-11 missing=0
+treed_ha_3005              vs treed_ha                   n=  62 max_rel=1.088e-06 median_rel=4.584e-11 missing=0

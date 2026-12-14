@@ -1,0 +1,3527 @@
+{
+  "artifact": "national_envelope_low_envelope_summary_v1",
+  "collapse": {
+    "by_province": {
+      "AB": {
+        "envelope_ha": 30159.15812038575,
+        "tiles": 52,
+        "treed_ha": 4710080.354788111
+      },
+      "BC": {
+        "envelope_ha": 32653.20774946289,
+        "tiles": 32,
+        "treed_ha": 1593844.1131159668
+      },
+      "MB": {
+        "envelope_ha": 15642.117391127014,
+        "tiles": 26,
+        "treed_ha": 851062.5039743907
+      },
+      "NB": {
+        "envelope_ha": 10055.496660937499,
+        "tiles": 9,
+        "treed_ha": 402748.09974716796
+      },
+      "NL": {
+        "envelope_ha": 1329.6547063476562,
+        "tiles": 2,
+        "treed_ha": 174249.5646666504
+      },
+      "NS": {
+        "envelope_ha": 342.8169612304688,
+        "tiles": 2,
+        "treed_ha": 8719.476946679688
+      },
+      "NT": {
+        "envelope_ha": 25144.824511059574,
+        "tiles": 39,
+        "treed_ha": 2450827.3813691163
+      },
+      "ON": {
+        "envelope_ha": 24973.385363574216,
+        "tiles": 43,
+        "treed_ha": 2337190.79896174
+      },
+      "PE": {
+        "envelope_ha": 1399.0739439453127,
+        "tiles": 12,
+        "treed_ha": 268018.5540652832
+      },
+      "QC": {
+        "envelope_ha": 36127.74590432128,
+        "tiles": 49,
+        "treed_ha": 2965041.961371362
+      },
+      "SK": {
+        "envelope_ha": 10183.38566086426,
+        "tiles": 38,
+        "treed_ha": 1130228.6954116456
+      },
+      "YT": {
+        "envelope_ha": 2824.5571569335943,
+        "tiles": 31,
+        "treed_ha": 761989.817238208
+      }
+    },
+    "class13_treed_ha": 816670.5261313416,
+    "class20_treed_ha": 8810698.351362525,
+    "class50_treed_ha": 6079943.242824368,
+    "envelope_ha": 190835.42413018952,
+    "share_of_tiles": 0.10014947683109118,
+    "threshold_envelope_over_treed": 0.05,
+    "tiles": [
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 859.8041666748047,
+        "class50_treed_ha": 79886.98126730957,
+        "envelope_ha": 511.31499428710936,
+        "envelope_over_treed": 0.006004051522782614,
+        "province": "ON",
+        "slug": "A24-ON-S11",
+        "treed_ha": 85161.65998024902
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1426.8547102783202,
+        "class50_treed_ha": 97650.98548383788,
+        "envelope_ha": 246.46857731933596,
+        "envelope_over_treed": 0.0023787227514177884,
+        "province": "ON",
+        "slug": "A24-ON-S12",
+        "treed_ha": 103613.83106645508
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1762.0731977783203,
+        "class50_treed_ha": 75937.69929479981,
+        "envelope_ha": 64.42642631835938,
+        "envelope_over_treed": 0.0007704408251056299,
+        "province": "ON",
+        "slug": "A24-ON-S13",
+        "treed_ha": 83622.80946044922
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1156.0970872558596,
+        "class50_treed_ha": 31006.67532180176,
+        "envelope_ha": 1066.6344038574218,
+        "envelope_over_treed": 0.027759339593111963,
+        "province": "ON",
+        "slug": "A24-ON-S21",
+        "treed_ha": 38424.343644042965
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 629.1390321289061,
+        "envelope_ha": 254.07674931640625,
+        "envelope_over_treed": 0.04141486939656347,
+        "province": "ON",
+        "slug": "A24-ON-S22",
+        "treed_ha": 6134.9161066650395
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 241.11513725585937,
+        "class50_treed_ha": 68406.45972365723,
+        "envelope_ha": 190.27174152832032,
+        "envelope_over_treed": 0.002722874635477127,
+        "province": "ON",
+        "slug": "A25-ON-S11",
+        "treed_ha": 69878.99444550782
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 4.664650097656249,
+        "class50_treed_ha": 88470.53511914064,
+        "envelope_ha": 224.54680703125,
+        "envelope_over_treed": 0.002528565313587596,
+        "province": "ON",
+        "slug": "A25-ON-S12",
+        "treed_ha": 88804.03674946289
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 366.734067578125,
+        "class50_treed_ha": 67366.06239453125,
+        "envelope_ha": 357.8393787597656,
+        "envelope_over_treed": 0.005144287210232734,
+        "province": "ON",
+        "slug": "A25-ON-S13",
+        "treed_ha": 69560.53659833984
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 27545.777279858397,
+        "class50_treed_ha": 96178.97143117676,
+        "envelope_ha": 2356.7963681396486,
+        "envelope_over_treed": 0.018551527893802214,
+        "province": "ON",
+        "slug": "A25-ON-S21",
+        "treed_ha": 127040.55329733886
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 604.0928777832031,
+        "class50_treed_ha": 31262.075611816406,
+        "envelope_ha": 338.42169179687505,
+        "envelope_over_treed": 0.010332273696727484,
+        "province": "ON",
+        "slug": "A26-ON-S11",
+        "treed_ha": 32753.845061621094
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 638.732170703125,
+        "class50_treed_ha": 16414.629830224607,
+        "envelope_ha": 256.28032890625,
+        "envelope_over_treed": 0.014641977152362417,
+        "province": "ON",
+        "slug": "A26-ON-S12",
+        "treed_ha": 17503.12312602539
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 14.19564482421875,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 1.462581982421875,
+        "envelope_over_treed": 0.049853426791418805,
+        "province": "ON",
+        "slug": "A26-ON-S13",
+        "treed_ha": 29.337641894531252
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1116.167917236328,
+        "class50_treed_ha": 122206.97923657227,
+        "envelope_ha": 820.7295222167969,
+        "envelope_over_treed": 0.006506005281495968,
+        "province": "ON",
+        "slug": "A26-ON-S21",
+        "treed_ha": 126149.53211782227
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 64042.38862504883,
+        "envelope_ha": 729.7348588378907,
+        "envelope_over_treed": 0.010969067607185265,
+        "province": "ON",
+        "slug": "A26-ON-S22",
+        "treed_ha": 66526.60781850587
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 5.9574214843750015,
+        "class50_treed_ha": 7902.238020751953,
+        "envelope_ha": 453.5480898925781,
+        "envelope_over_treed": 0.047911770043765074,
+        "province": "ON",
+        "slug": "A26-ON-S23",
+        "treed_ha": 9466.318808056642
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 4491.00307421875,
+        "class50_treed_ha": 99929.87534990234,
+        "envelope_ha": 2151.0917742187503,
+        "envelope_over_treed": 0.02005161727659039,
+        "province": "ON",
+        "slug": "A26-ON-S33",
+        "treed_ha": 107277.71952490235
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 16182.122571362304,
+        "envelope_ha": 724.5092494140625,
+        "envelope_over_treed": 0.03735928846022509,
+        "province": "ON",
+        "slug": "B22-ON-S11",
+        "treed_ha": 19393.015211877442
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1.402123779296875,
+        "class50_treed_ha": 1895.0156702148438,
+        "envelope_ha": 39.184045019531254,
+        "envelope_over_treed": 0.020243856060551346,
+        "province": "QC",
+        "slug": "B25-QC-S23",
+        "treed_ha": 1935.601839013672
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 271.8662333007813,
+        "class50_treed_ha": 136266.94681660156,
+        "envelope_ha": 799.8425751464845,
+        "envelope_over_treed": 0.005812667534627379,
+        "province": "ON",
+        "slug": "B26-ON-S13",
+        "treed_ha": 137603.3585925293
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 915.0985352539062,
+        "class50_treed_ha": 101603.43963183594,
+        "envelope_ha": 3929.9723512207033,
+        "envelope_over_treed": 0.03673229821379483,
+        "province": "ON",
+        "slug": "B26-ON-S21",
+        "treed_ha": 106989.55802729492
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 496.17589765624996,
+        "class50_treed_ha": 61422.484078759764,
+        "envelope_ha": 2317.9367911132813,
+        "envelope_over_treed": 0.036006526371370834,
+        "province": "ON",
+        "slug": "B26-ON-S22",
+        "treed_ha": 64375.4625815918
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 6205.137940527344,
+        "class50_treed_ha": 58377.64053925781,
+        "envelope_ha": 289.62289848632815,
+        "envelope_over_treed": 0.004282452294160793,
+        "province": "ON",
+        "slug": "B26-ON-S23",
+        "treed_ha": 67630.15174301757
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 3027.4171817871093,
+        "envelope_ha": 123.06086489257812,
+        "envelope_over_treed": 0.03906101330313122,
+        "province": "ON",
+        "slug": "B26-ON-S31",
+        "treed_ha": 3150.4780466796874
+      },
+      {
+        "class13_treed_ha": 630.6257043945312,
+        "class20_treed_ha": 24131.335379296877,
+        "class50_treed_ha": 47980.81519394531,
+        "envelope_ha": 3016.060988623047,
+        "envelope_over_treed": 0.03985040702920792,
+        "province": "QC",
+        "slug": "B26-QC-S22",
+        "treed_ha": 75684.57171372071
+      },
+      {
+        "class13_treed_ha": 80.031008203125,
+        "class20_treed_ha": 9327.043703173827,
+        "class50_treed_ha": 23123.453949267583,
+        "envelope_ha": 347.45292841796874,
+        "envelope_over_treed": 0.010342204692802627,
+        "province": "QC",
+        "slug": "B26-QC-S23",
+        "treed_ha": 33595.634464648436
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1346.099738671875,
+        "class50_treed_ha": 40488.80732602539,
+        "envelope_ha": 70.90692807617188,
+        "envelope_over_treed": 0.0015666998677736235,
+        "province": "ON",
+        "slug": "B27-ON-S11",
+        "treed_ha": 45258.78219223633
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 87.96648823242188,
+        "class50_treed_ha": 111368.98346552734,
+        "envelope_ha": 113.06066625976561,
+        "envelope_over_treed": 0.001012987387007676,
+        "province": "ON",
+        "slug": "B27-ON-S21",
+        "treed_ha": 111611.12932880859
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 41812.77277563477,
+        "envelope_ha": 179.96582177734376,
+        "envelope_over_treed": 0.00423861247308332,
+        "province": "ON",
+        "slug": "B27-ON-S22",
+        "treed_ha": 42458.66375380859
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 35875.38404790039,
+        "envelope_ha": 188.84482124023438,
+        "envelope_over_treed": 0.005236347127383743,
+        "province": "ON",
+        "slug": "B27-ON-S31",
+        "treed_ha": 36064.22886914063
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 663.9649797363281,
+        "class50_treed_ha": 15490.45321821289,
+        "envelope_ha": 15.73667744140625,
+        "envelope_over_treed": 0.0009708051842266027,
+        "province": "ON",
+        "slug": "B27-ON-S32",
+        "treed_ha": 16209.923161816407
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1389.9561189453125,
+        "class50_treed_ha": 24782.221037451174,
+        "envelope_ha": 336.0645287109375,
+        "envelope_over_treed": 0.011777324560636005,
+        "province": "QC",
+        "slug": "B27-QC-S22",
+        "treed_ha": 28534.878781738284
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 367.57010205078126,
+        "class50_treed_ha": 51906.80297729492,
+        "envelope_ha": 166.60327265625,
+        "envelope_over_treed": 0.0031639381709702907,
+        "province": "QC",
+        "slug": "B27-QC-S23",
+        "treed_ha": 52656.93058886719
+      },
+      {
+        "class13_treed_ha": 606.7016572265625,
+        "class20_treed_ha": 892.2318106445313,
+        "class50_treed_ha": 96016.19071884766,
+        "envelope_ha": 4089.0595399902345,
+        "envelope_over_treed": 0.03990799601825865,
+        "province": "QC",
+        "slug": "B27-QC-S31",
+        "treed_ha": 102462.16167104492
+      },
+      {
+        "class13_treed_ha": 100.68744848632812,
+        "class20_treed_ha": 2116.765225830078,
+        "class50_treed_ha": 75457.91281982421,
+        "envelope_ha": 635.4442046386719,
+        "envelope_over_treed": 0.007917095307417136,
+        "province": "QC",
+        "slug": "B27-QC-S32",
+        "treed_ha": 80262.29064633787
+      },
+      {
+        "class13_treed_ha": 128.89245009765625,
+        "class20_treed_ha": 1957.7089683105469,
+        "class50_treed_ha": 43991.05638032226,
+        "envelope_ha": 725.600921875,
+        "envelope_over_treed": 0.013882775045650551,
+        "province": "QC",
+        "slug": "B27-QC-S33",
+        "treed_ha": 52266.27381694336
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 74.86736596679687,
+        "class50_treed_ha": 5697.764079882812,
+        "envelope_ha": 52.86673857421874,
+        "envelope_over_treed": 0.009057750027857053,
+        "province": "QC",
+        "slug": "B28-QC-S21",
+        "treed_ha": 5836.630334423828
+      },
+      {
+        "class13_treed_ha": 90.15122573242186,
+        "class20_treed_ha": 1851.8775405273436,
+        "class50_treed_ha": 81671.83646889648,
+        "envelope_ha": 229.52131958007814,
+        "envelope_over_treed": 0.0026797702500433534,
+        "province": "QC",
+        "slug": "B28-QC-S31",
+        "treed_ha": 85649.62596191406
+      },
+      {
+        "class13_treed_ha": 19.323828027343747,
+        "class20_treed_ha": 9083.666420703124,
+        "class50_treed_ha": 109192.73877802734,
+        "envelope_ha": 494.7690995605469,
+        "envelope_over_treed": 0.004163815267823465,
+        "province": "QC",
+        "slug": "B28-QC-S32",
+        "treed_ha": 118825.90070312501
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 84.948476953125,
+        "class50_treed_ha": 43938.1898965332,
+        "envelope_ha": 140.00372016601563,
+        "envelope_over_treed": 0.0031648167366228244,
+        "province": "QC",
+        "slug": "B28-QC-S33",
+        "treed_ha": 44237.54416674805
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 488.01719873046875,
+        "envelope_ha": 6.695420800781251,
+        "envelope_over_treed": 0.013533959993026446,
+        "province": "QC",
+        "slug": "B29-QC-S31",
+        "treed_ha": 494.71261953124997
+      },
+      {
+        "class13_treed_ha": 17.202802612304687,
+        "class20_treed_ha": 1306.596387963867,
+        "class50_treed_ha": 27449.67932282715,
+        "envelope_ha": 66.2573977294922,
+        "envelope_over_treed": 0.0022894901713862562,
+        "province": "MB",
+        "slug": "C15-MB-S31",
+        "treed_ha": 28939.804397314452
+      },
+      {
+        "class13_treed_ha": 16.2286595703125,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 10926.651534643555,
+        "envelope_ha": 206.89782431640626,
+        "envelope_over_treed": 0.01747856897188188,
+        "province": "MB",
+        "slug": "C15-MB-S32",
+        "treed_ha": 11837.229045996093
+      },
+      {
+        "class13_treed_ha": 1626.0189346923828,
+        "class20_treed_ha": 3940.1869169433594,
+        "class50_treed_ha": 53598.303834838865,
+        "envelope_ha": 2261.7511955810546,
+        "envelope_over_treed": 0.033991448402515834,
+        "province": "MB",
+        "slug": "C15-MB-S33",
+        "treed_ha": 66538.82967263184
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 88.41075209960938,
+        "envelope_ha": 2.4209488281250002,
+        "envelope_over_treed": 0.026653126644089878,
+        "province": "ON",
+        "slug": "C17-ON-S11",
+        "treed_ha": 90.83170092773437
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 774.3430205078125,
+        "envelope_ha": 28.9603845703125,
+        "envelope_over_treed": 0.036051614355470045,
+        "province": "ON",
+        "slug": "C17-ON-S12",
+        "treed_ha": 803.303405078125
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 143037.90245101013,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 31.383173364257814,
+        "envelope_over_treed": 0.00021196908529129782,
+        "province": "ON",
+        "slug": "C18-ON-S12",
+        "treed_ha": 148055.42667285464
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1472.331262423706,
+        "class50_treed_ha": 36.617582095336914,
+        "envelope_ha": 56.55396658935547,
+        "envelope_over_treed": 0.01595228450369586,
+        "province": "ON",
+        "slug": "C19-ON-S13",
+        "treed_ha": 3545.195459387207
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1037.9439975341797,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "ON",
+        "slug": "C20-ON-S22",
+        "treed_ha": 1129.8399538024903
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 626.3438670776367,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.08973425903320313,
+        "envelope_over_treed": 0.0001240842195825085,
+        "province": "ON",
+        "slug": "C20-ON-S23",
+        "treed_ha": 723.1722078369141
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 19604.120637963868,
+        "class50_treed_ha": 219.02276862792968,
+        "envelope_ha": 385.71968251953126,
+        "envelope_over_treed": 0.015171770549540982,
+        "province": "ON",
+        "slug": "C21-ON-S11",
+        "treed_ha": 25423.51146558838
+      },
+      {
+        "class13_treed_ha": 6.49076181640625,
+        "class20_treed_ha": 1665.232005419922,
+        "class50_treed_ha": 65519.58974448242,
+        "envelope_ha": 387.26475058593746,
+        "envelope_over_treed": 0.005547138653167883,
+        "province": "QC",
+        "slug": "C27-QC-S13",
+        "treed_ha": 69813.4254071289
+      },
+      {
+        "class13_treed_ha": 9.446652246093748,
+        "class20_treed_ha": 1606.960869482422,
+        "class50_treed_ha": 95791.05875073242,
+        "envelope_ha": 114.49855004882812,
+        "envelope_over_treed": 0.00117286121444536,
+        "province": "QC",
+        "slug": "C28-QC-S11",
+        "treed_ha": 97623.27259067382
+      },
+      {
+        "class13_treed_ha": 53.81326948242187,
+        "class20_treed_ha": 7250.0918062499995,
+        "class50_treed_ha": 160930.38377246092,
+        "envelope_ha": 513.7042788085937,
+        "envelope_over_treed": 0.0029602303255168356,
+        "province": "QC",
+        "slug": "C28-QC-S12",
+        "treed_ha": 173535.23959960937
+      },
+      {
+        "class13_treed_ha": 16.035678759765624,
+        "class20_treed_ha": 592.4828669921875,
+        "class50_treed_ha": 169392.906804541,
+        "envelope_ha": 342.42737900390625,
+        "envelope_over_treed": 0.002006286692225325,
+        "province": "QC",
+        "slug": "C28-QC-S13",
+        "treed_ha": 170677.19201391604
+      },
+      {
+        "class13_treed_ha": 1305.298181640625,
+        "class20_treed_ha": 1550.2184783203124,
+        "class50_treed_ha": 70447.39203300781,
+        "envelope_ha": 2015.4625375,
+        "envelope_over_treed": 0.02611502103415568,
+        "province": "QC",
+        "slug": "C28-QC-S21",
+        "treed_ha": 77176.3704445801
+      },
+      {
+        "class13_treed_ha": 109.468604296875,
+        "class20_treed_ha": 44.471304785156256,
+        "class50_treed_ha": 138097.775959375,
+        "envelope_ha": 375.7694336914062,
+        "envelope_over_treed": 0.002704318517674637,
+        "province": "QC",
+        "slug": "C28-QC-S22",
+        "treed_ha": 138951.61802705075
+      },
+      {
+        "class13_treed_ha": 1638.156303515625,
+        "class20_treed_ha": 9952.794958642578,
+        "class50_treed_ha": 179030.69890302734,
+        "envelope_ha": 6646.721575244141,
+        "envelope_over_treed": 0.03373564397314366,
+        "province": "QC",
+        "slug": "C28-QC-S23",
+        "treed_ha": 197023.70526958007
+      },
+      {
+        "class13_treed_ha": 261.96986533203125,
+        "class20_treed_ha": 3329.755703466797,
+        "class50_treed_ha": 114603.26224394531,
+        "envelope_ha": 1316.5419462402342,
+        "envelope_over_treed": 0.01070924407593915,
+        "province": "QC",
+        "slug": "C28-QC-S31",
+        "treed_ha": 122935.09578310547
+      },
+      {
+        "class13_treed_ha": 85.47092500000001,
+        "class20_treed_ha": 4440.391072265625,
+        "class50_treed_ha": 169666.5920345703,
+        "envelope_ha": 3457.989810595703,
+        "envelope_over_treed": 0.01934058106986087,
+        "province": "QC",
+        "slug": "C28-QC-S33",
+        "treed_ha": 178794.5149168457
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 105.20505595703125,
+        "class50_treed_ha": 13469.286861816407,
+        "envelope_ha": 366.9781500976563,
+        "envelope_over_treed": 0.026085549903269906,
+        "province": "NB",
+        "slug": "C31-NB-S32",
+        "treed_ha": 14068.254319287109
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 351.7210458984375,
+        "class50_treed_ha": 17.79446552734375,
+        "envelope_ha": 0.08594599609375,
+        "envelope_over_treed": 0.00022530708724143906,
+        "province": "NS",
+        "slug": "C32-NS-S23",
+        "treed_ha": 381.461573828125
+      },
+      {
+        "class13_treed_ha": 986.31920625,
+        "class20_treed_ha": 5855.711308691407,
+        "class50_treed_ha": 25321.364896557618,
+        "envelope_ha": 1108.4434872558595,
+        "envelope_over_treed": 0.02881640224560037,
+        "province": "MB",
+        "slug": "D14-MB-S12",
+        "treed_ha": 38465.713998876956
+      },
+      {
+        "class13_treed_ha": 258.97883713378906,
+        "class20_treed_ha": 14.151565063476562,
+        "class50_treed_ha": 17603.864905541996,
+        "envelope_ha": 322.30865129394533,
+        "envelope_over_treed": 0.017242237769153998,
+        "province": "MB",
+        "slug": "D14-MB-S21",
+        "treed_ha": 18692.971040600587
+      },
+      {
+        "class13_treed_ha": 2419.0515109375,
+        "class20_treed_ha": 3300.727447998047,
+        "class50_treed_ha": 43640.14229375,
+        "envelope_ha": 2702.614259277344,
+        "envelope_over_treed": 0.049302213462481134,
+        "province": "MB",
+        "slug": "D14-MB-S23",
+        "treed_ha": 54817.30067421875
+      },
+      {
+        "class13_treed_ha": 456.27327709960934,
+        "class20_treed_ha": 379.6848213134766,
+        "class50_treed_ha": 14913.384084716796,
+        "envelope_ha": 610.0326021240235,
+        "envelope_over_treed": 0.036571506794456005,
+        "province": "MB",
+        "slug": "D14-MB-S31",
+        "treed_ha": 16680.543286132808
+      },
+      {
+        "class13_treed_ha": 528.4905346191406,
+        "class20_treed_ha": 1729.0420562499999,
+        "class50_treed_ha": 34161.4883515625,
+        "envelope_ha": 566.6632595458984,
+        "envelope_over_treed": 0.01535208357324643,
+        "province": "MB",
+        "slug": "D15-MB-S11",
+        "treed_ha": 36911.16302502442
+      },
+      {
+        "class13_treed_ha": 18.80237453613281,
+        "class20_treed_ha": 23.3706958984375,
+        "class50_treed_ha": 5422.626287963867,
+        "envelope_ha": 41.38040163574219,
+        "envelope_over_treed": 0.007515089759133304,
+        "province": "MB",
+        "slug": "D15-MB-S12",
+        "treed_ha": 5506.308369165039
+      },
+      {
+        "class13_treed_ha": 475.8799659423828,
+        "class20_treed_ha": 3.527246508789062,
+        "class50_treed_ha": 34626.89605267334,
+        "envelope_ha": 576.5707830932618,
+        "envelope_over_treed": 0.016361531563465093,
+        "province": "MB",
+        "slug": "D15-MB-S13",
+        "treed_ha": 35239.41391774902
+      },
+      {
+        "class13_treed_ha": 801.2882948730469,
+        "class20_treed_ha": 721.8881239257812,
+        "class50_treed_ha": 18273.966599243162,
+        "envelope_ha": 973.2477152343749,
+        "envelope_over_treed": 0.03878539988008211,
+        "province": "MB",
+        "slug": "D15-MB-S21",
+        "treed_ha": 25093.146344848632
+      },
+      {
+        "class13_treed_ha": 815.1044952392579,
+        "class20_treed_ha": 332.90418320312506,
+        "class50_treed_ha": 26009.06798874512,
+        "envelope_ha": 881.973573803711,
+        "envelope_over_treed": 0.028630408287099635,
+        "province": "MB",
+        "slug": "D15-MB-S22",
+        "treed_ha": 30805.483629833983
+      },
+      {
+        "class13_treed_ha": 602.7760505859376,
+        "class20_treed_ha": 3116.755405578613,
+        "class50_treed_ha": 30955.570533874514,
+        "envelope_ha": 1456.6584020996092,
+        "envelope_over_treed": 0.03490812816326528,
+        "province": "MB",
+        "slug": "D15-MB-S23",
+        "treed_ha": 41728.34462182617
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 25932.967830996706,
+        "class50_treed_ha": 33.80541638183594,
+        "envelope_ha": 63.879286718749995,
+        "envelope_over_treed": 0.002099485813905391,
+        "province": "ON",
+        "slug": "D19-ON-S23",
+        "treed_ha": 30426.15782191162
+      },
+      {
+        "class13_treed_ha": 707.4153435546875,
+        "class20_treed_ha": 677.9115411621094,
+        "class50_treed_ha": 108002.19783779298,
+        "envelope_ha": 3338.4457284179684,
+        "envelope_over_treed": 0.02626719899278751,
+        "province": "QC",
+        "slug": "D28-QC-S12",
+        "treed_ha": 127095.6118821289
+      },
+      {
+        "class13_treed_ha": 286.6685505371094,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 132283.9572114746,
+        "envelope_ha": 638.4732273925781,
+        "envelope_over_treed": 0.004778338230376666,
+        "province": "QC",
+        "slug": "D28-QC-S13",
+        "treed_ha": 133618.2573543457
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 4335.477857275391,
+        "envelope_ha": 47.88271298828125,
+        "envelope_over_treed": 0.010375461081966906,
+        "province": "NB",
+        "slug": "D30-NB-S31",
+        "treed_ha": 4614.99615390625
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 1249.8729050781249,
+        "envelope_ha": 48.95763037109374,
+        "envelope_over_treed": 0.03769362440663675,
+        "province": "NB",
+        "slug": "D31-NB-S13",
+        "treed_ha": 1298.8305354492186
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1229.1415634765626,
+        "class50_treed_ha": 128610.37531806639,
+        "envelope_ha": 7371.441264892577,
+        "envelope_over_treed": 0.0384619672221348,
+        "province": "NB",
+        "slug": "D31-NB-S22",
+        "treed_ha": 191655.33635654298
+      },
+      {
+        "class13_treed_ha": 7.02570693359375,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 7845.5189135742185,
+        "envelope_ha": 342.73101523437504,
+        "envelope_over_treed": 0.04110462740933549,
+        "province": "NS",
+        "slug": "D31-NS-S13",
+        "treed_ha": 8338.015372851563
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1111.3480783203127,
+        "class50_treed_ha": 9392.41112109375,
+        "envelope_ha": 46.27040341796875,
+        "envelope_over_treed": 0.0021330783285664957,
+        "province": "SK",
+        "slug": "E13-SK-S11",
+        "treed_ha": 21691.844503930664
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1476.2631637451173,
+        "class50_treed_ha": 16156.665410131835,
+        "envelope_ha": 73.37468881835937,
+        "envelope_over_treed": 0.0041089294851767415,
+        "province": "SK",
+        "slug": "E13-SK-S12",
+        "treed_ha": 17857.373577001952
+      },
+      {
+        "class13_treed_ha": 1.7302590820312498,
+        "class20_treed_ha": 555.6730404296875,
+        "class50_treed_ha": 1634.6893123535156,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "SK",
+        "slug": "E13-SK-S13",
+        "treed_ha": 2192.092611865234
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 2382.464042895508,
+        "class50_treed_ha": 14865.41837524414,
+        "envelope_ha": 44.271906347656255,
+        "envelope_over_treed": 0.002547458347202299,
+        "province": "SK",
+        "slug": "E13-SK-S21",
+        "treed_ha": 17378.853866748046
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 3794.6098860839847,
+        "class50_treed_ha": 13477.391097436524,
+        "envelope_ha": 49.882168554687496,
+        "envelope_over_treed": 0.0028377855460451763,
+        "province": "SK",
+        "slug": "E13-SK-S22",
+        "treed_ha": 17577.849962695313
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 2072.2150756347655,
+        "class50_treed_ha": 4486.339610205078,
+        "envelope_ha": 22.053656347656247,
+        "envelope_over_treed": 0.0033433592072982174,
+        "province": "SK",
+        "slug": "E13-SK-S23",
+        "treed_ha": 6596.256932104492
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 8935.352364331055,
+        "class50_treed_ha": 20666.526492456054,
+        "envelope_ha": 106.34685063476562,
+        "envelope_over_treed": 0.0035731487646708366,
+        "province": "SK",
+        "slug": "E13-SK-S31",
+        "treed_ha": 29762.782811132813
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 4578.040775683594,
+        "class50_treed_ha": 23686.589224609375,
+        "envelope_ha": 25.24496953125,
+        "envelope_over_treed": 0.0007719623970014764,
+        "province": "SK",
+        "slug": "E13-SK-S32",
+        "treed_ha": 32702.330617797852
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 18623.874818530276,
+        "class50_treed_ha": 7243.300425415038,
+        "envelope_ha": 19.98875061035156,
+        "envelope_over_treed": 0.0007656060464816773,
+        "province": "SK",
+        "slug": "E13-SK-S33",
+        "treed_ha": 26108.402228808594
+      },
+      {
+        "class13_treed_ha": 1834.1625464111328,
+        "class20_treed_ha": 106202.2185939209,
+        "class50_treed_ha": 20063.26999177246,
+        "envelope_ha": 1943.9160269042968,
+        "envelope_over_treed": 0.014918987550712698,
+        "province": "MB",
+        "slug": "E14-MB-S11",
+        "treed_ha": 130298.11978168946
+      },
+      {
+        "class13_treed_ha": 86.4781724609375,
+        "class20_treed_ha": 110088.39062697753,
+        "class50_treed_ha": 24057.866839672854,
+        "envelope_ha": 1875.3397862060547,
+        "envelope_over_treed": 0.013354158549763087,
+        "province": "MB",
+        "slug": "E14-MB-S12",
+        "treed_ha": 140431.1457901123
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1510.180234375,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "MB",
+        "slug": "E16-MB-S23",
+        "treed_ha": 1528.6800536254882
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1758.6902655639647,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "MB",
+        "slug": "E16-MB-S33",
+        "treed_ha": 1823.8131866577148
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 135201.0926005493,
+        "class50_treed_ha": 3.386882800292969,
+        "envelope_ha": 1.1916221679687498,
+        "envelope_over_treed": 8.471069040017602e-06,
+        "province": "ON",
+        "slug": "E16-ON-S23",
+        "treed_ha": 140669.63240878907
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1912.0572417480469,
+        "class50_treed_ha": 18990.363750878907,
+        "envelope_ha": 197.32352529296872,
+        "envelope_over_treed": 0.00913866046799051,
+        "province": "NB",
+        "slug": "E29-NB-S12",
+        "treed_ha": 21592.17162998047
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 260.0984887695313,
+        "envelope_ha": 8.838799609375002,
+        "envelope_over_treed": 0.03285474597083287,
+        "province": "QC",
+        "slug": "E30-QC-S32",
+        "treed_ha": 269.0265697753906
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 57.097012060546874,
+        "class50_treed_ha": 2120.3853818847656,
+        "envelope_ha": 11.914023291015626,
+        "envelope_over_treed": 0.0052890384767371405,
+        "province": "PE",
+        "slug": "E31-PE-S23",
+        "treed_ha": 2252.5877517089843
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 488.98241713867185,
+        "class50_treed_ha": 28256.851926855466,
+        "envelope_ha": 132.1943021484375,
+        "envelope_over_treed": 0.004258102542818084,
+        "province": "PE",
+        "slug": "E31-PE-S33",
+        "treed_ha": 31045.35431430664
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1915.8460226562502,
+        "class50_treed_ha": 114115.09267207031,
+        "envelope_ha": 1570.4010367187498,
+        "envelope_over_treed": 0.013179666536302221,
+        "province": "NB",
+        "slug": "E32-NB-S11",
+        "treed_ha": 119153.32094277344
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 14.32359541015625,
+        "class50_treed_ha": 33978.881345800786,
+        "envelope_ha": 242.02567001953125,
+        "envelope_over_treed": 0.007021596246857924,
+        "province": "NB",
+        "slug": "E32-NB-S21",
+        "treed_ha": 34468.75347294922
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 203.6872716796875,
+        "class50_treed_ha": 4012.4741266601563,
+        "envelope_ha": 25.299077734374997,
+        "envelope_over_treed": 0.005806433385408599,
+        "province": "NB",
+        "slug": "E32-NB-S22",
+        "treed_ha": 4357.077065234375
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 437.41916875,
+        "class50_treed_ha": 17434.516912109375,
+        "envelope_ha": 83.15814633789063,
+        "envelope_over_treed": 0.004210493373197393,
+        "province": "PE",
+        "slug": "E32-PE-S21",
+        "treed_ha": 19750.214278271487
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 459.739425,
+        "class50_treed_ha": 19291.3998390625,
+        "envelope_ha": 89.50041259765626,
+        "envelope_over_treed": 0.004367673779038969,
+        "province": "PE",
+        "slug": "E32-PE-S22",
+        "treed_ha": 20491.551595996094
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 364.3781936523438,
+        "class50_treed_ha": 16521.614326367187,
+        "envelope_ha": 92.96078837890624,
+        "envelope_over_treed": 0.0051573055802142265,
+        "province": "PE",
+        "slug": "E32-PE-S23",
+        "treed_ha": 18025.06889169922
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1576.6098265625,
+        "class50_treed_ha": 26206.300615527343,
+        "envelope_ha": 297.8222552734375,
+        "envelope_over_treed": 0.009046533429592135,
+        "province": "PE",
+        "slug": "E32-PE-S31",
+        "treed_ha": 32921.14682285156
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1041.14471328125,
+        "class50_treed_ha": 24850.681204003908,
+        "envelope_ha": 149.107773046875,
+        "envelope_over_treed": 0.005494263766882267,
+        "province": "PE",
+        "slug": "E32-PE-S32",
+        "treed_ha": 27138.808650878906
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 8393.518913867189,
+        "class50_treed_ha": 78553.51742089844,
+        "envelope_ha": 456.99530546875,
+        "envelope_over_treed": 0.0047647407373228035,
+        "province": "PE",
+        "slug": "E32-PE-S33",
+        "treed_ha": 95911.89335634766
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 21.93360888671875,
+        "envelope_ha": 0.2631986328125,
+        "envelope_over_treed": 0.011857499443598285,
+        "province": "PE",
+        "slug": "E33-PE-S21",
+        "treed_ha": 22.196807519531248
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.1755501953125,
+        "class50_treed_ha": 805.404241015625,
+        "envelope_ha": 17.57613232421875,
+        "envelope_over_treed": 0.020871456389153657,
+        "province": "PE",
+        "slug": "E33-PE-S31",
+        "treed_ha": 842.1133626953125
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 61882.95315610351,
+        "class50_treed_ha": 2605.8067244628905,
+        "envelope_ha": 1795.0824091308593,
+        "envelope_over_treed": 0.026967981099579836,
+        "province": "AB",
+        "slug": "E7-AB-S12",
+        "treed_ha": 66563.47030585937
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 7076.616207714844,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 227.14976967773435,
+        "envelope_over_treed": 0.0027383824489912553,
+        "province": "BC",
+        "slug": "E7-BC-S12",
+        "treed_ha": 82950.34528920898
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 2802.497752197266,
+        "class50_treed_ha": 1976.2625122558593,
+        "envelope_ha": 64.35995815429686,
+        "envelope_over_treed": 0.01321216229452108,
+        "province": "SK",
+        "slug": "F11-SK-S11",
+        "treed_ha": 4871.2660895019535
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 6058.164794580078,
+        "class50_treed_ha": 3931.8439765625,
+        "envelope_ha": 107.32115122070313,
+        "envelope_over_treed": 0.00920845338730745,
+        "province": "SK",
+        "slug": "F11-SK-S12",
+        "treed_ha": 11654.633705224609
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 425.0097751953125,
+        "class50_treed_ha": 2254.7336521484376,
+        "envelope_ha": 6.706147412109375,
+        "envelope_over_treed": 0.002486514375105793,
+        "province": "SK",
+        "slug": "F11-SK-S13",
+        "treed_ha": 2697.0072963378907
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 2367.7481634277347,
+        "class50_treed_ha": 9880.659518261718,
+        "envelope_ha": 7.082410888671875,
+        "envelope_over_treed": 0.0005734716929868058,
+        "province": "SK",
+        "slug": "F11-SK-S21",
+        "treed_ha": 12350.06186928711
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 665.3863398925781,
+        "class50_treed_ha": 11860.73930102539,
+        "envelope_ha": 162.77938984374998,
+        "envelope_over_treed": 0.012785114062242633,
+        "province": "SK",
+        "slug": "F11-SK-S22",
+        "treed_ha": 12731.946625683595
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1011.2448600585938,
+        "class50_treed_ha": 7171.41533786621,
+        "envelope_ha": 17.320069824218752,
+        "envelope_over_treed": 0.0021103579374013733,
+        "province": "SK",
+        "slug": "F11-SK-S23",
+        "treed_ha": 8207.171644799804
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 6000.041068603516,
+        "class50_treed_ha": 23923.114591015627,
+        "envelope_ha": 833.8078999023437,
+        "envelope_over_treed": 0.026438335990358282,
+        "province": "SK",
+        "slug": "F11-SK-S31",
+        "treed_ha": 31537.83582319336
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 2990.549779296875,
+        "class50_treed_ha": 12169.70886845703,
+        "envelope_ha": 753.604103515625,
+        "envelope_over_treed": 0.046574031544133226,
+        "province": "SK",
+        "slug": "F11-SK-S32",
+        "treed_ha": 16180.778827392578
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 6471.210994287109,
+        "class50_treed_ha": 23026.971722631835,
+        "envelope_ha": 913.6787877197266,
+        "envelope_over_treed": 0.025301998442969847,
+        "province": "SK",
+        "slug": "F11-SK-S33",
+        "treed_ha": 36110.9336789795
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 2007.7191075195312,
+        "class50_treed_ha": 4629.449834350586,
+        "envelope_ha": 27.46621955566406,
+        "envelope_over_treed": 0.004115515920615547,
+        "province": "SK",
+        "slug": "F12-SK-S11",
+        "treed_ha": 6673.8217238037105
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 304.04767382812497,
+        "class50_treed_ha": 5328.254869702148,
+        "envelope_ha": 8.629628149414062,
+        "envelope_over_treed": 0.0015281073516265735,
+        "province": "SK",
+        "slug": "F12-SK-S12",
+        "treed_ha": 5647.265645458985
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1213.1028450927736,
+        "class50_treed_ha": 11863.00621623535,
+        "envelope_ha": 28.506686499023438,
+        "envelope_over_treed": 0.0020619443991220115,
+        "province": "SK",
+        "slug": "F12-SK-S13",
+        "treed_ha": 13825.14800649414
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1320.7790467041016,
+        "class50_treed_ha": 9347.448235131837,
+        "envelope_ha": 31.691675463867185,
+        "envelope_over_treed": 0.0029611470498912564,
+        "province": "SK",
+        "slug": "F12-SK-S21",
+        "treed_ha": 10702.499717138671
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 6760.36098461914,
+        "class50_treed_ha": 18889.947993334958,
+        "envelope_ha": 200.1775919921875,
+        "envelope_over_treed": 0.00707008318170907,
+        "province": "SK",
+        "slug": "F12-SK-S22",
+        "treed_ha": 28313.32911472168
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 29851.85305839844,
+        "class50_treed_ha": 44305.09807624512,
+        "envelope_ha": 923.7916435302734,
+        "envelope_over_treed": 0.011706665621542432,
+        "province": "SK",
+        "slug": "F12-SK-S23",
+        "treed_ha": 78911.59390683593
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 6208.8286927490235,
+        "class50_treed_ha": 23864.793761962894,
+        "envelope_ha": 196.73260336914063,
+        "envelope_over_treed": 0.006475776152048449,
+        "province": "SK",
+        "slug": "F12-SK-S31",
+        "treed_ha": 30379.772053564455
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 2036.8394287841797,
+        "class50_treed_ha": 18277.22010986328,
+        "envelope_ha": 24.922296484375,
+        "envelope_over_treed": 0.0011865153940935316,
+        "province": "SK",
+        "slug": "F12-SK-S32",
+        "treed_ha": 21004.612842309572
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 2374.2103602783204,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "MB",
+        "slug": "F16-MB-S13",
+        "treed_ha": 2522.9588908325195
+      },
+      {
+        "class13_treed_ha": 5176.900786938477,
+        "class20_treed_ha": 45428.80704604492,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 310.7557954833984,
+        "envelope_over_treed": 0.006024926577691658,
+        "province": "QC",
+        "slug": "F23-QC-S23",
+        "treed_ha": 51578.353939453125
+      },
+      {
+        "class13_treed_ha": 188.01531081542967,
+        "class20_treed_ha": 1083.7219624023437,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "QC",
+        "slug": "F23-QC-S33",
+        "treed_ha": 1325.6638516845703
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 4.4835056640625,
+        "class50_treed_ha": 39553.38606508789,
+        "envelope_ha": 253.82107641601561,
+        "envelope_over_treed": 0.006335003847897169,
+        "province": "QC",
+        "slug": "F29-QC-S12",
+        "treed_ha": 40066.44392177735
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 44.79626669921875,
+        "class50_treed_ha": 1733.847864453125,
+        "envelope_ha": 125.7374548828125,
+        "envelope_over_treed": 0.031123918326531552,
+        "province": "BC",
+        "slug": "F3-BC-S11",
+        "treed_ha": 4039.8979833984376
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 6473.970452832031,
+        "class50_treed_ha": 97912.48573945313,
+        "envelope_ha": 5444.463191503906,
+        "envelope_over_treed": 0.04220084893535609,
+        "province": "BC",
+        "slug": "F3-BC-S21",
+        "treed_ha": 129013.12008779298
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1783.8309669921873,
+        "class50_treed_ha": 6649.284930273437,
+        "envelope_ha": 383.60169921875,
+        "envelope_over_treed": 0.03982542517268426,
+        "province": "BC",
+        "slug": "F3-BC-S22",
+        "treed_ha": 9632.080450000001
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 3705.0358052734373,
+        "class50_treed_ha": 17930.20048730469,
+        "envelope_ha": 2729.0575252929684,
+        "envelope_over_treed": 0.04982473970952886,
+        "province": "BC",
+        "slug": "F3-BC-S32",
+        "treed_ha": 54773.14164013672
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 35.03664794921875,
+        "class50_treed_ha": 8803.360755371094,
+        "envelope_ha": 63.740859179687504,
+        "envelope_over_treed": 0.00704795874953718,
+        "province": "QC",
+        "slug": "F30-QC-S13",
+        "treed_ha": 9043.875176464844
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 45.178729687499995,
+        "class50_treed_ha": 9859.701768408202,
+        "envelope_ha": 185.18759282226563,
+        "envelope_over_treed": 0.016048342760845193,
+        "province": "NB",
+        "slug": "F31-NB-S22",
+        "treed_ha": 11539.359271044923
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 2.500062548828125,
+        "class50_treed_ha": 235.11018286132813,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "QC",
+        "slug": "F31-QC-S11",
+        "treed_ha": 241.27106513671876
+      },
+      {
+        "class13_treed_ha": 5.558668994140624,
+        "class20_treed_ha": 385.37625004882807,
+        "class50_treed_ha": 465.9446537109375,
+        "envelope_ha": 7.531073339843751,
+        "envelope_over_treed": 0.008592088746176237,
+        "province": "QC",
+        "slug": "F31-QC-S32",
+        "treed_ha": 876.5125177734375
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 600.7340515625,
+        "class50_treed_ha": 9734.785464550781,
+        "envelope_ha": 29.96349423828125,
+        "envelope_over_treed": 0.0023416137920043395,
+        "province": "PE",
+        "slug": "F32-PE-S13",
+        "treed_ha": 12796.0871859375
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 459.6501770507812,
+        "class50_treed_ha": 5898.3052891601565,
+        "envelope_ha": 37.61811220703125,
+        "envelope_over_treed": 0.005514614233587245,
+        "province": "PE",
+        "slug": "F33-PE-S11",
+        "treed_ha": 6821.5310470703125
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 2577.207091894531,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "AB",
+        "slug": "F7-AB-S21",
+        "treed_ha": 2676.380210302734
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 51292.986261035156,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "AB",
+        "slug": "F7-AB-S31",
+        "treed_ha": 51343.28776308593
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 7535.631441259766,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "BC",
+        "slug": "F7-BC-S22",
+        "treed_ha": 8989.760418994141
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 915.0150612304687,
+        "class50_treed_ha": 14914.32949067383,
+        "envelope_ha": 50.94753652343749,
+        "envelope_over_treed": 0.0032011564424320248,
+        "province": "AB",
+        "slug": "G10-AB-S11",
+        "treed_ha": 15915.353541650391
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 18562.893093945313,
+        "envelope_ha": 34.90810634765624,
+        "envelope_over_treed": 0.0018770018010035693,
+        "province": "AB",
+        "slug": "G10-AB-S21",
+        "treed_ha": 18597.801200292968
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 11808.561617089843,
+        "class50_treed_ha": 21765.458554785153,
+        "envelope_ha": 164.1588892578125,
+        "envelope_over_treed": 0.00482748486575059,
+        "province": "SK",
+        "slug": "G10-SK-S11",
+        "treed_ha": 34005.05518359375
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 11866.347501953125,
+        "class50_treed_ha": 26625.02222236328,
+        "envelope_ha": 99.44241860351562,
+        "envelope_over_treed": 0.0021764382988219834,
+        "province": "SK",
+        "slug": "G10-SK-S12",
+        "treed_ha": 45690.437747460935
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 4998.797512158203,
+        "class50_treed_ha": 23326.432801269533,
+        "envelope_ha": 966.6056626464843,
+        "envelope_over_treed": 0.023121645539327572,
+        "province": "SK",
+        "slug": "G10-SK-S13",
+        "treed_ha": 41805.22796279297
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 118.03253369140626,
+        "class50_treed_ha": 11098.56773569336,
+        "envelope_ha": 31.0398115234375,
+        "envelope_over_treed": 0.0027596050580680313,
+        "province": "SK",
+        "slug": "G10-SK-S21",
+        "treed_ha": 11247.918042724608
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 6916.183803466796,
+        "class50_treed_ha": 38946.215541113284,
+        "envelope_ha": 914.3937609863281,
+        "envelope_over_treed": 0.019185771777629833,
+        "province": "SK",
+        "slug": "G10-SK-S22",
+        "treed_ha": 47659.99364448242
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 7118.363639355469,
+        "class50_treed_ha": 41724.839110595705,
+        "envelope_ha": 2272.219930126953,
+        "envelope_over_treed": 0.03788261114116679,
+        "province": "SK",
+        "slug": "G10-SK-S23",
+        "treed_ha": 59980.552070703125
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 482.9311014160156,
+        "class50_treed_ha": 5380.184595996094,
+        "envelope_ha": 173.60899443359375,
+        "envelope_over_treed": 0.01493362317614181,
+        "province": "SK",
+        "slug": "G10-SK-S31",
+        "treed_ha": 11625.376667529297
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 19586.738173535156,
+        "class50_treed_ha": 40740.81718408203,
+        "envelope_ha": 134.2624204589844,
+        "envelope_over_treed": 0.0021344514513193273,
+        "province": "SK",
+        "slug": "G11-SK-S11",
+        "treed_ha": 62902.54124824219
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 39416.94618676758,
+        "class50_treed_ha": 40458.672449414065,
+        "envelope_ha": 237.67907895507813,
+        "envelope_over_treed": 0.0025786521938586634,
+        "province": "SK",
+        "slug": "G11-SK-S12",
+        "treed_ha": 92171.8250802246
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 117509.83235688477,
+        "class50_treed_ha": 22927.918464770508,
+        "envelope_ha": 256.1119017089844,
+        "envelope_over_treed": 0.0017248880037729387,
+        "province": "SK",
+        "slug": "G11-SK-S23",
+        "treed_ha": 148480.3077931885
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 2285.452677636719,
+        "class50_treed_ha": 340.818241015625,
+        "envelope_ha": 34.406813574218745,
+        "envelope_over_treed": 0.011733678253294473,
+        "province": "BC",
+        "slug": "G2-BC-S11",
+        "treed_ha": 2932.3126841796875
+      },
+      {
+        "class13_treed_ha": 1052.501703125,
+        "class20_treed_ha": 20005.52359475098,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 64.73538212890625,
+        "envelope_over_treed": 0.002942935651707409,
+        "province": "QC",
+        "slug": "G23-QC-S13",
+        "treed_ha": 21996.873119311524
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "QC",
+        "slug": "G31-QC-S23",
+        "treed_ha": 16.674627343750004
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 609.8895607421875,
+        "class50_treed_ha": 12.1048041015625,
+        "envelope_ha": 8.638525390625,
+        "envelope_over_treed": 0.011978237446773777,
+        "province": "QC",
+        "slug": "G32-QC-S13",
+        "treed_ha": 721.1850181640625
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 14257.75705180664,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "AB",
+        "slug": "G6-AB-S23",
+        "treed_ha": 14260.697075341797
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 46940.73529775391,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "AB",
+        "slug": "G6-AB-S33",
+        "treed_ha": 46981.82761479492
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 67131.31439121094,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "AB",
+        "slug": "G7-AB-S11",
+        "treed_ha": 67245.45566118165
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 60364.78310439453,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 272.9209778320312,
+        "envelope_over_treed": 0.002427841703465265,
+        "province": "AB",
+        "slug": "G7-AB-S21",
+        "treed_ha": 112413.00346826171
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 49.37527670898437,
+        "class50_treed_ha": 42810.560864257815,
+        "envelope_ha": 300.54247939453126,
+        "envelope_over_treed": 0.006961471909118073,
+        "province": "AB",
+        "slug": "G8-AB-S12",
+        "treed_ha": 43172.26059633789
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 992.2897854492188,
+        "class50_treed_ha": 45853.07970268554,
+        "envelope_ha": 1248.967242480469,
+        "envelope_over_treed": 0.025922554882956434,
+        "province": "AB",
+        "slug": "G8-AB-S13",
+        "treed_ha": 48180.71552436524
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 231.91545,
+        "class50_treed_ha": 41215.78726918945,
+        "envelope_ha": 1233.1595100097654,
+        "envelope_over_treed": 0.027827934434315926,
+        "province": "AB",
+        "slug": "G8-AB-S22",
+        "treed_ha": 44313.7277371582
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 56.34799936523437,
+        "class50_treed_ha": 36761.2777836914,
+        "envelope_ha": 801.4002815429687,
+        "envelope_over_treed": 0.0194317577858393,
+        "province": "AB",
+        "slug": "G8-AB-S23",
+        "treed_ha": 41241.7800991211
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 367.9995255859375,
+        "class50_treed_ha": 43545.2199590332,
+        "envelope_ha": 1088.4424325195314,
+        "envelope_over_treed": 0.02372233310048806,
+        "province": "AB",
+        "slug": "G8-AB-S33",
+        "treed_ha": 45882.60471298828
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 196.50109501953125,
+        "class50_treed_ha": 26649.092074902343,
+        "envelope_ha": 105.5749666015625,
+        "envelope_over_treed": 0.0039172285360627975,
+        "province": "AB",
+        "slug": "G9-AB-S11",
+        "treed_ha": 26951.444274853515
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 47430.98710590821,
+        "envelope_ha": 57.53065009765625,
+        "envelope_over_treed": 0.001173973237569788,
+        "province": "AB",
+        "slug": "G9-AB-S12",
+        "treed_ha": 49005.078017578126
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 5468.939209228516,
+        "class50_treed_ha": 40818.25250893555,
+        "envelope_ha": 351.8132397460937,
+        "envelope_over_treed": 0.005882537012740597,
+        "province": "AB",
+        "slug": "G9-AB-S13",
+        "treed_ha": 59806.37928569336
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 19727.933670947266,
+        "envelope_ha": 101.10806313476563,
+        "envelope_over_treed": 0.005098988871508689,
+        "province": "AB",
+        "slug": "G9-AB-S21",
+        "treed_ha": 19829.04173408203
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 33736.93626450195,
+        "envelope_ha": 184.49356684570313,
+        "envelope_over_treed": 0.004994898250035398,
+        "province": "AB",
+        "slug": "G9-AB-S22",
+        "treed_ha": 36936.401426074226
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 37185.44501059571,
+        "envelope_ha": 162.09367309570314,
+        "envelope_over_treed": 0.0036366150631783395,
+        "province": "AB",
+        "slug": "G9-AB-S23",
+        "treed_ha": 44572.67824052734
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1860.8985775878905,
+        "class50_treed_ha": 28378.554758544924,
+        "envelope_ha": 146.7475609375,
+        "envelope_over_treed": 0.004705608793769976,
+        "province": "AB",
+        "slug": "G9-AB-S31",
+        "treed_ha": 31185.66956347656
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 36141.359207031244,
+        "envelope_ha": 169.41474819335937,
+        "envelope_over_treed": 0.00466566437142417,
+        "province": "AB",
+        "slug": "G9-AB-S32",
+        "treed_ha": 36310.95910605469
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 250.36393862304686,
+        "class50_treed_ha": 37244.506348046874,
+        "envelope_ha": 212.32007504882813,
+        "envelope_over_treed": 0.00562912532275161,
+        "province": "AB",
+        "slug": "G9-AB-S33",
+        "treed_ha": 37718.12899433594
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 110.68766577148438,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 1673.9765388183596,
+        "envelope_over_treed": 0.012309189021740413,
+        "province": "AB",
+        "slug": "H10-AB-S32",
+        "treed_ha": 135994.0558116211
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 32.25503393554688,
+        "envelope_over_treed": 0.044474075318195125,
+        "province": "SK",
+        "slug": "H10-SK-S11",
+        "treed_ha": 725.2547400878906
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 26420.30059111328,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 205.59610043945312,
+        "envelope_over_treed": 0.0029259376735359306,
+        "province": "SK",
+        "slug": "H10-SK-S32",
+        "treed_ha": 70266.73954780275
+      },
+      {
+        "class13_treed_ha": 5248.365066766358,
+        "class20_treed_ha": 117000.43402150269,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 5209.372426409912,
+        "envelope_over_treed": 0.042612871989429646,
+        "province": "ON",
+        "slug": "H20-ON-S22",
+        "treed_ha": 122248.79908826904
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 33263.008040399174,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 37.97943707275391,
+        "envelope_over_treed": 0.0011393346610497515,
+        "province": "ON",
+        "slug": "H20-ON-S32",
+        "treed_ha": 33334.75086043701
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 149.6246785522461,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "ON",
+        "slug": "H20-ON-S33",
+        "treed_ha": 149.90575148925782
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 109682.64656236573,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "ON",
+        "slug": "H21-ON-S13",
+        "treed_ha": 109693.93688428955
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 18289.518240612793,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 138.9179659790039,
+        "envelope_over_treed": 0.007535676293278629,
+        "province": "ON",
+        "slug": "H21-ON-S23",
+        "treed_ha": 18434.704540441897
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 19463.126170300293,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 238.03514707031246,
+        "envelope_over_treed": 0.012069275915547243,
+        "province": "ON",
+        "slug": "H22-ON-S11",
+        "treed_ha": 19722.404950878903
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 43.40846875,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 1.7776485473632813,
+        "envelope_over_treed": 0.038386813237853194,
+        "province": "ON",
+        "slug": "H22-ON-S31",
+        "treed_ha": 46.30883361816406
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1689.692129711914,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.09341181640625,
+        "envelope_over_treed": 5.348327623750894e-05,
+        "province": "QC",
+        "slug": "H23-QC-S31",
+        "treed_ha": 1746.5612239501952
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 163918.75458623047,
+        "class50_treed_ha": 563.3087288574219,
+        "envelope_ha": 2827.4422200195313,
+        "envelope_over_treed": 0.015124422162640185,
+        "province": "BC",
+        "slug": "H5-BC-S13",
+        "treed_ha": 186945.47068408204
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 21213.116367041017,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 26.093938671875,
+        "envelope_over_treed": 0.0012241431243309301,
+        "province": "AB",
+        "slug": "H6-AB-S12",
+        "treed_ha": 21316.084821484375
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 109286.65059262695,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "AB",
+        "slug": "H6-AB-S13",
+        "treed_ha": 109933.50663842773
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 47045.87224272461,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "AB",
+        "slug": "H6-AB-S22",
+        "treed_ha": 47069.90714643555
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 5169.891761914063,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "AB",
+        "slug": "H6-AB-S31",
+        "treed_ha": 5169.891761914063
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 85696.31129262695,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "AB",
+        "slug": "H6-AB-S32",
+        "treed_ha": 85810.0533684082
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1803.7356037109375,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "BC",
+        "slug": "H6-BC-S13",
+        "treed_ha": 1803.7356037109375
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 5883.319544091797,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 84.79445815429688,
+        "envelope_over_treed": 0.014140562132786388,
+        "province": "BC",
+        "slug": "H6-BC-S32",
+        "treed_ha": 5996.540827587891
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 265.8830206542969,
+        "class50_treed_ha": 72924.83245688476,
+        "envelope_ha": 3976.403541259766,
+        "envelope_over_treed": 0.04798714765319244,
+        "province": "AB",
+        "slug": "H8-AB-S12",
+        "treed_ha": 82863.92785830078
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 747.8518196289062,
+        "class50_treed_ha": 52184.63127099609,
+        "envelope_ha": 1380.3651745605468,
+        "envelope_over_treed": 0.024249782122269806,
+        "province": "AB",
+        "slug": "H8-AB-S13",
+        "treed_ha": 56922.78667084961
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 21495.944973876954,
+        "class50_treed_ha": 42061.75467119141,
+        "envelope_ha": 514.3625420898438,
+        "envelope_over_treed": 0.007888679566588595,
+        "province": "AB",
+        "slug": "H9-AB-S11",
+        "treed_ha": 65202.61569101563
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 33654.631674511715,
+        "envelope_ha": 1973.639287109375,
+        "envelope_over_treed": 0.04165282191155722,
+        "province": "AB",
+        "slug": "H9-AB-S12",
+        "treed_ha": 47383.08706430664
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 8.9385326171875,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "BC",
+        "slug": "I1-BC-S12",
+        "treed_ha": 14.228743750000001
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1756.3748744140626,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 38.115705078125,
+        "envelope_over_treed": 0.020162366588900898,
+        "province": "BC",
+        "slug": "I1-BC-S13",
+        "treed_ha": 1890.438054980469
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 54545.06196413574,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 2089.002225927734,
+        "envelope_over_treed": 0.036388667763189296,
+        "province": "AB",
+        "slug": "I10-AB-S33",
+        "treed_ha": 57408.04361188965
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 43672.1833864685,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 17.372590167236325,
+        "envelope_over_treed": 0.0003744688443218913,
+        "province": "MB",
+        "slug": "I17-MB-S32",
+        "treed_ha": 46392.618319677735
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 19384.301481692506,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "MB",
+        "slug": "I17-MB-S33",
+        "treed_ha": 19707.688810879517
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 8227.368446299744,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 30.689434858703613,
+        "envelope_over_treed": 0.00118724855391838,
+        "province": "MB",
+        "slug": "I18-MB-S31",
+        "treed_ha": 25849.20803433838
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 22011.470517379,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "MB",
+        "slug": "I18-MB-S32",
+        "treed_ha": 22385.782282816697
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 32426.70745151367,
+        "class50_treed_ha": 235.0464777832031,
+        "envelope_ha": 19.160715478515627,
+        "envelope_over_treed": 0.0005693979421377329,
+        "province": "BC",
+        "slug": "I2-BC-S21",
+        "treed_ha": 33650.83373251953
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 3584.7849389648436,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 17.372395263671876,
+        "envelope_over_treed": 0.004252853332574973,
+        "province": "BC",
+        "slug": "I2-BC-S31",
+        "treed_ha": 4084.879939453125
+      },
+      {
+        "class13_treed_ha": 82.35939365234375,
+        "class20_treed_ha": 1290.0864045410156,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 61.93063940429687,
+        "envelope_over_treed": 0.042078112932526515,
+        "province": "QC",
+        "slug": "I29-QC-S21",
+        "treed_ha": 1471.8017298828124
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 212056.64891059572,
+        "class50_treed_ha": 47.9717537109375,
+        "envelope_ha": 6275.646036572265,
+        "envelope_over_treed": 0.02842166378509447,
+        "province": "BC",
+        "slug": "I3-BC-S32",
+        "treed_ha": 220805.0198617676
+      },
+      {
+        "class13_treed_ha": 7903.268682812501,
+        "class20_treed_ha": 46889.03903857422,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 959.3178212402345,
+        "envelope_over_treed": 0.01710698152092349,
+        "province": "QC",
+        "slug": "I31-QC-S31",
+        "treed_ha": 56077.562255322264
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 49932.49625039063,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 30.63370068359375,
+        "envelope_over_treed": 0.0006124663002365096,
+        "province": "AB",
+        "slug": "I6-AB-S11",
+        "treed_ha": 50016.95713178711
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 24357.616009375,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 899.1902372070313,
+        "envelope_over_treed": 0.03559874829385974,
+        "province": "AB",
+        "slug": "I6-AB-S21",
+        "treed_ha": 25259.04084560547
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "BC",
+        "slug": "J1-BC-S11",
+        "treed_ha": 3.95067177734375
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 26312.452038134765,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 1.65611376953125,
+        "envelope_over_treed": 4.0001259546512306e-05,
+        "province": "BC",
+        "slug": "J1-BC-S21",
+        "treed_ha": 41401.540559130866
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 4959.036394482422,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.460368115234375,
+        "envelope_over_treed": 6.95049941868725e-05,
+        "province": "BC",
+        "slug": "J1-BC-S22",
+        "treed_ha": 6623.525699414063
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 2.30529892578125,
+        "envelope_over_treed": 3.556316988275927e-05,
+        "province": "BC",
+        "slug": "J1-BC-S31",
+        "treed_ha": 64822.650325634764
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.46132412109375004,
+        "envelope_over_treed": 3.1841534655321896e-05,
+        "province": "BC",
+        "slug": "J1-BC-S32",
+        "treed_ha": 14488.1245859375
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 41766.07884890748,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "MB",
+        "slug": "J17-MB-S12",
+        "treed_ha": 41999.96183167725
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 34.51870222167969,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "MB",
+        "slug": "J17-MB-S13",
+        "treed_ha": 37.82886048583984
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 6228.851166448975,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "MB",
+        "slug": "J17-MB-S22",
+        "treed_ha": 6341.626169311523
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 440.4039979125977,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "MB",
+        "slug": "J17-MB-S32",
+        "treed_ha": 486.81993806762694
+      },
+      {
+        "class13_treed_ha": 123.36352006835938,
+        "class20_treed_ha": 2242.385215234375,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 118.17653923339844,
+        "envelope_over_treed": 0.048818474911895955,
+        "province": "QC",
+        "slug": "J23-QC-S23",
+        "treed_ha": 2420.733942358398
+      },
+      {
+        "class13_treed_ha": 9.88105549316406,
+        "class20_treed_ha": 40073.15213503418,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 130.71982385253907,
+        "envelope_over_treed": 0.0028278814366693556,
+        "province": "QC",
+        "slug": "J24-QC-S11",
+        "treed_ha": 46225.35519257812
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 113598.99812075196,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "QC",
+        "slug": "J24-QC-S12",
+        "treed_ha": 114436.88902541503
+      },
+      {
+        "class13_treed_ha": 2615.0234313964843,
+        "class20_treed_ha": 95017.78100473633,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 2576.0629606933594,
+        "envelope_over_treed": 0.025090940331261195,
+        "province": "QC",
+        "slug": "J24-QC-S13",
+        "treed_ha": 102669.04813781739
+      },
+      {
+        "class13_treed_ha": 1748.15865390625,
+        "class20_treed_ha": 43368.34623972168,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 1762.2719778564453,
+        "envelope_over_treed": 0.037741449624639475,
+        "province": "QC",
+        "slug": "J24-QC-S21",
+        "treed_ha": 46693.277427954104
+      },
+      {
+        "class13_treed_ha": 159.9043028564453,
+        "class20_treed_ha": 60914.02745405273,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 158.01864592285156,
+        "envelope_over_treed": 0.002525345891598742,
+        "province": "QC",
+        "slug": "J24-QC-S22",
+        "treed_ha": 62573.070266748044
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 82211.70035495606,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "QC",
+        "slug": "J24-QC-S23",
+        "treed_ha": 88037.30727639161
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 103140.85938188477,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "QC",
+        "slug": "J25-QC-S21",
+        "treed_ha": 107685.33607277833
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 181495.1620260254,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 311.25706967773436,
+        "envelope_over_treed": 0.0016898397662955663,
+        "province": "BC",
+        "slug": "J3-BC-S12",
+        "treed_ha": 184193.2447595703
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 770.8601809082031,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "QC",
+        "slug": "J32-QC-S32",
+        "treed_ha": 770.8601809082031
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 163953.42007956543,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 19.583548193359373,
+        "envelope_over_treed": 8.124368401839287e-05,
+        "province": "AB",
+        "slug": "K10-AB-S11",
+        "treed_ha": 241047.0232852295
+      },
+      {
+        "class13_treed_ha": 2113.840740307617,
+        "class20_treed_ha": 205100.477144458,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 2760.4384953369145,
+        "envelope_over_treed": 0.012049322435692832,
+        "province": "AB",
+        "slug": "K10-AB-S12",
+        "treed_ha": 229094.91467834474
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 190586.59744860837,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "AB",
+        "slug": "K10-AB-S21",
+        "treed_ha": 192090.62542844238
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 80232.18238146973,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 316.0867045654297,
+        "envelope_over_treed": 0.0035944966055162734,
+        "province": "AB",
+        "slug": "K10-AB-S22",
+        "treed_ha": 87936.29240888671
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 217088.6106199707,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "AB",
+        "slug": "K10-AB-S31",
+        "treed_ha": 220863.35764799805
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 207600.53603408203,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 8.458164794921874,
+        "envelope_over_treed": 3.9107111246414306e-05,
+        "province": "AB",
+        "slug": "K10-AB-S32",
+        "treed_ha": 216282.0143279541
+      },
+      {
+        "class13_treed_ha": 4016.30525144043,
+        "class20_treed_ha": 193746.3547685303,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 4144.085582543945,
+        "envelope_over_treed": 0.020465215687352177,
+        "province": "AB",
+        "slug": "K10-AB-S33",
+        "treed_ha": 202494.10736018064
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 14133.665601953126,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 41.11600170898437,
+        "envelope_over_treed": 0.0027175488123797093,
+        "province": "BC",
+        "slug": "K2-BC-S31",
+        "treed_ha": 15129.811660302734
+      },
+      {
+        "class13_treed_ha": 1338.7154285156248,
+        "class20_treed_ha": 171401.31319140625,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 1318.7344495605469,
+        "envelope_over_treed": 0.007615093287786166,
+        "province": "NL",
+        "slug": "K31-NL-S23",
+        "treed_ha": 173173.7747291504
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 147660.25645493163,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 29.517128955078125,
+        "envelope_over_treed": 0.00013163997904568615,
+        "province": "AB",
+        "slug": "K9-AB-S13",
+        "treed_ha": 224226.17482211915
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 215967.96749423828,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "AB",
+        "slug": "K9-AB-S23",
+        "treed_ha": 216223.33249570313
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 17769.52004580078,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "BC",
+        "slug": "L1-BC-S11",
+        "treed_ha": 18031.53653774414
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 202383.01864885254,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "AB",
+        "slug": "L10-AB-S11",
+        "treed_ha": 203929.173220166
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 221992.17649509278,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 71.93296311035155,
+        "envelope_over_treed": 0.00032287300739025334,
+        "province": "AB",
+        "slug": "L10-AB-S12",
+        "treed_ha": 222790.26572019042
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 205239.0717803711,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "AB",
+        "slug": "L10-AB-S21",
+        "treed_ha": 206008.0333275635
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 6931.261157177734,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "AB",
+        "slug": "L10-AB-S31",
+        "treed_ha": 6931.261157177734
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 9852.857597631837,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "NT",
+        "slug": "L10-NT-S21",
+        "treed_ha": 9852.857597631837
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 154148.34702944336,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "NT",
+        "slug": "L10-NT-S31",
+        "treed_ha": 154150.72954099122
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 722.8657142578124,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 1.8664987304687497,
+        "envelope_over_treed": 0.0023734130378165485,
+        "province": "BC",
+        "slug": "L2-BC-S11",
+        "treed_ha": 786.4196836914062
+      },
+      {
+        "class13_treed_ha": 10.790637499999999,
+        "class20_treed_ha": 17063.937215625,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 10.696034374999998,
+        "envelope_over_treed": 0.0006026442654520591,
+        "province": "QC",
+        "slug": "L27-QC-S33",
+        "treed_ha": 17748.50436347656
+      },
+      {
+        "class13_treed_ha": 923.6427325683593,
+        "class20_treed_ha": 7669.3024417480465,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 199.97821625976565,
+        "envelope_over_treed": 0.022319876091909503,
+        "province": "QC",
+        "slug": "L28-QC-S21",
+        "treed_ha": 8959.647241601562
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 72008.71622080078,
+        "class50_treed_ha": 12.029417968749998,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "BC",
+        "slug": "L5-BC-S33",
+        "treed_ha": 72859.17153666992
+      },
+      {
+        "class13_treed_ha": 1944.193657104492,
+        "class20_treed_ha": 230776.02741330568,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 1927.9208270751953,
+        "envelope_over_treed": 0.008283422743095492,
+        "province": "AB",
+        "slug": "L9-AB-S22",
+        "treed_ha": 232744.46890715332
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 196234.86919265136,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "AB",
+        "slug": "L9-AB-S23",
+        "treed_ha": 196415.0309665039
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 59403.50393256836,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "AB",
+        "slug": "L9-AB-S33",
+        "treed_ha": 59550.1744590332
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 126672.47911730956,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "NT",
+        "slug": "L9-NT-S33",
+        "treed_ha": 126914.74370561523
+      },
+      {
+        "class13_treed_ha": 5.792375976562501,
+        "class20_treed_ha": 11334.880209667968,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 5.792375976562501,
+        "envelope_over_treed": 0.0004949451421201696,
+        "province": "QC",
+        "slug": "M27-QC-S23",
+        "treed_ha": 11703.066630273437
+      },
+      {
+        "class13_treed_ha": 3.703248339843749,
+        "class20_treed_ha": 659.1218723144532,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 10.920256787109377,
+        "envelope_over_treed": 0.010150919251472712,
+        "province": "NL",
+        "slug": "M28-NL-S31",
+        "treed_ha": 1075.7899375000002
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 129817.73168085938,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 4857.055681835937,
+        "envelope_over_treed": 0.035696357932825835,
+        "province": "BC",
+        "slug": "M4-BC-S21",
+        "treed_ha": 136065.86114404298
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 135468.2935019043,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 8853.444279199219,
+        "envelope_over_treed": 0.04676789548714625,
+        "province": "BC",
+        "slug": "M5-BC-S21",
+        "treed_ha": 189306.0225819336
+      },
+      {
+        "class13_treed_ha": 20.099015649414063,
+        "class20_treed_ha": 90152.36779956054,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 17.227728759765625,
+        "envelope_over_treed": 0.00018930663837328425,
+        "province": "NT",
+        "slug": "N12-NT-S11",
+        "treed_ha": 91004.3562539795
+      },
+      {
+        "class13_treed_ha": 199.60870202636718,
+        "class20_treed_ha": 26555.112578076172,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 197.6949021484375,
+        "envelope_over_treed": 0.007288190629951471,
+        "province": "NT",
+        "slug": "N12-NT-S12",
+        "treed_ha": 27125.374758447266
+      },
+      {
+        "class13_treed_ha": 654.1315039794922,
+        "class20_treed_ha": 699.7384005371093,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 27.190657128906246,
+        "envelope_over_treed": 0.017850651901841846,
+        "province": "NT",
+        "slug": "N12-NT-S23",
+        "treed_ha": 1523.2304835937498
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 5197.930414221191,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "NT",
+        "slug": "N13-NT-S23",
+        "treed_ha": 5285.352996008301
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 4997.434743701172,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "NT",
+        "slug": "N13-NT-S33",
+        "treed_ha": 5089.650318164063
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 444.4879459106445,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "NT",
+        "slug": "N14-NT-S21",
+        "treed_ha": 444.4879459106445
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 235.75076463623049,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "NT",
+        "slug": "N14-NT-S22",
+        "treed_ha": 235.75076463623049
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 2258.5144297363277,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "NT",
+        "slug": "N14-NT-S31",
+        "treed_ha": 2275.08111373291
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 2535.6529103149414,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "NT",
+        "slug": "N14-NT-S32",
+        "treed_ha": 2550.112861645508
+      },
+      {
+        "class13_treed_ha": 5873.454436962891,
+        "class20_treed_ha": 141535.01931689453,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 5792.910250634766,
+        "envelope_over_treed": 0.03929835309405458,
+        "province": "NT",
+        "slug": "N6-NT-S32",
+        "treed_ha": 147408.47375385743
+      },
+      {
+        "class13_treed_ha": 442.2701063964844,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 661.6094636230468,
+        "envelope_over_treed": 0.005461211371272766,
+        "province": "NT",
+        "slug": "O10-NT-S11",
+        "treed_ha": 121147.01641164551
+      },
+      {
+        "class13_treed_ha": 12.446855908203126,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 169.87212499999998,
+        "envelope_over_treed": 0.0013172520465742682,
+        "province": "NT",
+        "slug": "O10-NT-S21",
+        "treed_ha": 128959.46940585937
+      },
+      {
+        "class13_treed_ha": 54.104103564453126,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 3123.524796118164,
+        "envelope_over_treed": 0.022706836954209185,
+        "province": "NT",
+        "slug": "O10-NT-S31",
+        "treed_ha": 137558.78030996094
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 37.44265129394532,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "NT",
+        "slug": "O14-NT-S11",
+        "treed_ha": 37.44265129394532
+      },
+      {
+        "class13_treed_ha": 934.1778219238281,
+        "class20_treed_ha": 185955.25378227537,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 920.9072885742188,
+        "envelope_over_treed": 0.004927551444024654,
+        "province": "NT",
+        "slug": "O6-NT-S11",
+        "treed_ha": 186889.43160419923
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 208775.1557525879,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "NT",
+        "slug": "O6-NT-S12",
+        "treed_ha": 209044.9918424805
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 167437.86214418945,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "NT",
+        "slug": "O6-NT-S22",
+        "treed_ha": 168479.63815126952
+      },
+      {
+        "class13_treed_ha": 125.88024760742186,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 222.010683984375,
+        "envelope_over_treed": 0.004054043012242012,
+        "province": "NT",
+        "slug": "O9-NT-S22",
+        "treed_ha": 54762.78453730469
+      },
+      {
+        "class13_treed_ha": 3099.3144787597657,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 3415.581973388672,
+        "envelope_over_treed": 0.030497716028879223,
+        "province": "NT",
+        "slug": "O9-NT-S23",
+        "treed_ha": 111994.68085263672
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 7501.37120078125,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 7.601593359375,
+        "envelope_over_treed": 0.0010039680377760892,
+        "province": "BC",
+        "slug": "P2-BC-S11",
+        "treed_ha": 7571.549166259765
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 32208.77527758789,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 91.69424145507813,
+        "envelope_over_treed": 0.002710750793432861,
+        "province": "BC",
+        "slug": "P2-BC-S21",
+        "treed_ha": 33826.14207001953
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 58147.97021196289,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 277.3412938476563,
+        "envelope_over_treed": 0.0047127651806042215,
+        "province": "BC",
+        "slug": "P2-BC-S22",
+        "treed_ha": 58848.952413134764
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 674.3176287597655,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "BC",
+        "slug": "P2-BC-S31",
+        "treed_ha": 688.6019670410155
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1655.7704472167968,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "BC",
+        "slug": "P2-BC-S32",
+        "treed_ha": 1675.2017520996094
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1573.2848855957031,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "YT",
+        "slug": "P2-YT-S13",
+        "treed_ha": 1586.9080932128907
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.95274013671875,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "YT",
+        "slug": "P2-YT-S31",
+        "treed_ha": 1.14325576171875
+      },
+      {
+        "class13_treed_ha": 2606.4368880371094,
+        "class20_treed_ha": 85375.5419597168,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 2550.571331005859,
+        "envelope_over_treed": 0.028914915714188177,
+        "province": "NT",
+        "slug": "P6-NT-S11",
+        "treed_ha": 88209.5371197754
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.190671923828125,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "YT",
+        "slug": "Q1-YT-S23",
+        "treed_ha": 0.190671923828125
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 7.920122167968749,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "YT",
+        "slug": "Q1-YT-S33",
+        "treed_ha": 7.920122167968749
+      },
+      {
+        "class13_treed_ha": 5884.163301367187,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 92.1841276611328,
+        "envelope_over_treed": 0.010645235857678396,
+        "province": "NT",
+        "slug": "Q10-NT-S32",
+        "treed_ha": 8659.660424023437
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 33432.05733481445,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.095441552734375,
+        "envelope_over_treed": 2.848217318144612e-06,
+        "province": "YT",
+        "slug": "Q2-YT-S12",
+        "treed_ha": 33509.224217675786
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.190785107421875,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "YT",
+        "slug": "Q2-YT-S21",
+        "treed_ha": 0.190785107421875
+      },
+      {
+        "class13_treed_ha": 278.9199681640625,
+        "class20_treed_ha": 8165.959165917969,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 306.31631577148437,
+        "envelope_over_treed": 0.03496003349718687,
+        "province": "YT",
+        "slug": "Q2-YT-S22",
+        "treed_ha": 8761.899950585937
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 20.5291763671875,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "YT",
+        "slug": "Q2-YT-S31",
+        "treed_ha": 20.5291763671875
+      },
+      {
+        "class13_treed_ha": 998.4375616455079,
+        "class20_treed_ha": 40558.31823596191,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 1050.336208569336,
+        "envelope_over_treed": 0.023338520806934993,
+        "province": "NT",
+        "slug": "Q8-NT-S13",
+        "treed_ha": 45004.40354631347
+      },
+      {
+        "class13_treed_ha": 460.4953909423828,
+        "class20_treed_ha": 154684.24697905275,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 441.06513154296874,
+        "envelope_over_treed": 0.0028374522852393363,
+        "province": "NT",
+        "slug": "Q9-NT-S11",
+        "treed_ha": 155444.0699628418
+      },
+      {
+        "class13_treed_ha": 93.4765158203125,
+        "class20_treed_ha": 27311.58354667969,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 68.88731262207031,
+        "envelope_over_treed": 0.0025108661533388512,
+        "province": "NT",
+        "slug": "Q9-NT-S21",
+        "treed_ha": 27435.676939794925
+      },
+      {
+        "class13_treed_ha": 12271.566868286134,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 12.719313647460938,
+        "envelope_over_treed": 0.001033450258507413,
+        "province": "NT",
+        "slug": "Q9-NT-S23",
+        "treed_ha": 12307.62055817871
+      },
+      {
+        "class13_treed_ha": 96.81243212890625,
+        "class20_treed_ha": 64692.648221777345,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 75.67065622558594,
+        "envelope_over_treed": 0.0011673179753813139,
+        "province": "NT",
+        "slug": "Q9-NT-S31",
+        "treed_ha": 64824.37332541504
+      },
+      {
+        "class13_treed_ha": 750.2486338134765,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.76495009765625,
+        "envelope_over_treed": 0.00025217866669541956,
+        "province": "NT",
+        "slug": "Q9-NT-S32",
+        "treed_ha": 3033.365620019531
+      },
+      {
+        "class13_treed_ha": 72869.73261047363,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 104.73781301269531,
+        "envelope_over_treed": 0.0013892546620874369,
+        "province": "NT",
+        "slug": "Q9-NT-S33",
+        "treed_ha": 75391.3705463623
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 391.672690234375,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "YT",
+        "slug": "R2-YT-S11",
+        "treed_ha": 391.8638164550781
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 1222.9190830566406,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "YT",
+        "slug": "R2-YT-S21",
+        "treed_ha": 1248.2455632324218
+      },
+      {
+        "class13_treed_ha": 23062.102578808594,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 27.1935091796875,
+        "envelope_over_treed": 0.0011791426686600201,
+        "province": "YT",
+        "slug": "R5-YT-S23",
+        "treed_ha": 23062.102578808594
+      },
+      {
+        "class13_treed_ha": 54058.807654687495,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 90.38328193359375,
+        "envelope_over_treed": 0.0016699826187687376,
+        "province": "YT",
+        "slug": "R5-YT-S32",
+        "treed_ha": 54122.289009350585
+      },
+      {
+        "class13_treed_ha": 10188.394613964843,
+        "class20_treed_ha": 179380.67547824708,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 5495.52383791504,
+        "envelope_over_treed": 0.028974271924151775,
+        "province": "NT",
+        "slug": "R6-NT-S23",
+        "treed_ha": 189669.09167902832
+      },
+      {
+        "class13_treed_ha": 115.7748115234375,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "YT",
+        "slug": "R6-YT-S11",
+        "treed_ha": 115.7748115234375
+      },
+      {
+        "class13_treed_ha": 8.808357202148436,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.1914875244140625,
+        "envelope_over_treed": 0.02173930053238043,
+        "province": "YT",
+        "slug": "R6-YT-S21",
+        "treed_ha": 8.808357202148436
+      },
+      {
+        "class13_treed_ha": 44906.89326779785,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 1103.9475463867188,
+        "envelope_over_treed": 0.024539156515012723,
+        "province": "YT",
+        "slug": "R6-YT-S31",
+        "treed_ha": 44987.183879418946
+      },
+      {
+        "class13_treed_ha": 54662.38077949219,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 383.2582290771484,
+        "envelope_over_treed": 0.007011370957719725,
+        "province": "YT",
+        "slug": "S5-YT-S11",
+        "treed_ha": 54662.38077949219
+      },
+      {
+        "class13_treed_ha": 127071.73043566894,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 32.167020825195316,
+        "envelope_over_treed": 0.00025300894835288807,
+        "province": "YT",
+        "slug": "S5-YT-S12",
+        "treed_ha": 127137.87806560058
+      },
+      {
+        "class13_treed_ha": 147800.44403955078,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "YT",
+        "slug": "S5-YT-S13",
+        "treed_ha": 147962.10247402344
+      },
+      {
+        "class13_treed_ha": 176664.75834360352,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 159.48811730957033,
+        "envelope_over_treed": 0.000889896352891859,
+        "province": "YT",
+        "slug": "S6-YT-S11",
+        "treed_ha": 179221.00342504884
+      },
+      {
+        "class13_treed_ha": 96.48988125,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "NT",
+        "slug": "T5-NT-S13",
+        "treed_ha": 115.3102927001953
+      },
+      {
+        "class13_treed_ha": 470.08596081542964,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 11.462464501953125,
+        "envelope_over_treed": 0.008921134028008955,
+        "province": "NT",
+        "slug": "T5-NT-S23",
+        "treed_ha": 1284.866303540039
+      },
+      {
+        "class13_treed_ha": 6304.909492749023,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 60.008111865234376,
+        "envelope_over_treed": 0.0030402019381816445,
+        "province": "NT",
+        "slug": "T6-NT-S31",
+        "treed_ha": 19738.199331958007
+      },
+      {
+        "class13_treed_ha": 295.9560109375,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 440.26029143066404,
+        "envelope_over_treed": 0.01392335033380997,
+        "province": "NT",
+        "slug": "T8-NT-S31",
+        "treed_ha": 31620.283974438476
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 4128.698555175781,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 80.55047416992187,
+        "envelope_over_treed": 0.006976399045319082,
+        "province": "NT",
+        "slug": "T8-NT-S32",
+        "treed_ha": 11546.139153833008
+      },
+      {
+        "class13_treed_ha": 66.91037104492187,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 111.55261743164061,
+        "envelope_over_treed": 0.0046882086377001055,
+        "province": "NT",
+        "slug": "T8-NT-S33",
+        "treed_ha": 23794.29459145508
+      },
+      {
+        "class13_treed_ha": 510.0365235351562,
+        "class20_treed_ha": 20026.437663745117,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 6.2821258789062515,
+        "envelope_over_treed": 0.0003058200308376725,
+        "province": "YT",
+        "slug": "U5-YT-S33",
+        "treed_ha": 20541.90453679199
+      },
+      {
+        "class13_treed_ha": 5.433806982421876,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "NT",
+        "slug": "U6-NT-S11",
+        "treed_ha": 14.68013857421875
+      },
+      {
+        "class13_treed_ha": 1595.6453137451172,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "YT",
+        "slug": "U6-YT-S12",
+        "treed_ha": 1595.6453137451172
+      },
+      {
+        "class13_treed_ha": 6689.5597624267575,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.190189208984375,
+        "envelope_over_treed": 2.778599754053354e-05,
+        "province": "YT",
+        "slug": "U6-YT-S22",
+        "treed_ha": 6844.786072802734
+      },
+      {
+        "class13_treed_ha": 1.04612197265625,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "YT",
+        "slug": "U6-YT-S23",
+        "treed_ha": 1.3314245605468749
+      },
+      {
+        "class13_treed_ha": 1556.7887016601562,
+        "class20_treed_ha": 1207.4285078125,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 10.556250415039061,
+        "envelope_over_treed": 0.003803974728745007,
+        "province": "YT",
+        "slug": "U6-YT-S31",
+        "treed_ha": 2775.057976928711
+      },
+      {
+        "class13_treed_ha": 1048.0137881835938,
+        "class20_treed_ha": 265.9208142578125,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 9.028513061523439,
+        "envelope_over_treed": 0.0065496658538114335,
+        "province": "YT",
+        "slug": "U6-YT-S32",
+        "treed_ha": 1378.469262866211
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 11206.849354077147,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 282.45010419921874,
+        "envelope_over_treed": 0.024520158338467296,
+        "province": "YT",
+        "slug": "V5-YT-S12",
+        "treed_ha": 11519.097890820312
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 31832.346982446288,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 412.9140437988281,
+        "envelope_over_treed": 0.012794509856968084,
+        "province": "YT",
+        "slug": "V5-YT-S13",
+        "treed_ha": 32272.752017456056
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 8197.868920776367,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "YT",
+        "slug": "V6-YT-S11",
+        "treed_ha": 8197.868920776367
+      },
+      {
+        "class13_treed_ha": 5.034334375,
+        "class20_treed_ha": 44.53735764160157,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.094980810546875,
+        "envelope_over_treed": 0.001890674735597812,
+        "province": "YT",
+        "slug": "V6-YT-S12",
+        "treed_ha": 50.23646254882813
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 3.9847186279296873,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "YT",
+        "slug": "V6-YT-S22",
+        "treed_ha": 4.933469360351562
+      },
+      {
+        "class13_treed_ha": 0.0,
+        "class20_treed_ha": 0.0,
+        "class50_treed_ha": 0.0,
+        "envelope_ha": 0.0,
+        "envelope_over_treed": 0.0,
+        "province": "YT",
+        "slug": "V6-YT-S31",
+        "treed_ha": 0.094856591796875
+      }
+    ],
+    "tiles_below_threshold": 335,
+    "tiles_total": 3345,
+    "treed_ha": 17654001.32165632,
+    "worst_by_treed_ha": [
+      {
+        "envelope_ha": 19.583548193359373,
+        "slug": "K10-AB-S11",
+        "treed_ha": 241047.0232852295
+      },
+      {
+        "envelope_ha": 29.517128955078125,
+        "slug": "K9-AB-S13",
+        "treed_ha": 224226.17482211915
+      },
+      {
+        "envelope_ha": 71.93296311035155,
+        "slug": "L10-AB-S12",
+        "treed_ha": 222790.26572019042
+      },
+      {
+        "envelope_ha": 0.0,
+        "slug": "K10-AB-S31",
+        "treed_ha": 220863.35764799805
+      },
+      {
+        "envelope_ha": 8.458164794921874,
+        "slug": "K10-AB-S32",
+        "treed_ha": 216282.0143279541
+      },
+      {
+        "envelope_ha": 0.0,
+        "slug": "K9-AB-S23",
+        "treed_ha": 216223.33249570313
+      },
+      {
+        "envelope_ha": 0.0,
+        "slug": "O6-NT-S12",
+        "treed_ha": 209044.9918424805
+      },
+      {
+        "envelope_ha": 0.0,
+        "slug": "L10-AB-S21",
+        "treed_ha": 206008.0333275635
+      },
+      {
+        "envelope_ha": 0.0,
+        "slug": "L10-AB-S11",
+        "treed_ha": 203929.173220166
+      },
+      {
+        "envelope_ha": 0.0,
+        "slug": "L9-AB-S23",
+        "treed_ha": 196415.0309665039
+      }
+    ]
+  },
+  "contains_xy": {
+    "disagree_total": 85,
+    "max_disagree_in_one_tile": 12,
+    "max_disagree_sample": 120000,
+    "max_disagree_slug": "H2-BC-S12",
+    "sample_total": 278104958
+  },
+  "derived_from": "/tmp/opencode/national_envelope/results",
+  "subcell_equal_area": {
+    "full_subcell_tiles": 2111,
+    "largest": {
+      "committed_subcell_geometry_area_ha": 250000.0,
+      "equal_area_over_conformal": 1.0640069801292835,
+      "lat": 64.266362383,
+      "province": "NT",
+      "slug": "O12-NT-S13",
+      "subcell_area_ha_equal_area": 266001.7450323209
+    },
+    "named": [
+      {
+        "committed_subcell_geometry_area_ha": 250000.0,
+        "equal_area_over_conformal": 1.0580532131519766,
+        "lat": 68.436968105,
+        "province": "YT",
+        "slug": "U6-YT-S21",
+        "subcell_area_ha_equal_area": 264513.3032879942
+      },
+      {
+        "committed_subcell_geometry_area_ha": 250000.0,
+        "equal_area_over_conformal": 0.96174462350159,
+        "lat": 44.540302331,
+        "province": "NS",
+        "slug": "D32-NS-S12",
+        "subcell_area_ha_equal_area": 240436.1558753975
+      }
+    ],
+    "nominal_subcell_ha": 250000.0,
+    "smallest": {
+      "committed_subcell_geometry_area_ha": 250000.0,
+      "equal_area_over_conformal": 0.9590657357223007,
+      "lat": 44.255483481,
+      "province": "ON",
+      "slug": "A25-ON-S11",
+      "subcell_area_ha_equal_area": 239766.43393057518
+    }
+  },
+  "tiles": 3345
+}
