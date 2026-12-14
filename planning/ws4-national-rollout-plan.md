@@ -1953,3 +1953,88 @@ THLB (`derivation_envelope_tsa13_share.json:16-17`), which is **exactly the inpu
 for the other twelve jurisdictions** (`derivation_envelope_tsa13_share.json:74`;
 `harvestable_share.py:19-21`). This run is the jurisdiction-supplied-share case, and it is the only
 case for which a share is currently available.
+
+### 13.13 The uniform share is bounded — value cancels, uniformity does not
+
+Recorded 2026-12-14. Evidence: `notes/reports/ws4-uniform-share-bound/` — `REPORT.md`, `bound.py`,
+`bound.json`, `partitions.py`, `partitions.json`. Citations below are `<file>:<line>` relative to that
+directory unless the path is absolute. Both scripts re-run to byte-identical JSON.
+
+**The bound.** §13.12 states that the harvestable share cancels in the allocation. That is true of the
+share's **value** and incomplete as stated: **the share's uniformity does not cancel.** The
+cancellation holds only because the *same* share appears in numerator and denominator
+(`tile_harvestable_ha = tile_envelope_ha × share`, `TSA_harvestable_ha = TSA_envelope_ha × share`).
+Replace the uniform share with each tile's own true local share and the cancellation breaks, because
+the allocation becomes `AAC × tile_THLB / TSA_THLB` instead of
+`AAC × tile_envelope / TSA_envelope` (`bound.py:183-190`). A correction section is appended to
+`notes/reports/ws4-tile-e6-bc-s22-envelope/REPORT.md` §12; no number in that report is changed.
+
+**The cancellation proof.** Re-deriving the §13.12 target with the share deliberately corrupted to
+×0.5, ×0.75, ×1.25 and ×2.0 gives **129,183.61330983613 m³/yr in every case** — the target does not
+move across a 4× range, because the denominator (published THLB 168,501.0 ha) **is** TSA envelope ×
+share by construction (`bound.json:77-100`, `:70`).
+
+**The per-tile share varies 8.06× across the TSA.** True share = FAIB THLB ÷ envelope, measured per
+tile in EPSG:3005 and clipped to TSA 13, over the 14 Kootenay Lake tiles (`bound.json:107-332`).
+Totals: treed 892,109.21 ha, envelope 442,884.52 ha, THLB 168,414.74 ha
+(`bound.json:35,26,34`); the area-weighted share is **0.380268** (`bound.json:25`).
+
+| population | count | min | max | max/min | mean | std | CV |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| tiles with THLB > 0 | 12 | 0.099575 | 0.802922 | **8.0635** | 0.42079 | 0.25337 | 0.60214 |
+| all tiles with envelope | 13 | 0.0000 | 0.8029 | — | 0.38842 | 0.26920 | 0.69306 |
+
+`bound.json:364-377` and `bound.json:350-362`. Extrema are `F6|BC|S32` at 0.099575 and `E6|BC|S13` at
+0.802922 (`bound.json:314,122`).
+
+**Per-tile uncertainty is −53 % / +282 %.** Against the uniform 0.3804626084798882 the per-tile error
+runs from **−15,300.9 ha to +9,219.5 ha**, i.e. **−52.6 % to +282.1 %** of true contributing area
+(`bound.json:158,238,111,303`). The uniform share also **invents +1,143.1 ha** in `F6|BC|S33`, whose
+true harvestable area is zero (`bound.json:318,327`). Net error is **+86.26 ha = +0.0512 %**
+(`bound.json:29`); **gross misallocation is 50,063.65 ha = 29.73 % of the true THLB**
+(`bound.json:31,27`). **8 of 14 tiles are off by more than 25 %**, carrying **36.8 %** of the envelope
+and **36.0 %** of the THLB (`bound.json:334-348`).
+
+**Aggregate misallocation is 29.7 % of the AAC.** The sum of absolute per-tile allocation errors is
+**163,411.5 m³/yr — 29.7 % of the 550,000 m³/yr AAC** (`bound.json:30,68`). The total is unchanged —
+550,000.0 m³/yr uniform against 549,718.4 m³/yr true, the 0.05 % shortfall being the 86.26 ha
+rasterised-THLB coverage gap (`bound.json:33,32,29`). What changes is **which tile** receives the
+volume. The 8.1 % target gap §13.12 reports for `E6|BC|S22` is exactly this: the tile's share ratio
+0.414279 / 0.380463 = **1.0889**, whose reciprocal 0.918373 is −8.1627 %
+(`bound.json:154,384,144,143`).
+
+**No finer share can be computed nationally** (`partitions.json`, `partitions.py`):
+
+| granularity | national? | splits these 14 tiles? | verdict |
+|---|---|---|---|
+| per RSYC tile | yes — 385 published-model tiles (`data/raw/national/rsyc/CONTENTS.md:21`), 454 built in BC (`partitions.json:3`) | it **is** the 14-tile unit | the natural unit, and the only one at which the share was measured |
+| per ecoprovince | yes — 36 features (`partitions.json:234`) | **no — all 14 are 100 % Columbia Montane Cordillera** (`partitions.json:238-337`) | would change nothing |
+| per ecoregion | yes — 138 features (`partitions.json:339`) | barely — 6 of 14 are a single ecoregion at 100 %, 2 more exceed 99 %, and only **4 distinct ecoregions** occur across all 14 (`partitions.json:343-487`) | cannot represent an 8.06× spread |
+| per ecodistrict | yes — 672 features (`partitions.json:9`), already in the national pipeline | yes — **1 to 5 per tile** (`partitions.json:13-231`) | the finest national partition, but a **curve-composition frame**, and **no ecodistrict THLB exists** |
+| per landscape unit | **no — BC only** | n/a | not a national partition; no landscape-unit raster exists anywhere in this repository |
+
+Caveats: `RSYC_ecostrat.gpkg` layers "contain the **forested** ecozones used by RSYC"
+(`data/raw/national/rsyc/CONTENTS.md:29-31`), so they are a partial partition; `RSYC_tiles.gpkg` holds
+"the tiles with published models, not the full 649-tile source grid"
+(`data/raw/national/rsyc/CONTENTS.md:28-29`). The only source of a share at any granularity is BC's
+FAIB THLB, which is **Access Only, not OGL** — "A licence/redistribution review is required before
+publishing raw or derived extracts"
+(`/srv/shared-data/gep/ws4/spatial-thlb/SOURCE_METADATA.md:41-43`). The other twelve jurisdictions
+publish no THLB at all (§13.12; `harvestable_share.py:19-21`).
+
+**Decision — keep the uniform share, with the bound attached.** The uniform share is **fit at TSA
+aggregate and unfit as a per-tile statement**. It is kept because it is the only share that exists for
+thirteen of fourteen jurisdictions, and at the TSA aggregate it is correct to +0.0512 %
+(`bound.json:29`). The bound travels with it: **−53 % / +282 %** per-tile uncertainty and **29.7 %**
+aggregate misallocation. Two rules follow, and both are prohibitions:
+
+1. **Any per-tile harvestable-area or per-tile allocated-volume figure from an envelope run is a TSA
+   average applied locally, and must not be labelled a local harvestable area.** The envelope is never
+   a THLB and never harvestable area (§13.7; `bound.py:14-15`).
+2. **A per-hectare or per-block readout from an envelope run is not comparable to a THLB run.** At the
+   same contributing area the envelope footprint is **2.2717×** larger (`bound.json:75`), which
+   inflates standing volume per contributing hectare by **11.0 %** — **314.75** against **283.65** —
+   and schedules **2.9191×** the blocks
+   (`notes/reports/ws4-tile-e6-bc-s22-envelope/REPORT.md:247-253,266`).
+
+Nothing under `data/derived/ws4/tiled-30m/` or `/srv/shared-data/gep/ws4/` was modified.
