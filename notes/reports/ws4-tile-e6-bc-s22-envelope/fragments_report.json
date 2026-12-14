@@ -1,0 +1,122 @@
+{
+  "land_base": {
+    "definition": "national forest envelope: SCANFI treed pixels (landcover 5/6/7) inside the tile's committed subcell polygon, minus CPCAD protected and conserved areas, minus Map of Forest Management classes 20/31/32/33/40/50",
+    "is_thlb": false,
+    "is_harvestable_area": false,
+    "harvestable_area_note": "the envelope is NOT a THLB and NOT harvestable area; the harvestable figure used downstream is envelope x a jurisdiction-supplied share",
+    "equal_area_crs": "EPSG:6931",
+    "sources": {
+      "treed_landcover": "workflows/ws4_instances/build_scanfi_estate_pilot.py:76 FOREST_LANDCOVER",
+      "landcover_nodata": "SCANFI_att_nfiLandcover_2025_v2_20260119.tif nodata=255",
+      "age_nodata": "SCANFI_age_median_2025_v2_20260119.tif nodata=-32768",
+      "forest_definition": "workflows/ws4_instances/build_scanfi_estate_pilot.py:1039-1043",
+      "subcell_polygon": "workflows/ws4_instances/build_scanfi_estate_pilot.py:423-436,463-474",
+      "inside_mask": "workflows/ws4_instances/build_scanfi_estate_pilot.py:527-555 (transform_geom EPSG:3978 -> raster CRS, rasterize all_touched=False)",
+      "mf_classes": "data/raw/nrcan/forest_management_canada/forest_management_canada_2020_legend.xlsx",
+      "cpcad": "data/raw/cpcad/cpcad_rest_current.gpkg layer cpcad (EPSG:4326)",
+      "mf_raster": "data/interim/nrcan/forest_management_canada/2020_raster/Canada_MFv2020.tif",
+      "tile_windows": "data/derived/ws4/tiled-30m/<slug>/inventory_summary.json geometry.*"
+    }
+  },
+  "harvestable_share": {
+    "is_jurisdiction_supplied_input": true,
+    "is_derived_from_the_envelope": false,
+    "tsa_code": "13",
+    "tsa_name": "Kootenay Lake",
+    "published_thlb_ha": 168501.0,
+    "published_thlb_citation": "/srv/shared-data/gep/ws4/fresh-tsa-portal/data/tsr_reference/tsa-13/13ts_ra_2024.txt:438",
+    "tsa_envelope_ha": 442884.5206976685,
+    "tsa_envelope_citation": "/tmp/opencode/tsa13_bias/measurement.json:939",
+    "share": 0.3804626084798882,
+    "formula": "published THLB / TSA envelope",
+    "uniformity_caveat": "ONE share is applied uniformly across the whole TSA, so the spatial pattern of harvestability inside the TSA is not represented. This is a known weakness of applying a jurisdiction share to a national envelope."
+  },
+  "tile": {
+    "node_id": "E6|BC|S22",
+    "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/E6-BC-S22/dataset",
+    "fragments": 1713225,
+    "blocks": 729635,
+    "physical_aflb_ha": 154392.61682153319,
+    "physical_aflb_native_ha": 154190.25,
+    "analysis_unit_id": 6,
+    "analysis_unit_note": "build-local identifier, not a published unit and not a TSA"
+  },
+  "split": {
+    "physical_aflb_ha": 154392.61682153319,
+    "managed_rows": 1147461,
+    "unmanaged_rows": 565764,
+    "managed_footprint_ha": 103389.93017436523,
+    "managed_contributing_ha": 39336.0025246925,
+    "unmanaged_ha": 51002.68664716797,
+    "managed_footprint_share_of_aflb": 0.6696559220437114,
+    "managed_contributing_share_of_aflb": 0.2547790388847551,
+    "unmanaged_share_of_aflb": 0.3303440779562887,
+    "fragments_table_area_ha_total": 90338.68917186046,
+    "area_closing_note": "the fragments table's AREA_HA total is below the physical AFLB because managed fragments carry pixel_area_ha x share",
+    "retention_managed_values": [
+      0.0
+    ],
+    "retention_unmanaged_values": [
+      1.0
+    ]
+  },
+  "fragments_table": {
+    "path": "/tmp/opencode/tsa13-tile-envelope/fragments_proxy.parquet",
+    "rows": 1713225,
+    "columns": [
+      "BLOCK",
+      "AREA_HA",
+      "F_AGE",
+      "AU",
+      "IFM",
+      "ORIGIN",
+      "SILV_STATE",
+      "RETENTION",
+      "CURVE",
+      "PIXEL_AREA_HA",
+      "HARVESTABLE_SHARE",
+      "LANDBASE_SOURCE"
+    ]
+  },
+  "recipe": {
+    "path": "/tmp/opencode/tsa13-tile-envelope/forestmodel.xml",
+    "description": "national forest envelope + TSA 13 jurisdiction-supplied harvestable share build",
+    "defines": [
+      "AU",
+      "CURVE",
+      "IFM",
+      "ORIGIN",
+      "RETENTION",
+      "SILV_STATE",
+      "treatment"
+    ],
+    "define_columns": {
+      "AU": "AU",
+      "IFM": "IFM",
+      "ORIGIN": "ORIGIN",
+      "SILV_STATE": "SILV_STATE",
+      "CURVE": "CURVE",
+      "RETENTION": "Number(column('RETENTION'))",
+      "treatment": null
+    },
+    "input_columns": {
+      "block": "BLOCK",
+      "area": "AREA_HA",
+      "age": "F_AGE"
+    },
+    "has_output_element": true,
+    "transition_assigns": [
+      "ORIGIN",
+      "SILV_STATE"
+    ],
+    "curves": [
+      "unity",
+      "rsyc_volume_national_tile_broadleaf_e6",
+      "rsyc_volume_national_tile_coniferous_e6",
+      "rsyc_volume_national_tile_pinu_con_e6",
+      "rsyc_volume_national_tile_pseu_men_e6"
+    ],
+    "curve_count": 5,
+    "select_count": 24
+  }
+}

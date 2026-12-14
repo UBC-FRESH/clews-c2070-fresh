@@ -1,0 +1,81 @@
+{
+  "node_id": "E6|BC|S22",
+  "tsa_code": "13",
+  "tsa_name": "Kootenay Lake",
+  "basis_key": "envelope_tsa13_share",
+  "basis": "national envelope with TSA 13 jurisdiction-supplied harvestable share",
+  "formula": "tile_target = TSA_AAC x (tile_harvestable_ha / TSA_harvestable_ha); tile_harvestable_ha = tile_envelope_ha x share; the share cancels",
+  "is_published_base_case": false,
+  "is_aac": false,
+  "label": "TSA 13 (Kootenay Lake) published AAC allocated to the tile by its share of the national forest envelope; the harvestable share is a jurisdiction-supplied input and cancels in the allocation; NOT an AAC and NOT a published base case",
+  "share": {
+    "is_jurisdiction_supplied_input": true,
+    "is_derived_from_the_envelope": false,
+    "value": 0.3804626084798882,
+    "formula": "published THLB / TSA envelope",
+    "published_thlb_ha": 168501.0,
+    "published_thlb_citation": "/srv/shared-data/gep/ws4/fresh-tsa-portal/data/tsr_reference/tsa-13/13ts_ra_2024.txt:438",
+    "tsa_envelope_ha": 442884.5206976685,
+    "tsa_envelope_citation": "/tmp/opencode/tsa13_bias/measurement.json:939",
+    "uniformity_caveat": "one share is applied uniformly across the whole TSA, so the spatial pattern of harvestability inside the TSA is not represented"
+  },
+  "numerator": {
+    "what": "tile envelope x the jurisdiction share",
+    "tile_envelope_ha": 104024.40484130858,
+    "tile_envelope_measured_by": "build_envelope_landbase.py",
+    "tile_envelope_equal_area_crs": "EPSG:6931",
+    "tile_harvestable_ha": 39577.39641149218,
+    "tile_envelope_native_ha": 103905.45,
+    "tile_harvestable_native_ha": 39532.1385422766,
+    "model_managed_contributing_ha": 39336.0025246925,
+    "model_managed_note": "the ws4 instance can only harvest from the committed forest fragments, so its managed contributing area is the envelope on that universe x the share; the target's numerator is the tile envelope over every treed pixel, which is the basis the TSA denominator is measured on",
+    "model_minus_target_basis_ha": -241.3938867996767
+  },
+  "denominator": {
+    "what": "TSA 13 harvestable area, i.e. BC's published THLB",
+    "value_ha": 168501.0,
+    "citation": "/srv/shared-data/gep/ws4/fresh-tsa-portal/data/tsr_reference/tsa-13/13ts_ra_2024.txt:438",
+    "is_thlb": true
+  },
+  "aac": {
+    "tsa_code": "13",
+    "tsa_name": "Kootenay Lake",
+    "aac_m3_per_year": 550000.0,
+    "effective_date": "2024-06-04",
+    "source_url": "https://www2.gov.bc.ca/gov/content/industry/forestry/managing-our-forest-resources/timber-supply-review-and-allowable-annual-cut/allowable-annual-cut-timber-supply-areas",
+    "citation": "/srv/shared-data/gep/ws4/fresh-tsa-portal/config/tsa_aac.csv:31",
+    "age_years": 2.527,
+    "vintage_caveat": "the AAC in force is a 2024 determination; the 2024 rationale is the document both the AAC and the published THLB come from"
+  },
+  "result": {
+    "tile_share_of_tsa_envelope": 0.2348792969269748,
+    "tile_share_of_tsa_harvestable": 0.23487929692697476,
+    "shares_are_equal": true,
+    "target_m3_per_year": 129183.61330983612,
+    "period_total_m3": 1291836.133098361,
+    "profile_total_m3": 25836722.66196722,
+    "periods": 20,
+    "target_account": "product.HarvestedVolume.managed.Total.CC"
+  },
+  "comparison_to_faib_lane": {
+    "what": "the same tile built on the FAIB THLB, whose managed contributing area is the published land base measured directly",
+    "faib_managed_contributing_ha": 39304.627045,
+    "faib_citation": "/tmp/opencode/tsa13-tile-bc/fragments_report.json:54",
+    "envelope_times_share_ha": 39577.39641149218,
+    "difference_ha": 272.7693664921753,
+    "difference_rel": 0.006939879271208538,
+    "note": "the envelope figure is an equal-area per-pixel shoelace and the FAIB figure is native 0.09 ha/pixel x thlb_fact, so the two also differ by the area convention; the native-convention envelope x share is reported alongside",
+    "envelope_times_share_native_ha": 39532.1385422766
+  },
+  "caveats": [
+    "The tile's number is a share of a TSA figure, not an AAC and not a published base case.",
+    "The envelope is NOT a THLB and NOT harvestable area; the harvestable figure is envelope x a jurisdiction-supplied share.",
+    "One share is applied uniformly across the whole TSA, so the spatial pattern of harvestability inside the TSA is not represented.",
+    "The harvestable share comes from BC's published THLB, which is exactly the input that does not exist for the other twelve jurisdictions.",
+    "The AAC carries a partition: no more than 25,300 m3 of the 550,000 m3 may be harvested from the portion of the THLB that is old (13ts_ra_2024.txt:1574-1588). The tile target is an unpartitioned share and does not reproduce that partition."
+  ],
+  "outputs": {
+    "profile": "/tmp/opencode/tsa13-tile-envelope/profile_envelope_tsa13_share.csv",
+    "targets": "/tmp/opencode/tsa13-tile-envelope/targets_envelope_tsa13_share.yaml"
+  }
+}

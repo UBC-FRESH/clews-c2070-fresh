@@ -1,0 +1,6 @@
+build: EXIT=0
+validate: EXIT=0
+seed: EXIT=0
+simulate: EXIT=0
+report: EXIT=0
+LANE OK: all five steps succeeded in /tmp/opencode/tsa13-tile-envelope/lanes/envelope_tsa13_share/20261214T205350Z

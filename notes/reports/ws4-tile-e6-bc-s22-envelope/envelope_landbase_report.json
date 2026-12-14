@@ -1,0 +1,196 @@
+{
+  "node_id": "E6|BC|S22",
+  "slug": "E6-BC-S22",
+  "land_base": {
+    "definition": "national forest envelope: SCANFI treed pixels (landcover 5/6/7) inside the tile's committed subcell polygon, minus CPCAD protected and conserved areas, minus Map of Forest Management classes 20/31/32/33/40/50",
+    "is_thlb": false,
+    "is_harvestable_area": false,
+    "harvestable_area_note": "the envelope is NOT a THLB and NOT harvestable area; the harvestable figure used downstream is envelope x a jurisdiction-supplied share",
+    "mf_class_13": "flag, not a gate",
+    "mf_classes_11_12": "diagnostics, not exclusions",
+    "mf_value_0": "background, neither nodata nor an exclusion",
+    "cpcad_burn": "rasterize all_touched=False, pixel centre in polygon",
+    "mf_sampling": "nearest cell, no interpolation",
+    "sources": {
+      "treed_landcover": "workflows/ws4_instances/build_scanfi_estate_pilot.py:76 FOREST_LANDCOVER",
+      "landcover_nodata": "SCANFI_att_nfiLandcover_2025_v2_20260119.tif nodata=255",
+      "age_nodata": "SCANFI_age_median_2025_v2_20260119.tif nodata=-32768",
+      "forest_definition": "workflows/ws4_instances/build_scanfi_estate_pilot.py:1039-1043",
+      "subcell_polygon": "workflows/ws4_instances/build_scanfi_estate_pilot.py:423-436,463-474",
+      "inside_mask": "workflows/ws4_instances/build_scanfi_estate_pilot.py:527-555 (transform_geom EPSG:3978 -> raster CRS, rasterize all_touched=False)",
+      "mf_classes": "data/raw/nrcan/forest_management_canada/forest_management_canada_2020_legend.xlsx",
+      "cpcad": "data/raw/cpcad/cpcad_rest_current.gpkg layer cpcad (EPSG:4326)",
+      "mf_raster": "data/interim/nrcan/forest_management_canada/2020_raster/Canada_MFv2020.tif",
+      "tile_windows": "data/derived/ws4/tiled-30m/<slug>/inventory_summary.json geometry.*"
+    },
+    "equal_area_crs": "EPSG:6931",
+    "equal_area_crs_check": "ESRI:102001",
+    "geometry_crs": "EPSG:3978",
+    "raster_crs_note": "the tile raster CRS is NAD83 Canada Lambert with latitude_of_origin = 0, which is not EPSG:3978; every transform starts from the raster's own WKT"
+  },
+  "tile": {
+    "window": [
+      26019,
+      85092,
+      1668,
+      1553
+    ],
+    "window_matches_builder": true,
+    "window_pixels": 2590404,
+    "inside_pixels": 2102119,
+    "committed_inside_pixels": 2102119,
+    "subcell_area_ha_3978": 189335.92874013502,
+    "committed_subcell_geometry_area_ha": 189335.928740135,
+    "subcell_area_ha_equal_area": 189622.2130811998,
+    "inside_area_ha": 189429.4429033203,
+    "inside_minus_subcell_ha": -192.77017787948716,
+    "boundary_bound_ha": 535.8860208820424,
+    "treed_pixels": 1722832,
+    "treed_ha": 155258.02729038085,
+    "treed_native_ha": 155054.88,
+    "tile_forest_pixels": 1713225,
+    "committed_forest_fragments": 1713225,
+    "tile_forest_ha": 154392.61682153319,
+    "tile_forest_native_ha": 154190.25,
+    "treed_not_forest_pixels": 9607,
+    "treed_not_forest_ha": 865.4104688476563,
+    "excluded_pixels": 568327,
+    "excluded_ha": 51233.62244907227,
+    "envelope_pixels": 1154505,
+    "envelope_ha": 104024.40484130858,
+    "envelope_native_ha": 103905.45,
+    "envelope_share_of_treed": 0.6700098323853526,
+    "envelope_share_of_subcell": 0.5485876530549898,
+    "envelope_on_forest_fragments_pixels": 1147461,
+    "envelope_on_forest_fragments_ha": 103389.93017436523,
+    "envelope_on_forest_fragments_native_ha": 103271.48999999999,
+    "envelope_outside_forest_fragments_ha": 634.4746669433516,
+    "fragment_universe_note": "the ws4 instance's universe is the committed forest fragments (SCANFI treed with a positive age), so the model's managed side is the envelope intersected with that universe; the tile envelope itself is measured over every treed pixel"
+  },
+  "exclusions": {
+    "cpcad_only_ha": 404.2346768066406,
+    "mf20_only_ha": 210.2633298828125,
+    "mf_other_only_ha": 34231.101699609375,
+    "both_ha": 16388.022742773435,
+    "partition_closes": true,
+    "cpcad_inside_ha": 21897.31991147461,
+    "mf_excluded_inside_ha": 73467.23686313476,
+    "cpcad_features_in_window": 14,
+    "contains_xy_disagree": 1,
+    "contains_xy_sample": 120000,
+    "mf_facts": {
+      "mf_crs": "PROJCS[\"unnamed\",GEOGCS[\"NAD83\",DATUM[\"North_American_Datum_1983\",SPHEROID[\"GRS 1980\",6378137,298.257222101004,AUTHORITY[\"EPSG\",\"7019\"]],AUTHORITY[\"EPSG\",\"6269\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4269\"]],PROJECTION[\"Albers_Conic_Equal_Area\"],PARAMETER[\"latitude_of_center\",40],PARAMETER[\"longitude_of_center\",-96],PARAMETER[\"standard_parallel_1\",50],PARAMETER[\"standard_parallel_2\",70],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+      "mf_pixel_size_m": 250.0,
+      "mf_window": [
+        3268,
+        14241,
+        207,
+        187
+      ],
+      "mf_window_pixels": 38709,
+      "mf_cells_touched": 30660,
+      "centres_outside_mf_raster": 0
+    },
+    "mf_class_ha": {
+      "0": 246.15127451171875,
+      "11": 87893.56682895508,
+      "12": 23923.742064404294,
+      "20": 19516.029344580078,
+      "31": 357.7539855957031,
+      "32": 2456.435466113281,
+      "33": 22701.435461816407,
+      "50": 28435.582605029296,
+      "100": 3898.7458723144528
+    },
+    "mf_class_treed_ha": {
+      "0": 67.86060361328126,
+      "11": 81472.98933730468,
+      "12": 22530.00669082031,
+      "20": 16304.769302392579,
+      "31": 116.46379672851563,
+      "32": 775.0457797851562,
+      "33": 20909.84954887695,
+      "50": 12723.259344482422,
+      "100": 357.7828863769531
+    },
+    "class13_ha": 0.0,
+    "class13_treed_ha": 0.0,
+    "class11_ha": 87893.56682895508,
+    "class12_ha": 23923.742064404294,
+    "mf_background_inside_ha": 246.15127451171875,
+    "mf_water_inside_ha": 3898.7458723144528,
+    "mf_outside_raster_ha": 0.0,
+    "mf_outside_raster_treed_ha": 0.0
+  },
+  "areas": {
+    "window_area_ha_equal_area": 233359.12953959958,
+    "window_area_ha_check_crs": 233359.1295427002,
+    "window_area_rel_diff": 1.3286841134760183e-11,
+    "method": "per-pixel four-corner shoelace in an equal-area CRS; never the native 0.09 ha/pixel and never the conformal 250,000 ha rectangle"
+  },
+  "cross_checks": {
+    "national_measurement_in_process": {
+      "what": "measure_national.measure_tile run in this process; every aggregate must be bit-identical to the per-pixel land base built here",
+      "bit_identical": true,
+      "aggregates_compared": [
+        "envelope area",
+        "treed area",
+        "excluded area",
+        "tile forest area",
+        "CPCAD area",
+        "MF exclusion area",
+        "CPCAD-only area",
+        "MF class 20 only area",
+        "MF other-class only area",
+        "both-exclusions area",
+        "inside area"
+      ]
+    },
+    "national_result_path": "/tmp/opencode/national_envelope/results/E6-BC-S22.json",
+    "national_differences_ha": {
+      "envelope_area": -1.0546893463470042e-05,
+      "treed_area": -6.59178476780653e-06,
+      "excluded_area": 3.955079591833055e-06,
+      "tile_forest_area": -6.689457222819328e-06,
+      "CPCAD_area": -6.347654561977834e-07,
+      "MF_exclusion_area": -6.787115125916898e-06,
+      "CPCAD-only_area": 1.220703097715159e-06,
+      "MF_class_20_only_area": 1.6113281446905603e-06,
+      "MF_other-class_only_area": 6.933594704605639e-06,
+      "both-exclusions_area": -5.810550646856427e-06,
+      "inside_area": -1.31837441585958e-06
+    },
+    "national_abs_tolerance_ha": 0.0001,
+    "national_difference_note": "the committed artifact was written by another process; the per-pixel shoelace is not bit-reproducible across processes, so the areas agree to ~1e-5 ha while every pixel count is identical",
+    "cpcad_bbox_route": {
+      "method": "bbox-filter in EPSG:4326 before reprojection, via tsa6_bias/measure.py:load_cpcad_in_tile_crs",
+      "features_selected": 14,
+      "features_selected_by_national_route": 14,
+      "masks_identical": true
+    },
+    "tsa_level_measurement": {
+      "path": "/tmp/opencode/tsa13_bias/measurement.json",
+      "what": "the same tile measured by the TSA-level run, in EPSG:3005, clipped to the TSA 13 polygon",
+      "envelope_ha": 104020.80483010254,
+      "envelope_gap_ha": 3.6000112060428364,
+      "envelope_gap_rel": 3.460856904465164e-05,
+      "inside_pixels_there": 2100341,
+      "inside_pixels_here": 2102119,
+      "note": "the two differ by the pixels of the subcell that fall outside the TSA polygon and by the two equal-area CRSs; the gap is reported, not hidden"
+    }
+  },
+  "masks_table": {
+    "path": "/tmp/opencode/tsa13-tile-envelope/envelope_landbase_masks.parquet",
+    "rows": 1713225,
+    "columns": [
+      "fragment_id",
+      "pixel_row",
+      "pixel_col",
+      "pixel_area_ha",
+      "is_envelope",
+      "in_cpcad",
+      "mf_class",
+      "mf_excluded"
+    ]
+  }
+}

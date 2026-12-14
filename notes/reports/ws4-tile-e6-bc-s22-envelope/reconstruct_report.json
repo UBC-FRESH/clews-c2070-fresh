@@ -1,0 +1,43 @@
+{
+  "node_id": "E6|BC|S22",
+  "tile_id": "E6",
+  "province": "BC",
+  "node_row": 2,
+  "node_col": 2,
+  "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/E6-BC-S22/dataset",
+  "raster_crs": "PROJCS[\"NAD_1983_Canada_Lambert\",GEOGCS[\"NAD83\",DATUM[\"North_American_Datum_1983\",SPHEROID[\"GRS 1980\",6378137,298.257222101004,AUTHORITY[\"EPSG\",\"7019\"]],AUTHORITY[\"EPSG\",\"6269\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4269\"]],PROJECTION[\"Lambert_Conformal_Conic_2SP\"],PARAMETER[\"latitude_of_origin\",0],PARAMETER[\"central_meridian\",-95],PARAMETER[\"standard_parallel_1\",49],PARAMETER[\"standard_parallel_2\",77],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+  "window": {
+    "col_off": 26019,
+    "row_off": 85092,
+    "width": 1668,
+    "height": 1553
+  },
+  "window_transform": [
+    30.0,
+    0.0,
+    -1560930.0,
+    0.0,
+    -30.0,
+    6883740.0
+  ],
+  "window_pixels": 2590404,
+  "inside_pixels": 2102119,
+  "forest_pixels": 1713225,
+  "blocks": 729635,
+  "clipped_polygon_area_ha": 189335.9287401348,
+  "proof": {
+    "age_matches_parquet": true,
+    "fragment_id_is_row_major": true,
+    "track_id_matches_parquet": true,
+    "block_id_matches_parquet": true,
+    "area_matches_parquet": true
+  },
+  "pixel_x_range": [
+    -1560885.0,
+    -1510935.0
+  ],
+  "pixel_y_range": [
+    6837285.0,
+    6883695.0
+  ]
+}
