@@ -2098,3 +2098,93 @@ definition**, which is what the exceeds-the-envelope check automates; the check 
 sufficient, because it does not catch Ontario's `CFHa` (`REPORT.md:496-513`).
 
 Nothing under `data/derived/ws4/tiled-30m/` or `/srv/shared-data/gep/ws4/` was modified.
+
+### 13.15 No operability scaling factor is justified across four provinces
+
+Recorded 2026-12-15. Evidence: `notes/reports/ws4-operability-synthesis/` — `REPORT.md`, the assembled
+unit table `units.csv` / `units.json`, `results.json`, `verification.txt`, `citations.json`,
+`envelope_bound.json`, the five scripts and `download_manifest.txt`. Citations below are
+`<file>:<line>` relative to that directory unless the path is absolute.
+
+**The architecture is unchanged.** The forest envelope is reported as an envelope and the operable
+area stays a per-jurisdiction input. **No operability scaling factor is justified — not national, not
+province-wise, not definition-aware** (`REPORT.md:47-55`). Nothing in §13.1–§13.14 changes.
+
+**The sample.** **147 units across four provinces** — Ontario 39 FMUs, Quebec 54 units, Manitoba 17
+FMUs, BC 37 TSAs (`verification.txt:4-26`). Each numerator is the unit's own jurisdiction-published
+figure in hectares; each denominator is the national envelope inside the unit polygon. The forest
+envelope is **never** harvestable area and is **never** a THLB (§13.7). `ratio = figure ÷ envelope`
+is exact for all 147 rows (`verification.txt:34-36`).
+
+**A national factor errs by tens of millions of hectares per province, in opposite directions.** With
+k = Σfigure/Σenvelope = **0.59232** (`results.json:446`):
+
+| province | actual (ha) | k × envelope (ha) | error (ha) | error (% of actual) |
+| --- | ---: | ---: | ---: | ---: |
+| BC | 17,398,935.3 | 29,080,095.4 | **+11,681,160.1** | **+67.1 %** |
+| Ontario | 24,754,664.5 | 17,156,334.8 | **−7,598,329.7** | **−30.7 %** |
+| Quebec | 20,549,128.2 | 16,101,032.4 | **−4,448,095.8** | **−21.6 %** |
+| Manitoba | 3,383,167.0 | 3,748,432.4 | **+365,265.4** | **+10.8 %** |
+| **four provinces** | 66,085,895.0 | 66,085,895.0 | **0.0** | **0.0 %** |
+
+(`results.json:906-932`.) The four-province total balances only because the errors cancel. The
+unweighted k = **0.42639** is worse everywhere and puts the total itself off by **−18,512,920 ha
+(−28.01 %)** (`results.json:444,964-965`).
+
+**The provinces are not the same population.** One-way ANOVA **F(3,143) = 46.447, p = 5.10e-21,
+η² = 0.4935**; Welch **F(3,53.24) = 45.499, p = 1.02e-14**; Kruskal-Wallis **H = 73.226, df = 3,
+p = 8.70e-16, ε² = 0.5015**; Levene **F = 10.567, p = 2.55e-06**, so the classic F is not strictly
+valid and **Welch is the honest one** (`results.json:138-156`). Province alone explains **49.4 %** of
+the variance in the ratio (`results.json:142,415`). On the **145** units that survived the
+exceeds-the-envelope check the result is unchanged: **F(3,141) = 48.194, p = 1.68e-21**
+(`results.json:159-162`).
+
+**The relationship is not proportional.** Pooled log-log **b = 0.90846** (SE **0.04475**), 95 % CI
+**[0.8200, 0.9969]**, **t = −2.045, p = 0.0426** against b = 1 (`results.json:479-491`).
+Sub-proportional means a constant k over-predicts exactly the large units that dominate a national
+total. Within provinces: Ontario **b = 1.0006 (p = 0.9908)** — the only genuinely proportional
+province; Quebec **b = 1.0806 (p = 0.0072)**; Manitoba **b = 0.8666 (p = 0.2669)**; BC
+**b = 0.8505 (p = 0.2530)** with R² of only **0.555** (`results.json:571-597`).
+
+**A province-wise factor is better and still not good enough.** Ontario **k = 0.85465**, ratio/k
+**0.9007–1.1007** at p10–p90, CV **0.142** — defensible on its own terms. Quebec **k = 0.75595**,
+**0.7357–1.2038**. Manitoba **k = 0.53460**, **0.5300–1.6858**. BC **k = 0.35439**,
+**0.4387–1.9449** — wrong by a factor of 2.2 between the 10th and 90th percentile, and BC's
+**20.08×** ratio spread is not a factor with noise (`results.json:710,720-721,15`; `:725,735-736,28`;
+`:740,750-751,41`; `:755,765-766,54`; `:45,51`).
+
+**The finding that settles it — the overlay would carry no information about harvest.** Quebec has
+the solved harvest schedule and the AAC, so intensity = AAC m³/yr ÷ theme-8 INC ha, **n = 42**
+(`results.json:1187-1188`). The ratio explains **0.4 %** of its variance (**R² = 0.0044,
+p = 0.6747**; Pearson **r = 0.0667**, Spearman **ρ = 0.0275**). Adding the ratio to the envelope adds
+nothing: **F(1,39) = 0.4742, p = 0.4951**; the envelope alone does marginally better
+(**R² = 0.0537**) and still nothing (`results.json:1203,1206,1211,1214,1219,1224-1227,1246,1248`).
+The solved schedule tells the same story: scheduled harvest fraction of INC per year is not predicted
+by the ratio (**R² = 0.0176, p = 0.3901**, `results.json:1260,1282,1284`). **The envelope predicts
+where the forest is. It does not predict how hard it is cut.**
+
+**The envelope is not a bounding land base.** Two of 54 Quebec units publish an operable area larger
+than the envelope — QC-08751 at **1.1151** and QC-09352 at **1.1526** (`verification.txt:28-32`). In
+BC, BC-18 at **0.7218** and BC-23 at **0.9022** are TSAs whose `thlb_fact` is partially null, with
+upper bounds **1.043** and **1.104** (`envelope_bound.json:27-63`). An overlay that can exceed its
+own envelope is not a scaling of the envelope; it is a second, independent land base.
+
+**Definition cannot be separated from province in this data.** Definition is nested inside province
+for Ontario, Quebec and BC (`verification.txt:40-53`). Manitoba is the only province with more than
+one construct, and its usable contrast — wood-supply netdown (**n = 5**, median **0.6866**) against
+FML 2 "Managed Area" (**n = 12**, median **0.3915**), Mann-Whitney **U = 49, p = 0.0485**,
+rank-biserial **0.633** — is itself confounded with forest section; the 4-level test inside Manitoba
+is not significant (**H = 4.252, df = 3, p = 0.2355**, cells of n = **3, 1, 1, 12**)
+(`results.json:400-402,406-412`; `units.csv:95-111`).
+
+**The coverage limit.** 147 units, four provinces, **34.88 %** of the national envelope: measured
+units' envelopes total **111,571,615 ha** against a national **319,834,869 ha**
+(`results.json:57,1294,1296-1297`). **130,924,382 ha — 40.93 % — sits in provinces with no
+operable-area measurement at all**: AB 27.36 M, NT 33.24 M, YT 23.01 M, SK 21.82 M, NL 21.75 M,
+NB 2.48 M, NS 1.26 M, PE 0.0014 M (`results.json:1299-1313`). Inside the four measured provinces the
+units are partial — Ontario's 39 FMUs cover **53.7 %** of Ontario's envelope, Quebec's 54 units
+**43.9 %**, Manitoba's 17 FMUs **26.4 %**, and only BC's 37 TSAs are complete
+(`results.json:1316-1319`). **The negative result is robust to that gap — it comes from data that
+does exist. The reverse is not true: nothing here licenses any factor for the unmeasured 65 %.**
+
+Nothing under `data/derived/ws4/tiled-30m/` or `/srv/shared-data/gep/ws4/` was modified.
