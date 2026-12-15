@@ -376,3 +376,28 @@ worktree (`bound.py:119-129`), so this report's arithmetic is tied to the commit
 not to whatever the worktree currently holds.
 
 Nothing under `data/derived/ws4/tiled-30m/` or `/srv/shared-data/gep/ws4/` was modified.
+
+---
+
+## 12. Link to the four-province synthesis
+
+Recorded 2026-12-15. **No number in §1–§11 changes.** This note records where this report now sits.
+
+The per-tile bound measured here is one instance of a wider finding, assembled and tested across
+**147 units in four provinces** in `notes/reports/ws4-operability-synthesis/REPORT.md`. That
+synthesis reached a negative result: **no operability scaling factor is justified — not national, not
+province-wise, not definition-aware**, and the architecture is unchanged — the forest envelope is
+reported as an envelope and the operable area stays a per-jurisdiction input
+(`notes/reports/ws4-operability-synthesis/REPORT.md:47-55`).
+
+Two findings there bear directly on this report:
+
+- **The uniformity weakness of §5 is not a TSA 13 artefact.** Across BC's 37 TSAs the ratio itself
+  spans a factor of twenty, and the province-wise factor for BC is wrong by a factor of 2.2 between
+  the 10th and 90th percentile — a quantity that varies that much across the units it is supposed to
+  describe is not a factor (`notes/reports/ws4-operability-synthesis/REPORT.md:220-243`).
+- **The rule of §10 holds at every scale.** The envelope is **not** a THLB and is **not** harvestable
+  area, and an overlay that can exceed its own envelope is not a scaling of the envelope but a
+  second, independent land base (`notes/reports/ws4-operability-synthesis/REPORT.md:284-315`).
+
+The forest envelope remains **not** a THLB and **not** harvestable area.

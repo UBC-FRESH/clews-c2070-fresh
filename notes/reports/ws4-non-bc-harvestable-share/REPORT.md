@@ -587,3 +587,30 @@ repository, at `notes/reports/ws4-non-bc-landbase-attempt/ontario_aha_ahv.csv`, 
 digest, and is not duplicated here. Everything else committed in this directory — the report, the
 manifest, the per-unit payloads, the diagnostic payloads, the scripts and the two run logs — is
 well under 1 MB.
+
+---
+
+## 13. Link to the four-province synthesis
+
+Recorded 2026-12-15. **No number in §1–§12 changes.** This note records where this report now sits.
+
+The four shares measured here are part of a larger measurement: **147 units across four provinces**
+(Ontario 39 FMUs, Quebec 54 units, Manitoba 17 FMUs, BC 37 TSAs), assembled and tested in
+`notes/reports/ws4-operability-synthesis/REPORT.md`. That synthesis reached a negative result:
+**no operability scaling factor is justified — not national, not province-wise, not
+definition-aware**, and the architecture is unchanged — the forest envelope is reported as an
+envelope and the operable area stays a per-jurisdiction input
+(`notes/reports/ws4-operability-synthesis/REPORT.md:47-55`).
+
+Two findings there bear directly on this report:
+
+- **The scale limit of §9 was the right limit.** The synthesis ran the route at scale — 147 units
+  from plan documents and published layers — and confirmed that a national share table assembled this
+  way is a patchwork: each province's numerator is a different construct, and the four provinces are
+  not the same population (`notes/reports/ws4-operability-synthesis/REPORT.md:89-99,157-178`).
+- **The caveat of §10 is now measured, not just stated.** The exceeds-the-envelope check that
+  validates the numerator choice here is necessary and not sufficient, and the synthesis shows why:
+  an overlay that can exceed its own envelope is not a scaling of the envelope but a second,
+  independent land base (`notes/reports/ws4-operability-synthesis/REPORT.md:284-315`).
+
+The forest envelope remains **not** a THLB and **not** harvestable area.
