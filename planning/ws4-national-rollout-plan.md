@@ -2188,3 +2188,87 @@ units are partial — Ontario's 39 FMUs cover **53.7 %** of Ontario's envelope, 
 does exist. The reverse is not true: nothing here licenses any factor for the unmeasured 65 %.**
 
 Nothing under `data/derived/ws4/tiled-30m/` or `/srv/shared-data/gep/ws4/` was modified.
+
+### 13.16 The productivity-weighted allocation — implemented, measured, does not fix the bias
+
+Recorded 2026-12-15. Evidence: `notes/reports/ws4-productivity-allocation/` — `REPORT.md`, the
+per-curve CMAI table `cmai_38.json`, the per-tile supply table `supply_38.json`, the per-TSA
+allocation `allocation_pw.json` with its two scaled runs, `comparison.json`, `scale_test.json`,
+`overallocation.json`, `run_verification.json`, the curve and area verification artifacts
+`curve_source_check.json` / `area_check.json`, the lane summary `lane_runs_20261215T054000Z.json`
+and the scripts. Citations below are `<file>:<line>` relative to that directory unless the path is
+absolute.
+
+**The weighting was implemented and measured, and the result is negative: it did not break the
+sustainability correlation.** Replacing the area-share allocation with one proportional to each
+tile's share of its TSA's *sustainable supply* moves the correlation of standing-stock margin with
+target ÷ sustainable supply from **−0.9295 to −0.9303** over the same 38 tiles and the same supply
+denominator (`comparison.json:14,28`). Tiles meeting target stay at **34**; tiles holding the 70 %
+floor go **16 → 17**; tiles satisfying the seed's `feasible` rule go **15 → 17**; the spread of
+target ÷ supply goes **0.2138 / 0.5740 / 1.3872 → 0.2097 / 0.5953 / 1.5519**; tiles above 1 go
+**3 → 4** (`comparison.json:6,20`; `:7,21`; `:8,22`; `:10,24`; `:13,27`).
+
+**Why.** The correlation is **between-TSA, not within-TSA**. The weighting only redistributes a
+TSA's own cut among its tiles; it cannot change how much that TSA was allocated. **Four TSAs have
+a published AAC larger than their entire sustainable supply** — Fort Nelson **1.5519×**, Pacific
+**1.4527×**, Nass **1.2609×**, Sunshine Coast **1.0132×**
+(`allocation_pw.json:139,607,589,535`). **64 of 454 tiles** sit above target ÷ supply = 1 under the
+weighting and **65** do under the area share (`overallocation.json:40,41`); **34** of them lie
+wholly inside one over-allocated TSA, so their ratio equals that TSA's AAC ÷ supply exactly and is
+above 1 **whatever the within-TSA distribution** (`overallocation.json:78`). No within-TSA
+reallocation can fix that.
+
+**The reallocation did do what it was designed to do.** It equalises the harvest fraction inside a
+TSA. `M6-BC-S22` got *worse* precisely because it is richer than its TSA — **3.2605** against Fort
+Nelson's **2.7386 m³/ha/yr** (`overallocation.json:151,149`), rank **4 of 34** Fort Nelson tiles, not
+the richest (`overallocation.json:152`). One tile newly fails (`G3-BC-S31`, target ÷ supply
+**0.9630 → 1.0092**, periods met **20/20 → 11/20**) and one newly meets its target (`O2-BC-S33`,
+periods met **19/20 → 20/20**) (`comparison.json:478,498,480,500`; `:1624,1644`). One newly holds
+the floor (`I3-BC-S13`, margin **−7.825 % → +6.356 %**); no tile lost it (`comparison.json:923,943`).
+
+**The finding that matters more — the curves.** **All 95 curve keys have their CMAI age below the
+40-year minimum harvest age, and the highest CMAI over all 95 is 34 years**
+(`run_verification.json:15,16`). CMAI-age distribution: age 2 → 26 curves, 8 → 22, 12 → 14, 13 → 7,
+24 → 18, 25 → 7, 34 → 1 (`run_verification.json:17`). A conifer curve culminating at age 2 is not a
+biological growth curve, so the rotation is set entirely by the floor, the yield is **not** the
+maximum sustained yield, and the whole sustainable-supply calculation rests on curves whose shape is
+not credible. Example: `rsyc_volume_national_tile_coniferous_e6` — CMAI age **2**, MAI
+**10.8134 m³/ha/yr**, rotation **40**, V(40) **278.783 m³/ha** (`cmai_38.json:31,33`).
+
+**The scale test separates the two results.** Scaling every curve's volume by 2.0 and by 0.5 changes
+**no tile target at all — 0.0 m³/yr across all 454 tiles** — because a constant multiplier cancels in
+`piece_supply / TSA_supply` and leaves the CMAI age and the rotation untouched
+(`scale_test.json:11,13`; `overallocation.json:190,203,216`). Total BC supply moves **77.34 M →
+154.68 M → 38.67 M m³/yr** (`overallocation.json:188,201,214`). So the *relative* result — that
+productivity weighting removes the poor-tile penalty inside a TSA — is **robust to the curve
+problem**. **The over-allocation diagnosis is not, and this must travel with the result.**
+`AAC ÷ supply` is an absolute-level statement: at curve scale 2.0 **no** TSA is over-allocated and
+**0 of 454** tiles exceed 1.0; at scale 0.5 **25 TSAs and 297 tiles** do
+(`overallocation.json:218,219`). "Fort Nelson, Pacific, Nass and Sunshine Coast cannot carry their
+published AAC" is a statement about **these curves' absolute level**, not about British Columbia.
+
+**Verification.** **276/276** compiled-vs-committed curve comparisons identical
+(`run_verification.json:7`); **138/138** per-curve area comparisons within tolerance, worst
+**7.276e-12 ha**, worst tile total **2.910e-11 ha** (`run_verification.json:31,33,36`);
+allocation-path supply vs compiled-dataset supply over the 38 tiles, worst relative difference
+**3.325e-16** (`run_verification.json:45`); **454/454** tile extractions, **0** failures
+(`run_verification.json:52,58`); **38/38** lanes completed all five steps, **37/38** full drivers
+exit 0 (`run_verification.json:72,68`). Allocated total **44,372,144.00000004 m³/yr** against the sum
+of the 37 published AACs **44,372,144.0**, difference **3.725290298461914e-08 m³/yr** — float
+summation order over 454 tile totals (`allocation_pw.json:32328,32327,32329`). **No target was
+tuned.**
+
+**The verdict tolerance fired again.** `F5-BC-S33` exited 1 at the verdict: `account_values.csv`
+and `product_values.csv` disagree by **1.7024576663970947e-06 m³** on a **3,249,602.6 m³** period —
+a **relative difference of 5.239e-13** against the fixed verdict's **1e-6 m³ absolute** tolerance
+(`run_verification.json:88,92,93,95,89`). It was not loosened; its figures are reported from the
+simulator and flagged `verdict_verified: false` (`comparison.json:330`), and its lane is
+hash-recorded and complete.
+
+**The honest conclusion.** The productivity weighting is the right fix for the wrong problem. The
+real problem is that the harvestable land base per TSA is a jurisdiction input taken at face value
+while the growth model underneath is national and its level is unknown by a factor of two or more.
+**Until the curve level is pinned against something BC publishes, no allocation scheme can be
+validated.** The forest envelope is **never** harvestable area and is **never** a THLB (§13.7).
+
+Nothing under `data/derived/ws4/tiled-30m/` or `/srv/shared-data/gep/ws4/` was modified.
