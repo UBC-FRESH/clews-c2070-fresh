@@ -1,0 +1,1312 @@
+{
+  "tiles": [
+    {
+      "slug": "E6-BC-S22",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_e6",
+          "extracted_area_ha": 629.8722373112254,
+          "compiled_area_ha": 629.8722373112253,
+          "difference_ha": 1.1368683772161603e-13,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_e6",
+          "extracted_area_ha": 22091.805008139756,
+          "compiled_area_ha": 22091.805008139752,
+          "difference_ha": 3.637978807091713e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_e6",
+          "extracted_area_ha": 9097.991570902761,
+          "compiled_area_ha": 9097.991570902761,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_e6",
+          "extracted_area_ha": 7514.8942383666445,
+          "compiled_area_ha": 7514.894238366644,
+          "difference_ha": 9.094947017729282e-13,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 39334.563054720384,
+      "compiled_managed_contributing_ha": 39334.563054720384,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "E6-BC-S23",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_e6",
+          "extracted_area_ha": 519.3388118514574,
+          "compiled_area_ha": 519.3388118514574,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_e6",
+          "extracted_area_ha": 35146.76832724933,
+          "compiled_area_ha": 35146.76832724933,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_e6",
+          "extracted_area_ha": 37240.40975101225,
+          "compiled_area_ha": 37240.409751012245,
+          "difference_ha": 7.275957614183426e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_e6",
+          "extracted_area_ha": 10796.85020055996,
+          "compiled_area_ha": 10796.850200559958,
+          "difference_ha": 1.8189894035458565e-12,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 83703.367090673,
+      "compiled_managed_contributing_ha": 83703.36709067298,
+      "total_difference_ha": 1.4551915228366852e-11,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "F2-BC-S33",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_f2",
+          "extracted_area_ha": 13092.227723045917,
+          "compiled_area_ha": 13092.227723045917,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_generic_f2",
+          "extracted_area_ha": 395.6312274366421,
+          "compiled_area_ha": 395.6312274366421,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f2",
+          "extracted_area_ha": 2727.8233672878637,
+          "compiled_area_ha": 2727.8233672878637,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 16215.682317770421,
+      "compiled_managed_contributing_ha": 16215.682317770423,
+      "total_difference_ha": -1.8189894035458565e-12,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "F4-BC-S23",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_f4",
+          "extracted_area_ha": 435.0969738104869,
+          "compiled_area_ha": 435.09697381048693,
+          "difference_ha": -5.684341886080802e-14,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_f4",
+          "extracted_area_ha": 15461.453917912715,
+          "compiled_area_ha": 15461.453917912715,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_f4",
+          "extracted_area_ha": 82950.37270953332,
+          "compiled_area_ha": 82950.37270953332,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f4",
+          "extracted_area_ha": 46173.9332120681,
+          "compiled_area_ha": 46173.93321206811,
+          "difference_ha": -7.275957614183426e-12,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 145020.85681332464,
+      "compiled_managed_contributing_ha": 145020.85681332464,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "F4-BC-S31",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_f4",
+          "extracted_area_ha": 3142.386612486154,
+          "compiled_area_ha": 3142.386612486154,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_f4",
+          "extracted_area_ha": 55590.61076000331,
+          "compiled_area_ha": 55590.610760003314,
+          "difference_ha": -7.275957614183426e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_f4",
+          "extracted_area_ha": 362.4205129236634,
+          "compiled_area_ha": 362.4205129236634,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f4",
+          "extracted_area_ha": 12267.11508151152,
+          "compiled_area_ha": 12267.115081511518,
+          "difference_ha": 1.8189894035458565e-12,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 71362.53296692464,
+      "compiled_managed_contributing_ha": 71362.53296692464,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "F5-BC-S12",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_f5",
+          "extracted_area_ha": 34837.64217679838,
+          "compiled_area_ha": 34837.642176798385,
+          "difference_ha": -7.275957614183426e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_generic_f5",
+          "extracted_area_ha": 1047.9717009816698,
+          "compiled_area_ha": 1047.97170098167,
+          "difference_ha": -2.2737367544323206e-13,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_f5",
+          "extracted_area_ha": 56153.79162168016,
+          "compiled_area_ha": 56153.79162168017,
+          "difference_ha": -7.275957614183426e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f5",
+          "extracted_area_ha": 25188.989722974533,
+          "compiled_area_ha": 25188.989722974533,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 117228.39522243474,
+      "compiled_managed_contributing_ha": 117228.39522243474,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "F5-BC-S33",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_f5",
+          "extracted_area_ha": 61913.45848182874,
+          "compiled_area_ha": 61913.45848182874,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_generic_f5",
+          "extracted_area_ha": 2149.716805226473,
+          "compiled_area_ha": 2149.7168052264733,
+          "difference_ha": -4.547473508864641e-13,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_f5",
+          "extracted_area_ha": 8219.565977789514,
+          "compiled_area_ha": 8219.565977789514,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f5",
+          "extracted_area_ha": 22788.98467373003,
+          "compiled_area_ha": 22788.98467373003,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 95071.72593857476,
+      "compiled_managed_contributing_ha": 95071.72593857476,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "F6-BC-S21",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_f6",
+          "extracted_area_ha": 414.3633850025568,
+          "compiled_area_ha": 414.3633850025568,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_f6",
+          "extracted_area_ha": 30370.601857657468,
+          "compiled_area_ha": 30370.601857657464,
+          "difference_ha": 3.637978807091713e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_f6",
+          "extracted_area_ha": 1367.257183374704,
+          "compiled_area_ha": 1367.257183374704,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f6",
+          "extracted_area_ha": 6419.158736082657,
+          "compiled_area_ha": 6419.158736082658,
+          "difference_ha": -9.094947017729282e-13,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 38571.38116211738,
+      "compiled_managed_contributing_ha": 38571.38116211739,
+      "total_difference_ha": -7.275957614183426e-12,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "F6-BC-S33",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_f6",
+          "extracted_area_ha": 929.070843838037,
+          "compiled_area_ha": 929.070843838037,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_f6",
+          "extracted_area_ha": 33328.578140388,
+          "compiled_area_ha": 33328.578140387996,
+          "difference_ha": 7.275957614183426e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_f6",
+          "extracted_area_ha": 6365.57540071007,
+          "compiled_area_ha": 6365.5754007100695,
+          "difference_ha": 9.094947017729282e-13,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f6",
+          "extracted_area_ha": 13598.259142460476,
+          "compiled_area_ha": 13598.259142460476,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 54221.48352739659,
+      "compiled_managed_contributing_ha": 54221.48352739658,
+      "total_difference_ha": 7.275957614183426e-12,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "G3-BC-S23",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_g3",
+          "extracted_area_ha": 622.0062455877883,
+          "compiled_area_ha": 622.0062455877882,
+          "difference_ha": 1.1368683772161603e-13,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_g3",
+          "extracted_area_ha": 22963.82507193129,
+          "compiled_area_ha": 22963.825071931285,
+          "difference_ha": 3.637978807091713e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g3",
+          "extracted_area_ha": 754.2941374133208,
+          "compiled_area_ha": 754.2941374133208,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g3",
+          "extracted_area_ha": 4232.32161661155,
+          "compiled_area_ha": 4232.32161661155,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 28572.447071543946,
+      "compiled_managed_contributing_ha": 28572.447071543946,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "G3-BC-S31",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_g3",
+          "extracted_area_ha": 1122.4436276534811,
+          "compiled_area_ha": 1122.4436276534811,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_g3",
+          "extracted_area_ha": 18837.688689391573,
+          "compiled_area_ha": 18837.688689391573,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g3",
+          "extracted_area_ha": 79.42992696981489,
+          "compiled_area_ha": 79.42992696981489,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g3",
+          "extracted_area_ha": 5990.5201559354055,
+          "compiled_area_ha": 5990.520155935406,
+          "difference_ha": -9.094947017729282e-13,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 26030.082399950275,
+      "compiled_managed_contributing_ha": 26030.08239995027,
+      "total_difference_ha": 3.637978807091713e-12,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "G4-BC-S32",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_g4",
+          "extracted_area_ha": 10084.402486012628,
+          "compiled_area_ha": 10084.40248601263,
+          "difference_ha": -1.8189894035458565e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_generic_g4",
+          "extracted_area_ha": 230.1675738602483,
+          "compiled_area_ha": 230.16757386024824,
+          "difference_ha": 5.684341886080802e-14,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g4",
+          "extracted_area_ha": 22757.877312819102,
+          "compiled_area_ha": 22757.877312819106,
+          "difference_ha": -3.637978807091713e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_pon_g4",
+          "extracted_area_ha": 251.79122573684685,
+          "compiled_area_ha": 251.79122573684683,
+          "difference_ha": 2.842170943040401e-14,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g4",
+          "extracted_area_ha": 21161.098224275574,
+          "compiled_area_ha": 21161.09822427557,
+          "difference_ha": 3.637978807091713e-12,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 54485.336822704405,
+      "compiled_managed_contributing_ha": 54485.3368227044,
+      "total_difference_ha": 7.275957614183426e-12,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "G5-BC-S22",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_g5",
+          "extracted_area_ha": 9424.60898749952,
+          "compiled_area_ha": 9424.60898749952,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_g5",
+          "extracted_area_ha": 63398.259216990045,
+          "compiled_area_ha": 63398.259216990045,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g5",
+          "extracted_area_ha": 23230.458147075922,
+          "compiled_area_ha": 23230.458147075922,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g5",
+          "extracted_area_ha": 46013.012176110526,
+          "compiled_area_ha": 46013.012176110526,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 142066.338527676,
+      "compiled_managed_contributing_ha": 142066.33852767604,
+      "total_difference_ha": -2.9103830456733704e-11,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "G5-BC-S31",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_g5",
+          "extracted_area_ha": 16186.440991098807,
+          "compiled_area_ha": 16186.440991098807,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_g5",
+          "extracted_area_ha": 34592.30700246504,
+          "compiled_area_ha": 34592.30700246504,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g5",
+          "extracted_area_ha": 55672.59965149983,
+          "compiled_area_ha": 55672.59965149983,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g5",
+          "extracted_area_ha": 30939.812242760534,
+          "compiled_area_ha": 30939.812242760534,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 137391.1598878242,
+      "compiled_managed_contributing_ha": 137391.1598878242,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "G6-BC-S13",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_g6",
+          "extracted_area_ha": 878.782191938606,
+          "compiled_area_ha": 878.782191938606,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_g6",
+          "extracted_area_ha": 37149.00869820394,
+          "compiled_area_ha": 37149.00869820394,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g6",
+          "extracted_area_ha": 2581.5131741953733,
+          "compiled_area_ha": 2581.5131741953733,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g6",
+          "extracted_area_ha": 8898.792036735747,
+          "compiled_area_ha": 8898.792036735747,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 49508.09610107367,
+      "compiled_managed_contributing_ha": 49508.09610107367,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "G6-BC-S21",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_g6",
+          "extracted_area_ha": 87.54196732700277,
+          "compiled_area_ha": 87.54196732700275,
+          "difference_ha": 1.4210854715202004e-14,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_g6",
+          "extracted_area_ha": 22791.563828021823,
+          "compiled_area_ha": 22791.56382802182,
+          "difference_ha": 3.637978807091713e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g6",
+          "extracted_area_ha": 219.76578735905855,
+          "compiled_area_ha": 219.76578735905855,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g6",
+          "extracted_area_ha": 956.7971995563122,
+          "compiled_area_ha": 956.7971995563123,
+          "difference_ha": -1.1368683772161603e-13,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 24055.668782264198,
+      "compiled_managed_contributing_ha": 24055.668782264194,
+      "total_difference_ha": 3.637978807091713e-12,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "H2-BC-S21",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_h2",
+          "extracted_area_ha": 27747.996920042402,
+          "compiled_area_ha": 27747.996920042402,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_generic_h2",
+          "extracted_area_ha": 254.77965234388722,
+          "compiled_area_ha": 254.77965234388722,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_h2",
+          "extracted_area_ha": 210.96576297669404,
+          "compiled_area_ha": 210.965762976694,
+          "difference_ha": 2.842170943040401e-14,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 28213.742335362986,
+      "compiled_managed_contributing_ha": 28213.742335362986,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "H2-BC-S32",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_h2",
+          "extracted_area_ha": 33775.79693553055,
+          "compiled_area_ha": 33775.79693553055,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_generic_h2",
+          "extracted_area_ha": 335.0076124354244,
+          "compiled_area_ha": 335.00761243542433,
+          "difference_ha": 5.684341886080802e-14,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_h2",
+          "extracted_area_ha": 113.78387945440684,
+          "compiled_area_ha": 113.78387945440684,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 34224.58842742038,
+      "compiled_managed_contributing_ha": 34224.58842742038,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "H6-BC-S31",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_h6",
+          "extracted_area_ha": 811.9700628705158,
+          "compiled_area_ha": 811.9700628705158,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_h6",
+          "extracted_area_ha": 26359.225429309765,
+          "compiled_area_ha": 26359.225429309765,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pice_mar_h6",
+          "extracted_area_ha": 32.067168667349605,
+          "compiled_area_ha": 32.067168667349605,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_h6",
+          "extracted_area_ha": 2197.2461798642066,
+          "compiled_area_ha": 2197.2461798642066,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_h6",
+          "extracted_area_ha": 806.1706595521364,
+          "compiled_area_ha": 806.1706595521364,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 30206.679500263977,
+      "compiled_managed_contributing_ha": 30206.67950026397,
+      "total_difference_ha": 7.275957614183426e-12,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "I2-BC-S23",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_i2",
+          "extracted_area_ha": 15333.864405997605,
+          "compiled_area_ha": 15333.864405997605,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_generic_i2",
+          "extracted_area_ha": 209.94218347159722,
+          "compiled_area_ha": 209.94218347159725,
+          "difference_ha": -2.842170943040401e-14,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_i2",
+          "extracted_area_ha": 5.004127634198767,
+          "compiled_area_ha": 5.004127634198767,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 15548.8107171034,
+      "compiled_managed_contributing_ha": 15548.8107171034,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "I3-BC-S13",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_i3",
+          "extracted_area_ha": 453.49929724119534,
+          "compiled_area_ha": 453.49929724119534,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_i3",
+          "extracted_area_ha": 7018.562444525894,
+          "compiled_area_ha": 7018.562444525894,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_i3",
+          "extracted_area_ha": 129972.80276225321,
+          "compiled_area_ha": 129972.80276225321,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_i3",
+          "extracted_area_ha": 199.78816146084637,
+          "compiled_area_ha": 199.78816146084637,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 137644.65266548115,
+      "compiled_managed_contributing_ha": 137644.65266548112,
+      "total_difference_ha": 2.9103830456733704e-11,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "I5-BC-S11",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_i5",
+          "extracted_area_ha": 14910.535194344298,
+          "compiled_area_ha": 14910.535194344298,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_i5",
+          "extracted_area_ha": 93748.5852983201,
+          "compiled_area_ha": 93748.5852983201,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pice_mar_i5",
+          "extracted_area_ha": 461.4009824037114,
+          "compiled_area_ha": 461.4009824037114,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_i5",
+          "extracted_area_ha": 22176.290512524214,
+          "compiled_area_ha": 22176.290512524218,
+          "difference_ha": -3.637978807091713e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_i5",
+          "extracted_area_ha": 13711.836877881226,
+          "compiled_area_ha": 13711.836877881227,
+          "difference_ha": -1.8189894035458565e-12,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 145008.64886547357,
+      "compiled_managed_contributing_ha": 145008.64886547357,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "J2-BC-S33",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_j2",
+          "extracted_area_ha": 26178.897892139237,
+          "compiled_area_ha": 26178.897892139234,
+          "difference_ha": 3.637978807091713e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_generic_j2",
+          "extracted_area_ha": 190.5579355610327,
+          "compiled_area_ha": 190.5579355610327,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_j2",
+          "extracted_area_ha": 14.358077888794107,
+          "compiled_area_ha": 14.358077888794105,
+          "difference_ha": 1.7763568394002505e-15,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 26383.81390558906,
+      "compiled_managed_contributing_ha": 26383.81390558906,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "J3-BC-S32",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_j3",
+          "extracted_area_ha": 2012.8718383647972,
+          "compiled_area_ha": 2012.8718383647972,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_j3",
+          "extracted_area_ha": 84175.41931160344,
+          "compiled_area_ha": 84175.41931160344,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_j3",
+          "extracted_area_ha": 36462.85379648821,
+          "compiled_area_ha": 36462.85379648821,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pseu_men_j3",
+          "extracted_area_ha": 572.0616410594739,
+          "compiled_area_ha": 572.0616410594739,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 123223.20658751592,
+      "compiled_managed_contributing_ha": 123223.20658751592,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "J4-BC-S31",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_j4",
+          "extracted_area_ha": 9005.127685623112,
+          "compiled_area_ha": 9005.127685623112,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_j4",
+          "extracted_area_ha": 52589.19252760355,
+          "compiled_area_ha": 52589.19252760355,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_j4",
+          "extracted_area_ha": 45129.25066212251,
+          "compiled_area_ha": 45129.25066212251,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 106723.57087534916,
+      "compiled_managed_contributing_ha": 106723.57087534918,
+      "total_difference_ha": -1.4551915228366852e-11,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "J4-BC-S33",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_j4",
+          "extracted_area_ha": 6240.295215434988,
+          "compiled_area_ha": 6240.295215434988,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_j4",
+          "extracted_area_ha": 67385.95532945704,
+          "compiled_area_ha": 67385.95532945704,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_j4",
+          "extracted_area_ha": 43322.67264759328,
+          "compiled_area_ha": 43322.672647593274,
+          "difference_ha": 7.275957614183426e-12,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 116948.9231924853,
+      "compiled_managed_contributing_ha": 116948.92319248531,
+      "total_difference_ha": -1.4551915228366852e-11,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "J6-BC-S11",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_j6",
+          "extracted_area_ha": 8558.36588726313,
+          "compiled_area_ha": 8558.365887263131,
+          "difference_ha": -1.8189894035458565e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_j6",
+          "extracted_area_ha": 48032.97810475522,
+          "compiled_area_ha": 48032.97810475522,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pice_mar_j6",
+          "extracted_area_ha": 9392.844414558087,
+          "compiled_area_ha": 9392.844414558087,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_j6",
+          "extracted_area_ha": 21952.134554233013,
+          "compiled_area_ha": 21952.134554233013,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 87936.32296080946,
+      "compiled_managed_contributing_ha": 87936.32296080946,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "K1-BC-S32",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_k1",
+          "extracted_area_ha": 32244.902831998807,
+          "compiled_area_ha": 32244.902831998807,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_generic_k1",
+          "extracted_area_ha": 188.48916962354696,
+          "compiled_area_ha": 188.48916962354696,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 32433.392001622356,
+      "compiled_managed_contributing_ha": 32433.392001622353,
+      "total_difference_ha": 3.637978807091713e-12,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "K3-BC-S11",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_k3",
+          "extracted_area_ha": 269.9603785763196,
+          "compiled_area_ha": 269.9603785763196,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_k3",
+          "extracted_area_ha": 29073.83127440392,
+          "compiled_area_ha": 29073.831274403925,
+          "difference_ha": -3.637978807091713e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_k3",
+          "extracted_area_ha": 102.0742672826646,
+          "compiled_area_ha": 102.07426728266461,
+          "difference_ha": -1.4210854715202004e-14,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 29445.865920262906,
+      "compiled_managed_contributing_ha": 29445.86592026291,
+      "total_difference_ha": -3.637978807091713e-12,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "K3-BC-S12",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_k3",
+          "extracted_area_ha": 719.0167505978543,
+          "compiled_area_ha": 719.0167505978543,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_k3",
+          "extracted_area_ha": 60947.922012570896,
+          "compiled_area_ha": 60947.922012570896,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_k3",
+          "extracted_area_ha": 3396.4340069162395,
+          "compiled_area_ha": 3396.434006916239,
+          "difference_ha": 4.547473508864641e-13,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 65063.37277008499,
+      "compiled_managed_contributing_ha": 65063.37277008499,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "K3-BC-S23",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_k3",
+          "extracted_area_ha": 10484.104931214071,
+          "compiled_area_ha": 10484.104931214071,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_k3",
+          "extracted_area_ha": 80250.82042634144,
+          "compiled_area_ha": 80250.82042634144,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_k3",
+          "extracted_area_ha": 6596.326497202723,
+          "compiled_area_ha": 6596.326497202723,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 97331.25185475824,
+      "compiled_managed_contributing_ha": 97331.25185475823,
+      "total_difference_ha": 1.4551915228366852e-11,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "K3-BC-S33",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_k3",
+          "extracted_area_ha": 7708.443015203293,
+          "compiled_area_ha": 7708.443015203293,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_k3",
+          "extracted_area_ha": 70378.9641512939,
+          "compiled_area_ha": 70378.9641512939,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_k3",
+          "extracted_area_ha": 2346.452913076935,
+          "compiled_area_ha": 2346.452913076935,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 80433.86007957411,
+      "compiled_managed_contributing_ha": 80433.86007957412,
+      "total_difference_ha": -1.4551915228366852e-11,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "K5-BC-S11",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_k5",
+          "extracted_area_ha": 2908.5647022876115,
+          "compiled_area_ha": 2908.564702287611,
+          "difference_ha": 4.547473508864641e-13,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_k5",
+          "extracted_area_ha": 53518.43967128515,
+          "compiled_area_ha": 53518.439671285145,
+          "difference_ha": 7.275957614183426e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pice_mar_k5",
+          "extracted_area_ha": 2281.540758968716,
+          "compiled_area_ha": 2281.5407589687165,
+          "difference_ha": -4.547473508864641e-13,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_k5",
+          "extracted_area_ha": 22819.64426726915,
+          "compiled_area_ha": 22819.64426726915,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 81528.18939981062,
+      "compiled_managed_contributing_ha": 81528.18939981062,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "L3-BC-S23",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_l3",
+          "extracted_area_ha": 865.05478979068,
+          "compiled_area_ha": 865.0547897906802,
+          "difference_ha": -1.1368683772161603e-13,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_l3",
+          "extracted_area_ha": 43302.840840527126,
+          "compiled_area_ha": 43302.840840527126,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_l3",
+          "extracted_area_ha": 586.3264804625858,
+          "compiled_area_ha": 586.3264804625858,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 44754.22211078039,
+      "compiled_managed_contributing_ha": 44754.22211078039,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "L6-BC-S13",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_l6",
+          "extracted_area_ha": 32260.34182135681,
+          "compiled_area_ha": 32260.341821356807,
+          "difference_ha": 3.637978807091713e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_l6",
+          "extracted_area_ha": 10566.501823427066,
+          "compiled_area_ha": 10566.501823427065,
+          "difference_ha": 1.8189894035458565e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pice_mar_l6",
+          "extracted_area_ha": 38923.05492064847,
+          "compiled_area_ha": 38923.054920648465,
+          "difference_ha": 7.275957614183426e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_l6",
+          "extracted_area_ha": 4870.964614006594,
+          "compiled_area_ha": 4870.964614006594,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 86620.86317943895,
+      "compiled_managed_contributing_ha": 86620.86317943894,
+      "total_difference_ha": 1.4551915228366852e-11,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "M6-BC-S22",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_m6",
+          "extracted_area_ha": 7882.070171822714,
+          "compiled_area_ha": 7882.070171822714,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_m6",
+          "extracted_area_ha": 3752.4840826558943,
+          "compiled_area_ha": 3752.484082655895,
+          "difference_ha": -4.547473508864641e-13,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pice_mar_m6",
+          "extracted_area_ha": 10348.13005287645,
+          "compiled_area_ha": 10348.130052876448,
+          "difference_ha": 1.8189894035458565e-12,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_m6",
+          "extracted_area_ha": 1322.4042615958156,
+          "compiled_area_ha": 1322.4042615958156,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 23305.088568950872,
+      "compiled_managed_contributing_ha": 23305.088568950872,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "O2-BC-S33",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_o2",
+          "extracted_area_ha": 0.05552952077110028,
+          "compiled_area_ha": 0.055529520771100294,
+          "difference_ha": -1.3877787807814457e-17,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 0.055529520771100294,
+      "compiled_managed_contributing_ha": 0.055529520771100294,
+      "total_difference_ha": 0.0,
+      "all_within_tolerance": true
+    },
+    {
+      "slug": "O3-BC-S13",
+      "curves": [
+        {
+          "curve_key": "rsyc_volume_national_tile_broadleaf_o3",
+          "extracted_area_ha": 297.7972654672035,
+          "compiled_area_ha": 297.7972654672035,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_coniferous_o3",
+          "extracted_area_ha": 6238.467723140446,
+          "compiled_area_ha": 6238.467723140446,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pice_mar_o3",
+          "extracted_area_ha": 1380.5865482294766,
+          "compiled_area_ha": 1380.5865482294766,
+          "difference_ha": 0.0,
+          "within_tolerance": true
+        },
+        {
+          "curve_key": "rsyc_volume_national_tile_pinu_con_o3",
+          "extracted_area_ha": 1833.8781985430817,
+          "compiled_area_ha": 1833.8781985430815,
+          "difference_ha": 2.2737367544323206e-13,
+          "within_tolerance": true
+        }
+      ],
+      "extracted_managed_contributing_ha": 9750.72973538021,
+      "compiled_managed_contributing_ha": 9750.729735380208,
+      "total_difference_ha": 1.8189894035458565e-12,
+      "all_within_tolerance": true
+    }
+  ]
+}

@@ -1,0 +1,1706 @@
+{
+  "artifact": "bc_province_allocation_comparison_v1",
+  "supply_note": "the supply denominator is the tile's own sustainable supply, measured from its compiled dataset; it does not depend on the allocation, so the two columns are directly comparable",
+  "area_share": {
+    "tiles": 38,
+    "tiles_meeting_target": 34,
+    "tiles_holding_the_floor": 16,
+    "tiles_seed_feasible": 15,
+    "tiles_verdict_verified": 37,
+    "target_over_supply_min": 0.2138000831434354,
+    "target_over_supply_median": 0.5739622062230787,
+    "target_over_supply_max": 1.3872173680815085,
+    "tiles_with_target_over_supply_above_one": 3,
+    "correlation_margin_with_target_over_supply": -0.9294783035770801,
+    "correlation_margin_with_tsa_share": 0.4786868814920787,
+    "correlation_target_over_supply_with_share": -0.4056851339460054
+  },
+  "productivity_weighted": {
+    "tiles": 38,
+    "tiles_meeting_target": 34,
+    "tiles_holding_the_floor": 17,
+    "tiles_seed_feasible": 17,
+    "tiles_verdict_verified": 37,
+    "target_over_supply_min": 0.20971670347572346,
+    "target_over_supply_median": 0.5952985557254379,
+    "target_over_supply_max": 1.5518628428087051,
+    "tiles_with_target_over_supply_above_one": 4,
+    "correlation_margin_with_target_over_supply": -0.9302760160583402,
+    "correlation_margin_with_tsa_share": 0.4622570879644665,
+    "correlation_target_over_supply_with_share": -0.36578713303415417
+  },
+  "per_tile": [
+    {
+      "slug": "E6-BC-S22",
+      "supply_m3_per_year": 277734.2164090634,
+      "area_share": {
+        "target_m3_per_year": 129179.16891956126,
+        "target_over_supply": 0.46511794833841624,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 6.943605,
+        "seed_feasible": true,
+        "realized_over_target": 1.0000396096523265,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 137502.69840998016,
+        "target_over_supply": 0.49508735433396533,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 4.273394,
+        "seed_feasible": true,
+        "realized_over_target": 1.0000351713195503,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "E6-BC-S23",
+      "supply_m3_per_year": 600226.4231960394,
+      "area_share": {
+        "target_m3_per_year": 208554.88590129538,
+        "target_over_supply": 0.3474603546954804,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 26.618196,
+        "seed_feasible": true,
+        "realized_over_target": 1.0001588417450948,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 225126.08029067292,
+        "target_over_supply": 0.37506859343502225,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 23.801469,
+        "seed_feasible": true,
+        "realized_over_target": 1.0001362218164038,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "F2-BC-S33",
+      "supply_m3_per_year": 117472.14377275022,
+      "area_share": {
+        "target_m3_per_year": 70103.06962680044,
+        "target_over_supply": 0.5967633464016353,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 4.556313,
+        "seed_feasible": true,
+        "realized_over_target": 1.0003503647734018,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 68845.54090816893,
+        "target_over_supply": 0.5860584364694201,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 5.699288,
+        "seed_feasible": true,
+        "realized_over_target": 1.0002550334952627,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "F4-BC-S23",
+      "supply_m3_per_year": 997086.7482833767,
+      "area_share": {
+        "target_m3_per_year": 318444.6339039814,
+        "target_over_supply": 0.3193750538277919,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 23.999283,
+        "seed_feasible": true,
+        "realized_over_target": 1.0000696314359792,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 328052.56882392697,
+        "target_over_supply": 0.32901106086177057,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 23.146548,
+        "seed_feasible": true,
+        "realized_over_target": 1.0000548711626236,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "F4-BC-S31",
+      "supply_m3_per_year": 583065.7353392272,
+      "area_share": {
+        "target_m3_per_year": 342329.4478649966,
+        "target_over_supply": 0.5871198170577278,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -5.189143,
+        "seed_feasible": false,
+        "realized_over_target": 1.000008588411373,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 357183.7544674265,
+        "target_over_supply": 0.612596029604822,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -7.574635,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000048267485069,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "F5-BC-S12",
+      "supply_m3_per_year": 698724.0519649799,
+      "area_share": {
+        "target_m3_per_year": 280191.28855788056,
+        "target_over_supply": 0.40100421299354927,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 19.780662,
+        "seed_feasible": true,
+        "realized_over_target": 1.0000557696727292,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 272325.3784079026,
+        "target_over_supply": 0.3897466784520416,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 20.869908,
+        "seed_feasible": true,
+        "realized_over_target": 1.0000685444683912,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "F5-BC-S33",
+      "supply_m3_per_year": 586828.0532032498,
+      "area_share": {
+        "target_m3_per_year": 311996.19608618924,
+        "target_over_supply": 0.531665441662395,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 7.176786483237577,
+        "seed_feasible": true,
+        "realized_over_target": 1.0000292165490638,
+        "verdict_verified": false,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "SKIPPED",
+          "verdict": "1",
+          "verify_seed": "SKIPPED"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 324908.1312748959,
+        "target_over_supply": 0.5536683692972035,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 4.817305676984246,
+        "seed_feasible": true,
+        "realized_over_target": 1.0000291757734914,
+        "verdict_verified": false,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "SKIPPED",
+          "verdict": "1",
+          "verify_seed": "SKIPPED"
+        }
+      }
+    },
+    {
+      "slug": "F6-BC-S21",
+      "supply_m3_per_year": 232388.25242303862,
+      "area_share": {
+        "target_m3_per_year": 126497.42858644557,
+        "target_over_supply": 0.544336588736724,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -1.508223,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000133626061676,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 123295.71909126951,
+        "target_over_supply": 0.5305591733046061,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -0.462665,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000084149507633,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "F6-BC-S33",
+      "supply_m3_per_year": 326085.90838566225,
+      "area_share": {
+        "target_m3_per_year": 123045.30178758215,
+        "target_over_supply": 0.37734013836027624,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 17.414909,
+        "seed_feasible": true,
+        "realized_over_target": 1.0000393502048637,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 127936.02236355712,
+        "target_over_supply": 0.39233839633525963,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 16.178762,
+        "seed_feasible": true,
+        "realized_over_target": 1.000040996394104,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "G3-BC-S23",
+      "supply_m3_per_year": 191868.6135783798,
+      "area_share": {
+        "target_m3_per_year": 113190.59218007313,
+        "target_over_supply": 0.5899380313906001,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -4.874221,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000324873782445,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 115991.99742320264,
+        "target_over_supply": 0.6045386749814556,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -6.006573,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000296441301446,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "G3-BC-S31",
+      "supply_m3_per_year": 177246.2825423728,
+      "area_share": {
+        "target_m3_per_year": 170685.59435085492,
+        "target_over_supply": 0.9629854680311873,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -38.433236,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000021831973078,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 178868.30021661395,
+        "target_over_supply": 1.0091512084257868,
+        "met_its_target": false,
+        "periods_met_by_simulator": 11,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -42.970353,
+        "seed_feasible": false,
+        "realized_over_target": 0.9959856052808161,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "G4-BC-S32",
+      "supply_m3_per_year": 259788.36708901785,
+      "area_share": {
+        "target_m3_per_year": 112703.575185921,
+        "target_over_supply": 0.43382841367682384,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 19.948388,
+        "seed_feasible": true,
+        "realized_over_target": 1.0001735534574367,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 106760.6477620541,
+        "target_over_supply": 0.41095238004045037,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 22.15705,
+        "seed_feasible": true,
+        "realized_over_target": 1.0001133201266057,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "G5-BC-S22",
+      "supply_m3_per_year": 726392.6197952873,
+      "area_share": {
+        "target_m3_per_year": 323616.9869617186,
+        "target_over_supply": 0.44551249302742185,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 26.22939,
+        "seed_feasible": true,
+        "realized_over_target": 1.0000319148569066,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 331014.4873894249,
+        "target_over_supply": 0.45569638012389463,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 25.553036,
+        "seed_feasible": true,
+        "realized_over_target": 1.0000575775044784,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "G5-BC-S31",
+      "supply_m3_per_year": 645893.00815007,
+      "area_share": {
+        "target_m3_per_year": 220442.88316299033,
+        "target_over_supply": 0.34129937989942066,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 29.660741,
+        "seed_feasible": true,
+        "realized_over_target": 1.0001010707909685,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 192503.28838021163,
+        "target_over_supply": 0.2980420688119362,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 31.333117,
+        "seed_feasible": true,
+        "realized_over_target": 1.0001726044865413,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "G6-BC-S13",
+      "supply_m3_per_year": 275789.5633714186,
+      "area_share": {
+        "target_m3_per_year": 164772.15546031107,
+        "target_over_supply": 0.5974560945890645,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -8.252316,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000107304310246,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 166834.09177228413,
+        "target_over_supply": 0.6049325787850822,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -8.851202,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000124404171464,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "G6-BC-S21",
+      "supply_m3_per_year": 130177.14642400463,
+      "area_share": {
+        "target_m3_per_year": 88935.91071585898,
+        "target_over_supply": 0.683191429209722,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -16.650915,
+        "seed_feasible": false,
+        "realized_over_target": 1.000010151279205,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 86852.51219068769,
+        "target_over_supply": 0.667187095250938,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -15.513854,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000051433178618,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "H2-BC-S21",
+      "supply_m3_per_year": 186978.25731759297,
+      "area_share": {
+        "target_m3_per_year": 179996.44971185512,
+        "target_over_supply": 0.9626597888658313,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -32.632984,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000043896676083,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 169643.14295535593,
+        "target_over_supply": 0.9072880739668442,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -27.411988,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000043291840524,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "H2-BC-S32",
+      "supply_m3_per_year": 227037.90713934338,
+      "area_share": {
+        "target_m3_per_year": 159579.14515943977,
+        "target_over_supply": 0.702874454623557,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -17.918706,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000048198456912,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 167545.1597413438,
+        "target_over_supply": 0.7379611706802504,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -20.783193,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000031354094143,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "H6-BC-S31",
+      "supply_m3_per_year": 134417.810619368,
+      "area_share": {
+        "target_m3_per_year": 75382.12589739324,
+        "target_over_supply": 0.5608045953884296,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -8.06545,
+        "seed_feasible": false,
+        "realized_over_target": 1.000011072990073,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 68314.0157880671,
+        "target_over_supply": 0.5082214586987468,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -4.235093,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000100397902976,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "I2-BC-S23",
+      "supply_m3_per_year": 87526.08432181222,
+      "area_share": {
+        "target_m3_per_year": 60151.84938237121,
+        "target_over_supply": 0.6872448350506282,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -20.274266,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000039256615751,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 62754.21654691743,
+        "target_over_supply": 0.716977310628742,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -22.45515,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000038715058674,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "I3-BC-S13",
+      "supply_m3_per_year": 406203.6684874087,
+      "area_share": {
+        "target_m3_per_year": 221485.72945733496,
+        "target_over_supply": 0.5452578266515593,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -7.82458,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000382890013086,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 150605.99106470597,
+        "target_over_supply": 0.3707647240743085,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 6.356478,
+        "seed_feasible": true,
+        "realized_over_target": 1.0007138733850094,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "I5-BC-S11",
+      "supply_m3_per_year": 891077.3108368464,
+      "area_share": {
+        "target_m3_per_year": 365300.57818746945,
+        "target_over_supply": 0.4099538544465924,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 18.413169,
+        "seed_feasible": true,
+        "realized_over_target": 1.0001578628750238,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 496041.89598428656,
+        "target_over_supply": 0.5566766092590033,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 4.130324,
+        "seed_feasible": true,
+        "realized_over_target": 1.0000217828038538,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "J2-BC-S33",
+      "supply_m3_per_year": 151090.3072617927,
+      "area_share": {
+        "target_m3_per_year": 209595.09838233053,
+        "target_over_supply": 1.3872173680815085,
+        "met_its_target": false,
+        "periods_met_by_simulator": 3,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -50.85355,
+        "seed_feasible": false,
+        "realized_over_target": 0.7528511044712604,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 201766.48425082891,
+        "target_over_supply": 1.335403229415836,
+        "met_its_target": false,
+        "periods_met_by_simulator": 3,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -48.771245,
+        "seed_feasible": false,
+        "realized_over_target": 0.7820020662792602,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "J3-BC-S32",
+      "supply_m3_per_year": 392353.34507536987,
+      "area_share": {
+        "target_m3_per_year": 267229.62000782083,
+        "target_over_supply": 0.6810942823910087,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -3.039617,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000084590085079,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 264361.7359794152,
+        "target_over_supply": 0.6737848403678885,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -2.361485,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000068711532253,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "J4-BC-S31",
+      "supply_m3_per_year": 403944.95554545894,
+      "area_share": {
+        "target_m3_per_year": 276508.0753903273,
+        "target_over_supply": 0.6845191939999602,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -9.513239,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000078882239682,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 314969.663324263,
+        "target_over_supply": 0.7797341172362211,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -19.240124,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000031362789088,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "J4-BC-S33",
+      "supply_m3_per_year": 457875.15528733167,
+      "area_share": {
+        "target_m3_per_year": 299563.4445594639,
+        "target_over_supply": 0.6542469952786104,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -4.17488,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000109732312163,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 286550.67510050116,
+        "target_over_supply": 0.62582708799887,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -0.953671,
+        "seed_feasible": false,
+        "realized_over_target": 1.000009531267176,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "J6-BC-S11",
+      "supply_m3_per_year": 373780.82129334804,
+      "area_share": {
+        "target_m3_per_year": 208523.2485984302,
+        "target_over_supply": 0.5578757301589277,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -2.587476,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000117383939022,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 215638.74401442177,
+        "target_over_supply": 0.5769122751356621,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -4.902812,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000069770941447,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "K1-BC-S32",
+      "supply_m3_per_year": 226842.30441073622,
+      "area_share": {
+        "target_m3_per_year": 100299.603463813,
+        "target_over_supply": 0.4421556363763774,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 3.019971,
+        "seed_feasible": true,
+        "realized_over_target": 1.0000269202736978,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 100542.25971301868,
+        "target_over_supply": 0.4432253497609069,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 2.914195,
+        "seed_feasible": true,
+        "realized_over_target": 1.0000243527985477,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "K3-BC-S11",
+      "supply_m3_per_year": 127499.73920191854,
+      "area_share": {
+        "target_m3_per_year": 121067.18668162999,
+        "target_over_supply": 0.9495485044867311,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -37.650195,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000012447676712,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 110685.94202101772,
+        "target_over_supply": 0.8681268111907807,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -31.354074,
+        "seed_feasible": false,
+        "realized_over_target": 1.00000301583784,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "K3-BC-S12",
+      "supply_m3_per_year": 281029.9920684572,
+      "area_share": {
+        "target_m3_per_year": 203196.2634571338,
+        "target_over_supply": 0.7230412026899835,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -22.206598,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000049858832734,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 212020.8339336197,
+        "target_over_supply": 0.7544420165729953,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -24.650268,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000050593811722,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "K3-BC-S23",
+      "supply_m3_per_year": 426635.99257782236,
+      "area_share": {
+        "target_m3_per_year": 230895.32291874324,
+        "target_over_supply": 0.5411998212425216,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -6.768887,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000117278806366,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 260340.9333009101,
+        "target_over_supply": 0.6102179324530889,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -12.18852,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000111706009425,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "K3-BC-S33",
+      "supply_m3_per_year": 352660.6453352206,
+      "area_share": {
+        "target_m3_per_year": 110807.82724701923,
+        "target_over_supply": 0.31420525287615,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 11.902687,
+        "seed_feasible": true,
+        "realized_over_target": 1.0001192896316908,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 121264.72149071815,
+        "target_over_supply": 0.3438566879937802,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 9.452375,
+        "seed_feasible": true,
+        "realized_over_target": 1.0000793517365445,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "K5-BC-S11",
+      "supply_m3_per_year": 228435.50076619306,
+      "area_share": {
+        "target_m3_per_year": 155577.42826976714,
+        "target_over_supply": 0.6810562620431,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -7.245451,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000063808353108,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 152173.98086166295,
+        "target_over_supply": 0.666157319467674,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -5.988568,
+        "seed_feasible": false,
+        "realized_over_target": 1.0000048343928634,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "L3-BC-S23",
+      "supply_m3_per_year": 179579.8606397423,
+      "area_share": {
+        "target_m3_per_year": 184236.20690748742,
+        "target_over_supply": 1.0259291117119544,
+        "met_its_target": false,
+        "periods_met_by_simulator": 9,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -47.289567,
+        "seed_feasible": false,
+        "realized_over_target": 0.9851574814001378,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 190626.09040573728,
+        "target_over_supply": 1.0615115176425878,
+        "met_its_target": false,
+        "periods_met_by_simulator": 7,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -47.8793,
+        "seed_feasible": false,
+        "realized_over_target": 0.9595068019093154,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "L6-BC-S13",
+      "supply_m3_per_year": 254566.85950127154,
+      "area_share": {
+        "target_m3_per_year": 169513.78073444645,
+        "target_over_supply": 0.6658910003703752,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 12.714848,
+        "seed_feasible": true,
+        "realized_over_target": 1.0000083045747812,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 185054.51156715627,
+        "target_over_supply": 0.7269387379398139,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 8.238606,
+        "seed_feasible": true,
+        "realized_over_target": 1.003049053655571,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "M6-BC-S22",
+      "supply_m3_per_year": 75986.39516597448,
+      "area_share": {
+        "target_m3_per_year": 95546.05559558589,
+        "target_over_supply": 1.257410032241797,
+        "met_its_target": false,
+        "periods_met_by_simulator": 5,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -57.864675,
+        "seed_feasible": false,
+        "realized_over_target": 0.8415954578498571,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 117920.4632170548,
+        "target_over_supply": 1.5518628428087051,
+        "met_its_target": false,
+        "periods_met_by_simulator": 3,
+        "periods_met_of": 20,
+        "standing_floor_ok": false,
+        "margin_pct_of_floor": -62.113069,
+        "seed_feasible": false,
+        "realized_over_target": 0.6965812229345953,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "O2-BC-S33",
+      "supply_m3_per_year": 0.08368057758225561,
+      "area_share": {
+        "target_m3_per_year": 0.03157350682268751,
+        "target_over_supply": 0.37730985773433096,
+        "met_its_target": false,
+        "periods_met_by_simulator": 19,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 28.6101,
+        "seed_feasible": false,
+        "realized_over_target": 1.6597619420071557,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 0.017549214875495173,
+        "target_over_supply": 0.20971670347572346,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 28.6101,
+        "seed_feasible": true,
+        "realized_over_target": 1.5026364533732985,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    },
+    {
+      "slug": "O3-BC-S13",
+      "supply_m3_per_year": 25937.483165854577,
+      "area_share": {
+        "target_m3_per_year": 5545.4360573911645,
+        "target_over_supply": 0.2138000831434354,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 18.185795,
+        "seed_feasible": true,
+        "realized_over_target": 1.0000430936433784,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      },
+      "productivity_weighted": {
+        "target_m3_per_year": 5439.523466000096,
+        "target_over_supply": 0.20971670347572358,
+        "met_its_target": true,
+        "periods_met_by_simulator": 20,
+        "periods_met_of": 20,
+        "standing_floor_ok": true,
+        "margin_pct_of_floor": 18.607829,
+        "seed_feasible": true,
+        "realized_over_target": 1.0000619857202586,
+        "verdict_verified": true,
+        "exit_codes": {
+          "derivation": "0",
+          "lane": "0",
+          "prepare": "0",
+          "render": "0",
+          "verdict": "0",
+          "verify_seed": "0"
+        }
+      }
+    }
+  ]
+}

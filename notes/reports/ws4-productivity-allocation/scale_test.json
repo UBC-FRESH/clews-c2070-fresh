@@ -1,0 +1,27 @@
+{
+  "artifact": "bc_province_curve_scale_test_v1",
+  "what": "every curve's volume multiplied by a constant; the CMAI age, the rotation and the relative productivity between tiles are untouched",
+  "base_total_supply_m3_per_year": 77342016.58674327,
+  "runs": [
+    {
+      "curve_scale": 2.0,
+      "artifact": "/tmp/opencode/pw/allocation_pw_scale_2.0.json",
+      "total_supply_m3_per_year": 154684033.17348653,
+      "allocated_total_m3_per_year": 44372144.00000004,
+      "max_abs_target_difference_m3_per_year": 0.0,
+      "worst_tile": "E5-BC-S23",
+      "tiles_compared": 454,
+      "allocation_unchanged": true
+    },
+    {
+      "curve_scale": 0.5,
+      "artifact": "/tmp/opencode/pw/allocation_pw_scale_0.5.json",
+      "total_supply_m3_per_year": 38671008.29337163,
+      "allocated_total_m3_per_year": 44372144.00000004,
+      "max_abs_target_difference_m3_per_year": 0.0,
+      "worst_tile": "E5-BC-S23",
+      "tiles_compared": 454,
+      "allocation_unchanged": true
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "artifact": "bc_province_productivity_run_verification_v1",
+  "curve_source": {
+    "source": "curve_source_check.json",
+    "tiles_compared": 38,
+    "curve_comparisons": 276,
+    "identical": 276,
+    "not_identical": []
+  },
+  "curve_shape": {
+    "source": "cmai_38.json",
+    "curve_records": 138,
+    "distinct_curve_keys": 95,
+    "minimum_harvest_age": 40,
+    "floor_bound": 95,
+    "highest_cmai_age": 34,
+    "cmai_age_distribution": {
+      "2": 26,
+      "8": 22,
+      "12": 14,
+      "13": 7,
+      "24": 18,
+      "25": 7,
+      "34": 1
+    }
+  },
+  "areas": {
+    "source": "area_check.json",
+    "tiles_compared": 38,
+    "curve_comparisons": 138,
+    "within_tolerance": 138,
+    "tiles_all_within_tolerance": 38,
+    "worst_curve_difference_ha": 7.275957614183426e-12,
+    "worst_curve_difference_tile": "E6-BC-S23",
+    "worst_curve_difference_curve_key": "rsyc_volume_national_tile_pinu_con_e6",
+    "worst_tile_total_difference_ha": 2.9103830456733704e-11,
+    "worst_tile_total_difference_tile": "I3-BC-S13"
+  },
+  "supply_paths": {
+    "sources": [
+      "allocation_pw.json",
+      "supply_38.json"
+    ],
+    "tiles_compared": 38,
+    "worst_relative_difference": 3.3251608000337326e-16,
+    "worst_tile": "I2-BC-S23",
+    "worst_tile_allocation_supply_m3_per_year": 87526.08432181219,
+    "worst_tile_compiled_supply_m3_per_year": 87526.08432181222
+  },
+  "extraction": {
+    "source": "/tmp/opencode/pw/supply and /tmp/opencode/pw/logs/shard_*.log",
+    "records_written": 454,
+    "logged_ok": 452,
+    "logged_already_measured": [
+      "E5-BC-S23",
+      "O3-BC-S13"
+    ],
+    "logged_failed": [],
+    "records_without_a_log_line": []
+  },
+  "lanes": {
+    "sources": [
+      "lane_runs_20261215T054000Z.json",
+      "/tmp/opencode/pw/tiles/*/lanes/envelope_bc_productivity/20261215T054000Z/lane_status.json"
+    ],
+    "run_id": "20261215T054000Z",
+    "tiles": 38,
+    "drivers_exit_zero": 37,
+    "drivers_failed": [
+      "F5-BC-S33"
+    ],
+    "lanes_all_five_steps_ok": 38,
+    "lanes_not_all_steps_ok": [],
+    "wall_seconds": 1844.7
+  },
+  "seed_rule": {
+    "source": "/tmp/opencode/pw/tiles/E6-BC-S22/lanes/envelope_bc_productivity/20261215T054000Z/seed.summary.json",
+    "slug": "E6-BC-S22",
+    "inventory_floor": 0.7,
+    "feasibility_rule": "every period >= 99% of its target and the managed standing stock never below 70% of the initial managed standing stock",
+    "period_years": 10,
+    "periods": 20,
+    "min_age": 40
+  },
+  "verdict": {
+    "source": "/tmp/opencode/pw/tiles/F5-BC-S33/lanes/envelope_bc_productivity/20261215T054000Z/run",
+    "slug": "F5-BC-S33",
+    "verdict_stderr": "VERDICT FAILED: /tmp/opencode/pw/tiles/F5-BC-S33/lanes/envelope_bc_productivity/20261215T054000Z/run: account_values.csv and product_values.csv disagree by 1.7024576663970947e-06 m3 in at least one period",
+    "tolerance_m3": 1e-06,
+    "tolerance_is_absolute": true,
+    "worst_period": 5,
+    "worst_absolute_difference_m3": 1.7024576663970947e-06,
+    "account_value_m3": 3249602.618878534,
+    "product_value_m3": 3249602.6188802365,
+    "relative_difference": 5.238971856148453e-13,
+    "periods_compared": 20,
+    "fired": true
+  }
+}

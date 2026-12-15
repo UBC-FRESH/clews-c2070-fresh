@@ -1,0 +1,2792 @@
+{
+  "tiles": [
+    {
+      "slug": "E6-BC-S22",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/E6-BC-S22/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/E6-BC-S22/dataset",
+      "curves": [
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_coniferous_e6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 5,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_e6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 6,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_e6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_e6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_coniferous_e6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_e6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_e6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_e6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "E6-BC-S23",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/E6-BC-S23/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/E6-BC-S23/dataset",
+      "curves": [
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_coniferous_e6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_e6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 5,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_e6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 6,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_e6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_coniferous_e6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_e6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_e6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_e6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "F2-BC-S33",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/F2-BC-S33/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/F2-BC-S33/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_coniferous_f2",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f2",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_generic_f2",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 7,
+          "curve_key": "rsyc_volume_national_tile_coniferous_f2",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f2",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_generic_f2",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "F4-BC-S23",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/F4-BC-S23/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/F4-BC-S23/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f4",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_coniferous_f4",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_f4",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_f4",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f4",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_coniferous_f4",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_f4",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_f4",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "F4-BC-S31",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/F4-BC-S31/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/F4-BC-S31/dataset",
+      "curves": [
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_coniferous_f4",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f4",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_f4",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 6,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_f4",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_coniferous_f4",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f4",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_f4",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_f4",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "F5-BC-S12",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/F5-BC-S12/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/F5-BC-S12/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_f5",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_coniferous_f5",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f5",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_generic_f5",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_f5",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_coniferous_f5",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f5",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_generic_f5",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "F5-BC-S33",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/F5-BC-S33/lanes/envelope_bc_allocated/20261215T021600Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/F5-BC-S33/dataset",
+      "curves": [
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f5",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 6,
+          "curve_key": "rsyc_volume_national_tile_coniferous_f5",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 7,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_f5",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_generic_f5",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f5",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_coniferous_f5",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_f5",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_generic_f5",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "F6-BC-S21",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/F6-BC-S21/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/F6-BC-S21/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_coniferous_f6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_f6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_f6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_coniferous_f6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_f6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_f6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "F6-BC-S33",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/F6-BC-S33/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/F6-BC-S33/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_coniferous_f6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_f6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_f6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_coniferous_f6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_f6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_f6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_f6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "G3-BC-S23",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/G3-BC-S23/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/G3-BC-S23/dataset",
+      "curves": [
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g3",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 5,
+          "curve_key": "rsyc_volume_national_tile_coniferous_g3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 6,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 7,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_g3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g3",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_coniferous_g3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_g3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "G3-BC-S31",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/G3-BC-S31/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/G3-BC-S31/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_coniferous_g3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g3",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_g3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_coniferous_g3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g3",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_g3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "G4-BC-S32",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/G4-BC-S32/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/G4-BC-S32/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g4",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_coniferous_g4",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g4",
+          "compiled_curve_id": 6,
+          "committed_curve_id": 6,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_generic_g4",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_pinu_pon_g4",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g4",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_coniferous_g4",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 13,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g4",
+          "compiled_curve_id": 6,
+          "committed_curve_id": 6,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 14,
+          "curve_key": "rsyc_volume_national_tile_generic_g4",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 15,
+          "curve_key": "rsyc_volume_national_tile_pinu_pon_g4",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "G5-BC-S22",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/G5-BC-S22/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/G5-BC-S22/dataset",
+      "curves": [
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g5",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 5,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g5",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 6,
+          "curve_key": "rsyc_volume_national_tile_coniferous_g5",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 7,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_g5",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g5",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g5",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_coniferous_g5",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_g5",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "G5-BC-S31",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/G5-BC-S31/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/G5-BC-S31/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g5",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g5",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_coniferous_g5",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_g5",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g5",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g5",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_coniferous_g5",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_g5",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "G6-BC-S13",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/G6-BC-S13/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/G6-BC-S13/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_coniferous_g6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_g6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_coniferous_g6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_g6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "G6-BC-S21",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/G6-BC-S21/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/G6-BC-S21/dataset",
+      "curves": [
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_coniferous_g6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_g6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_coniferous_g6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_g6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_g6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_g6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "H2-BC-S21",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/H2-BC-S21/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/H2-BC-S21/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_coniferous_h2",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_h2",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 5,
+          "curve_key": "rsyc_volume_national_tile_generic_h2",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 7,
+          "curve_key": "rsyc_volume_national_tile_coniferous_h2",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_h2",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_generic_h2",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "H2-BC-S32",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/H2-BC-S32/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/H2-BC-S32/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_coniferous_h2",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_generic_h2",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_h2",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 7,
+          "curve_key": "rsyc_volume_national_tile_coniferous_h2",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_generic_h2",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_h2",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "H6-BC-S31",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/H6-BC-S31/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/H6-BC-S31/dataset",
+      "curves": [
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_coniferous_h6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 5,
+          "curve_key": "rsyc_volume_national_tile_pice_mar_h6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 6,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_h6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 7,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_h6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_h6",
+          "compiled_curve_id": 6,
+          "committed_curve_id": 6,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_coniferous_h6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_pice_mar_h6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 13,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_h6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 14,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_h6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 15,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_h6",
+          "compiled_curve_id": 6,
+          "committed_curve_id": 6,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "I2-BC-S23",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/I2-BC-S23/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/I2-BC-S23/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_coniferous_i2",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_generic_i2",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 5,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_i2",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 7,
+          "curve_key": "rsyc_volume_national_tile_coniferous_i2",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_generic_i2",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_i2",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "I3-BC-S13",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/I3-BC-S13/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/I3-BC-S13/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_i3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_coniferous_i3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 7,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_i3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_i3",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_i3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_coniferous_i3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_i3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_i3",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "I5-BC-S11",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/I5-BC-S11/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/I5-BC-S11/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_i5",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_i5",
+          "compiled_curve_id": 6,
+          "committed_curve_id": 6,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_i5",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_coniferous_i5",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_pice_mar_i5",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_i5",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_i5",
+          "compiled_curve_id": 6,
+          "committed_curve_id": 6,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 13,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_i5",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 14,
+          "curve_key": "rsyc_volume_national_tile_coniferous_i5",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 15,
+          "curve_key": "rsyc_volume_national_tile_pice_mar_i5",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "J2-BC-S33",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/J2-BC-S33/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/J2-BC-S33/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_coniferous_j2",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_generic_j2",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_j2",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 7,
+          "curve_key": "rsyc_volume_national_tile_coniferous_j2",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_generic_j2",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_j2",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "J3-BC-S32",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/J3-BC-S32/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/J3-BC-S32/dataset",
+      "curves": [
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_coniferous_j3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_j3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 6,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_j3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_j3",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_coniferous_j3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_j3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_j3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_pseu_men_j3",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "J4-BC-S31",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/J4-BC-S31/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/J4-BC-S31/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_j4",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_coniferous_j4",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 6,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_j4",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 7,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_j4",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_coniferous_j4",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_j4",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "J4-BC-S33",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/J4-BC-S33/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/J4-BC-S33/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_coniferous_j4",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_j4",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_j4",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 7,
+          "curve_key": "rsyc_volume_national_tile_coniferous_j4",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_j4",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_j4",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "J6-BC-S11",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/J6-BC-S11/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/J6-BC-S11/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_coniferous_j6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_j6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_j6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 7,
+          "curve_key": "rsyc_volume_national_tile_pice_mar_j6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_coniferous_j6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_j6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_j6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_pice_mar_j6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "K1-BC-S32",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/K1-BC-S32/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/K1-BC-S32/dataset",
+      "curves": [
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_coniferous_k1",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_generic_k1",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 5,
+          "curve_key": "rsyc_volume_national_tile_coniferous_k1",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 6,
+          "curve_key": "rsyc_volume_national_tile_generic_k1",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "K3-BC-S11",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/K3-BC-S11/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/K3-BC-S11/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_coniferous_k3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_k3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_k3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 7,
+          "curve_key": "rsyc_volume_national_tile_coniferous_k3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_k3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_k3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "K3-BC-S12",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/K3-BC-S12/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/K3-BC-S12/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_coniferous_k3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 5,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_k3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 6,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_k3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 7,
+          "curve_key": "rsyc_volume_national_tile_coniferous_k3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_k3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_k3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "K3-BC-S23",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/K3-BC-S23/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/K3-BC-S23/dataset",
+      "curves": [
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_k3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_k3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_coniferous_k3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 7,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_k3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_k3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_coniferous_k3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "K3-BC-S33",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/K3-BC-S33/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/K3-BC-S33/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_coniferous_k3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_k3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_k3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 7,
+          "curve_key": "rsyc_volume_national_tile_coniferous_k3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_k3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_k3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "K5-BC-S11",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/K5-BC-S11/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/K5-BC-S11/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_coniferous_k5",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_k5",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_pice_mar_k5",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 6,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_k5",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_coniferous_k5",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_k5",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_pice_mar_k5",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_k5",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "L3-BC-S23",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/L3-BC-S23/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/L3-BC-S23/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_coniferous_l3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_l3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_l3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 7,
+          "curve_key": "rsyc_volume_national_tile_coniferous_l3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_l3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_l3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "L6-BC-S13",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/L6-BC-S13/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/L6-BC-S13/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_l6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_pice_mar_l6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_l6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_coniferous_l6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 5,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_l6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 6,
+          "curve_key": "rsyc_volume_national_tile_pice_mar_l6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 7,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_l6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 8,
+          "curve_key": "rsyc_volume_national_tile_coniferous_l6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "M6-BC-S22",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/M6-BC-S22/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/M6-BC-S22/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_coniferous_m6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_m6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_pice_mar_m6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_m6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_coniferous_m6",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_m6",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_pice_mar_m6",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_m6",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "O2-BC-S33",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/O2-BC-S33/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/O2-BC-S33/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_coniferous_o2",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_coniferous_o2",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    },
+    {
+      "slug": "O3-BC-S13",
+      "lane_dir": "/tmp/opencode/bc_province/tiles/O3-BC-S13/lanes/envelope_bc_allocated/20261215T014500Z",
+      "tile_dir": "/srv/shared-data/gep/jupyterhub16-projects/clews-c2070-fresh/data/derived/ws4/tiled-30m/O3-BC-S13/dataset",
+      "curves": [
+        {
+          "track_id": 1,
+          "curve_key": "rsyc_volume_national_tile_coniferous_o3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 2,
+          "curve_key": "rsyc_volume_national_tile_pice_mar_o3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 3,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_o3",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 4,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_o3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 9,
+          "curve_key": "rsyc_volume_national_tile_coniferous_o3",
+          "compiled_curve_id": 3,
+          "committed_curve_id": 3,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 10,
+          "curve_key": "rsyc_volume_national_tile_pice_mar_o3",
+          "compiled_curve_id": 4,
+          "committed_curve_id": 4,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 11,
+          "curve_key": "rsyc_volume_national_tile_pinu_con_o3",
+          "compiled_curve_id": 5,
+          "committed_curve_id": 5,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        },
+        {
+          "track_id": 12,
+          "curve_key": "rsyc_volume_national_tile_broadleaf_o3",
+          "compiled_curve_id": 2,
+          "committed_curve_id": 2,
+          "points_compiled": 601,
+          "points_committed": 601,
+          "identical": true
+        }
+      ],
+      "all_identical": true
+    }
+  ]
+}

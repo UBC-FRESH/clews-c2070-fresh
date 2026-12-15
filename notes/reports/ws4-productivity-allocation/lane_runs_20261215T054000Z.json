@@ -1,0 +1,353 @@
+{
+  "run_id": "20261215T054000Z",
+  "tiles": 38,
+  "ok": 37,
+  "failed": [
+    "F5-BC-S33"
+  ],
+  "wall_seconds": 1844.7,
+  "results": [
+    {
+      "slug": "E6-BC-S22",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 270.4,
+      "tail": [
+        "TILE OK: E6-BC-S22 in /tmp/opencode/pw/tiles/E6-BC-S22/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "E6-BC-S23",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 387.4,
+      "tail": [
+        "TILE OK: E6-BC-S23 in /tmp/opencode/pw/tiles/E6-BC-S23/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "F2-BC-S33",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 338.3,
+      "tail": [
+        "TILE OK: F2-BC-S33 in /tmp/opencode/pw/tiles/F2-BC-S33/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "F4-BC-S23",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 396.2,
+      "tail": [
+        "TILE OK: F4-BC-S23 in /tmp/opencode/pw/tiles/F4-BC-S23/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "F4-BC-S31",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 392.2,
+      "tail": [
+        "TILE OK: F4-BC-S31 in /tmp/opencode/pw/tiles/F4-BC-S31/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "F5-BC-S12",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 413.3,
+      "tail": [
+        "TILE OK: F5-BC-S12 in /tmp/opencode/pw/tiles/F5-BC-S12/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "F5-BC-S33",
+      "run_id": "20261215T054000Z",
+      "exit_code": 1,
+      "seconds": 377.8,
+      "tail": [
+        "TILE FAILED at step verdict"
+      ]
+    },
+    {
+      "slug": "F6-BC-S21",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 408.6,
+      "tail": [
+        "TILE OK: F6-BC-S21 in /tmp/opencode/pw/tiles/F6-BC-S21/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "F6-BC-S33",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 276.1,
+      "tail": [
+        "TILE OK: F6-BC-S33 in /tmp/opencode/pw/tiles/F6-BC-S33/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "G3-BC-S23",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 243.5,
+      "tail": [
+        "TILE OK: G3-BC-S23 in /tmp/opencode/pw/tiles/G3-BC-S23/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "G3-BC-S31",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 364.6,
+      "tail": [
+        "TILE OK: G3-BC-S31 in /tmp/opencode/pw/tiles/G3-BC-S31/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "G4-BC-S32",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 351.5,
+      "tail": [
+        "TILE OK: G4-BC-S32 in /tmp/opencode/pw/tiles/G4-BC-S32/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "G5-BC-S22",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 403.1,
+      "tail": [
+        "TILE OK: G5-BC-S22 in /tmp/opencode/pw/tiles/G5-BC-S22/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "G5-BC-S31",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 337.7,
+      "tail": [
+        "TILE OK: G5-BC-S31 in /tmp/opencode/pw/tiles/G5-BC-S31/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "G6-BC-S13",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 313.2,
+      "tail": [
+        "TILE OK: G6-BC-S13 in /tmp/opencode/pw/tiles/G6-BC-S13/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "G6-BC-S21",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 315.8,
+      "tail": [
+        "TILE OK: G6-BC-S21 in /tmp/opencode/pw/tiles/G6-BC-S21/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "H2-BC-S21",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 414.7,
+      "tail": [
+        "TILE OK: H2-BC-S21 in /tmp/opencode/pw/tiles/H2-BC-S21/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "H2-BC-S32",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 339.0,
+      "tail": [
+        "TILE OK: H2-BC-S32 in /tmp/opencode/pw/tiles/H2-BC-S32/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "H6-BC-S31",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 297.9,
+      "tail": [
+        "TILE OK: H6-BC-S31 in /tmp/opencode/pw/tiles/H6-BC-S31/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "I2-BC-S23",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 306.2,
+      "tail": [
+        "TILE OK: I2-BC-S23 in /tmp/opencode/pw/tiles/I2-BC-S23/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "I3-BC-S13",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 400.7,
+      "tail": [
+        "TILE OK: I3-BC-S13 in /tmp/opencode/pw/tiles/I3-BC-S13/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "I5-BC-S11",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 473.3,
+      "tail": [
+        "TILE OK: I5-BC-S11 in /tmp/opencode/pw/tiles/I5-BC-S11/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "J2-BC-S33",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 357.9,
+      "tail": [
+        "TILE OK: J2-BC-S33 in /tmp/opencode/pw/tiles/J2-BC-S33/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "J3-BC-S32",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 436.8,
+      "tail": [
+        "TILE OK: J3-BC-S32 in /tmp/opencode/pw/tiles/J3-BC-S32/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "J4-BC-S31",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 451.7,
+      "tail": [
+        "TILE OK: J4-BC-S31 in /tmp/opencode/pw/tiles/J4-BC-S31/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "J4-BC-S33",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 438.0,
+      "tail": [
+        "TILE OK: J4-BC-S33 in /tmp/opencode/pw/tiles/J4-BC-S33/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "J6-BC-S11",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 464.9,
+      "tail": [
+        "TILE OK: J6-BC-S11 in /tmp/opencode/pw/tiles/J6-BC-S11/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "K1-BC-S32",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 290.4,
+      "tail": [
+        "TILE OK: K1-BC-S32 in /tmp/opencode/pw/tiles/K1-BC-S32/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "K3-BC-S11",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 381.7,
+      "tail": [
+        "TILE OK: K3-BC-S11 in /tmp/opencode/pw/tiles/K3-BC-S11/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "K3-BC-S12",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 312.5,
+      "tail": [
+        "TILE OK: K3-BC-S12 in /tmp/opencode/pw/tiles/K3-BC-S12/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "K3-BC-S23",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 405.6,
+      "tail": [
+        "TILE OK: K3-BC-S23 in /tmp/opencode/pw/tiles/K3-BC-S23/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "K3-BC-S33",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 408.8,
+      "tail": [
+        "TILE OK: K3-BC-S33 in /tmp/opencode/pw/tiles/K3-BC-S33/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "K5-BC-S11",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 611.4,
+      "tail": [
+        "TILE OK: K5-BC-S11 in /tmp/opencode/pw/tiles/K5-BC-S11/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "L3-BC-S23",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 499.3,
+      "tail": [
+        "TILE OK: L3-BC-S23 in /tmp/opencode/pw/tiles/L3-BC-S23/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "L6-BC-S13",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 775.4,
+      "tail": [
+        "TILE OK: L6-BC-S13 in /tmp/opencode/pw/tiles/L6-BC-S13/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "M6-BC-S22",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 975.1,
+      "tail": [
+        "TILE OK: M6-BC-S22 in /tmp/opencode/pw/tiles/M6-BC-S22/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "O2-BC-S33",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 8.8,
+      "tail": [
+        "TILE OK: O2-BC-S33 in /tmp/opencode/pw/tiles/O2-BC-S33/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    },
+    {
+      "slug": "O3-BC-S13",
+      "run_id": "20261215T054000Z",
+      "exit_code": 0,
+      "seconds": 572.8,
+      "tail": [
+        "TILE OK: O3-BC-S13 in /tmp/opencode/pw/tiles/O3-BC-S13/lanes/envelope_bc_productivity/20261215T054000Z"
+      ]
+    }
+  ]
+}

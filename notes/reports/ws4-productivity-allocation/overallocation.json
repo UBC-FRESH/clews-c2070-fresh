@@ -1,0 +1,222 @@
+{
+  "artifact": "bc_province_overallocation_v1",
+  "note": "a constant curve multiplier cancels in piece_supply / TSA_supply, so every tile target is invariant; AAC / supply is an absolute-level statement and is not",
+  "structure": {
+    "over_allocated_tsas": [
+      {
+        "tsa_code": "08",
+        "tsa_name": "Fort Nelson",
+        "aac_m3_per_year": 2582350.0,
+        "tsa_supply_m3_per_year": 1664032.3672717263,
+        "aac_over_supply": 1.551862842808705,
+        "tiles_with_a_piece": 56
+      },
+      {
+        "tsa_code": "39",
+        "tsa_name": "Sunshine Coast",
+        "aac_m3_per_year": 1050000.0,
+        "tsa_supply_m3_per_year": 1036271.1077368683,
+        "aac_over_supply": 1.0132483595852773,
+        "tiles_with_a_piece": 14
+      },
+      {
+        "tsa_code": "43",
+        "tsa_name": "Nass",
+        "aac_m3_per_year": 865000.0,
+        "tsa_supply_m3_per_year": 686017.2307362369,
+        "aac_over_supply": 1.2609012736774525,
+        "tiles_with_a_piece": 14
+      },
+      {
+        "tsa_code": "44",
+        "tsa_name": "Pacific",
+        "aac_m3_per_year": 845286.0,
+        "tsa_supply_m3_per_year": 581863.2466410619,
+        "aac_over_supply": 1.4527227916174565,
+        "tiles_with_a_piece": 26
+      }
+    ],
+    "tiles_with_a_piece_in_an_over_allocated_tsa": 115,
+    "productivity_weighted_tiles_above_one": 64,
+    "area_share_tiles_above_one": 65,
+    "invariant_tiles_above_one": [
+      "L6-BC-S31",
+      "L6-BC-S32",
+      "L6-BC-S33",
+      "L7-BC-S31",
+      "L7-BC-S32",
+      "L7-BC-S33",
+      "M5-BC-S23",
+      "M5-BC-S32",
+      "M5-BC-S33",
+      "M6-BC-S11",
+      "M6-BC-S12",
+      "M6-BC-S13",
+      "M6-BC-S21",
+      "M6-BC-S22",
+      "M6-BC-S23",
+      "M6-BC-S31",
+      "M6-BC-S32",
+      "M6-BC-S33",
+      "M7-BC-S11",
+      "M7-BC-S12",
+      "M7-BC-S13",
+      "M7-BC-S21",
+      "M7-BC-S22",
+      "M7-BC-S23",
+      "M7-BC-S31",
+      "M7-BC-S32",
+      "N5-BC-S11",
+      "N5-BC-S12",
+      "N5-BC-S13",
+      "N5-BC-S23",
+      "N6-BC-S11",
+      "N6-BC-S12",
+      "N6-BC-S13",
+      "N6-BC-S21"
+    ],
+    "invariant_tiles_above_one_count": 34,
+    "blended_tiles_above_one": [
+      "G2-BC-S32",
+      "G3-BC-S21",
+      "G3-BC-S31",
+      "G3-BC-S32",
+      "H1-BC-S33",
+      "H2-BC-S12",
+      "H3-BC-S12",
+      "I2-BC-S22",
+      "J2-BC-S23",
+      "J2-BC-S33",
+      "K2-BC-S13",
+      "L3-BC-S11",
+      "L3-BC-S21",
+      "L3-BC-S22",
+      "L3-BC-S23",
+      "L3-BC-S31",
+      "L3-BC-S32",
+      "L3-BC-S33",
+      "L5-BC-S23",
+      "L6-BC-S21",
+      "L7-BC-S22",
+      "M3-BC-S13",
+      "M4-BC-S33",
+      "M5-BC-S13",
+      "M5-BC-S21",
+      "M5-BC-S22",
+      "M5-BC-S31",
+      "N4-BC-S13",
+      "N5-BC-S21",
+      "N5-BC-S22"
+    ],
+    "blended_tiles_above_one_count": 30,
+    "above_one_only_under_area_share": [
+      "J3-BC-S11",
+      "J3-BC-S12",
+      "J3-BC-S31",
+      "L4-BC-S21",
+      "L4-BC-S31",
+      "M3-BC-S12",
+      "M5-BC-S12"
+    ],
+    "above_one_only_under_productivity_weighting": [
+      "G2-BC-S32",
+      "G3-BC-S21",
+      "G3-BC-S31",
+      "G3-BC-S32",
+      "H1-BC-S33",
+      "L3-BC-S31"
+    ]
+  },
+  "sampled": {
+    "sampled_tiles": 38,
+    "sampled_tiles_wholly_inside_an_over_allocated_tsa": [
+      "M6-BC-S22"
+    ],
+    "sampled_tiles_with_a_piece_in_an_over_allocated_tsa": [
+      "F2-BC-S33",
+      "G3-BC-S31",
+      "H2-BC-S32",
+      "J2-BC-S33",
+      "K3-BC-S11",
+      "L3-BC-S23",
+      "M6-BC-S22"
+    ]
+  },
+  "explained_tile": {
+    "slug": "M6-BC-S22",
+    "tsa_code": "08",
+    "tsa_name": "Fort Nelson",
+    "tsa_supply_per_managed_hectare_m3_per_year": 2.7385505919042075,
+    "tiles_wholly_inside_the_tsa": 34,
+    "supply_per_managed_hectare_m3_per_year": 3.260506603146335,
+    "rank_within_the_tsa": 4,
+    "richest": [
+      {
+        "rank": 1,
+        "slug": "M6-BC-S32",
+        "supply_per_managed_hectare_m3_per_year": 3.559827428655181
+      },
+      {
+        "rank": 2,
+        "slug": "M6-BC-S31",
+        "supply_per_managed_hectare_m3_per_year": 3.456217676369021
+      },
+      {
+        "rank": 3,
+        "slug": "M6-BC-S21",
+        "supply_per_managed_hectare_m3_per_year": 3.2726066000976566
+      },
+      {
+        "rank": 4,
+        "slug": "M6-BC-S22",
+        "supply_per_managed_hectare_m3_per_year": 3.260506603146335
+      },
+      {
+        "rank": 5,
+        "slug": "M6-BC-S11",
+        "supply_per_managed_hectare_m3_per_year": 3.142212457151973
+      }
+    ]
+  },
+  "runs": [
+    {
+      "run": "base",
+      "artifact": "allocation_pw.json",
+      "curve_scale_applied": 1.0,
+      "tiles": 454,
+      "tsas": 37,
+      "total_supply_m3_per_year": 77342016.58674327,
+      "allocated_total_m3_per_year": 44372144.00000004,
+      "max_abs_target_difference_m3_per_year": 0.0,
+      "worst_target_difference_tile": "P3-BC-S12",
+      "over_allocated_tsa_count": 4,
+      "tiles_with_target_over_supply_above_one": 64
+    },
+    {
+      "run": "scale_2.0",
+      "artifact": "allocation_pw_scale_2.0.json",
+      "curve_scale_applied": 2.0,
+      "tiles": 454,
+      "tsas": 37,
+      "total_supply_m3_per_year": 154684033.17348653,
+      "allocated_total_m3_per_year": 44372144.00000004,
+      "max_abs_target_difference_m3_per_year": 0.0,
+      "worst_target_difference_tile": "P3-BC-S12",
+      "over_allocated_tsa_count": 0,
+      "tiles_with_target_over_supply_above_one": 0
+    },
+    {
+      "run": "scale_0.5",
+      "artifact": "allocation_pw_scale_0.5.json",
+      "curve_scale_applied": 0.5,
+      "tiles": 454,
+      "tsas": 37,
+      "total_supply_m3_per_year": 38671008.29337163,
+      "allocated_total_m3_per_year": 44372144.00000004,
+      "max_abs_target_difference_m3_per_year": 0.0,
+      "worst_target_difference_tile": "P3-BC-S12",
+      "over_allocated_tsa_count": 25,
+      "tiles_with_target_over_supply_above_one": 297
+    }
+  ]
+}
