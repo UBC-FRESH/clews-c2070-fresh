@@ -1,0 +1,70 @@
+{
+  "envelope_is_a_bounding_land_base": false,
+  "unit_count": 147,
+  "units_whose_figure_exceeds_their_envelope": [
+    {
+      "unit": "QC-08751",
+      "name": "PC_7757_U08751_4_2018_vPF08",
+      "province": "QC",
+      "definition_label": "Superficie InclusActions - theme 8 code INC, minus _LOCK rows",
+      "figure_ha": 359883.9,
+      "envelope_ha": 322729.727,
+      "ratio": 1.1151247309796164,
+      "excess_ha": 37154.17300000001
+    },
+    {
+      "unit": "QC-09352",
+      "name": "PC_3626_U09352_3FF_V09",
+      "province": "QC",
+      "definition_label": "Superficie InclusActions - theme 8 code INC, minus _LOCK rows",
+      "figure_ha": 748133.3,
+      "envelope_ha": 649098.7489,
+      "ratio": 1.1525723955990204,
+      "excess_ha": 99034.55110000004
+    }
+  ],
+  "bc_tsa_null_thlb_fact_rows": [
+    {
+      "unit": "BC-16",
+      "name": "MacKenzie TSA",
+      "rows": 283892,
+      "rows_null_thlb_fact": 47655,
+      "area_ha_null_thlb_fact": 1653151.0,
+      "thlb_area_ha_carried_by_null_rows": 0.0,
+      "published_thlb_ha": 1228611.559,
+      "envelope_ha": 3225624.4059575205,
+      "measured_ratio": 0.3808910785554677,
+      "upper_bound_ratio_if_null_rows_counted_in_full": 0.8933968113824939,
+      "exceeds_envelope_at_upper_bound": false
+    },
+    {
+      "unit": "BC-18",
+      "name": "Merritt TSA",
+      "rows": 55492,
+      "rows_null_thlb_fact": 50016,
+      "area_ha_null_thlb_fact": 248245.0,
+      "thlb_area_ha_carried_by_null_rows": 0.0,
+      "published_thlb_ha": 557813.0,
+      "envelope_ha": 772841.0299867188,
+      "measured_ratio": 0.7217693915779626,
+      "upper_bound_ratio_if_null_rows_counted_in_full": 1.0429803397133974,
+      "exceeds_envelope_at_upper_bound": true
+    },
+    {
+      "unit": "BC-23",
+      "name": "100 Mile House TSA",
+      "rows": 158278,
+      "rows_null_thlb_fact": 15901,
+      "area_ha_null_thlb_fact": 149846.0,
+      "thlb_area_ha_carried_by_null_rows": 0.0,
+      "published_thlb_ha": 670372.031,
+      "envelope_ha": 743014.9858401854,
+      "measured_ratio": 0.9022321807439154,
+      "upper_bound_ratio_if_null_rows_counted_in_full": 1.1039050983238448,
+      "exceeds_envelope_at_upper_bound": true
+    }
+  ],
+  "bc_null_row_area_ha_total": 2051242.0,
+  "bc_tsa_count_with_null_rows": 3,
+  "bc_tsa_count_exceeding_envelope_at_upper_bound": 2
+}

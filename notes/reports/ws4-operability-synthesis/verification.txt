@@ -1,0 +1,53 @@
+SUMMARY VERIFICATION (ratio = figure taken / national envelope)
+==============================================================================
+
+ON
+  n       claimed       39  source       39  OK
+  min     claimed   0.2554  source   0.2554  OK
+  median  claimed   0.8780  source   0.8780  OK
+  max     claimed   0.9744  source   0.9744  OK
+
+QC
+  n       claimed       54  source       54  OK
+  min     claimed   0.2510  source   0.2508  OK
+  median  claimed   0.7250  source   0.7249  OK
+  max     claimed   1.1530  source   1.1526  OK
+
+MB
+  n       claimed       17  source       17  OK
+  min     claimed   0.0000  source   0.0000  OK
+  median  claimed   0.5780  source   0.5779  OK
+  max     claimed   0.9671  source   0.9671  OK
+
+BC
+  n       claimed       37  source       37  OK
+  min     claimed   0.0449  source   0.0449  OK
+  median  claimed   0.3810  source   0.3809  OK
+  max     claimed   0.9022  source   0.9022  OK
+
+UNITS WHOSE FIGURE DID NOT SURVIVE THE EXCEEDS-THE-ENVELOPE CHECK
+==============================================================================
+  QC-08751     PC_7757_U08751_4_2018_vPF08        ratio 1.1151  figure 359,883.9 ha  envelope 322,729.7 ha
+  QC-09352     PC_3626_U09352_3FF_V09             ratio 1.1526  figure 748,133.3 ha  envelope 649,098.7 ha
+  total failing: 2 of 147
+
+RATIO IDENTITY CHECK (ratio == figure / envelope, tolerance 1e-12)
+==============================================================================
+  max |figure/envelope - ratio| over all 147 units = 0.000e+00
+
+DEFINITIONS IN USE
+==============================================================================
+  BC_FAIB_THLB               n= 37  provinces=['BC']  median ratio=0.3809
+      label: FAIB Provincial Timber Harvesting Land Base, thlb_fact-weighted
+  MB_FML2_MANAGED_AREA       n= 12  provinces=['MB']  median ratio=0.3915
+      label: Managed Area (ha) - FML 2 forest model
+  MB_WSA_HARVESTABLE_FLB     n=  3  provinces=['MB']  median ratio=0.6728
+      label: Harvestable Forest Land Base (ha) - wood supply analysis
+  MB_WSA_NET_HARVESTABLE     n=  1  provinces=['MB']  median ratio=0.8693
+      label: Net harvestable Forest Landbase (ha) - wood supply analysis
+  MB_WSA_OPERABLE_FLB        n=  1  provinces=['MB']  median ratio=0.6866
+      label: Operable Forest Landbase (ha) - wood supply analysis
+  ON_FMP3_AVAILABLE          n= 39  provinces=['ON']  median ratio=0.8780
+      label: Area of managed Crown forest available for timber production - the 'Available (ha)' total of Table FMP-3
+  QC_THEME8_INC_NOT_LOCK     n= 54  provinces=['QC']  median ratio=0.7249
+      label: Superficie InclusActions - theme 8 code INC, minus _LOCK rows

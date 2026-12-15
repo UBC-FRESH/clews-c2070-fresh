@@ -1,0 +1,590 @@
+{
+  "ON-035": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 69
+  },
+  "ON-060": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 152
+  },
+  "ON-110": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 252
+  },
+  "ON-120": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 368
+  },
+  "ON-130": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 468
+  },
+  "ON-140": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 559
+  },
+  "ON-175": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 666
+  },
+  "ON-177": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 766
+  },
+  "ON-210": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 865
+  },
+  "ON-220": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 965
+  },
+  "ON-230": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 1073
+  },
+  "ON-280": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 1173
+  },
+  "ON-350": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 1281
+  },
+  "ON-360": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 1372
+  },
+  "ON-390": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 1463
+  },
+  "ON-415": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 1554
+  },
+  "ON-421": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 1653
+  },
+  "ON-438": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 1753
+  },
+  "ON-451": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 1844
+  },
+  "ON-490": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 1960
+  },
+  "ON-535": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 2076
+  },
+  "ON-574": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 2176
+  },
+  "ON-601": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 2267
+  },
+  "ON-615": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 2367
+  },
+  "ON-644": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 2483
+  },
+  "ON-680": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 2574
+  },
+  "ON-702": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 2690
+  },
+  "ON-754": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 2781
+  },
+  "ON-780": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 2872
+  },
+  "ON-796": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 2971
+  },
+  "ON-816": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 3070
+  },
+  "ON-840": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 3186
+  },
+  "ON-889": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 3277
+  },
+  "ON-898": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 3377
+  },
+  "ON-930": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 3477
+  },
+  "ON-966": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 3576
+  },
+  "ON-994": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 3676
+  },
+  "ON-406": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 3784
+  },
+  "ON-443": {
+    "source": "/tmp/opencode/on_fmu/ontario_fmu_operable_area.json",
+    "line": 3875
+  },
+  "QC-01171": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 3
+  },
+  "QC-01272": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 56
+  },
+  "QC-02251": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 109
+  },
+  "QC-02351": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 162
+  },
+  "QC-02352": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 215
+  },
+  "QC-02451": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 268
+  },
+  "QC-02452": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 321
+  },
+  "QC-02551": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 374
+  },
+  "QC-02651": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 427
+  },
+  "QC-02751": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 480
+  },
+  "QC-03151": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 533
+  },
+  "QC-03152": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 586
+  },
+  "QC-03153": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 639
+  },
+  "QC-03351": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 692
+  },
+  "QC-03451": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 745
+  },
+  "QC-03453": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 798
+  },
+  "QC-03551": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 851
+  },
+  "QC-04151": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 904
+  },
+  "QC-04251": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 957
+  },
+  "QC-04351": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 1010
+  },
+  "QC-04352": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 1063
+  },
+  "QC-05151": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 1116
+  },
+  "QC-06151": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 1169
+  },
+  "QC-06152": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 1222
+  },
+  "QC-06251": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 1275
+  },
+  "QC-06252": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 1328
+  },
+  "QC-06451": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 1381
+  },
+  "QC-06452": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 1434
+  },
+  "QC-07151": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 1487
+  },
+  "QC-07152": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 1540
+  },
+  "QC-07251": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 1593
+  },
+  "QC-07351": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 1646
+  },
+  "QC-07352": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 1699
+  },
+  "QC-07451": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 1752
+  },
+  "QC-08151": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 1805
+  },
+  "QC-08152": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 1858
+  },
+  "QC-08251": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 1911
+  },
+  "QC-08351": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 1964
+  },
+  "QC-08451": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 2017
+  },
+  "QC-08462": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 2070
+  },
+  "QC-08551": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 2123
+  },
+  "QC-08562": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 2176
+  },
+  "QC-08651": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 2229
+  },
+  "QC-08652": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 2282
+  },
+  "QC-08751": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 2335
+  },
+  "QC-09351": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 2388
+  },
+  "QC-09352": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 2441
+  },
+  "QC-09451": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 2494
+  },
+  "QC-09452": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 2547
+  },
+  "QC-09551": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 2600
+  },
+  "QC-09751": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 2653
+  },
+  "QC-11161": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 2706
+  },
+  "QC-11262": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 2759
+  },
+  "QC-11263": {
+    "source": "/tmp/opencode/qc_bfec/report/qc_bfec_operable_by_unit.json",
+    "line": 2812
+  },
+  "MB-11": {
+    "source": "/tmp/opencode/mb_operable/fmu_operable_table.json",
+    "line": 533
+  },
+  "MB-12": {
+    "source": "/tmp/opencode/mb_operable/fmu_operable_table.json",
+    "line": 671
+  },
+  "MB-13": {
+    "source": "/tmp/opencode/mb_operable/fmu_operable_table.json",
+    "line": 809
+  },
+  "MB-14": {
+    "source": "/tmp/opencode/mb_operable/fmu_operable_table.json",
+    "line": 963
+  },
+  "MB-24": {
+    "source": "/tmp/opencode/mb_operable/fmu_operable_table.json",
+    "line": 1120
+  },
+  "MB-50": {
+    "source": "/tmp/opencode/mb_operable/fmu_operable_table.json",
+    "line": 1261
+  },
+  "MB-53": {
+    "source": "/tmp/opencode/mb_operable/fmu_operable_table.json",
+    "line": 1417
+  },
+  "MB-57": {
+    "source": "/tmp/opencode/mb_operable/fmu_operable_table.json",
+    "line": 1570
+  },
+  "MB-58": {
+    "source": "/tmp/opencode/mb_operable/fmu_operable_table.json",
+    "line": 1725
+  },
+  "MB-59": {
+    "source": "/tmp/opencode/mb_operable/fmu_operable_table.json",
+    "line": 1881
+  },
+  "MB-60": {
+    "source": "/tmp/opencode/mb_operable/fmu_operable_table.json",
+    "line": 2038
+  },
+  "MB-67": {
+    "source": "/tmp/opencode/mb_operable/fmu_operable_table.json",
+    "line": 2191
+  },
+  "MB-68": {
+    "source": "/tmp/opencode/mb_operable/fmu_operable_table.json",
+    "line": 2347
+  },
+  "MB-69": {
+    "source": "/tmp/opencode/mb_operable/fmu_operable_table.json",
+    "line": 2501
+  },
+  "MB-800": {
+    "source": "/tmp/opencode/mb_operable/fmu_operable_table.json",
+    "line": 2675
+  },
+  "MB-801": {
+    "source": "/tmp/opencode/mb_operable/fmu_operable_table.json",
+    "line": 2849
+  },
+  "MB-802": {
+    "source": "/tmp/opencode/mb_operable/fmu_operable_table.json",
+    "line": 3023
+  },
+  "BC-01": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 930
+  },
+  "BC-02": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 958
+  },
+  "BC-03": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 984
+  },
+  "BC-04": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1012
+  },
+  "BC-05": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1040
+  },
+  "BC-07": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1068
+  },
+  "BC-08": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1096
+  },
+  "BC-09": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1124
+  },
+  "BC-10": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1152
+  },
+  "BC-11": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1180
+  },
+  "BC-12": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1208
+  },
+  "BC-13": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1239
+  },
+  "BC-14": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1267
+  },
+  "BC-15": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1295
+  },
+  "BC-16": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1323
+  },
+  "BC-17": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1351
+  },
+  "BC-18": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1377
+  },
+  "BC-20": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1405
+  },
+  "BC-22": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1431
+  },
+  "BC-23": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1459
+  },
+  "BC-24": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1487
+  },
+  "BC-25": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1515
+  },
+  "BC-26": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1543
+  },
+  "BC-27": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1571
+  },
+  "BC-29": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1599
+  },
+  "BC-30": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1627
+  },
+  "BC-31": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1655
+  },
+  "BC-38": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1683
+  },
+  "BC-39": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1711
+  },
+  "BC-40": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1739
+  },
+  "BC-41": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1767
+  },
+  "BC-43": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1795
+  },
+  "BC-44": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1823
+  },
+  "BC-45": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1851
+  },
+  "BC-46": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1879
+  },
+  "BC-47": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1913
+  },
+  "BC-48": {
+    "source": "/tmp/opencode/bc_scale/report.json",
+    "line": 1950
+  }
+}
